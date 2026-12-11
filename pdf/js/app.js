@@ -804,6 +804,7 @@ function menus() {
     ['Help', [
       { label: 'Keyboard shortcuts', icon: 'keyboard', key: '?', action: showShortcuts },
       { label: 'About PDF Studio', icon: 'info', action: showAbout },
+      { label: 'Imprint', icon: 'info', action: () => window.open('/imprint/', '_blank', 'noopener') },
     ]],
   ];
 }

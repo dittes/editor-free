@@ -1,5 +1,6 @@
 // i18n-cs.js — generated from tools/tr/*.txt (keys are the English text).
 export default {
+  "Imprint": "Tiráž",
   "\"{name}\" could not be opened: {msg}": "„{name}“ nelze otevřít: {msg}",
   "A 2–3 sentence summary helps recruiters and ATS match you quickly.": "Shrnutí o 2–3 větách pomáhá náborářům i ATS vás rychle zařadit.",
   "A cover letter has no sections. Click any text on the page to edit it.": "Motivační dopis nemá oddíly. Klikněte na libovolný text na stránce a upravte ho.",

@@ -1,5 +1,6 @@
 // Logo Studio · fr
 export default {
+  "Imprint": "Mentions légales",
 "\"{name}\" could not be opened. The file may be damaged.": "Impossible d’ouvrir « {name} ». Le fichier est peut-être endommagé.",
 "\"{name}\" is not an SVG file.": "« {name} » n’est pas un fichier SVG.",
 "\"{name}\" is not an SVG file. Logo Studio opens SVG logos and icons.": "« {name} » n’est pas un fichier SVG. Logo Studio ouvre les logos et icônes SVG.",

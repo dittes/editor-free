@@ -1,5 +1,6 @@
 // Czech interface strings. Keys are the English text used in the code.
 export default {
+  "Imprint": "Tiráž",
   "\"{name}\" could not be opened. The file may be damaged or in a format this browser cannot read.": "„{name}“ nelze otevřít. Soubor je možná poškozený nebo ve formátu, který tento prohlížeč neumí číst.",
   "\"{name}\" is not an image this app can open.": "„{name}“ není obrázek, který tato aplikace umí otevřít.",
   "%": "%",

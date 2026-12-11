@@ -1,5 +1,6 @@
 // Polish interface strings. Keys are the English text used in the code.
 export default {
+  "Imprint": "Nota prawna",
   "\"{name}\" could not be opened. The file may be damaged or in a format this browser cannot read.": "Nie można otworzyć „{name}”. Plik może być uszkodzony lub w formacie, którego ta przeglądarka nie potrafi odczytać.",
   "\"{name}\" is not an image this app can open.": "„{name}” nie jest obrazem, który ta aplikacja potrafi otworzyć.",
   "%": "%",

@@ -1,5 +1,6 @@
 // French interface strings. Keys are the English text used in the code.
 export default {
+  "Imprint": "Mentions légales",
   "\"{name}\" could not be opened. The file may be damaged or in a format this browser cannot read.": "« {name} » n’a pas pu être ouvert. Le fichier est peut-être endommagé ou dans un format que ce navigateur ne sait pas lire.",
   "\"{name}\" is not an image this app can open.": "« {name} » n’est pas une image que cette application peut ouvrir.",
   "%": "%",

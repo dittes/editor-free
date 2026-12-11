@@ -1,5 +1,6 @@
 // Spanish interface strings. Keys are the English text used in the code.
 export default {
+  "Imprint": "Aviso legal",
   "\"{name}\" could not be opened: {msg}": "No se pudo abrir «{name}»: {msg}",
   "\"{name}\" is not a valid {fmt} file. {msg}": "«{name}» no es un archivo {fmt} válido. {msg}",
   "\"{v}\" is not a valid {type} value.": "«{v}» no es un valor {type} válido.",

@@ -1,5 +1,6 @@
 // Spanish interface strings. Keys are the English text used in the code.
 export default {
+  "Imprint": "Aviso legal",
   "\"{name}\" could not be opened. The file may be damaged or in a format this browser cannot read.": "No se pudo abrir «{name}». Puede que el archivo esté dañado o en un formato que este navegador no puede leer.",
   "\"{name}\" is not an image this app can open.": "«{name}» no es una imagen que esta aplicación pueda abrir.",
   "%": "%",

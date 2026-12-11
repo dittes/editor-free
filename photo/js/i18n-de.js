@@ -1,5 +1,6 @@
 // German interface strings. Keys are the English text used in the code.
 export default {
+  "Imprint": "Impressum",
   "\"{name}\" could not be opened. The file may be damaged or in a format this browser cannot read.": "„{name}“ konnte nicht geöffnet werden. Die Datei ist beschädigt oder in einem Format, das dieser Browser nicht lesen kann.",
   "\"{name}\" is not an image this app can open.": "„{name}“ ist kein Bild, das diese App öffnen kann.",
   "%": "%",

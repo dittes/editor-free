@@ -1,5 +1,6 @@
 // i18n-de.js — generated from tools/tr/*.txt (keys are the English text).
 export default {
+  "Imprint": "Impressum",
   "\"{name}\" could not be opened: {msg}": "„{name}“ konnte nicht geöffnet werden: {msg}",
   "A 2–3 sentence summary helps recruiters and ATS match you quickly.": "Ein Profil aus 2–3 Sätzen hilft Recruitern und ATS, dich schnell zuzuordnen.",
   "A cover letter has no sections. Click any text on the page to edit it.": "Ein Anschreiben hat keine Abschnitte. Klicke auf einen Text auf der Seite, um ihn zu bearbeiten.",

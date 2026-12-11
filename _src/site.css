@@ -168,3 +168,12 @@ main { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
   .app-sec { padding: 22px; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .app-card { transition: none; } }
+
+/* Imprint and other legal pages */
+.legal { max-width: 720px; padding: 40px 20px 80px; }
+.legal h1 { font-size: 32px; margin: 0 0 18px; }
+.legal h2 { font-size: 17px; margin: 26px 0 6px; }
+.legal p { color: var(--text-2); margin: 0 0 10px; }
+.legal hr { border: 0; border-top: 1px solid var(--border-soft); margin: 48px 0 36px; }
+.legal .btn { margin-top: 28px; }
+.ph { background: #fde68a; color: #713f12; padding: 0 4px; border-radius: 3px; }

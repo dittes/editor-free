@@ -1,5 +1,6 @@
 // German interface strings. Keys are the English text used in the code.
 const DE = {
+  "Imprint": "Impressum",
   '"{name}" could not be opened. The file may be damaged.': '„{name}“ konnte nicht geöffnet werden. Die Datei ist möglicherweise beschädigt.',
   '"{name}" is not a PDF file.': '„{name}“ ist keine PDF-Datei.',
   '"{name}" is protected. Enter the password to open it.': '„{name}“ ist geschützt. Geben Sie das Passwort ein, um die Datei zu öffnen.',

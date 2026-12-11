@@ -1,5 +1,6 @@
 // Interface strings (pl). Keys are the English text used in the code.
 export default {
+  "Imprint": "Nota prawna",
   "\"{name}\" could not be opened. The file may be damaged.": "Nie można otworzyć „{name}”. Plik może być uszkodzony.",
   "\"{name}\" is not a PDF file.": "„{name}” nie jest plikiem PDF.",
   "\"{name}\" is protected. Enter the password to open it.": "„{name}” jest chroniony. Wpisz hasło, aby go otworzyć.",

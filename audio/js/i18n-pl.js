@@ -1,5 +1,6 @@
 // Polish interface strings. Keys are the English text used in the code.
 const T = {
+  "Imprint": "Nota prawna",
   "\"{name}\" could not be read as audio.": "Nie udało się odczytać „{name}” jako dźwięku.",
   "\"{name}\" has no audio track this browser can read.": "„{name}” nie ma ścieżki dźwiękowej, którą ta przeglądarka potrafi odczytać.",
   "\"{name}\" is not an audio or video file.": "„{name}” nie jest plikiem audio ani wideo.",

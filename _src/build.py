@@ -16,7 +16,7 @@ from pathlib import Path
 SRC = Path(__file__).resolve().parent
 ROOT = SRC.parent
 sys.path.insert(0, str(SRC))
-from content import SITE, LANGS, LANG_NAMES, OG_LOCALE, APPS, T  # noqa: E402
+from content import SITE, LANGS, LANG_NAMES, OG_LOCALE, APPS, T, IMPRINT  # noqa: E402
 
 TODAY = date.today().isoformat()
 e = lambda s: html.escape(str(s), quote=True)
@@ -226,7 +226,7 @@ def landing(lang):
       <nav aria-label="{e(t['foot_apps'])}"><h3>{e(t['foot_apps'])}</h3><ul>{foot_apps}</ul></nav>
       <nav aria-label="{e(t['foot_langs'])}"><h3>{e(t['foot_langs'])}</h3><ul>{foot_langs}</ul></nav>
     </div>
-    <p class="copy">© {date.today().year} editor-free.com</p>
+    <p class="copy">© {date.today().year} editor-free.com · <a href="/imprint/">{e(t['imprint'])}</a></p>
   </footer>
   <script src="/assets/site.js" defer></script>
 </body>
@@ -404,8 +404,59 @@ def statics(app_ids):
 <title>Page not found · editor-free.com</title><meta name="robots" content="noindex">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/site.css"></head>
 <body><main class="notfound"><img src="/favicon.svg" alt="" width="56" height="56"><h1>Page not found</h1>
-<p>{e(t['lead'])}</p><ul>{links}</ul><p><a class="btn primary" href="/">editor-free.com</a></p></main></body></html>
+<p>{e(t['lead'])}</p><ul>{links}</ul><p><a class="btn primary" href="/">editor-free.com</a></p><p><a href="/imprint/">Imprint</a></p></main></body></html>
 """)
+
+
+def imprint():
+    ph = lambda x: f'<mark class="ph">{e(x)}</mark>'
+    name = e(IMPRINT["name"]) if IMPRINT["name"] else ph("[Name]")
+    addr = "<br>".join(e(l) for l in IMPRINT["address"]) if IMPRINT["address"] else ph("[Street and number, postcode and city, country]")
+    mail = IMPRINT["email"]
+    op = "<br>".join(e(l) for l in IMPRINT.get("operator") or []) or name
+    contact = f'{op}<br>{addr}<br>E-Mail: <a href="mailto:{e(mail)}">{e(mail)}</a>'
+    out = ROOT / "imprint" / "index.html"
+    out.parent.mkdir(exist_ok=True)
+    out.write_text(f"""<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Impressum / Imprint · editor-free.com</title>
+  <meta name="robots" content="noindex, follow">
+  <link rel="canonical" href="{SITE}/imprint/">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <script>try{{var s=localStorage.getItem('editorfree.theme');if(s)document.documentElement.dataset.theme=s}}catch(e){{}}</script>
+  <link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/"><img src="/favicon.svg" alt="" width="26" height="26"><span>editor-free<span class="tld">.com</span></span></a>
+  </header>
+  <main class="legal">
+    <h1>Impressum</h1>
+    <h2>Angaben gemäß § 5 DDG</h2>
+    <p>{contact}</p>
+    <h2>Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV</h2>
+    <p>{name}<br>{addr}</p>
+    <h2>Datenschutz</h2>
+    <p>Alle Editoren laufen vollständig in Ihrem Browser. Dateien, die Sie öffnen, bearbeiten oder speichern, werden nicht an uns oder Dritte übertragen.</p>
+
+    <hr>
+    <h1 lang="en">Imprint</h1>
+    <div lang="en">
+      <h2>Information according to § 5 DDG (German Digital Services Act)</h2>
+      <p>{contact}</p>
+      <h2>Responsible for the content according to § 18 (2) MStV</h2>
+      <p>{name}<br>{addr}</p>
+      <h2>Privacy</h2>
+      <p>All editors run entirely in your browser. Files you open, edit or save are not transferred to us or to third parties.</p>
+    </div>
+    <p><a class="btn" href="/">← editor-free.com</a></p>
+  </main>
+</body>
+</html>
+""", encoding="utf-8")
 
 
 def main():
@@ -424,6 +475,7 @@ def main():
     for a in live:
         patch_app(a)
     statics([a["id"] for a in live])
+    imprint()
     images()
     print("Built", len(LANGS), "landing pages,", len(live), "apps patched, sitemap, robots, CNAME, workflow, images.")
 

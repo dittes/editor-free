@@ -855,6 +855,7 @@ function menus() {
     ['Help', [
       { label: 'Keyboard shortcuts', icon: 'keyboard', key: '?', action: showShortcuts },
       { label: 'About Audio Studio', icon: 'info', action: showAbout },
+      { label: 'Imprint', icon: 'info', action: () => window.open('/imprint/', '_blank', 'noopener') },
     ]],
   ];
 }

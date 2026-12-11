@@ -1,5 +1,6 @@
 // Logo Studio · cs
 export default {
+  "Imprint": "Tiráž",
 "\"{name}\" could not be opened. The file may be damaged.": "„{name}“ nelze otevřít. Soubor je možná poškozený.",
 "\"{name}\" is not an SVG file.": "„{name}“ není soubor SVG.",
 "\"{name}\" is not an SVG file. Logo Studio opens SVG logos and icons.": "„{name}“ není soubor SVG. Logo Studio otevírá loga a ikony ve formátu SVG.",

@@ -1,5 +1,6 @@
 // German (informal du) interface strings. Keys are the English text used in the code.
 export default {
+  "Imprint": "Impressum",
   "\"{name}\" could not be opened: {msg}": "„{name}“ konnte nicht geöffnet werden: {msg}",
   "\"{name}\" is not a valid {fmt} file. {msg}": "„{name}“ ist keine gültige {fmt}-Datei. {msg}",
   "\"{v}\" is not a valid {type} value.": "„{v}“ ist kein gültiger {type}-Wert.",

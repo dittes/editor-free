@@ -1,5 +1,6 @@
 // i18n-fr.js — generated from tools/tr/*.txt (keys are the English text).
 export default {
+  "Imprint": "Mentions légales",
   "\"{name}\" could not be opened: {msg}": "Impossible d’ouvrir « {name} » : {msg}",
   "A 2–3 sentence summary helps recruiters and ATS match you quickly.": "Un résumé de 2 à 3 phrases aide les recruteurs et les ATS à vous repérer rapidement.",
   "A cover letter has no sections. Click any text on the page to edit it.": "Une lettre de motivation n’a pas de sections. Cliquez sur un texte de la page pour le modifier.",

@@ -28,9 +28,18 @@ APPS = [
      "seo_desc": "View and edit binary files byte by byte, even multi-gigabyte ones. Search, compare, checksums, data inspector and file structure. Free, nothing uploaded."},
 ]
 
+# Operator details for /imprint/. Fill in name and address; None shows a visible placeholder.
+IMPRINT = {
+    "operator": ["Editor-free.com", "c/o Andreas Dittes"],   # first lines of the address block
+    "name": "Andreas Dittes",                                   # person responsible for the content
+    "address": ["Bautzener Str. 35", "10829 Berlin", "GERMANY"],
+    "email": "editor-free@dittes.info",
+}
+
 T = {}
 
 T["en"] = {
+    "imprint": "Imprint",
     "title": "editor-free.com – Free Online Editors for PDF, Photo, Resume, Audio, Logo & Hex",
     "desc": "Free editors that run entirely in your browser: edit PDFs, photos, resumes, audio, logos and binary files. No upload, no sign-up, no watermark, works offline.",
     "nav_apps": "Apps", "nav_why": "Why editor-free", "nav_faq": "FAQ", "lang_label": "Language", "theme": "Toggle dark mode",
@@ -89,6 +98,7 @@ T["en"] = {
 }
 
 T["de"] = {
+    "imprint": "Impressum",
     "title": "editor-free.com – Kostenlose Online-Editoren für PDF, Foto, Lebenslauf, Audio, Logo & Hex",
     "desc": "Kostenlose Editoren, die komplett im Browser laufen: PDFs, Fotos, Lebensläufe, Audio, Logos und Binärdateien bearbeiten. Kein Upload, keine Anmeldung, kein Wasserzeichen.",
     "nav_apps": "Apps", "nav_why": "Warum editor-free", "nav_faq": "FAQ", "lang_label": "Sprache", "theme": "Dunkelmodus umschalten",
@@ -147,6 +157,7 @@ T["de"] = {
 }
 
 T["fr"] = {
+    "imprint": "Mentions légales",
     "title": "editor-free.com – Éditeurs en ligne gratuits pour PDF, photo, CV, audio, logo et hex",
     "desc": "Des éditeurs gratuits qui fonctionnent entièrement dans votre navigateur : PDF, photos, CV, audio, logos et fichiers binaires. Sans envoi, sans inscription, sans filigrane.",
     "nav_apps": "Applications", "nav_why": "Pourquoi editor-free", "nav_faq": "FAQ", "lang_label": "Langue", "theme": "Basculer le mode sombre",
@@ -205,6 +216,7 @@ T["fr"] = {
 }
 
 T["es"] = {
+    "imprint": "Aviso legal",
     "title": "editor-free.com – Editores online gratis para PDF, fotos, CV, audio, logos y hex",
     "desc": "Editores gratuitos que funcionan por completo en tu navegador: PDF, fotos, currículums, audio, logos y archivos binarios. Sin subir archivos, sin registro, sin marca de agua.",
     "nav_apps": "Apps", "nav_why": "Por qué editor-free", "nav_faq": "Preguntas", "lang_label": "Idioma", "theme": "Cambiar modo oscuro",
@@ -263,6 +275,7 @@ T["es"] = {
 }
 
 T["cs"] = {
+    "imprint": "Tiráž",
     "title": "editor-free.com – Bezplatné online editory pro PDF, fotky, životopis, audio, logo a hex",
     "desc": "Bezplatné editory, které běží celé ve vašem prohlížeči: PDF, fotky, životopisy, audio, loga a binární soubory. Bez nahrávání, bez registrace, bez vodoznaku.",
     "nav_apps": "Aplikace", "nav_why": "Proč editor-free", "nav_faq": "Otázky", "lang_label": "Jazyk", "theme": "Přepnout tmavý režim",
@@ -321,6 +334,7 @@ T["cs"] = {
 }
 
 T["pl"] = {
+    "imprint": "Nota prawna",
     "title": "editor-free.com – Darmowe edytory online do PDF, zdjęć, CV, audio, logo i hex",
     "desc": "Darmowe edytory działające w całości w przeglądarce: PDF, zdjęcia, CV, audio, logo i pliki binarne. Bez wysyłania plików, bez rejestracji, bez znaku wodnego.",
     "nav_apps": "Aplikacje", "nav_why": "Dlaczego editor-free", "nav_faq": "Pytania", "lang_label": "Język", "theme": "Przełącz tryb ciemny",

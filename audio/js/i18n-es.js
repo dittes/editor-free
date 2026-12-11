@@ -1,5 +1,6 @@
 // Spanish interface strings. Keys are the English text used in the code.
 const T = {
+  "Imprint": "Aviso legal",
   "\"{name}\" could not be read as audio.": "No se pudo leer «{name}» como audio.",
   "\"{name}\" has no audio track this browser can read.": "«{name}» no tiene ninguna pista de audio que este navegador pueda leer.",
   "\"{name}\" is not an audio or video file.": "«{name}» no es un archivo de audio ni de vídeo.",
