@@ -1,0 +1,26 @@
+{
+  "name": "Hex Studio",
+  "short_name": "Hex Studio",
+  "description": "View and edit any file byte by byte, entirely in your browser.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone"],
+  "background_color": "#f2f2f4",
+  "theme_color": "#ebebee",
+  "icons": [
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ],
+  "file_handlers": [
+    {
+      "action": "./",
+      "accept": {
+        "application/octet-stream": [".bin", ".dat", ".img", ".rom", ".raw", ".dump", ".dmp", ".exe", ".dll", ".so", ".o", ".elf", ".class", ".dex", ".iso"],
+        "text/x-hex": [".hex", ".ihex", ".ihx"],
+        "text/x-srecord": [".srec", ".s19", ".s28", ".s37", ".mot"]
+      }
+    }
+  ]
+}

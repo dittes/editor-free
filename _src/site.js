@@ -1,0 +1,14 @@
+// editor-free.com landing page: theme toggle and closing the language menu.
+const root = document.documentElement;
+const dark = () => root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+document.getElementById('themeBtn')?.addEventListener('click', () => {
+  const next = dark() ? 'light' : 'dark';
+  root.dataset.theme = next;
+  try { localStorage.setItem('editorfree.theme', next); } catch {}
+});
+document.addEventListener('click', e => {
+  document.querySelectorAll('details.lang[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; });
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') document.querySelectorAll('details.lang[open]').forEach(d => { d.open = false; });
+});

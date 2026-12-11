@@ -1,0 +1,32 @@
+{
+  "name": "Audio Studio",
+  "short_name": "Audio Studio",
+  "description": "Record, cut, clean up and convert audio entirely in your browser.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone"],
+  "background_color": "#f2f2f4",
+  "theme_color": "#ebebee",
+  "icons": [
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ],
+  "file_handlers": [
+    {
+      "action": "./",
+      "accept": {
+        "audio/wav": [".wav"],
+        "audio/mpeg": [".mp3"],
+        "audio/flac": [".flac"],
+        "audio/ogg": [".ogg", ".oga", ".opus"],
+        "audio/mp4": [".m4a"],
+        "audio/aac": [".aac"],
+        "video/mp4": [".mp4", ".m4v"],
+        "video/quicktime": [".mov"],
+        "video/webm": [".webm"]
+      }
+    }
+  ]
+}
