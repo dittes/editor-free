@@ -1,0 +1,282 @@
+// inspector.js
+// Right-hand properties panel: the selected clip's properties (timing, speed,
+// audio, transform, crop, colour, text style), or the project settings and
+// the current tool's help when nothing is selected.
+
+import { state, emit, on, select } from './store.js';
+import { el, colorRow, slider, selectEl, segmented, checkboxEl } from './ui.js';
+import { icon } from './icons.js';
+import { t } from './i18n.js';
+import { clipDur, clipEnd, timecode, parseTime, ASPECTS, DEFAULT_COLOR, trimClipStart, trimClipEnd } from './doc.js';
+
+const TOOL_NAMES = { select: 'Select', razor: 'Razor', crop: 'Crop', text: 'Add text' };
+const TOOL_HELP = {
+  select: 'Click a clip on the timeline or on the video to select it. Drag clips to move them, drag their edges to trim. On the video, drag to move, use the corners to scale and the round handle to rotate.',
+  razor: 'Click a clip on the timeline to cut it in two at that point. Press S to cut at the playhead.',
+  crop: 'Select a video or image clip, then drag the edges of its box on the video to crop it.',
+  text: 'Click on the video where the text should go, then type.',
+};
+
+const FONT_OPTIONS = [['sans', 'Sans serif'], ['serif', 'Serif'], ['mono', 'Monospace'], ['impact', 'Impact'], ['rounded', 'Rounded'], ['hand', 'Handwriting']];
+const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4];
+
+export class Inspector {
+  constructor(root, viewer, actions) {
+    this.root = root; this.viewer = viewer; this.actions = actions;
+    this.doc = null;
+    on('selection', () => this.render());
+    on('tool', () => this.render());
+    on('clipedit', id => { if (id === state.selection) this.refreshValues(); });
+  }
+
+  setDoc(doc) {
+    this.doc?.removeEventListener('change', this.onChange);
+    this.doc = doc;
+    this.onChange = () => { if (!this.busy) this.render(); };
+    doc?.addEventListener('change', this.onChange);
+    this.render();
+  }
+
+  /** A slider/handler that edits live and records one undo step when released. */
+  live(label, apply) {
+    let before = null;
+    return (v, final) => {
+      const doc = this.doc;
+      if (!before) before = doc.snapshot();
+      apply(v);
+      this.viewer.player.render();
+      this.viewer.drawOverlay();
+      if (final) {
+        this.busy = true;
+        doc.commitFrom(label, before);
+        this.busy = false;
+        before = null;
+        this.viewer.timeline.render();
+      }
+    };
+  }
+
+  change(label, fn) {
+    this.doc.change(label, fn);
+  }
+
+  render() {
+    const doc = this.doc;
+    if (!doc) { this.root.replaceChildren(); return; }
+    const c = state.selection && doc.clip(state.selection);
+    if (!c) return this.renderProject();
+    const title = { video: 'Video clip', image: 'Image', audio: 'Audio clip', text: doc.track(c.trackId)?.role === 'subs' ? 'Subtitle' : 'Text' }[c.kind];
+    const ic = { video: 'video', image: 'image', audio: 'music', text: 'title' }[c.kind];
+    const secs = [];
+    if (c.kind === 'text') secs.push(this.textSection(c));
+    secs.push(this.timingSection(c));
+    if (c.kind === 'video' || c.kind === 'audio') secs.push(this.speedSection(c));
+    if (c.kind === 'video' || c.kind === 'audio') secs.push(this.audioSection(c));
+    if (c.kind === 'video' || c.kind === 'image') secs.push(this.transformSection(c), this.cropSection(c), this.colorSection(c));
+    if (c.kind === 'text') secs.push(this.textPosSection(c));
+    if (c.kind !== 'audio' && c.kind !== 'video') secs.push(this.fadeSection(c));
+    secs.push(this.actionsSection(c));
+    this.root.replaceChildren(...[
+      el('div.insp-title', el('span', { html: icon(ic, 18) }), el('span.grow', t(title)),
+        el('button.icon-btn.sm', { 'data-tip': 'Deselect', html: icon('close', 14), onclick: () => select(null) })),
+      ...secs].filter(Boolean));
+  }
+
+  refreshValues() {
+    // Cheap refresh while dragging on the stage/timeline: rebuild only when not typing
+    if (this.root.contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+    clearTimeout(this.rt);
+    this.rt = setTimeout(() => this.render(), 60);
+  }
+
+  sec(title, ...children) { return el('div.insp-sec', el('h3', t(title)), ...children); }
+  prop(label, control) { return el('div.prop', el('span.prop-label', t(label)), control); }
+
+  timeInput(value, onCommit, label) {
+    const fps = this.doc.settings.fps;
+    const input = el('input.input.tc', { value: timecode(value, fps), 'aria-label': t(label), spellcheck: false });
+    input.addEventListener('change', () => {
+      const v = parseTime(input.value, fps);
+      if (Number.isFinite(v)) onCommit(v); else input.value = timecode(value, fps);
+    });
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') input.blur(); e.stopPropagation(); });
+    return input;
+  }
+
+  // ─── Sections ──────────────────────────────────────────────────────────────
+
+  timingSection(c) {
+    const doc = this.doc;
+    const src = doc.source(c.sourceId);
+    const media = c.kind === 'video' || c.kind === 'audio';
+    const rows = [
+      el('div.geo2',
+        this.prop('Start', this.timeInput(c.timelineStart, v => this.change('Move clip', () => { c.timelineStart = Math.max(0, v); doc.resolveOverlaps(c); }), 'Start')),
+        this.prop('Duration', this.timeInput(clipDur(c), v => this.change('Change duration', () => { trimClipEnd(c, src, c.timelineStart + Math.max(0.05, v)); doc.resolveOverlaps(c); }), 'Duration'))),
+    ];
+    if (media) {
+      rows.push(el('div.geo2',
+        this.prop('In point', this.timeInput(c.inSec, v => this.change('Trim clip', () => { trimClipStart(c, src, c.timelineStart + (Math.max(0, v) - c.inSec) / (c.speed || 1)); }), 'In point')),
+        this.prop('Out point', this.timeInput(c.outSec, v => this.change('Trim clip', () => { c.outSec = Math.max(c.inSec + 0.05, Math.min(src?.duration ?? v, v)); doc.resolveOverlaps(c); }), 'Out point'))));
+      rows.push(el('div.row.wrap',
+        el('button.btn.sm', { onclick: () => this.actions.setInOut(c, 'in'), 'data-tip': 'Trim the start to the playhead', 'data-key': 'Q' }, t('Start at playhead')),
+        el('button.btn.sm', { onclick: () => this.actions.setInOut(c, 'out'), 'data-tip': 'Trim the end to the playhead', 'data-key': 'W' }, t('End at playhead'))));
+      if (src) rows.push(el('dl.info.small', el('dt', t('Source')), el('dd', { title: src.name }, src.name), el('dt', t('Length')), el('dd', timecode(src.duration, 0))));
+    }
+    return this.sec('Timing', ...rows);
+  }
+
+  speedSection(c) {
+    const doc = this.doc;
+    const val = el('span.speed-val', `${+c.speed.toFixed(2)}×`);
+    const sl = slider(-2, 2, 0.01, Math.log2(c.speed), (v, final) => {
+      const sp = Math.round(Math.pow(2, v) * 100) / 100;
+      val.textContent = `${sp}×`;
+      if (final) this.change('Change speed', () => doc.setSpeed(c, sp));
+    }, v => `${Math.round(Math.pow(2, v) * 100) / 100}×`);
+    const chips = el('div.chips', ...SPEEDS.map(s => el('button.chip', { 'aria-pressed': String(Math.abs(c.speed - s) < 1e-3), onclick: () => this.change('Change speed', () => doc.setSpeed(c, s)) }, `${s}×`)));
+    void val;
+    return this.sec('Speed', sl, chips, el('p.insp-note', t('Faster or slower clips change length; the clips after them move along. The sound changes pitch with the speed.')));
+  }
+
+  audioSection(c) {
+    const doc = this.doc;
+    const src = doc.source(c.sourceId);
+    if (c.kind === 'video' && !src?.hasAudio) return this.sec('Audio', el('p.insp-note', t('This clip has no sound.')));
+    return this.sec('Audio',
+      this.prop('Volume', slider(0, 2, 0.01, c.volume, this.live('Change volume', v => { c.volume = v; }), v => `${Math.round(v * 100)} %`)),
+      checkboxEl('Mute this clip', c.muted, v => this.change(v ? 'Mute clip' : 'Unmute clip', () => { c.muted = v; })),
+      this.prop('Fade in', slider(0, Math.min(10, clipDur(c) / 2), 0.1, c.fadeIn, this.live('Fade in', v => { c.fadeIn = v; }), v => `${v.toFixed(1)} s`)),
+      this.prop('Fade out', slider(0, Math.min(10, clipDur(c) / 2), 0.1, c.fadeOut, this.live('Fade out', v => { c.fadeOut = v; }), v => `${v.toFixed(1)} s`)),
+      c.kind === 'video' ? el('button.btn.sm', { onclick: () => this.actions.detachAudio(c), 'data-tip': 'Put the sound on its own audio track' }, el('span', { html: icon('detach', 14) }), t('Detach audio')) : null,
+      c.kind === 'video' ? el('p.insp-note', t('Video fades also fade the picture to the background colour.')) : null);
+  }
+
+  transformSection(c) {
+    const doc = this.doc;
+    const tr = c.transform;
+    const fit = segmented([['contain', 'Fit'], ['cover', 'Fill'], ['custom', 'Custom']], c.fit, v => {
+      if (v === 'custom') return;
+      this.change(v === 'contain' ? 'Fit to frame' : 'Fill frame', () => doc.fitClip(c, v));
+    });
+    const scale = Math.round(Math.max(tr.w, tr.h) * 100);
+    return this.sec('Position & size',
+      fit,
+      checkboxEl('Blurred background', !!c.blurBg, v => this.change('Blurred background', () => { c.blurBg = v; })),
+      this.prop('Scale', slider(5, 300, 1, scale, this.live('Resize', v => {
+        const f = (v / 100) / Math.max(tr.w, tr.h);
+        const cx = tr.x + tr.w / 2, cy = tr.y + tr.h / 2;
+        tr.w *= f; tr.h *= f; tr.x = cx - tr.w / 2; tr.y = cy - tr.h / 2; c.fit = 'custom';
+      }), v => `${v} %`)),
+      this.prop('Rotation', slider(-180, 180, 1, tr.rotation, this.live('Rotate', v => { tr.rotation = v; }), v => `${v}°`)),
+      this.prop('Opacity', slider(0, 1, 0.01, tr.opacity, this.live('Opacity', v => { tr.opacity = v; }), v => `${Math.round(v * 100)} %`)),
+      el('div.row.wrap',
+        el('button.btn.sm', { onclick: () => this.change('Rotate', () => { tr.rotation = ((Math.round(tr.rotation / 90) * 90 + 90 + 180) % 360) - 180; doc.keepAspect(c); }) }, el('span', { html: icon('rotateRight', 14) }), t('Rotate 90°')),
+        el('button.btn.sm', { 'aria-pressed': String(!!tr.flipH), onclick: () => this.change('Flip', () => { tr.flipH = !tr.flipH; }) }, el('span', { html: icon('flipH', 14) }), t('Flip')),
+        el('button.btn.sm', { onclick: () => this.change('Flip', () => { tr.flipV = !tr.flipV; }) }, el('span', { html: icon('flipV', 14) }), t('Flip vertically')),
+        el('button.btn.sm', { onclick: () => this.change('Center', () => { tr.x = (1 - tr.w) / 2; tr.y = (1 - tr.h) / 2; }) }, t('Center'))));
+  }
+
+  cropSection(c) {
+    const doc = this.doc;
+    const ratios = [['free', 'Free'], ['16:9', '16:9'], ['9:16', '9:16'], ['1:1', '1:1'], ['4:5', '4:5'], ['4:3', '4:3']];
+    const cur = c.cropRatioName || 'free';
+    const cropped = c.crop.x > 0.001 || c.crop.y > 0.001 || c.crop.w < 0.999 || c.crop.h < 0.999;
+    return this.sec('Crop',
+      el('div.chips', ...ratios.map(([k, l]) => el('button.chip', { 'aria-pressed': String(cur === k), onclick: () => this.actions.cropToRatio(c, k) }, t(l)))),
+      el('div.row.wrap',
+        el('button.btn.sm', { 'aria-pressed': String(state.tool === 'crop'), onclick: () => this.actions.chooseTool(state.tool === 'crop' ? 'select' : 'crop') }, el('span', { html: icon('crop', 14) }), t(state.tool === 'crop' ? 'Done cropping' : 'Crop on the video')),
+        cropped ? el('button.btn.sm', { onclick: () => this.change('Reset crop', () => { Object.assign(c.crop, { x: 0, y: 0, w: 1, h: 1 }); c.cropRatio = null; c.cropRatioName = null; doc.keepAspect(c); }) }, t('Reset crop')) : null),
+      cropped ? el('p.insp-note', t('Cropped to {w} × {h} %', { w: Math.round(c.crop.w * 100), h: Math.round(c.crop.h * 100) })) : null);
+  }
+
+  colorSection(c) {
+    const col = c.color;
+    const isDefault = Object.entries(DEFAULT_COLOR).every(([k, v]) => col[k] === v);
+    return this.sec('Colour',
+      this.prop('Brightness', slider(0.2, 2, 0.01, col.brightness, this.live('Brightness', v => { col.brightness = v; }), v => `${Math.round(v * 100)} %`)),
+      this.prop('Contrast', slider(0.2, 2, 0.01, col.contrast, this.live('Contrast', v => { col.contrast = v; }), v => `${Math.round(v * 100)} %`)),
+      this.prop('Saturation', slider(0, 2, 0.01, col.saturation, this.live('Saturation', v => { col.saturation = v; }), v => `${Math.round(v * 100)} %`)),
+      el('div.row.wrap',
+        el('button.btn.sm', { onclick: () => this.change('Black and white', () => { col.saturation = 0; }) }, t('Black and white')),
+        el('button.btn.sm', { onclick: () => this.change('Vivid', () => { Object.assign(col, { saturation: 1.35, contrast: 1.1, brightness: 1.03 }); }) }, t('Vivid')),
+        !isDefault ? el('button.btn.sm', { onclick: () => this.change('Reset colour', () => Object.assign(col, DEFAULT_COLOR)) }, t('Reset')) : null));
+  }
+
+  textSection(c) {
+    const doc = this.doc;
+    const st = c.style;
+    const ta = el('textarea.input.text-input', { rows: 3, 'aria-label': t('Text'), spellcheck: true });
+    ta.value = c.text;
+    let before = null;
+    ta.addEventListener('focus', () => { before = doc.snapshot(); });
+    ta.addEventListener('input', () => { c.text = ta.value; this.viewer.player.render(); this.viewer.drawOverlay(); emit('clipedit-text', c.id); });
+    ta.addEventListener('change', () => { if (before) { this.busy = true; doc.commitFrom('Edit text', before); this.busy = false; this.viewer.timeline.render(); } before = null; });
+    ta.addEventListener('keydown', e => e.stopPropagation());
+    this.textArea = ta;
+    const tog = (ic, prop, tip) => el('button.tog', { 'aria-pressed': String(!!st[prop]), 'data-tip': tip, html: icon(ic, 16), onclick: () => this.change(tip, () => { st[prop] = !st[prop]; }) });
+    return this.sec('Text', ta,
+      el('div.row', selectEl(FONT_OPTIONS, st.font, v => this.change('Font', () => { st.font = v; })),
+        el('div.tog-group', tog('bold', 'bold', 'Bold'), tog('italic', 'italic', 'Italic'))),
+      this.prop('Size', slider(0.02, 0.3, 0.005, st.size, this.live('Text size', v => { st.size = v; }), v => `${Math.round(v * 1000) / 10} %`)),
+      this.prop('Colour', colorRow(st.color, v => this.change('Text colour', () => { st.color = v || '#ffffff'; }))),
+      this.prop('Background', colorRow(st.bg, v => this.change('Text background', () => { st.bg = v; }), { allowNone: true })),
+      el('div.row.spread',
+        segmented([['left', 'Align left', 'alignLeft'], ['center', 'Center', 'alignCenter'], ['right', 'Align right', 'alignRight']], st.align, v => this.change('Align', () => { st.align = v; })),
+        checkboxEl('Outline', !!st.outline, v => this.change('Outline', () => { st.outline = v; }))));
+  }
+
+  textPosSection(c) {
+    const tr = c.transform;
+    const pos = [['top', 'Top', 0.12], ['middle', 'Middle', 0.5], ['bottom', 'Bottom', 0.86]];
+    return this.sec('Position',
+      el('div.chips', ...pos.map(([k, l, y]) => el('button.chip', { 'aria-pressed': String(Math.abs(tr.y - y) < 0.02), onclick: () => this.change('Move', () => { tr.y = y; tr.x = 0.5; }), dataset: { pos: k } }, t(l)))),
+      this.prop('Width', slider(0.1, 1, 0.01, Math.min(1, tr.w), this.live('Text width', v => { tr.w = v; }), v => `${Math.round(v * 100)} %`)),
+      this.prop('Rotation', slider(-180, 180, 1, tr.rotation || 0, this.live('Rotate', v => { tr.rotation = v; }), v => `${v}°`)),
+      this.prop('Opacity', slider(0, 1, 0.01, tr.opacity ?? 1, this.live('Opacity', v => { tr.opacity = v; }), v => `${Math.round(v * 100)} %`)));
+  }
+
+  fadeSection(c) {
+    return this.sec('Fade',
+      this.prop('Fade in', slider(0, Math.min(5, clipDur(c) / 2), 0.1, c.fadeIn || 0, this.live('Fade in', v => { c.fadeIn = v; }), v => `${v.toFixed(1)} s`)),
+      this.prop('Fade out', slider(0, Math.min(5, clipDur(c) / 2), 0.1, c.fadeOut || 0, this.live('Fade out', v => { c.fadeOut = v; }), v => `${v.toFixed(1)} s`)));
+  }
+
+  actionsSection(c) {
+    return el('div.insp-sec', el('div.quick',
+      el('button.quick-btn', { onclick: () => this.actions.split(), 'data-tip': 'Split at playhead', 'data-key': 'S' }, el('span', { html: icon('scissors', 16) }), t('Split')),
+      el('button.quick-btn', { onclick: () => this.actions.duplicateClip(c) }, el('span', { html: icon('duplicate', 16) }), t('Duplicate')),
+      el('button.quick-btn', { onclick: () => this.actions.deleteSelected(false) }, el('span', { html: icon('trash', 16) }), t('Delete')),
+      el('button.quick-btn', { onclick: () => this.actions.deleteSelected(true), 'data-tip': 'Delete and close the gap' }, el('span', { html: icon('rippleDelete', 16) }), t('Ripple delete'))));
+  }
+
+  // ─── Project (nothing selected) ────────────────────────────────────────────
+
+  renderProject() {
+    const doc = this.doc;
+    const s = doc.settings;
+    const tool = state.tool;
+    const aspects = Object.keys(ASPECTS).map(k => [k, k]);
+    const res = [[2160, '2160p (4K)'], [1440, '1440p'], [1080, '1080p (Full HD)'], [720, '720p (HD)'], [480, '480p']];
+    const short = Math.min(s.width, s.height);
+    const resSel = selectEl(res.some(r => r[0] === short) ? res : [[short, `${short}p`], ...res], short, v => this.actions.setResolution(+v));
+    const fpsSel = selectEl([[24, '24 fps'], [25, '25 fps'], [30, '30 fps'], [50, '50 fps'], [60, '60 fps']].concat([24, 25, 30, 50, 60].includes(s.fps) ? [] : [[s.fps, `${s.fps} fps`]]), s.fps, v => this.change('Frame rate', () => { s.fps = +v; }));
+    this.root.replaceChildren(...[
+      el('div.insp-title', el('span', { html: icon(tool === 'select' ? 'film' : tool === 'razor' ? 'scissors' : tool === 'crop' ? 'crop' : 'title', 18) }), el('span', t(tool === 'select' ? 'Project' : TOOL_NAMES[tool] || 'Project'))),
+      tool !== 'select' ? el('p.insp-help', t(TOOL_HELP[tool] || '')) : null,
+      this.sec('Format',
+        this.prop('Aspect ratio', el('div.chips.aspects', ...aspects.map(([k]) => el('button.chip', { 'aria-pressed': String(s.aspect === k), onclick: () => this.actions.setAspect(k), dataset: { aspect: k } }, k)))),
+        el('div.geo2', this.prop('Resolution', resSel), this.prop('Frame rate', fpsSel)),
+        el('dl.info.small', el('dt', t('Size')), el('dd', `${s.width} × ${s.height}`), el('dt', t('Length')), el('dd', timecode(doc.duration, s.fps, { frames: true })), el('dt', t('Clips')), el('dd', String(doc.clips.length))),
+        this.prop('Background', colorRow(s.background, v => this.change('Background colour', () => { s.background = v || '#000000'; }), { palette: ['#000000', '#ffffff', '#1f2328', '#7c3aed', '#1c7ed6', '#2f9e44', '#f76707', '#e03131'] }))),
+      tool === 'select' ? el('p.insp-help', t(TOOL_HELP.select)) : null,
+      el('div.insp-sec', el('div.quick',
+        el('button.quick-btn', { onclick: () => this.actions.importDialog() }, el('span', { html: icon('plus', 16) }), t('Import')),
+        el('button.quick-btn', { onclick: () => this.actions.addText({}) }, el('span', { html: icon('title', 16) }), t('Add text')),
+        el('button.quick-btn', { onclick: () => this.actions.runTool('subtitles') }, el('span', { html: icon('subtitles', 16) }), t('Subtitles')),
+        el('button.quick-btn', { onclick: () => this.actions.exportDialog() }, el('span', { html: icon('export', 16) }), t('Export')))),
+    ].filter(Boolean));
+  }
+}
+
+export { clipEnd };

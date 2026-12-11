@@ -90,7 +90,7 @@ main { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
 }
 .chips .ico { color: var(--success); }
 
-.app-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; text-align: left; }
+.app-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; text-align: left; }
 .app-card {
   display: flex; align-items: center; gap: 14px; padding: 16px; color: var(--text);
   background: var(--surface); border: 1px solid var(--border-soft); border-radius: 10px;
@@ -101,7 +101,8 @@ main { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
 .app-card-text { display: grid; gap: 2px; min-width: 0; }
 .app-card strong { font-size: 15px; }
 .app-card-text span { font-size: 13px; color: var(--text-2); }
-.soon { color: var(--text-3); font-size: 13px; margin: 18px 0 0; }
+.soon-card { justify-content: center; text-align: center; border-style: dashed; background: transparent; color: var(--text-3); font-size: 13px; }
+.app-sec:last-child:nth-child(odd) { grid-column: 1 / -1; }
 
 /* App sections */
 .sections { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin: 48px 0 0; }

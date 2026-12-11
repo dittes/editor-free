@@ -199,8 +199,8 @@ def landing(lang):
       <p class="lead">{e(t['lead'])}</p>
       <ul class="chips">{chips}</ul>
       <div class="app-grid" id="apps" aria-label="{e(t['apps_h'])}">{''.join(cards)}
+        <div class="app-card soon-card"><span>{e(t['soon'])}</span></div>
       </div>
-      <p class="soon">{e(t['soon'])}</p>
     </section>
 
     <div class="sections">{''.join(sections)}
@@ -317,10 +317,13 @@ def images():
     im.paste(suite_png(84), (96, 92), suite_png(84))
     d.text((200, 104), "editor-free.com", font=bold(52), fill=(28, 28, 33))
     d.text((98, 220), "Free editors that run in your browser", font=bold(46), fill=(28, 28, 33))
-    d.text((98, 286), "PDF · Photo · Resume · Audio · Logo · Hex   —   no upload, no sign-up", font=reg(28), fill=(93, 93, 104))
+    d.text((98, 286), " · ".join(a["name"].replace(" Studio", "") for a in APPS) + "   —   no upload, no sign-up", font=reg(28), fill=(93, 93, 104))
+    n = len(APPS)
+    size = min(120, int(1000 / n) - 22)
+    step = (1100 - 98 - size) / max(1, n - 1)
     for i, a in enumerate(APPS):
-        ic = app_icon(a, 120)
-        im.paste(ic, (98 + i * 170, 380), ic)
+        ic = app_icon(a, size)
+        im.paste(ic, (round(98 + i * step), 380), ic)
     im.save(assets / "og" / "home.png", optimize=True)
 
     # One card per app

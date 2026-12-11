@@ -1,0 +1,1335 @@
+// app.js
+// Application shell: menus, toolbar, tabs, file handling, shortcuts and the
+// actions every part of the interface calls.
+
+import { state, emit, on, setTool, select, prefs } from './store.js';
+import { $, el, showMenu, closeMenus, toast, dialog, confirmDialog, promptDialog, progress, download, pickFiles as pick, initTooltips, keyLabel, isMac, formatBytes } from './ui.js';
+import { icon } from './icons.js';
+import { t, LANG, LANGUAGES, setLang } from './i18n.js';
+import { VideoDoc, uid, clipEnd, clipDur, timecode, aspectOf, ASPECTS, isVisual } from './doc.js';
+import { Viewer } from './viewer.js';
+import { Sidebar, EXPORT_PRESETS, TEXT_PRESETS } from './sidebar.js';
+import { Inspector } from './inspector.js';
+import * as tools from './tools.js';
+import * as ops from './ops.js';
+import { makeThumbs, makePeaks, kindOf, isProjectFile, isSubtitleFile } from './media.js';
+import { compatible } from './timeline.js';
+import * as recent from './recent.js';
+import { fflate } from './lib.js';
+
+// ─── Boot ─────────────────────────────────────────────────────────────────────
+
+const actions = {};
+const viewer = new Viewer($('#viewer'), actions);
+const player = viewer.player;
+const sidebar = new Sidebar({ rail: $('#rail'), panel: $('#sidePanel'), actions, player });
+const inspector = new Inspector($('#inspector'), viewer, actions);
+
+const app = {
+  viewer, actions,
+  get doc() { return state.active; },
+  saveBlob, newProjectFromFiles, importSource,
+  showSidebar: tab => { if (isMobile()) { document.body.classList.add('side-open'); updateToolbar(); } sidebar.show(tab); },
+};
+tools.initTools(app);
+
+applyTheme(prefs('theme') || 'system');
+initTooltips();
+document.querySelectorAll('[aria-label]').forEach(n => n.setAttribute('aria-label', t(n.getAttribute('aria-label'))));
+document.body.classList.toggle('mac', isMac);
+if (prefs('inspector') === false) document.body.classList.add('insp-collapsed');
+
+// ─── Phones and small tablets ─────────────────────────────────────────────────
+
+const mobileQuery = matchMedia('(max-width: 760px)');
+const isMobile = () => document.body.classList.contains('mobile');
+function applyMobile() {
+  document.body.classList.toggle('mobile', mobileQuery.matches);
+  document.body.classList.remove('side-open', 'insp-open');
+  if ($('#toolbar').childElementCount) updateToolbar();
+}
+mobileQuery.addEventListener('change', () => { applyMobile(); emit('layout'); viewer.refresh(); });
+applyMobile();
+function closeSheets() {
+  if (!document.body.classList.contains('side-open') && !document.body.classList.contains('insp-open')) return;
+  document.body.classList.remove('side-open', 'insp-open');
+  updateToolbar();
+}
+
+// ─── Documents & tabs ─────────────────────────────────────────────────────────
+
+function activate(doc) {
+  if (state.active === doc && doc) return renderChrome();
+  viewer.finishEditing();
+  player.pause();
+  select(null);
+  state.active = doc;
+  document.body.classList.toggle('has-doc', !!doc);
+  document.body.classList.toggle('no-doc', !doc);
+  viewer.setDoc(doc);
+  sidebar.setDoc(doc);
+  inspector.setDoc(doc);
+  if (!doc) renderStart();
+  renderChrome();
+}
+
+function renderChrome() {
+  renderTabs();
+  const doc = state.active;
+  $('#docTitle').textContent = doc ? `${doc.name}${doc.dirty ? ' •' : ''}` : 'Video Studio';
+  document.title = doc ? `${doc.dirty ? '• ' : ''}${doc.name} – Video Studio` : (window.__seoTitle ??= document.title);
+  renderStatus();
+  updateToolbar();
+}
+
+function renderTabs() {
+  const strip = $('#tabstrip');
+  strip.replaceChildren(...state.docs.map(doc => {
+    const tab = el(`div.tab${doc === state.active ? '.on' : ''}`, { role: 'tab', title: doc.name },
+      el('span.tab-icon', { html: icon('film', 14) }),
+      el('span.tab-name', doc.name),
+      el('button.tab-close', { 'aria-label': t('Close'), html: doc.dirty ? '<span class="dot"></span>' + icon('close', 12) : icon('close', 12), onclick: e => { e.stopPropagation(); closeDoc(doc); } }));
+    if (doc.dirty) tab.classList.add('dirty');
+    tab.addEventListener('pointerdown', e => { if (e.button === 0 && !e.target.closest('.tab-close')) activate(doc); });
+    tab.addEventListener('auxclick', e => { if (e.button === 1) closeDoc(doc); });
+    return tab;
+  }), el('button.icon-btn.tab-add', { 'data-tip': 'New project', 'data-key': 'Mod+Alt+N', html: icon('plus', 16), onclick: () => newProject() }));
+}
+
+function addDoc(doc) {
+  state.docs.push(doc);
+  doc.addEventListener('change', e => {
+    if (doc !== state.active) return;
+    if (state.selection && !doc.clip(state.selection)) select(null);
+    renderChrome();
+    viewer.refresh();
+    if (sidebar.tab !== 'text' && sidebar.tab !== 'export') sidebar.render();
+    scheduleRecentThumb(doc);
+    void e;
+  });
+  doc.addEventListener('saved', () => renderChrome());
+  doc.addEventListener('sources', () => { prepareSources(doc); if (doc === state.active) sidebar.render(); });
+  activate(doc);
+  prepareSources(doc);
+}
+
+async function closeDoc(doc, { force = false } = {}) {
+  if (doc.dirty && !force) {
+    if (doc !== state.active) activate(doc);
+    const res = await dialog({
+      title: 'Save changes?', width: 440,
+      body: el('p.dlg-text', t('Do you want to save the project "{name}" before closing?', { name: doc.name })),
+      buttons: [{ label: "Don't save", value: 'discard' }, { spacer: true }, { label: 'Cancel', value: null }, { label: 'Save', value: 'save', primary: true }],
+    });
+    if (!res) return false;
+    if (res === 'save' && !(await saveProject())) return false;
+  }
+  const i = state.docs.indexOf(doc);
+  state.docs.splice(i, 1);
+  if (state.active === doc) activate(state.docs[Math.min(i, state.docs.length - 1)] || null);
+  else renderChrome();
+  doc.destroy();
+  return true;
+}
+
+/** Thumbnails and waveforms are made in the background after import. */
+async function prepareSources(doc) {
+  for (const s of doc.sources) {
+    if (s.preparing || s.prepared) continue;
+    s.preparing = true;
+    try {
+      if (!s.thumbs?.length) s.thumbs = await makeThumbs(s);
+      if (doc === state.active) { sidebar.render(); viewer.timeline.scheduleDecor(); }
+      if (s.hasAudio && !s.peaks) s.peaks = await makePeaks(s);
+      if (doc === state.active) viewer.timeline.scheduleDecor();
+    } catch (err) { console.warn('prepare', err); }
+    s.preparing = false;
+    s.prepared = true;
+  }
+}
+
+// ─── Opening and importing ────────────────────────────────────────────────────
+
+const MEDIA_ACCEPT = 'video/*,audio/*,image/*,.mkv,.mov,.avi,.wmv,.flv,.m4v,.ts,.mts,.vstudio,.srt,.vtt';
+
+function newProject() {
+  const n = state.docs.length + 1;
+  const doc = new VideoDoc(n > 1 ? t('Untitled project {n}', { n }) : t('Untitled project'));
+  addDoc(doc);
+  return doc;
+}
+
+/** Import one file into the active project's bin. Offers conversion when the browser can't play it. */
+async function importSource(file, doc = state.active) {
+  if (!kindOf(file)) { toast(t('"{name}" is not a video, audio or image file.', { name: file.name }), { kind: 'error' }); return null; }
+  let src;
+  try { src = await doc.addSource(file); }
+  catch (err) {
+    console.warn(err);
+    const ok = await confirmDialog('Convert this file?', t('This browser cannot read "{name}". Video Studio can convert it to MP4 on this computer (slower, nothing is uploaded).', { name: file.name }), { ok: 'Convert' });
+    if (!ok) return null;
+    const conv = await tools.withCancel('Converting…', (p, signal) => ops.transcodeForEditing(file, p, signal)).catch(e => { toast(t('Conversion failed: {msg}', { msg: e.message }), { kind: 'error', timeout: 8000 }); return null; });
+    if (!conv) return null;
+    src = await doc.addSource(conv, file.name);
+  }
+  if (src.kind === 'video' && (src.playable === false || src.decodable === false)) {
+    const ok = await confirmDialog('Convert this file?', t('"{name}" uses a codec this browser cannot play. Convert it to MP4 now? This runs on this computer and can take a while.', { name: file.name }), { ok: 'Convert' });
+    if (ok) await convertSource(src.id, doc);
+  }
+  return src;
+}
+
+async function convertSource(id, doc = state.active) {
+  const src = doc.source(id);
+  if (!src) return;
+  const conv = await tools.withCancel('Converting…', (p, signal) => ops.transcodeForEditing(src.file, p, signal)).catch(e => { toast(t('Conversion failed: {msg}', { msg: e.message }), { kind: 'error', timeout: 8000 }); return null; });
+  if (!conv) return;
+  const { probeFile } = await import('./media.js');
+  doc.replaceSourceFile(src, conv, await probeFile(conv));
+  src.prepared = false;
+  prepareSources(doc);
+  viewer.refresh();
+}
+
+/** A new project tab built from files (Open, Merge). */
+async function newProjectFromFiles(files, { sequential = true, fit = 'contain' } = {}) {
+  const media = files.filter(f => kindOf(f));
+  if (!media.length) return null;
+  const doc = new VideoDoc(media[0].name.replace(/\.[^.]+$/, ''));
+  const p = progress('Opening…');
+  const sources = [];
+  try {
+    for (const [i, f] of media.entries()) {
+      p.set(i / media.length, t('Reading {name}…', { name: f.name }));
+      try { sources.push(await doc.addSource(f)); }
+      catch {
+        p.done();
+        const s = await importSource(f, doc);
+        if (s) sources.push(s);
+      }
+    }
+  } finally { p.done(); }
+  if (!sources.length) return null;
+  // Project format from the first video (or image)
+  const first = sources.find(s => s.kind === 'video') || sources.find(s => s.kind === 'image');
+  if (first) {
+    const a = aspectOf(first.width, first.height);
+    const w = Math.round(first.width / 2) * 2, h = Math.round(first.height / 2) * 2;
+    Object.assign(doc.settings, { width: w, height: h, aspect: a, fps: first.fps ? Math.min(60, Math.round(first.fps)) || 30 : 30 });
+  }
+  for (const s of sources) {
+    const tr = doc.trackFor(s.kind === 'audio' ? 'audio' : 'video');
+    const c = doc.makeClip(s, { trackId: tr.id, start: sequential ? doc.trackEnd(tr.id) : 0 });
+    if (c.transform) { c.blurBg = fit === 'blur'; doc.fitClip(c, fit === 'cover' ? 'cover' : 'contain'); }
+    doc.clips.push(c);
+  }
+  addDoc(doc);
+  doc.markSaved();
+  rememberRecent(doc, media[0]);
+  return doc;
+}
+
+async function openFiles(files, handles = []) {
+  const projects = files.filter(isProjectFile);
+  const subs = files.filter(isSubtitleFile);
+  const media = files.filter(f => kindOf(f));
+  for (const [i, f] of files.entries()) if (isProjectFile(f)) await openProject(f, handles[i]);
+  if (media.length) {
+    if (state.active && !state.active.clips.length && !state.active.dirty) await importMany(media, {});
+    else {
+      const doc = await newProjectFromFiles(media);
+      if (doc && handles[files.indexOf(media[0])]) doc.recentHandle = handles[files.indexOf(media[0])];
+    }
+  }
+  for (const f of subs) if (state.active) await loadSubtitles(f);
+  if (!projects.length && !media.length && !subs.length && files.length) toast(t('These files cannot be opened here.'), { kind: 'error' });
+}
+
+async function openDialog() {
+  if (window.showOpenFilePicker && !window.__testDownloads) {
+    try {
+      const handles = await showOpenFilePicker({ multiple: true, types: [{ description: t('Video, audio, images and projects'), accept: { 'video/*': ['.mp4', '.mov', '.webm', '.mkv', '.m4v', '.avi'], 'audio/*': ['.mp3', '.wav', '.m4a', '.aac', '.ogg', '.flac'], 'image/*': ['.png', '.jpg', '.jpeg', '.webp', '.gif'], 'application/octet-stream': ['.vstudio'] } }] });
+      const files = await Promise.all(handles.map(h => h.getFile()));
+      return openFiles(files, handles);
+    } catch (err) { if (err.name === 'AbortError') return; }
+  }
+  const files = await pick({ accept: MEDIA_ACCEPT, multiple: true });
+  if (files.length) return openFiles(files);
+}
+
+/** Import into the current project; place on the timeline when it is empty or a position is given. */
+async function importMany(files, { at = null, trackId = null } = {}) {
+  let doc = state.active;
+  if (!doc) { await newProjectFromFiles(files); return; }
+  const wasEmpty = !doc.clips.length;
+  const added = [];
+  const p = files.length > 1 ? progress('Importing…') : null;
+  try {
+    for (const [i, f] of files.entries()) {
+      if (isSubtitleFile(f)) { await loadSubtitles(f); continue; }
+      if (isProjectFile(f)) { await openProject(f); continue; }
+      p?.set(i / files.length, t('Reading {name}…', { name: f.name }));
+      const s = await importSource(f, doc);
+      if (s) added.push(s);
+    }
+  } finally { p?.done(); }
+  if (!added.length) return;
+  if (wasEmpty && at === null) {
+    const first = added.find(s => s.kind === 'video') || added.find(s => s.kind === 'image');
+    doc.change('Add media', () => {
+      if (first) Object.assign(doc.settings, { width: Math.round(first.width / 2) * 2, height: Math.round(first.height / 2) * 2, aspect: aspectOf(first.width, first.height), fps: Math.min(60, Math.round(first.fps || 30)) || 30 });
+      for (const s of added) placeSource(doc, s, null, null);
+    });
+    viewer.timeline.fit();
+  } else if (at !== null) {
+    doc.change('Add media', () => { let tt = at; for (const s of added) { const c = placeSource(doc, s, tt, trackId); tt = clipEnd(c); } });
+  } else {
+    toast(t('{n} files added to the media bin', { n: added.length }), { kind: 'success' });
+    sidebar.show('media');
+  }
+}
+
+/** Put a source on the timeline at time at (or at the end of its track). Call inside change(). */
+function placeSource(doc, src, at, trackId) {
+  let tr = trackId && doc.track(trackId);
+  const kind = src.kind === 'audio' ? 'audio' : src.kind === 'image' ? 'image' : 'video';
+  if (!tr || tr.locked || !compatible({ kind }, tr)) tr = doc.trackFor(kind);
+  const c = doc.makeClip(src, { trackId: tr.id, start: at ?? doc.trackEnd(tr.id) });
+  doc.clips.push(c);
+  doc.resolveOverlaps(c);
+  return c;
+}
+
+Object.assign(actions, {
+  importDialog: async () => {
+    if (!state.active) newProject();
+    const files = await pick({ accept: MEDIA_ACCEPT, multiple: true });
+    if (files.length) await importMany(files, {});
+  },
+  importFiles: (files, opts) => importMany(files, opts),
+  appendSource(id) {
+    const doc = state.active, s = doc.source(id);
+    if (!s) return;
+    let c;
+    doc.change('Add clip', () => { c = placeSource(doc, s, null, null); });
+    select(c.id);
+    player.seek(c.timelineStart);
+    closeSheets();
+  },
+  addSourceAt(id, at, trackId) {
+    const doc = state.active, s = doc.source(id);
+    if (!s) return;
+    let c;
+    doc.change('Add clip', () => { c = placeSource(doc, s, at, trackId); });
+    select(c.id);
+  },
+  addAsMusic(id) {
+    const doc = state.active, s = doc.source(id);
+    let c;
+    doc.change('Add music', () => {
+      const tr = doc.addTrack('audio');
+      c = doc.makeClip(s, { trackId: tr.id, start: 0 });
+      if (c.kind === 'video') { c.kind = 'audio'; delete c.transform; delete c.crop; delete c.color; delete c.fit; delete c.blurBg; }
+      const end = doc.duration;
+      if (end > 0 && clipEnd(c) > end) c.outSec = c.inSec + end;
+      c.volume = 0.6; c.fadeOut = Math.min(3, clipDur(c) / 4);
+      doc.clips.push(c);
+    });
+    select(c.id);
+  },
+  convertSource: id => convertSource(id),
+  async removeSource(id) {
+    const doc = state.active, s = doc.source(id);
+    if (!s) return;
+    if (doc.usesSource(id)) {
+      const ok = await confirmDialog('Remove from project?', t('"{name}" is used on the timeline. Its clips will be removed too.', { name: s.name }), { ok: 'Remove', danger: true });
+      if (!ok) return;
+      doc.change('Remove media', () => { doc.clips = doc.clips.filter(c => c.sourceId !== id); });
+    }
+    s.removed = true;
+    sidebar.render();
+  },
+
+  // Timeline editing
+  split() {
+    const doc = state.active;
+    if (!doc) return;
+    const tt = player.time;
+    const sel = state.selection && doc.clip(state.selection);
+    const targets = sel && tt > sel.timelineStart && tt < clipEnd(sel) ? [sel]
+      : doc.clips.filter(c => tt > c.timelineStart + 1e-3 && tt < clipEnd(c) - 1e-3 && !doc.track(c.trackId)?.locked);
+    if (!targets.length) { toastStatus(t('Nothing to split at the playhead')); return; }
+    let right = null;
+    doc.change('Split clip', () => { for (const c of targets) right = doc.splitAt(c, tt) || right; });
+    if (right && sel) select(right.id);
+  },
+  splitClipAt(id, tt) {
+    const doc = state.active, c = doc.clip(id);
+    if (!c) return;
+    let right = null;
+    doc.change('Split clip', () => { right = doc.splitAt(c, tt); });
+    if (right) { select(right.id); player.seek(tt); }
+  },
+  deleteSelected(ripple) {
+    const doc = state.active;
+    const c = doc && state.selection && doc.clip(state.selection);
+    if (!c) return;
+    doc.change(ripple ? 'Ripple delete' : 'Delete clip', () => doc.removeClip(c, ripple));
+    select(null);
+  },
+  duplicateClip(c = state.active?.clip(state.selection)) {
+    const doc = state.active;
+    if (!c) return;
+    let copy;
+    doc.change('Duplicate clip', () => {
+      copy = structuredClone(c);
+      copy.id = uid();
+      copy.timelineStart = clipEnd(c);
+      doc.shiftAfter(c.trackId, clipEnd(c) - 1e-6, clipDur(c));
+      doc.clips.push(copy);
+    });
+    select(copy.id);
+  },
+  detachAudio(c) {
+    const doc = state.active;
+    if (!c || c.kind !== 'video') return;
+    const src = doc.source(c.sourceId);
+    if (!src?.hasAudio) return;
+    let a;
+    doc.change('Detach audio', () => {
+      const tr = doc.trackFor('audio');
+      a = { id: uid(), kind: 'audio', sourceId: c.sourceId, name: c.name, trackId: tr.id, inSec: c.inSec, outSec: c.outSec, timelineStart: c.timelineStart, speed: c.speed, volume: c.volume, muted: false, fadeIn: c.fadeIn, fadeOut: c.fadeOut };
+      c.muted = true;
+      doc.clips.push(a);
+      doc.resolveOverlaps(a);
+    });
+    select(a.id);
+  },
+  setInOut(c, which) {
+    const doc = state.active;
+    c = c || doc.clip(state.selection);
+    if (!c) return;
+    const tt = player.time;
+    if (tt <= c.timelineStart || tt >= clipEnd(c)) { toastStatus(t('Move the playhead inside the clip first')); return; }
+    doc.change('Trim clip', () => {
+      if (which === 'in') { const d = tt - c.timelineStart; c.inSec += d * (c.speed || 1); if (c.kind === 'image' || c.kind === 'text') { c.outSec -= d; c.inSec = 0; } c.timelineStart = tt; }
+      else c.outSec = c.inSec + (tt - c.timelineStart) * (c.speed || 1);
+    });
+  },
+  addTrack(kind) { const doc = state.active; doc.change('Add track', () => doc.addTrack(kind)); },
+  async renameTrack(tr) {
+    const v = await promptDialog('Rename track', 'Name', t(tr.name));
+    if (v && v.trim()) state.active.change('Rename track', () => { tr.name = v.trim(); });
+  },
+  async deleteTrack(tr) {
+    const doc = state.active;
+    const n = doc.clipsOn(tr.id).length;
+    if (n && !(await confirmDialog('Delete track?', t('The track and its {n} clips will be removed.', { n }), { ok: 'Delete', danger: true }))) return;
+    doc.change('Delete track', () => { doc.clips = doc.clips.filter(c => c.trackId !== tr.id); doc.tracks = doc.tracks.filter(x => x.id !== tr.id); });
+  },
+  openClip(c) {
+    if (c.kind === 'text') { player.seek(Math.max(player.time, c.timelineStart)); if (player.time >= clipEnd(c)) player.seek(c.timelineStart); viewer.startEditing(c.id); }
+    else { select(c.id); if (isMobile()) toggleInspector(true); else if (document.body.classList.contains('insp-collapsed')) toggleInspector(); }
+  },
+
+  // Text and subtitles
+  addText({ preset = null, x, y, edit = false } = {}) {
+    const doc = state.active;
+    if (!doc) return;
+    const p = preset || TEXT_PRESETS[0];
+    let c;
+    doc.change('Add text', () => {
+      const tr = doc.trackFor('text');
+      // Find room on the text track at the playhead (or add a new text track)
+      let track = tr;
+      const busy = trk => doc.clipsOn(trk.id).some(o => player.time < clipEnd(o) && player.time + 4 > o.timelineStart);
+      if (busy(track)) track = doc.tracks.find(x => x.kind === 'text' && !x.role && !busy(x)) || doc.addTrack('text');
+      c = doc.makeText(t(p.text), p === TEXT_PRESETS[0] && !preset ? { ...state.opts.text, size: p.style.size } : p.style, { start: player.time, dur: 4, trackId: track.id, y: y ?? p.y });
+      if (x !== undefined) c.transform.x = x;
+      else if (p.x) c.transform.x = p.x;
+      if (p.w) c.transform.w = p.w;
+      c.fadeIn = 0; c.fadeOut = 0.3; // no fade-in, so the new text is visible at the playhead right away
+      doc.clips.push(c);
+    });
+    select(c.id);
+    closeSheets();
+    if (edit || preset) requestAnimationFrame(() => viewer.startEditing(c.id));
+  },
+  addCue() {
+    const doc = state.active;
+    if (!doc) return;
+    let c;
+    doc.change('Add subtitle', () => {
+      const tr = doc.subtitleTrack() || doc.addTrack('text', { role: 'subs', name: 'Subtitles' });
+      let start = player.time;
+      const next = doc.clipsOn(tr.id).find(o => o.timelineStart > start);
+      const overlapping = doc.clipsOn(tr.id).find(o => start >= o.timelineStart && start < clipEnd(o));
+      if (overlapping) start = clipEnd(overlapping);
+      const dur = Math.max(0.5, Math.min(3, (next ? next.timelineStart : start + 3) - start));
+      c = doc.makeText(t('New subtitle'), state.opts.subtitle, { start, dur, trackId: tr.id, y: 0.86 });
+      c.transform.w = 0.84;
+      doc.clips.push(c);
+    });
+    app.showSidebar('subs');
+    select(c.id);
+    player.seek(c.timelineStart + 0.01);
+    requestAnimationFrame(() => { const ta = document.querySelector(`.cue[data-clip="${c.id}"] textarea`); ta?.focus(); ta?.select(); });
+  },
+  async importSubtitles() {
+    const [f] = await pick({ accept: '.srt,.vtt,text/vtt' });
+    if (f) await loadSubtitles(f);
+  },
+  exportSubtitles(fmt) {
+    const doc = state.active, tr = doc?.subtitleTrack();
+    if (!tr) return;
+    const cues = doc.clipsOn(tr.id).map(c => ({ start: c.timelineStart, end: clipEnd(c), text: c.text }));
+    const text = fmt === 'vtt' ? ops.toVtt(cues) : ops.toSrt(cues);
+    saveBlob(new Blob([text], { type: fmt === 'vtt' ? 'text/vtt' : 'application/x-subrip' }), `${doc.name}.${fmt}`);
+  },
+  async clearSubtitles() {
+    const doc = state.active, tr = doc?.subtitleTrack();
+    if (!tr) return;
+    if (!(await confirmDialog('Delete all subtitles?', 'All subtitle lines will be removed. You can undo this.', { ok: 'Delete', danger: true }))) return;
+    doc.change('Delete subtitles', () => { doc.clips = doc.clips.filter(c => c.trackId !== tr.id); });
+  },
+  subtitleStyle: () => tools.subtitleStyleDialog(),
+
+  // Project format
+  setAspect(a) {
+    const doc = state.active;
+    doc.change('Change aspect ratio', () => doc.setAspect(a, tools.scaledSize(doc, a)));
+    viewer.refresh();
+  },
+  setResolution(short) {
+    const doc = state.active;
+    const s = doc.settings;
+    const f = short / Math.min(s.width, s.height);
+    doc.change('Change resolution', () => { s.width = Math.round(s.width * f / 2) * 2; s.height = Math.round(s.height * f / 2) * 2; });
+  },
+  cropToRatio(c, name) {
+    const doc = state.active;
+    const src = doc.source(c.sourceId);
+    doc.change('Crop', () => {
+      if (name === 'free') { c.cropRatio = null; c.cropRatioName = null; return; }
+      const [w, h] = ASPECTS[name];
+      const r = w / h;   // wanted display ratio
+      const sa = src.width / src.height;
+      // Largest centred crop of the full source with ratio r
+      let cw = 1, ch = 1;
+      if (sa > r) cw = r / sa; else ch = sa / r;
+      Object.assign(c.crop, { x: (1 - cw) / 2, y: (1 - ch) / 2, w: cw, h: ch });
+      c.cropRatio = r; c.cropRatioName = name;
+      doc.fitClip(c, c.fit === 'custom' ? 'contain' : c.fit);
+    });
+  },
+  chooseTool,
+  saveFrame: async () => {
+    const doc = state.active;
+    if (!doc) return;
+    const blob = await player.snapshot();
+    saveBlob(blob, `${doc.name}-${timecode(player.time, 0).replace(/[:.]/g, '-')}.png`);
+  },
+  exportDialog: () => tools.exportDialog('export'),
+  exportPreset(p) {
+    const doc = state.active;
+    if (!doc) return;
+    if (p.aspect && p.aspect !== doc.settings.aspect) {
+      doc.change('Change aspect ratio', () => {
+        doc.setAspect(p.aspect, tools.scaledSize(doc, p.aspect));
+        for (const c of doc.clips) if (c.kind === 'video' || c.kind === 'image') { c.blurBg = true; doc.fitClip(c, 'contain'); }
+      });
+      viewer.refresh();
+      toast(t('Changed the format to {a} with a blurred background. Undo to go back.', { a: p.aspect }), { timeout: 5000 });
+    }
+    closeSheets();
+    return tools.exportDialog(p.target ? 'compress' : 'export', p);
+  },
+  runTool: name => runTool(name),
+});
+
+async function loadSubtitles(file) {
+  const doc = state.active || newProject();
+  const cues = ops.parseSubtitles(await file.text());
+  if (!cues.length) { toast(t('No subtitles found in {name}', { name: file.name }), { kind: 'error' }); return; }
+  doc.change('Import subtitles', () => {
+    let tr = doc.subtitleTrack();
+    if (tr) doc.clips = doc.clips.filter(c => c.trackId !== tr.id);
+    else tr = doc.addTrack('text', { role: 'subs', name: 'Subtitles' });
+    for (const q of cues) {
+      const c = doc.makeText(q.text, state.opts.subtitle, { start: q.start, dur: q.end - q.start, trackId: tr.id, y: 0.86 });
+      c.transform.w = 0.84;
+      doc.clips.push(c);
+    }
+  });
+  app.showSidebar('subs');
+  toast(t('{n} subtitles imported', { n: cues.length }), { kind: 'success' });
+}
+
+// ─── Projects (.vstudio) and saving ───────────────────────────────────────────
+
+async function buildProjectZip(doc) {
+  const { zipSync, strToU8 } = await fflate();
+  const files = { 'project.json': strToU8(JSON.stringify(doc.toJSON(), null, 1)) };
+  for (const s of doc.sources) {
+    if (s.removed && !doc.usesSource(s.id)) continue;
+    files[`media/${s.id}/${s.name.replace(/[\\/]/g, '_')}`] = [new Uint8Array(await s.file.arrayBuffer()), { level: 0 }];
+  }
+  return zipSync(files);
+}
+
+async function saveProject({ as = false } = {}) {
+  const doc = state.active;
+  if (!doc) return false;
+  viewer.finishEditing();
+  const bar = progress('Saving…');
+  let bytes;
+  try { bytes = await buildProjectZip(doc); }
+  catch (err) { bar.done(); toast(t('The project could not be saved: {msg}', { msg: err.message }), { kind: 'error' }); return false; }
+  bar.done();
+  if (!as && doc.fileHandle?.createWritable) {
+    try {
+      const w = await doc.fileHandle.createWritable();
+      await w.write(bytes); await w.close();
+      doc.markSaved();
+      toast(t('Saved'), { kind: 'success', timeout: 1600 });
+      return true;
+    } catch (err) { if (err.name === 'AbortError') return false; console.warn(err); }
+  }
+  const handle = await saveBlob(new Blob([bytes], { type: 'application/octet-stream' }), `${doc.name}.vstudio`);
+  if (handle === false) return false;
+  if (handle) { doc.fileHandle = handle; doc.name = handle.name.replace(/\.vstudio$/i, ''); }
+  doc.markSaved();
+  doc.projectFile = true;
+  return true;
+}
+
+async function openProject(file, handle = null) {
+  const p = progress('Opening…');
+  try {
+    const { unzipSync, strFromU8 } = await fflate();
+    const z = unzipSync(new Uint8Array(await file.arrayBuffer()));
+    const json = JSON.parse(strFromU8(z['project.json']));
+    const doc = new VideoDoc(json.name || file.name.replace(/\.vstudio$/i, ''));
+    for (const meta of json.sources) {
+      const key = Object.keys(z).find(k => k.startsWith(`media/${meta.id}/`));
+      if (!key) continue;
+      const f = new File([z[key]], meta.name, { type: meta.type || '' });
+      const s = await doc.addSource(f, meta.name);
+      s.id = meta.id;
+      s.removed = meta.removed;
+    }
+    doc.settings = json.settings; doc.tracks = json.tracks; doc.clips = json.clips;
+    doc.fileHandle = handle;
+    doc.projectFile = true;
+    addDoc(doc);
+    doc.markSaved();
+    rememberRecent(doc, file, handle);
+  } catch (err) {
+    console.error(err);
+    toast(t('This project file could not be opened: {msg}', { msg: err.message }), { kind: 'error', timeout: 8000 });
+  } finally { p.done(); }
+}
+
+const TYPES = {
+  mp4: ['video/mp4', 'MP4 video'], webm: ['video/webm', 'WebM video'], gif: ['image/gif', 'GIF animation'], mp3: ['audio/mpeg', 'MP3 audio'],
+  wav: ['audio/wav', 'WAV audio'], png: ['image/png', 'PNG image'], srt: ['application/x-subrip', 'Subtitles'], vtt: ['text/vtt', 'Subtitles'],
+  vstudio: ['application/octet-stream', 'Video Studio project'],
+};
+
+/** Ask where to save (File System Access API) or download. Returns the handle, null after a download, or false when cancelled. */
+async function saveBlob(blob, name) {
+  const ext = (name.match(/\.([a-z0-9]+)$/i)?.[1] || '').toLowerCase();
+  if (window.showSaveFilePicker && !window.__testDownloads) {
+    try {
+      const [mime, desc] = TYPES[ext] || [blob.type || 'application/octet-stream', 'File'];
+      const handle = await showSaveFilePicker({ suggestedName: name, types: [{ description: t(desc), accept: { [mime]: [`.${ext}`] } }] });
+      const w = await handle.createWritable();
+      await w.write(blob); await w.close();
+      return handle;
+    } catch (err) {
+      if (err.name === 'AbortError') return false;
+      console.warn(err);
+    }
+  }
+  download(blob, name);
+  return null;
+}
+
+// ─── Recent files ─────────────────────────────────────────────────────────────
+
+let recentCache = [];
+
+async function rememberRecent(doc, file, handle = null) {
+  doc.recentId = await recent.remember({ id: uid(), name: file.name, size: file.size, handle, bytes: handle ? null : new Uint8Array(file.size <= 25 * 1024 * 1024 ? await file.arrayBuffer() : new ArrayBuffer(0)) });
+  scheduleRecentThumb(doc, 1500);
+}
+
+const thumbTimers = new Map();
+function scheduleRecentThumb(doc, delay = 3000) {
+  if (!doc.recentId) return;
+  clearTimeout(thumbTimers.get(doc.id));
+  thumbTimers.set(doc.id, setTimeout(() => {
+    if (doc !== state.active) return;
+    try {
+      const c = document.createElement('canvas');
+      const s = 200 / Math.max(doc.settings.width, doc.settings.height);
+      c.width = Math.round(doc.settings.width * s); c.height = Math.round(doc.settings.height * s);
+      c.getContext('2d').drawImage(player.canvas, 0, 0, c.width, c.height);
+      recent.setThumb(doc.recentId, c.toDataURL('image/jpeg', 0.8), Math.round(doc.duration));
+    } catch { /* ignore */ }
+  }, delay));
+}
+
+function recentMenuItems() {
+  return recentCache.slice(0, 10).map(r => ({ label: r.name, raw: true, icon: /\.vstudio$/i.test(r.name) ? 'film' : 'video', action: () => openRecent(r) }));
+}
+
+async function openRecent(r) {
+  try {
+    let file = null;
+    if (r.handle) {
+      if ((await r.handle.queryPermission?.({ mode: 'read' })) !== 'granted' && (await r.handle.requestPermission?.({ mode: 'read' })) !== 'granted') return;
+      file = await r.handle.getFile();
+    } else if (r.bytes?.length) file = new File([r.bytes], r.name);
+    if (!file) { toast(t('"{name}" is too large to keep in the browser. Please open it again.', { name: r.name }), { kind: 'warn', timeout: 6000 }); return; }
+    await openFiles([file], [r.handle || null]);
+  } catch (err) { toast(t('Could not open {name}', { name: r.name }), { kind: 'error' }); console.warn(err); }
+}
+
+// ─── Tools ────────────────────────────────────────────────────────────────────
+
+function chooseTool(name) {
+  if (!state.active) return;
+  viewer.finishEditing();
+  setTool(name);
+}
+
+async function runTool(name) {
+  const fns = {
+    export: () => tools.exportDialog('export'),
+    compress: () => tools.exportDialog('compress'),
+    convert: () => tools.exportDialog('convert'),
+    trim: tools.trimDialog,
+    merge: () => tools.mergeDialog(),
+    resize: tools.resizeDialog,
+    audio: tools.audioDialog,
+    speed: tools.speedDialog,
+    subtitles: tools.subtitlesDialog,
+  };
+  closeSheets();
+  try { await fns[name]?.(); }
+  catch (err) { console.error(err); toast(t('Something went wrong: {msg}', { msg: err.message }), { kind: 'error', timeout: 8000 }); }
+}
+
+/** Start-screen tasks: open a file first when no project is open. */
+async function startTask(name) {
+  if (name === 'merge') return runTool('merge');
+  if (!state.active || !state.active.clips.length) {
+    const files = await pick({ accept: MEDIA_ACCEPT, multiple: name !== 'trim' });
+    if (!files.length) return;
+    await openFiles(files);
+    if (!state.active?.clips.length) return;
+  }
+  return runTool(name);
+}
+
+// ─── Undo / redo ──────────────────────────────────────────────────────────────
+
+function undo() {
+  const doc = state.active;
+  if (!doc) return;
+  viewer.finishEditing();
+  const label = doc.undo();
+  if (label) toastStatus(t('Undo: {what}', { what: t(label) }));
+}
+
+function redo() {
+  const doc = state.active;
+  if (!doc) return;
+  viewer.finishEditing();
+  const label = doc.redo();
+  if (label) toastStatus(t('Redo: {what}', { what: t(label) }));
+}
+
+let statusTimer = 0;
+function toastStatus(text) {
+  const s = $('#statusMsg');
+  if (!s) return;
+  s.textContent = text;
+  s.classList.add('show');
+  clearTimeout(statusTimer);
+  statusTimer = setTimeout(() => s.classList.remove('show'), 2500);
+}
+
+// ─── Clipboard (clips) ────────────────────────────────────────────────────────
+
+let clipboard = null;
+function copyClip(cut = false) {
+  const doc = state.active;
+  const c = doc && state.selection && doc.clip(state.selection);
+  if (!c) return;
+  clipboard = structuredClone(c);
+  if (cut) { doc.change('Cut', () => doc.removeClip(c)); select(null); }
+  else toastStatus(t('Copied'));
+}
+function pasteClip() {
+  const doc = state.active;
+  if (!doc || !clipboard) return;
+  let c;
+  doc.change('Paste', () => {
+    c = structuredClone(clipboard);
+    c.id = uid();
+    c.timelineStart = player.time;
+    if (!doc.track(c.trackId)) c.trackId = doc.trackFor(c.kind).id;
+    doc.clips.push(c);
+    doc.resolveOverlaps(c);
+  });
+  select(c.id);
+}
+
+// ─── Menus ────────────────────────────────────────────────────────────────────
+
+const noDoc = () => !state.active;
+const selClip = () => state.active && state.selection && state.active.clip(state.selection);
+
+function speedItems() {
+  return [0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4].map(s => ({ label: `${s}×`, raw: true, checked: () => selClip()?.speed === s, action: () => { const c = selClip(); if (c) state.active.change('Change speed', () => state.active.setSpeed(c, s)); } }));
+}
+
+function menus() {
+  return [
+    ['File', [
+      { label: 'New project', icon: 'filePlus', key: 'Mod+Alt+N', action: newProject },
+      { label: 'Open…', icon: 'open', key: 'Mod+O', action: openDialog },
+      { label: 'Open recent', submenu: recentMenuItems(), disabled: !recentCache.length },
+      { label: 'Import media…', icon: 'plus', key: 'Mod+I', action: actions.importDialog },
+      '-',
+      { label: 'Save project', icon: 'save', key: 'Mod+S', action: () => saveProject(), disabled: noDoc },
+      { label: 'Save project as…', key: 'Mod+Shift+S', action: () => saveProject({ as: true }), disabled: noDoc },
+      '-',
+      { label: 'Export video…', icon: 'export', key: 'Mod+E', action: () => runTool('export'), disabled: noDoc },
+      { label: 'Export with preset', icon: 'sliders', disabled: noDoc, submenu: EXPORT_PRESETS.map(p => ({ label: p.label, icon: p.icon, action: () => actions.exportPreset(p) })) },
+      { label: 'Save frame as image', icon: 'snapshot', action: actions.saveFrame, disabled: noDoc },
+      { label: 'Export subtitles', icon: 'subtitles', disabled: () => !state.active?.subtitleTrack(), submenu: [
+        { label: 'SRT', raw: true, action: () => actions.exportSubtitles('srt') },
+        { label: 'WebVTT', raw: true, action: () => actions.exportSubtitles('vtt') },
+      ] },
+      '-',
+      { label: 'Close', key: isMac ? 'Mod+W' : 'Mod+F4', action: () => state.active && closeDoc(state.active), disabled: noDoc },
+    ]],
+    ['Edit', [
+      { label: 'Undo', icon: 'undo', key: 'Mod+Z', action: undo, disabled: () => !state.active?.canUndo },
+      { label: 'Redo', icon: 'redo', key: isMac ? 'Mod+Shift+Z' : 'Mod+Y', action: redo, disabled: () => !state.active?.canRedo },
+      '-',
+      { label: 'Cut', key: 'Mod+X', action: () => copyClip(true), disabled: () => !selClip() },
+      { label: 'Copy', icon: 'copy', key: 'Mod+C', action: () => copyClip(), disabled: () => !selClip() },
+      { label: 'Paste', key: 'Mod+V', action: pasteClip, disabled: () => !clipboard || noDoc() },
+      { label: 'Duplicate', icon: 'duplicate', key: 'Mod+D', action: () => actions.duplicateClip(), disabled: () => !selClip() },
+      { label: 'Delete', icon: 'trash', key: 'Delete', action: () => actions.deleteSelected(false), disabled: () => !selClip() },
+      { label: 'Ripple delete', icon: 'rippleDelete', key: 'Shift+Delete', action: () => actions.deleteSelected(true), disabled: () => !selClip() },
+      '-',
+      { label: 'Language', submenu: LANGUAGES.map(([code, name]) => ({ label: name, raw: true, checked: LANG === code, action: () => setLang(code) })) },
+    ]],
+    ['View', [
+      { label: 'Play / pause', icon: 'play', key: 'Space', action: () => player.toggle(), disabled: noDoc },
+      { label: 'Loop playback', icon: 'loop', action: () => viewer.loopBtn.click(), checked: () => player.loop, disabled: noDoc },
+      '-',
+      { label: 'Zoom in timeline', icon: 'zoomIn', key: '+', action: () => viewer.timeline.zoomStep(1), disabled: noDoc },
+      { label: 'Zoom out timeline', icon: 'zoomOut', key: '-', action: () => viewer.timeline.zoomStep(-1), disabled: noDoc },
+      { label: 'Fit timeline', icon: 'zoomFit', key: 'Shift+Z', action: () => viewer.timeline.fit(), disabled: noDoc },
+      '-',
+      { label: 'Sidebar', icon: 'panelLeft', key: 'F4', action: toggleSidebar, checked: () => !document.body.classList.contains('side-collapsed') },
+      { label: 'Properties panel', icon: 'panelRight', key: 'F6', action: () => toggleInspector(), checked: () => !document.body.classList.contains('insp-collapsed') },
+      '-',
+      { label: 'Theme', icon: 'palette', submenu: [
+        { label: 'Light', checked: () => (prefs('theme') || 'system') === 'light', action: () => applyTheme('light') },
+        { label: 'Dark', checked: () => prefs('theme') === 'dark', action: () => applyTheme('dark') },
+        { label: 'Same as system', checked: () => (prefs('theme') || 'system') === 'system', action: () => applyTheme('system') },
+      ] },
+      { label: 'Full screen', icon: 'fullscreen', key: 'F11', action: toggleFullscreen },
+    ]],
+    ['Insert', [
+      { label: 'Media…', icon: 'plus', key: 'Mod+I', action: actions.importDialog },
+      { label: 'Text', icon: 'title', key: 'T', action: () => chooseTool('text'), disabled: noDoc },
+      { label: 'Text preset', icon: 'text', disabled: noDoc, submenu: TEXT_PRESETS.map(p => ({ label: p.label, action: () => actions.addText({ preset: p }) })) },
+      { label: 'Subtitle at playhead', icon: 'subtitles', action: actions.addCue, disabled: noDoc },
+      { label: 'Subtitles from file…', icon: 'open', action: actions.importSubtitles, disabled: noDoc },
+      '-',
+      { label: 'Video track', icon: 'video', action: () => actions.addTrack('video'), disabled: noDoc },
+      { label: 'Text track', icon: 'title', action: () => actions.addTrack('text'), disabled: noDoc },
+      { label: 'Audio track', icon: 'music', action: () => actions.addTrack('audio'), disabled: noDoc },
+    ]],
+    ['Clip', [
+      { label: 'Split at playhead', icon: 'scissors', key: 'S', action: actions.split, disabled: noDoc },
+      { label: 'Trim start to playhead', key: 'Q', action: () => actions.setInOut(null, 'in'), disabled: () => !selClip() },
+      { label: 'Trim end to playhead', key: 'W', action: () => actions.setInOut(null, 'out'), disabled: () => !selClip() },
+      '-',
+      { label: 'Speed', icon: 'speed', submenu: speedItems(), disabled: () => !['video', 'audio'].includes(selClip()?.kind) },
+      { label: () => (selClip()?.muted ? 'Unmute clip' : 'Mute clip'), icon: 'volumeOff', key: 'M', action: toggleMute, disabled: () => !['video', 'audio'].includes(selClip()?.kind) },
+      { label: 'Detach audio', icon: 'detach', action: () => actions.detachAudio(selClip()), disabled: () => selClip()?.kind !== 'video' },
+      '-',
+      { label: 'Fit to frame', icon: 'fitPage', action: () => fitSel('contain'), disabled: () => !['video', 'image'].includes(selClip()?.kind) },
+      { label: 'Fill frame', icon: 'fullscreen', action: () => fitSel('cover'), disabled: () => !['video', 'image'].includes(selClip()?.kind) },
+      { label: 'Crop', icon: 'crop', key: 'R', action: () => chooseTool('crop'), disabled: noDoc },
+      { label: 'Rotate 90°', icon: 'rotateRight', action: rotateSel, disabled: () => !['video', 'image', 'text'].includes(selClip()?.kind) },
+      '-',
+      { label: 'Duplicate', icon: 'duplicate', key: 'Mod+D', action: () => actions.duplicateClip(), disabled: () => !selClip() },
+      { label: 'Delete', icon: 'trash', key: 'Delete', action: () => actions.deleteSelected(false), disabled: () => !selClip() },
+    ].map(i => (typeof i === 'object' && typeof i.label === 'function' ? { ...i, label: i.label() } : i))],
+    ['Tools', [
+      { label: 'Trim & cut…', icon: 'scissors', action: () => runTool('trim'), disabled: noDoc },
+      { label: 'Compress video…', icon: 'compress', action: () => runTool('compress'), disabled: noDoc },
+      { label: 'Convert format…', icon: 'film', action: () => runTool('convert'), disabled: noDoc },
+      { label: 'Merge videos…', icon: 'merge', action: () => runTool('merge') },
+      { label: 'Crop & resize…', icon: 'aspect', action: () => runTool('resize'), disabled: noDoc },
+      { label: 'Extract, mute or replace audio…', icon: 'music', action: () => runTool('audio'), disabled: noDoc },
+      { label: 'Change speed…', icon: 'speed', action: () => runTool('speed'), disabled: noDoc },
+      { label: 'Add subtitles…', icon: 'subtitles', action: () => runTool('subtitles'), disabled: noDoc },
+      '-',
+      { label: 'Video to GIF…', icon: 'gif', action: () => actions.exportPreset(EXPORT_PRESETS.find(p => p.id === 'gif')), disabled: noDoc },
+      { label: 'Save frame as image', icon: 'snapshot', action: actions.saveFrame, disabled: noDoc },
+    ]],
+    ['Help', [
+      { label: 'Keyboard shortcuts', icon: 'keyboard', key: '?', action: showShortcuts },
+      { label: 'About Video Studio', icon: 'info', action: showAbout },
+      { label: 'Imprint', icon: 'info', action: () => window.open('/imprint/', '_blank', 'noopener') },
+    ]],
+  ];
+}
+
+function toggleMute() {
+  const c = selClip();
+  if (!c || (c.kind !== 'video' && c.kind !== 'audio')) return;
+  state.active.change(c.muted ? 'Unmute clip' : 'Mute clip', () => { c.muted = !c.muted; });
+}
+function fitSel(mode) { const c = selClip(); if (c) state.active.change(mode === 'contain' ? 'Fit to frame' : 'Fill frame', () => state.active.fitClip(c, mode)); }
+function rotateSel() {
+  const c = selClip();
+  if (!c?.transform) return;
+  state.active.change('Rotate', () => { c.transform.rotation = ((Math.round((c.transform.rotation || 0) / 90) * 90 + 90 + 180) % 360) - 180; });
+}
+
+function buildMenubar() {
+  const mb = $('#menuBtn');
+  if (!mb.firstChild) {
+    mb.innerHTML = icon('menu', 20);
+    mb.setAttribute('aria-label', t('Menu'));
+    mb.addEventListener('click', () => {
+      closeSheets();
+      const r = mb.getBoundingClientRect();
+      showMenu(menus().map(([label, items]) => ({ label, submenu: items })), r.left, r.bottom + 2);
+    });
+  }
+  const bar = $('#menubar');
+  bar.replaceChildren(...menus().map(([label], k) => {
+    const b = el('button.menubar-item', { role: 'menuitem', 'data-menu-trigger': '' }, t(label));
+    const open = () => {
+      const r = b.getBoundingClientRect();
+      bar.querySelectorAll('.open').forEach(n => n.classList.remove('open'));
+      showMenu(menus()[k][1], r.left, r.bottom + 2, { onClose: () => b.classList.remove('open') });
+      b.classList.add('open');
+    };
+    b.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      if (b.classList.contains('open')) { closeMenus(); return; }
+      open();
+    });
+    b.addEventListener('pointerenter', () => { if (bar.querySelector('.open') && !b.classList.contains('open')) open(); });
+    return b;
+  }));
+}
+
+// ─── Toolbar ──────────────────────────────────────────────────────────────────
+
+const TOOLBAR = [
+  { id: 'sidebar', icon: 'panelLeft', tip: 'Sidebar', run: () => toggleSidebar(), mobile: true },
+  { id: 'inspector', icon: 'panelRight', tip: 'Properties panel', run: () => toggleInspector(), mobile: true },
+  '|m',
+  { id: 'open', icon: 'open', tip: 'Open', key: 'Mod+O', run: openDialog, always: true },
+  { id: 'import', icon: 'plus', tip: 'Import media', key: 'Mod+I', run: () => actions.importDialog(), always: true, label: 'Import' },
+  { id: 'save', icon: 'save', tip: 'Save project', key: 'Mod+S', run: () => saveProject() },
+  '|',
+  { id: 'undo', icon: 'undo', tip: 'Undo', key: 'Mod+Z', run: undo },
+  { id: 'redo', icon: 'redo', tip: 'Redo', key: isMac ? 'Mod+Shift+Z' : 'Mod+Y', run: redo },
+  '|',
+  { tool: 'select', icon: 'select', tip: 'Select', key: 'V' },
+  { tool: 'razor', icon: 'scissors', tip: 'Razor: click a clip to cut it', key: 'C' },
+  { tool: 'crop', icon: 'crop', tip: 'Crop', key: 'R' },
+  { tool: 'text', icon: 'title', tip: 'Add text', key: 'T', label: 'Text' },
+  '|',
+  { id: 'split', icon: 'scissors', tip: 'Split at playhead', key: 'S', run: () => actions.split(), label: 'Split' },
+  { id: 'subs', icon: 'subtitles', tip: 'Subtitles', run: () => runTool('subtitles') },
+  { id: 'aspectBtn', icon: 'aspect', tip: 'Crop & resize', run: () => runTool('resize') },
+  { id: 'speedBtn', icon: 'speed', tip: 'Change speed', run: () => runTool('speed') },
+  '~',
+  { id: 'compress', icon: 'compress', tip: 'Compress video', run: () => runTool('compress'), label: 'Compress' },
+  { id: 'tools', icon: 'wand', tip: 'All tools', menu: () => menus().find(m => m[0] === 'Tools')[1], label: 'Tools' },
+  { id: 'export', icon: 'export', tip: 'Export video', key: 'Mod+E', run: () => runTool('export'), label: 'Export', primary: true },
+  { id: 'inspector', icon: 'panelRight', tip: 'Properties panel', key: 'F6', run: () => toggleInspector() },
+];
+
+function buildToolbar() {
+  const bar = $('#toolbar');
+  const nodes = [];
+  for (const item of TOOLBAR) {
+    if (item === '|') { nodes.push(el('div.tb-sep')); continue; }
+    if (item === '~') { nodes.push(el('div.grow')); continue; }
+    if (item === '|m') { nodes.push(el('div.tb-sep.m-only.m-first')); continue; }
+    const b = el('button.tb-btn', { 'data-tip': item.tip, 'data-key': item.key || null, dataset: { id: item.id || '', tool: item.tool || '' } });
+    b.innerHTML = icon(item.icon, 20);
+    if (item.mobile) b.classList.add('m-only');
+    else if (item.id === 'inspector') b.classList.add('d-only');
+    if (item.primary) b.classList.add('tb-primary');
+    if (item.label) { b.classList.add('labeled'); b.append(el('span.tb-label', t(item.label))); }
+    if (item.menu) { b.classList.add('has-menu'); b.append(el('span.tb-caret', { html: icon('chevronDown', 10) })); b.dataset.menuTrigger = ''; }
+    b.addEventListener('click', () => {
+      if (!state.active && !item.always) return;
+      if (item.menu) { const r = b.getBoundingClientRect(); showMenu(item.menu(), r.left, r.bottom + 4); return; }
+      if (item.tool) chooseTool(item.tool === state.tool && item.tool !== 'select' ? 'select' : item.tool);
+      else item.run?.();
+    });
+    nodes.push(b);
+  }
+  bar.replaceChildren(...nodes);
+  updateToolbar();
+}
+
+function updateToolbar() {
+  const doc = state.active;
+  for (const b of document.querySelectorAll('#toolbar .tb-btn')) {
+    const tool = b.dataset.tool, id = b.dataset.id;
+    b.disabled = !doc && id !== 'open' && id !== 'import';
+    if (tool) { const on_ = state.tool === tool; b.classList.toggle('on', on_); b.setAttribute('aria-pressed', String(on_)); }
+    if (id === 'undo') b.disabled = !doc?.canUndo;
+    if (id === 'redo') b.disabled = !doc?.canRedo;
+    if (id === 'inspector') b.classList.toggle('on', isMobile() ? document.body.classList.contains('insp-open') : !document.body.classList.contains('insp-collapsed'));
+    if (id === 'sidebar') b.classList.toggle('on', document.body.classList.contains('side-open'));
+  }
+}
+
+on('tool', updateToolbar);
+on('selection', () => { if (isMobile() && state.selection && document.body.classList.contains('side-open')) { /* keep drawer */ } updateToolbar(); viewer.timeline.updateBar(); });
+on('layout', () => viewer.layout());
+
+// ─── Status bar ───────────────────────────────────────────────────────────────
+
+function buildStatus() {
+  $('#statusbar').replaceChildren(
+    el('div.sb-group', el('span.sb-time', { id: 'sbTime' })),
+    el('div.sb-msg', { id: 'statusMsg' }),
+    el('div.grow'),
+    el('div.sb-privacy', { 'data-tip': 'Your files are processed on this computer and are never uploaded.' }, el('span', { html: icon('shield', 14) }), t('Offline · private')),
+    el('div.sb-group.sb-info', el('span', { id: 'sbInfo' })),
+    el('div.sb-group',
+      el('button.icon-btn.sm', { 'data-tip': 'Zoom out timeline', 'data-key': '-', html: icon('zoomOut', 16), onclick: () => viewer.timeline.zoomStep(-1) }),
+      el('button.icon-btn.sm', { 'data-tip': 'Fit timeline', 'data-key': 'Shift+Z', html: icon('zoomFit', 16), onclick: () => viewer.timeline.fit() }),
+      el('button.icon-btn.sm', { 'data-tip': 'Zoom in timeline', 'data-key': '+', html: icon('zoomIn', 16), onclick: () => viewer.timeline.zoomStep(1) })),
+  );
+}
+
+function renderStatus() {
+  const doc = state.active;
+  const time = $('#sbTime'), info = $('#sbInfo');
+  if (!time) return;
+  if (!doc) { time.textContent = ''; info.textContent = ''; return; }
+  time.textContent = `${timecode(player.time, doc.settings.fps, { frames: true })} / ${timecode(doc.duration, doc.settings.fps, { frames: true })}`;
+  info.textContent = `${doc.settings.width}×${doc.settings.height} · ${doc.settings.fps} fps`;
+}
+on('time', () => {
+  const doc = state.active;
+  const time = $('#sbTime');
+  if (doc && time) time.textContent = `${timecode(player.time, doc.settings.fps, { frames: true })} / ${timecode(doc.duration, doc.settings.fps, { frames: true })}`;
+});
+
+// ─── Context menus ────────────────────────────────────────────────────────────
+
+on('clipmenu', ({ x, y, id }) => {
+  const doc = state.active;
+  const c = doc?.clip(id);
+  if (!c) return;
+  const media = c.kind === 'video' || c.kind === 'audio';
+  showMenu([
+    c.kind === 'text' ? { label: 'Edit text', icon: 'title', action: () => actions.openClip(c) } : null,
+    { label: 'Split at playhead', icon: 'scissors', key: 'S', action: actions.split },
+    { label: 'Duplicate', icon: 'duplicate', key: 'Mod+D', action: () => actions.duplicateClip(c) },
+    { label: 'Copy', icon: 'copy', key: 'Mod+C', action: () => copyClip() },
+    '-',
+    media ? { label: 'Speed', icon: 'speed', submenu: speedItems() } : null,
+    media ? { label: c.muted ? 'Unmute clip' : 'Mute clip', icon: 'volumeOff', key: 'M', action: toggleMute } : null,
+    c.kind === 'video' && doc.source(c.sourceId)?.hasAudio ? { label: 'Detach audio', icon: 'detach', action: () => actions.detachAudio(c) } : null,
+    c.kind === 'video' || c.kind === 'image' ? { label: 'Fit to frame', icon: 'fitPage', action: () => fitSel('contain') } : null,
+    c.kind === 'video' || c.kind === 'image' ? { label: 'Fill frame', icon: 'fullscreen', action: () => fitSel('cover') } : null,
+    c.kind === 'video' || c.kind === 'image' ? { label: 'Crop', icon: 'crop', action: () => chooseTool('crop') } : null,
+    '-',
+    { label: 'Properties', icon: 'panelRight', action: () => actions.openClip({ ...c, kind: c.kind === 'text' ? 'x' : c.kind }) },
+    { label: 'Delete', icon: 'trash', key: 'Delete', action: () => actions.deleteSelected(false) },
+    { label: 'Ripple delete', icon: 'rippleDelete', key: 'Shift+Delete', action: () => actions.deleteSelected(true) },
+  ], x, y);
+});
+
+// ─── Layout toggles ───────────────────────────────────────────────────────────
+
+function toggleSidebar() {
+  if (isMobile()) {
+    const open = !document.body.classList.contains('side-open');
+    document.body.classList.remove('insp-open');
+    if (open && document.body.classList.contains('side-collapsed')) sidebar.show(sidebar.tab || 'media');
+    document.body.classList.toggle('side-open', open);
+    updateToolbar();
+    return;
+  }
+  if (document.body.classList.contains('side-collapsed')) sidebar.show(sidebar.tab || 'media'); else sidebar.show(null);
+}
+
+function toggleInspector(force) {
+  if (isMobile()) {
+    const open = force ?? !document.body.classList.contains('insp-open');
+    document.body.classList.remove('side-open');
+    document.body.classList.toggle('insp-open', open);
+    updateToolbar();
+    return;
+  }
+  document.body.classList.toggle('insp-collapsed');
+  prefs('inspector', !document.body.classList.contains('insp-collapsed'));
+  updateToolbar();
+  emit('layout');
+}
+
+function toggleFullscreen() {
+  if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.();
+}
+
+function applyTheme(theme) {
+  prefs('theme', theme);
+  const dark = theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  const btn = $('#themeBtn');
+  if (btn) { btn.innerHTML = icon(dark ? 'sun' : 'moon', 16); btn.dataset.tip = dark ? 'Light mode' : 'Dark mode'; }
+  viewer?.timeline?.scheduleDecor?.();
+}
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applyTheme(prefs('theme') || 'system'));
+$('#themeBtn').addEventListener('click', () => applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
+
+// Sidebar splitter
+(() => {
+  const split = $('#sideSplitter');
+  const saved = prefs('sideWidth');
+  if (saved) document.documentElement.style.setProperty('--side-w', `${saved}px`);
+  split.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    split.setPointerCapture(e.pointerId);
+    const panel = $('#sidePanel');
+    const start = panel.getBoundingClientRect().width, sx = e.clientX;
+    const mv = ev => { const w = Math.max(190, Math.min(480, start + ev.clientX - sx)); document.documentElement.style.setProperty('--side-w', `${w}px`); };
+    const up = () => { split.removeEventListener('pointermove', mv); split.removeEventListener('pointerup', up); prefs('sideWidth', panel.getBoundingClientRect().width); emit('layout'); };
+    split.addEventListener('pointermove', mv);
+    split.addEventListener('pointerup', up);
+  });
+})();
+
+// ─── Help dialogs ─────────────────────────────────────────────────────────────
+
+function showShortcuts() {
+  const groups = [
+    ['Playback', [['Space', 'Play / pause'], ['K', 'Pause'], ['J', 'Back 1 second'], ['L', 'Forward 1 second'], ['←', 'Previous frame'], ['→', 'Next frame'], ['Shift+←', 'Back 10 frames'], ['Shift+→', 'Forward 10 frames'], ['↑', 'Previous cut'], ['↓', 'Next cut'], ['Home', 'Go to start'], ['End', 'Go to end']]],
+    ['Editing', [['S', 'Split at playhead'], ['Q', 'Trim start to playhead'], ['W', 'Trim end to playhead'], ['Delete', 'Delete clip'], ['Shift+Delete', 'Ripple delete'], ['M', 'Mute clip'], ['Mod+D', 'Duplicate'], ['Mod+C', 'Copy'], ['Mod+V', 'Paste'], ['Mod+Z', 'Undo'], [isMac ? 'Mod+Shift+Z' : 'Mod+Y', 'Redo'], ['Alt', 'Drag without snapping']]],
+    ['Tools & project', [['V', 'Select'], ['C', 'Razor'], ['R', 'Crop'], ['T', 'Add text'], ['Escape', 'Back to Select'], ['Mod+O', 'Open'], ['Mod+I', 'Import media'], ['Mod+S', 'Save project'], ['Mod+E', 'Export video'], ['+', 'Zoom in timeline'], ['-', 'Zoom out timeline'], ['Shift+Z', 'Fit timeline'], ['F4', 'Sidebar'], ['F6', 'Properties panel']]],
+  ];
+  dialog({
+    title: 'Keyboard shortcuts', width: 760, buttons: [{ label: 'Close', value: true, primary: true }],
+    body: el('div.shortcuts', ...groups.map(([title, list]) => el('div', el('h3', t(title)), el('dl', ...list.flatMap(([k, d]) => [el('dt', el('kbd', k.includes('+') && k.length > 1 || k === 'Delete' || k === 'Space' || k === 'Escape' || k === 'Home' || k === 'End' ? (k === 'Space' ? t('Space') : k === 'Escape' ? t('Esc') : keyLabel(k)) : k === 'Esc' ? t('Esc') : k)), el('dd', t(d))]))))),
+  });
+}
+
+function showAbout() {
+  dialog({
+    title: 'About Video Studio', width: 470, buttons: [{ label: 'Close', value: true, primary: true }],
+    body: el('div.about', el('img', { src: 'icons/icon.svg', width: 56, height: 56, alt: '' }),
+      el('h2', 'Video Studio'),
+      el('p', t('A video editor that runs entirely in your browser. Your videos are opened, edited and exported on this computer and are never uploaded anywhere.')),
+      el('p.muted', t('Built with WebCodecs, Mediabunny, mp4-muxer, webm-muxer and ffmpeg.wasm. Works offline once loaded.'))),
+  });
+}
+
+// ─── Start screen ─────────────────────────────────────────────────────────────
+
+async function renderStart() {
+  recentCache = await recent.list();
+  const start = $('#start');
+  if (state.active) return;
+  const card = (ic, title, desc, fn, id) => el('button.start-card', { onclick: fn, dataset: { task: id } },
+    el('span.sc-icon', { html: icon(ic, 26) }), el('span.sc-text', el('strong', t(title)), el('span', t(desc))));
+  const recentEls = recentCache.slice(0, 12).map(r => el('button.recent', { title: r.name, onclick: () => openRecent(r) },
+    el('div.recent-thumb', r.thumb ? el('img', { src: r.thumb, alt: '' }) : el('span', { html: icon('film', 32) })),
+    el('div.recent-name', r.name),
+    el('div.recent-meta', [r.pages ? timecode(r.pages, 0) : '', new Date(r.date).toLocaleDateString()].filter(Boolean).join(' · ')),
+    el('span.recent-x', { 'data-tip': 'Remove from list', html: icon('close', 12), onclick: async e => { e.stopPropagation(); await recent.forget(r.id); renderStart(); } })));
+  start.replaceChildren(el('div.start-inner',
+    el('div.start-hero',
+      el('img', { src: 'icons/icon.svg', width: 54, height: 54, alt: '' }),
+      el('div', el('h1', 'Video Studio'), el('p', t('Cut, trim, merge, subtitle and convert videos. Everything happens on your computer; nothing is uploaded.')))),
+    el('div.start-drop', { id: 'startDrop' },
+      el('div', { html: icon('video', 34) }),
+      el('div.sd-title', t('Drop videos, music or images here')),
+      el('div.sd-sub', t('or')),
+      el('div.row.center', el('button.btn.primary.lg', { onclick: openDialog }, t('Open a video…')), el('button.btn.lg', { onclick: () => newProject() }, t('Empty project'))),
+      el('div.sd-keys', keyLabel('Mod+O')),
+      el('div.sd-privacy', el('span', { html: icon('shield', 14) }), t('Offline · private: your files never leave this device.'))),
+    el('div.start-grid',
+      card('scissors', 'Trim & cut', 'Keep the part you want, or cut a piece out', () => startTask('trim'), 'trim'),
+      card('compress', 'Compress video', 'Make it small enough for e-mail and chats', () => startTask('compress'), 'compress'),
+      card('film', 'Convert format', 'MP4, WebM or animated GIF', () => startTask('convert'), 'convert'),
+      card('merge', 'Merge videos', 'Join several clips into one video', () => startTask('merge'), 'merge'),
+      card('aspect', 'Crop & resize', '16:9, 9:16 for Reels and Shorts, 1:1, 4:5', () => startTask('resize'), 'resize'),
+      card('music', 'Audio', 'Extract the sound as MP3, mute it or replace it', () => startTask('audio'), 'audio'),
+      card('speed', 'Change speed', 'Slow motion down to 0.25×, time-lapse up to 4×', () => startTask('speed'), 'speed'),
+      card('subtitles', 'Add subtitles', 'Import or type SRT/VTT and burn them in', () => startTask('subtitles'), 'subtitles')),
+    recentEls.length ? el('div.start-recent', el('div.start-h', el('span', t('Recent files')), el('div.grow'),
+      el('button.link-btn', { onclick: async () => { await recent.clear(); renderStart(); } }, t('Clear list'))), el('div.recent-grid', ...recentEls)) : null,
+  ));
+}
+
+// ─── Drag and drop ────────────────────────────────────────────────────────────
+
+(() => {
+  let depth = 0;
+  const hint = $('#dropHint');
+  const hasFiles = e => [...(e.dataTransfer?.types || [])].includes('Files');
+  addEventListener('dragenter', e => { if (!hasFiles(e)) return; depth++; document.body.classList.add('dragging-files'); hint.firstChild.textContent = state.active ? t('Drop to add to this project. Drop on the timeline to place clips there.') : t('Drop to open'); });
+  addEventListener('dragleave', e => { if (!hasFiles(e)) return; depth = Math.max(0, depth - 1); if (!depth) document.body.classList.remove('dragging-files'); });
+  addEventListener('dragover', e => { if (hasFiles(e)) e.preventDefault(); });
+  addEventListener('drop', async e => {
+    depth = 0; document.body.classList.remove('dragging-files');
+    if (!hasFiles(e) || e.defaultPrevented) return;
+    e.preventDefault();
+    const files = [...e.dataTransfer.files];
+    if (state.active) return importMany(files, {});
+    const handles = [];
+    for (const item of e.dataTransfer.items || []) {
+      try { handles.push(item.getAsFileSystemHandle ? await item.getAsFileSystemHandle() : null); } catch { handles.push(null); }
+    }
+    openFiles(files, handles.length === files.length ? handles : []);
+  });
+})();
+
+// ─── Keyboard ─────────────────────────────────────────────────────────────────
+
+const isTyping = n => n && (n.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(n.tagName));
+
+/** Clip edges for ↑/↓ navigation. */
+function cutPoints(doc) {
+  const pts = new Set([0, doc.duration]);
+  for (const c of doc.clips) { pts.add(+c.timelineStart.toFixed(4)); pts.add(+clipEnd(c).toFixed(4)); }
+  return [...pts].sort((a, b) => a - b);
+}
+
+document.addEventListener('keydown', e => {
+  const mod = isMac ? e.metaKey : e.ctrlKey;
+  const k = e.key.toLowerCase();
+  const typing = isTyping(e.target);
+  if (document.querySelector('.backdrop.show')) return;
+
+  if (mod && !e.altKey) {
+    const handled = {
+      o: () => openDialog(),
+      s: () => saveProject({ as: e.shiftKey }),
+      e: () => state.active && runTool('export'),
+      i: () => actions.importDialog(),
+      w: () => isMac && state.active && closeDoc(state.active),
+    }[k];
+    if (handled) { e.preventDefault(); handled(); return; }
+    if (typing) return;
+    if (k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
+    if (k === 'y') { e.preventDefault(); redo(); return; }
+    if (k === 'd') { e.preventDefault(); actions.duplicateClip(); return; }
+    if (k === 'b' || k === 'k') { e.preventDefault(); actions.split(); return; }
+    if (k === 'c' && selClip()) { e.preventDefault(); copyClip(); return; }
+    if (k === 'x' && selClip()) { e.preventDefault(); copyClip(true); return; }
+    if (k === 'v' && clipboard) { e.preventDefault(); pasteClip(); return; }
+    if (k === '=' || k === '+') { e.preventDefault(); viewer.timeline.zoomStep(1); return; }
+    if (k === '-') { e.preventDefault(); viewer.timeline.zoomStep(-1); return; }
+  }
+  if (mod && e.altKey && (k === 'n' || e.code === 'KeyN')) { e.preventDefault(); newProject(); return; }
+  if (e.key === 'F4') { e.preventDefault(); toggleSidebar(); return; }
+  if (e.key === 'F6') { e.preventDefault(); toggleInspector(); return; }
+  if (e.key === 'F11') { e.preventDefault(); toggleFullscreen(); return; }
+  if (!isMac && e.ctrlKey && e.key === 'F4' && state.active) { e.preventDefault(); closeDoc(state.active); return; }
+  if (typing || !state.active) { if (e.key === '?' && !typing) showShortcuts(); return; }
+  if (mod) return;
+
+  const doc = state.active, fps = doc.settings.fps;
+  switch (e.key) {
+    case ' ': e.preventDefault(); player.toggle(); return;
+    case 'ArrowLeft': e.preventDefault(); player.step(e.shiftKey ? -10 : -1); return;
+    case 'ArrowRight': e.preventDefault(); player.step(e.shiftKey ? 10 : 1); return;
+    case 'ArrowUp': { e.preventDefault(); const p = cutPoints(doc).filter(x => x < player.time - 1 / fps / 2); player.pause(); player.seek(p.length ? p[p.length - 1] : 0); return; }
+    case 'ArrowDown': { e.preventDefault(); const p = cutPoints(doc).find(x => x > player.time + 1 / fps / 2); player.pause(); player.seek(p ?? doc.duration); return; }
+    case 'Home': e.preventDefault(); player.seek(0); return;
+    case 'End': e.preventDefault(); player.seek(doc.duration); return;
+    case 'Delete': case 'Backspace': e.preventDefault(); actions.deleteSelected(e.shiftKey); return;
+    case 'Escape':
+      if (state.tool !== 'select') setTool('select'); else select(null);
+      return;
+    case '?': showShortcuts(); return;
+    case '+': case '=': viewer.timeline.zoomStep(1); return;
+    case '-': viewer.timeline.zoomStep(-1); return;
+    default:
+  }
+  if (e.altKey) return;
+  if (e.shiftKey && k === 'z') { viewer.timeline.fit(); return; }
+  if (e.shiftKey) return;
+  const keys = {
+    s: () => actions.split(), b: () => chooseTool('razor'), c: () => chooseTool('razor'), v: () => chooseTool('select'), r: () => chooseTool('crop'), t: () => chooseTool('text'),
+    q: () => actions.setInOut(null, 'in'), w: () => actions.setInOut(null, 'out'), m: toggleMute,
+    k: () => player.pause(), j: () => { player.pause(); player.seek(player.time - 1); }, l: () => { player.pause(); player.seek(player.time + 1); },
+  };
+  if (keys[k]) { e.preventDefault(); keys[k](); }
+});
+
+document.addEventListener('paste', async e => {
+  if (isTyping(e.target)) return;
+  const files = [...(e.clipboardData?.files || [])].filter(f => kindOf(f));
+  if (files.length) { e.preventDefault(); await importMany(files, { at: state.active ? player.time : null }); return; }
+  if (clipboard && state.active) { e.preventDefault(); pasteClip(); }
+});
+
+addEventListener('beforeunload', e => {
+  if (state.docs.some(d => d.dirty)) { e.preventDefault(); e.returnValue = ''; }
+});
+
+// ─── Installed app: open files from the OS ────────────────────────────────────
+
+if ('launchQueue' in window) {
+  window.launchQueue.setConsumer(async params => {
+    const handles = params.files || [];
+    if (!handles.length) return;
+    const files = await Promise.all(handles.map(h => h.getFile()));
+    await openFiles(files, handles);
+  });
+}
+
+if ('serviceWorker' in navigator && location.protocol !== 'file:' && !navigator.webdriver) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+
+// ─── Start ────────────────────────────────────────────────────────────────────
+
+buildMenubar();
+buildToolbar();
+buildStatus();
+$('#mBackdrop').addEventListener('click', closeSheets);
+$('#sidebar').addEventListener('click', e => {
+  if (!isMobile()) return;
+  if (e.target.closest('.bin-add, .text-card, .preset')) setTimeout(closeSheets, 120);
+});
+activate(null);
+recent.list().then(l => { recentCache = l; });
+
+// Expose for tests and debugging
+window.videoStudio = { state, app, viewer, player, sidebar, actions, tools, ops, openFiles, saveProject, newProject, undo, redo, runTool };
+
+document.addEventListener('scroll', () => {
+  for (const n of [document.documentElement, document.body]) if (n.scrollTop || n.scrollLeft) { n.scrollTop = 0; n.scrollLeft = 0; }
+}, true);
+
+void formatBytes; void isVisual;
