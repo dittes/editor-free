@@ -233,7 +233,7 @@ export function smfToSong(smf, { uid = defaultUid } = {}) {
     let name = '';
     const byCh = new Map();
     const chan = ch => {
-      if (!byCh.has(ch)) byCh.set(ch, { notes: [], cc: [], program: null, volume: null, pan: null, open: new Map(), first: Infinity });
+      if (!byCh.has(ch)) byCh.set(ch, { notes: [], cc: [], events: [], program: null, volume: null, pan: null, open: new Map(), first: Infinity });
       return byCh.get(ch);
     };
     for (const e of trk.events) {
@@ -254,7 +254,13 @@ export function smfToSong(smf, { uid = defaultUid } = {}) {
         c.notes.push({ id: uid('n'), pitch: e.pitch, startTick: on.tick, durationTick: Math.max(1, e.tick - on.tick), velocity: Math.max(1, on.vel) });
       } else if (e.type === 'program') {
         const c = chan(e.ch);
+        // The first program is the track's sound; later changes are kept as timed events
         if (c.program === null) c.program = e.program;
+        else c.events.push({ tick: e.tick, type: 'program', value: e.program });
+      } else if (e.type === 'pitchBend' || e.type === 'channelPressure') {
+        chan(e.ch).events.push({ tick: e.tick, type: e.type, value: e.value });
+      } else if (e.type === 'aftertouch') {
+        chan(e.ch).events.push({ tick: e.tick, type: 'aftertouch', pitch: e.pitch, value: e.value });
       } else if (e.type === 'cc') {
         const c = chan(e.ch);
         // Volume and pan at the start become track settings; the rest stays as controller data
@@ -267,9 +273,9 @@ export function smfToSong(smf, { uid = defaultUid } = {}) {
     for (const [ch, c] of byCh) {
       // Close notes that never got a note-off at the end of the track
       for (const [pitch, q] of c.open) for (const on of q) c.notes.push({ id: uid('n'), pitch, startTick: on.tick, durationTick: Math.max(1, lastTick - on.tick || smf.ppq), velocity: on.vel });
-      if (!c.notes.length && !c.cc.length) continue;
+      if (!c.notes.length && !c.cc.length && !c.events.length) continue;
       c.notes.sort((a, b) => a.startTick - b.startTick || a.pitch - b.pitch);
-      out.push({ ti, ch, name, program: c.program ?? 0, volume: c.volume ?? 100, pan: c.pan ?? 64, notes: c.notes, cc: c.cc });
+      out.push({ ti, ch, name, program: c.program ?? 0, volume: c.volume ?? 100, pan: c.pan ?? 64, notes: c.notes, cc: c.cc, events: c.events });
     }
     if (ti === 0 && !songName && name && !byCh.size) songName = name;
   });
@@ -280,10 +286,11 @@ export function smfToSong(smf, { uid = defaultUid } = {}) {
       : o.name ? `${o.name} (${o.ch + 1})`
       : o.ch === DRUM_CH ? 'Drums' : GM_PROGRAMS[o.program],
     channel: o.ch, program: o.program, muted: false, solo: false, volume: o.volume, pan: o.pan,
-    color: TRACK_COLORS[i % TRACK_COLORS.length], notes: o.notes, cc: o.cc,
+    color: TRACK_COLORS[i % TRACK_COLORS.length], notes: o.notes, cc: o.cc, events: o.events,
   }));
   dedupeSorted(tempoMap); dedupeSorted(timeSignatures);
-  if (!tempoMap.length || tempoMap[0].tick > 0) tempoMap.unshift({ tick: 0, bpm: tempoMap.length ? tempoMap[0].bpm : 120 });
+  // Before the first tempo event the MIDI default of 120 BPM applies
+  if (!tempoMap.length || tempoMap[0].tick > 0) tempoMap.unshift({ tick: 0, bpm: 120 });
   if (!timeSignatures.length || timeSignatures[0].tick > 0) timeSignatures.unshift({ tick: 0, num: 4, den: 4 });
   return { ppq: smf.ppq, format: smf.format === 0 ? 0 : 1, tempoMap, timeSignatures, tracks, name: songName, splitByChannel: multi.size < tracks.length };
 }
@@ -322,6 +329,14 @@ function trackEvents(tr) {
   ev.push({ tick: 0, order: 1, bytes: [0xb0 | ch, 7, clamp7(tr.volume)] });
   ev.push({ tick: 0, order: 1, bytes: [0xb0 | ch, 10, clamp7(tr.pan)] });
   for (const c of tr.cc || []) ev.push({ tick: c.tick, order: 3, bytes: [0xb0 | ch, c.controller & 0x7f, clamp7(c.value)] });
+  // Timed events the editor keeps but does not edit: program changes, pitch bend, pressure
+  for (const e of tr.events || []) {
+    const b = e.type === 'program' ? [0xc0 | ch, clamp7(e.value)]
+      : e.type === 'pitchBend' ? (v => [0xe0 | ch, v & 0x7f, (v >> 7) & 0x7f])(Math.max(0, Math.min(16383, Math.round(e.value) + 8192)))
+      : e.type === 'channelPressure' ? [0xd0 | ch, clamp7(e.value)]
+      : e.type === 'aftertouch' ? [0xa0 | ch, e.pitch & 0x7f, clamp7(e.value)] : null;
+    if (b) ev.push({ tick: e.tick, order: 3, bytes: b });
+  }
   for (const n of tr.notes) {
     ev.push({ tick: n.startTick, order: 4, bytes: [0x90 | ch, n.pitch & 0x7f, Math.max(1, clamp7(n.velocity))] });
     ev.push({ tick: n.startTick + Math.max(1, n.durationTick), order: 2, bytes: [0x80 | ch, n.pitch & 0x7f, 64] });
@@ -350,7 +365,7 @@ const be16 = n => [(n >> 8) & 0xff, n & 0xff];
 
 /** Write the song as SMF type 0 (one track) or type 1 (a tempo track plus one track per instrument). */
 export function writeSMF(song, { format = song.format ?? 1 } = {}) {
-  const tracks = song.tracks.filter(t => t.notes.length || t.cc?.length || song.tracks.length === 1);
+  const tracks = song.tracks.filter(t => t.notes.length || t.cc?.length || t.events?.length || song.tracks.length === 1);
   const chunks = [];
   if (format === 0) {
     const ev = [...tempoEvents(song), ...timeSigEvents(song)];

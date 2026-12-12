@@ -255,6 +255,48 @@ if (run('desktop')) {
     assert(info.tracks.find(t => t.ch === 1).prog === 33 && info.tracks.find(t => t.ch === 9).notes.length === 1, JSON.stringify(info.tracks));
   });
 
+  await step('round trip keeps later program changes, pitch bend and pressure; 120 BPM before the first tempo event', async () => {
+    verify('make-events', path.join(OUT, 'out-events-fixture.mid'));
+    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click('.tb-btn[data-id="open"]')]);
+    await chooser.setFiles(path.join(OUT, 'out-events-fixture.mid'));
+    await page.waitForFunction(() => window.midiStudio.state.active?.name === 'out-events-fixture.mid');
+    const info = await page.evaluate(() => { const d = window.midiStudio.state.active; return { tempo: d.tempoMap, first: d.tickToSec(480), program: d.tracks[0].program, events: d.tracks[0].events }; });
+    assert(JSON.stringify(info.tempo) === JSON.stringify([{ tick: 0, bpm: 120 }, { tick: 960, bpm: 60 }]), JSON.stringify(info.tempo));
+    assert(Math.abs(info.first - 0.5) < 1e-6, `first beat lasts ${info.first}s`);
+    assert(info.program === 0 && info.events.length === 3, JSON.stringify(info.events));
+    // An unrelated edit, then save: the events must survive
+    await page.evaluate(() => { const d = window.midiStudio.state.active; d.change('Edit', () => { d.tracks[0].notes[0].velocity = 90; }); });
+    const file = await download(page, async () => { await page.keyboard.press('Control+Shift+s'); await page.waitForSelector('.dialog'); await page.locator('.dialog input[name="smf"][value="1"]').check({ force: true }); await page.fill('.dialog .field input.input', 'events'); await page.click('.dialog .btn.primary'); });
+    const v = verify('midi', file);
+    assert(JSON.stringify(v.programs) === JSON.stringify([[0, 0, 0], [960, 0, 40]]), JSON.stringify(v.programs));
+    assert(JSON.stringify(v.bends) === JSON.stringify([[1000, 0, 1000]]) && JSON.stringify(v.pressure) === JSON.stringify([[1000, 0, 50]]), JSON.stringify(v));
+    assert(v.tempos[0][0] === 0 && v.tempos[0][1] === 120 && v.tempos[1][1] === 60, JSON.stringify(v.tempos));
+  });
+
+  await step('controller lane is audible: CC7 = 0 silences, the sustain pedal holds notes (offline render)', async () => {
+    const r = await page.evaluate(async () => {
+      const { renderSong } = await import(new URL('js/player.js', location.href).href);
+      const { MidiDoc } = await import(new URL('js/doc.js', location.href).href);
+      const rms = (ch, a, b) => { a = Math.floor(a); b = Math.floor(b); let s = 0; for (let i = a; i < b; i++) s += ch[i] * ch[i]; return Math.sqrt(s / Math.max(1, b - a)); };
+      const song = cc => ({ ppq: 480, format: 1, tempoMap: [{ tick: 0, bpm: 120 }], timeSignatures: [{ tick: 0, num: 4, den: 4 }],
+        tracks: [{ name: 'Organ', channel: 0, program: 16, volume: 100, pan: 64, notes: [{ pitch: 60, startTick: 0, durationTick: 3840, velocity: 100 }, { pitch: 64, startTick: 0, durationTick: 240, velocity: 100 }], cc }] });
+      const render = async cc => (await renderSong(MidiDoc.fromSong('t.mid', song(cc)), { sampleRate: 22050, startTick: 0, endTick: 3840, tail: 0 })).channels[0];
+      const plain = await render([]);
+      const muted = await render([{ tick: 1920, controller: 7, value: 0 }]);
+      const sr = 22050;
+      const vol = { before: rms(muted, sr * 0.2, sr * 0.9), after: rms(muted, sr * 2.2, sr * 3.8), plainAfter: rms(plain, sr * 2.2, sr * 3.8) };
+      // Sustain: only the short E4 note (0–240 ticks) with the pedal down until tick 1920
+      const shortOnly = cc => ({ ppq: 480, format: 1, tempoMap: [{ tick: 0, bpm: 120 }], timeSignatures: [{ tick: 0, num: 4, den: 4 }],
+        tracks: [{ name: 'Organ', channel: 0, program: 16, volume: 100, pan: 64, notes: [{ pitch: 64, startTick: 0, durationTick: 240, velocity: 100 }], cc }] });
+      const r2 = async cc => (await renderSong(MidiDoc.fromSong('t.mid', shortOnly(cc)), { sampleRate: sr, startTick: 0, endTick: 3840, tail: 0 })).channels[0];
+      const dry = await r2([]), held = await r2([{ tick: 0, controller: 64, value: 127 }, { tick: 1920, controller: 64, value: 0 }]);
+      return { vol, sus: { dry: rms(dry, sr * 1.0, sr * 1.8), held: rms(held, sr * 1.0, sr * 1.8) } };
+    });
+    assert(r.vol.before > 0.01 && r.vol.after < r.vol.before * 0.02 && r.vol.plainAfter > 0.01, JSON.stringify(r.vol));
+    assert(r.sus.held > 0.01 && r.sus.dry < r.sus.held * 0.05, JSON.stringify(r.sus));
+    return r;
+  });
+
   await step('playback: Space plays, the playhead moves, Space pauses', async () => {
     await page.evaluate(() => void window.midiStudio.newFromTemplate('rock'));
     await page.locator('#viewer').click({ position: { x: 600, y: 300 } });

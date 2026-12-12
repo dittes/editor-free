@@ -28,7 +28,7 @@ def parse_midi(path):
     assert hlen == 6, f"header length {hlen}"
     p = 8 + hlen
     tracks, tempos, sigs, names = [], [], [], []
-    notes = []
+    notes, programs, bends, pressure = [], [], [], []
     for ti in range(ntrk):
         assert b[p:p + 4] == b"MTrk", f"track {ti}: no MTrk chunk at {p}"
         ln = struct.unpack(">I", b[p + 4:p + 8])[0]
@@ -67,10 +67,13 @@ def parse_midi(path):
                 continue
             kind, ch = s & 0xF0, s & 0x0F
             if kind in (0xC0, 0xD0):
+                (programs if kind == 0xC0 else pressure).append([tick, ch, b[q]])
                 q += 1
                 continue
             d1, d2 = b[q], b[q + 1]; q += 2
             count += 1
+            if kind == 0xE0:
+                bends.append([tick, ch, ((d2 << 7) | d1) - 8192])
             if kind == 0x90 and d2 > 0:
                 on.setdefault((ch, d1), []).append((tick, d2))
             elif kind == 0x80 or (kind == 0x90 and d2 == 0):
@@ -84,7 +87,8 @@ def parse_midi(path):
         p = end
     assert p == len(b), f"{len(b) - p} trailing bytes"
     notes.sort()
-    return {"format": fmt, "ntrk": ntrk, "ppq": div, "tempos": tempos, "sigs": sigs, "names": names, "notes": notes, "tracks": tracks}
+    return {"format": fmt, "ntrk": ntrk, "ppq": div, "tempos": tempos, "sigs": sigs, "names": names, "notes": notes, "tracks": tracks,
+            "programs": sorted(programs), "bends": sorted(bends), "pressure": sorted(pressure)}
 
 
 def check_mido(path, info):
@@ -133,6 +137,28 @@ def parse_wav(path):
     return {"channels": ch, "rate": rate, "frames": n, "seconds": round(n / rate, 3), "peak": peak, "rms": round(rms, 1)}
 
 
+def make_events(path):
+    """Type 1, ppq 480: first tempo event (60 BPM) only at tick 960; piano switches to
+    program 40 at tick 960, a pitch bend of +1000 at tick 1000 and channel pressure 50."""
+    def v(n):
+        out = [n & 0x7F]
+        n >>= 7
+        while n:
+            out.insert(0, (n & 0x7F) | 0x80); n >>= 7
+        return bytes(out)
+    def trk(ev):
+        ev += v(0) + b"\xff\x2f\x00"
+        return b"MTrk" + struct.pack(">I", len(ev)) + bytes(ev)
+    t0 = v(960) + b"\xff\x51\x03" + (1000000).to_bytes(3, "big")
+    bend = 1000 + 8192
+    t1 = (v(0) + b"\xc0\x00" + v(0) + b"\x90\x3c\x64" + v(480) + b"\x80\x3c\x40"
+          + v(480) + b"\xc0\x28" + v(0) + b"\x90\x3e\x64"
+          + v(40) + bytes([0xE0, bend & 0x7F, bend >> 7]) + v(0) + b"\xd0\x32"
+          + v(440) + b"\x80\x3e\x40")
+    data = b"MThd" + struct.pack(">IHHH", 6, 1, 2, 480) + trk(bytearray(t0)) + trk(bytearray(t1))
+    open(path, "wb").write(data)
+
+
 def main():
     mode, path = sys.argv[1], sys.argv[2]
     try:
@@ -147,12 +173,15 @@ def main():
                 got = sorted(map(list, info["notes"]))
                 want = sorted(map(list, exp["notes"]))
                 assert got == want, f"notes differ: got {got[:6]}… ({len(got)}), want {want[:6]}… ({len(want)})"
-            out = {k: info[k] for k in ("format", "ntrk", "ppq", "tempos", "sigs", "names", "mido")}
+            out = {k: info[k] for k in ("format", "ntrk", "ppq", "tempos", "sigs", "names", "mido", "programs", "bends", "pressure")}
             out["noteCount"] = len(info["notes"])
             out["firstNotes"] = info["notes"][:4]
             print(json.dumps(out))
         elif mode == "wav":
             print(json.dumps(parse_wav(path)))
+        elif mode == "make-events":
+            make_events(path)
+            print(json.dumps({"ok": True}))
         elif mode == "make-type0":
             make_type0(path)
             print(json.dumps({"ok": True}))

@@ -323,6 +323,13 @@ export function click(ctx, dest, when, accent) {
 // ─── Mixer ────────────────────────────────────────────────────────────────────
 
 /** Master bus (gain → gentle limiter) plus one strip (volume, pan) per track. */
+/** The last value of a controller at or before a tick (or the fallback). */
+export function ccAt(tr, controller, tick, fallback) {
+  let best = -1, v = fallback;
+  for (const c of tr.cc || []) if (c.controller === controller && c.tick <= tick && c.tick >= best) { best = c.tick; v = c.value; }
+  return v;
+}
+
 export class Mixer {
   constructor(ctx, dest = ctx.destination) {
     this.ctx = ctx;
@@ -351,15 +358,45 @@ export class Mixer {
     return s;
   }
 
-  /** Apply volume, pan, mute and solo of all tracks. */
-  update(tracks) {
+  /**
+   * Apply mute, solo, volume and pan of all tracks, with the controller values
+   * (CC7 volume, CC11 expression, CC10 pan) in force at `tick`. Without `when`
+   * the change glides in now; with it, it is set exactly at that time.
+   */
+  update(tracks, tick = 0, when) {
     const solo = tracks.some(t => t.solo);
     for (const tr of tracks) {
       const s = this.strip(tr);
-      const audible = !tr.muted && (!solo || tr.solo);
-      const v = audible ? (tr.volume / 127) ** 2 * 1.25 : 0;
-      s.gain.gain.setTargetAtTime(v, this.ctx.currentTime, 0.015);
-      if (s.pan) s.pan.pan.setTargetAtTime(Math.max(-1, Math.min(1, (tr.pan - 64) / 63)), this.ctx.currentTime, 0.015);
+      s.audible = !tr.muted && (!solo || tr.solo);
+      s.vol = ccAt(tr, 7, tick, tr.volume);
+      s.expr = ccAt(tr, 11, tick, 127);
+      s.panV = ccAt(tr, 10, tick, tr.pan);
+      // Anything scheduled from an earlier start point no longer applies
+      if (when !== undefined) { s.gain.gain.cancelScheduledValues(Math.max(0, when)); s.pan?.pan.cancelScheduledValues(Math.max(0, when)); }
+      this.apply(s, when);
+    }
+  }
+
+  /** A controller change during playback or rendering, at context time `when`. */
+  automate(tr, controller, value, when) {
+    const s = this.strip(tr);
+    if (s.audible === undefined) s.audible = !tr.muted;
+    if (controller === 7) s.vol = value; else if (controller === 11) s.expr = value; else if (controller === 10) s.panV = value; else return;
+    s.vol ??= tr.volume; s.expr ??= 127; s.panV ??= tr.pan;
+    this.apply(s, when);
+  }
+
+  apply(s, when) {
+    const g = s.audible ? (s.vol / 127) ** 2 * (s.expr / 127) ** 2 * 1.25 : 0;
+    const p = Math.max(-1, Math.min(1, (s.panV - 64) / 63));
+    if (when === undefined) {
+      const now = this.ctx.currentTime;
+      s.gain.gain.cancelScheduledValues(now);
+      s.gain.gain.setTargetAtTime(g, now, 0.015);
+      if (s.pan) { s.pan.pan.cancelScheduledValues(now); s.pan.pan.setTargetAtTime(p, now, 0.015); }
+    } else {
+      s.gain.gain.setValueAtTime(g, Math.max(0, when));
+      if (s.pan) s.pan.pan.setValueAtTime(p, Math.max(0, when));
     }
   }
 

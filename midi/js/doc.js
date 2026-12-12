@@ -43,7 +43,7 @@ export class MidiDoc extends EventTarget {
     d.tracks = song.tracks.map((t, i) => ({
       id: t.id || uid('t'), name: t.name, channel: t.channel ?? 0, program: t.program ?? 0, muted: !!t.muted, solo: !!t.solo,
       volume: t.volume ?? 100, pan: t.pan ?? 64, color: t.color || TRACK_COLORS[i % TRACK_COLORS.length],
-      notes: t.notes.map(x => ({ ...x, id: x.id || uid('n') })), cc: (t.cc || []).map(x => ({ ...x })),
+      notes: t.notes.map(x => ({ ...x, id: x.id || uid('n') })), cc: (t.cc || []).map(x => ({ ...x })), events: (t.events || []).map(x => ({ ...x })),
     }));
     if (!d.tracks.length) d.newTrack('Piano');
     d.title = song.name || '';

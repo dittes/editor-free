@@ -12,16 +12,45 @@ import * as ops from './ops.js';
 const LOOKAHEAD = 0.15;     // seconds scheduled ahead
 const TICK_MS = 25;
 
-/** Flatten the song into note events sorted by start second. */
+/** Ticks where the sustain pedal (CC64) goes down and up again: [[on, off], …]. */
+function sustainSpans(tr) {
+  const spans = [];
+  let on = null;
+  for (const c of [...(tr.cc || [])].filter(c => c.controller === 64).sort((a, b) => a.tick - b.tick)) {
+    if (c.value >= 64 && on === null) on = c.tick;
+    else if (c.value < 64 && on !== null) { spans.push([on, c.tick]); on = null; }
+  }
+  if (on !== null) spans.push([on, Infinity]);
+  return spans;
+}
+
+/**
+ * Flatten the song into note events sorted by start second. A note released while
+ * the sustain pedal is down keeps sounding until the pedal comes up.
+ */
 export function flatten(doc) {
   const tl = doc.time;
   const out = [];
   for (const tr of doc.tracks) {
+    const spans = sustainSpans(tr);
     for (const n of tr.notes) {
+      let end = n.startTick + n.durationTick;
+      const held = spans.find(([a, b]) => end >= a && end < b);
+      if (held) end = Math.min(held[1], Number.isFinite(held[1]) ? held[1] : end + doc.ppq * 8);
       const s = tl.toSec(n.startTick);
-      out.push({ s, d: Math.max(0.01, tl.toSec(n.startTick + n.durationTick) - s), tr, n });
+      out.push({ s, d: Math.max(0.01, tl.toSec(end) - s), tr, n });
     }
   }
+  out.sort((a, b) => a.s - b.s);
+  return out;
+}
+
+const MIX_CC = new Set([7, 10, 11]);
+/** Volume, pan and expression changes sorted by second, for the mixer. */
+export function flattenCC(doc) {
+  const tl = doc.time;
+  const out = [];
+  for (const tr of doc.tracks) for (const c of tr.cc || []) if (MIX_CC.has(c.controller)) out.push({ s: tl.toSec(c.tick), tr, controller: c.controller, value: c.value });
   out.sort((a, b) => a.s - b.s);
   return out;
 }
@@ -57,7 +86,7 @@ export class Player {
 
   ensureMixer() {
     if (!this.mixer || this.mixer.ctx !== this.ctx) this.mixer = new Mixer(this.ctx);
-    if (this.doc) this.mixer.update(this.doc.tracks);
+    if (this.doc) this.mixer.update(this.doc.tracks, this.tick());
     return this.mixer;
   }
 
@@ -66,14 +95,16 @@ export class Player {
     this.doc = doc;
     this.position = doc?._pos || 0;
     this.events = null;
-    if (doc && this.mixer) this.mixer.update(doc.tracks);
+    this.ccEvents = null;
+    if (doc && this.mixer) this.mixer.update(doc.tracks, doc.secToTick(this.position));
   }
 
   /** The song changed: rebuild the event list and keep playing from where we are. */
   resync() {
     if (!this.doc) return;
     this.events = null;
-    if (this.mixer) this.mixer.update(this.doc.tracks);
+    this.ccEvents = null;
+    if (this.mixer) this.mixer.update(this.doc.tracks, this.tick());
     if (this.playing) {
       const now = this.time();
       this.killScheduled();
@@ -128,7 +159,11 @@ export class Player {
     this.cursor = from;            // song seconds scheduled so far
     this.cursorCtx = t0;
     this.events ??= flatten(this.doc);
+    this.ccEvents ??= flattenCC(this.doc);
     this.idx = lowerBound(this.events, from);
+    this.ccIdx = lowerBound(this.ccEvents, from);
+    // Controller state (volume, pan, expression) as it is at the start point
+    this.mixer.update(this.doc.tracks, this.doc.secToTick(from), t0);
     clearInterval(this.timer);
     this.timer = setInterval(() => this.schedule(), TICK_MS);
     this.schedule();
@@ -139,6 +174,7 @@ export class Player {
     const ctx = this.ctx;
     const horizon = ctx.currentTime + LOOKAHEAD;
     this.events ??= flatten(this.doc);
+    this.ccEvents ??= flattenCC(this.doc);
     let guard = 0;
     while (this.cursorCtx < horizon && guard++ < 8) {
       const loop = this.loopRange;
@@ -155,6 +191,10 @@ export class Player {
         if (loop && ev.s + d > loop.e) d = Math.max(0.02, loop.e - ev.s);
         this.voice(ev.tr, ev.n.pitch, ev.n.velocity, base + ev.s, d);
       }
+      while (this.ccIdx < this.ccEvents.length && this.ccEvents[this.ccIdx].s < b) {
+        const c = this.ccEvents[this.ccIdx++];
+        if (c.s >= a - 1e-6) this.mixer.automate(c.tr, c.controller, c.value, base + c.s);
+      }
       if (this.metronome) for (const bt of beatsBetween(this.doc, a, b)) click(ctx, this.mixer.master, base + bt.s, bt.accent);
       this.cursorCtx = base + b;
       this.cursor = b;
@@ -163,6 +203,8 @@ export class Player {
         this.segs.push({ ctx: this.cursorCtx, song: loop.s });
         if (this.segs.length > 8) this.segs.splice(0, this.segs.length - 8);
         this.idx = lowerBound(this.events, loop.s);
+        this.ccIdx = lowerBound(this.ccEvents, loop.s);
+        this.mixer.update(this.doc.tracks, this.doc.secToTick(loop.s), this.cursorCtx);
       }
     }
   }
@@ -261,14 +303,10 @@ export async function renderSong(doc, { sampleRate = 44100, startTick = 0, endTi
   const length = Math.ceil(seconds * sampleRate);
   const ctx = new OfflineAudioContext(2, length, sampleRate);
   const mixer = new Mixer(ctx);
-  // Mute/solo/volume/pan as set (setTargetAtTime from 0 → use direct values offline)
+  // Mute/solo/volume/pan as set, plus the controller values in force at the start
   const solo = doc.tracks.some(t => t.solo);
-  for (const tr of doc.tracks) {
-    const s = mixer.strip(tr);
-    const audible = !tr.muted && (!solo || tr.solo);
-    s.gain.gain.value = audible ? (tr.volume / 127) ** 2 * 1.25 : 0;
-    if (s.pan) s.pan.pan.value = Math.max(-1, Math.min(1, (tr.pan - 64) / 63));
-  }
+  mixer.update(doc.tracks, startTick, 0);
+  for (const c of flattenCC(doc)) if (c.s > s0 && c.s < s1) mixer.automate(c.tr, c.controller, c.value, c.s - s0);
   const events = flatten(doc).filter(e => e.s >= s0 - 1e-6 && e.s < s1 && !e.tr.muted && (!solo || e.tr.solo));
   // Schedule in slices with suspend() so the progress bar moves and memory stays flat
   const slice = 2;

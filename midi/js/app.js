@@ -244,6 +244,7 @@ async function importFiles(files) {
         const nt = doc.newTrack(`${tr.name} (${name})`.slice(0, 60), { channel: tr.channel, program: tr.program, volume: tr.volume, pan: tr.pan });
         nt.notes = tr.notes.map(n => ({ ...n, id: uid('n'), startTick: Math.round(n.startTick * k), durationTick: Math.max(1, Math.round(n.durationTick * k)) }));
         nt.cc = tr.cc.map(c => ({ ...c, tick: Math.round(c.tick * k) }));
+        nt.events = (tr.events || []).map(e => ({ ...e, tick: Math.round(e.tick * k) }));
         added++;
       }
     }
@@ -626,8 +627,9 @@ Object.assign(actions, {
     const doc = docOrNull(); if (!doc || ids.length < 2) return;
     doc.change('Merge tracks', () => {
       const [first, ...rest] = ids.map(id => doc.track(id));
-      for (const x of rest) { first.notes.push(...x.notes); first.cc.push(...x.cc); }
+      for (const x of rest) { first.notes.push(...x.notes); first.cc.push(...x.cc); (first.events ||= []).push(...(x.events || [])); }
       first.cc.sort((a, b) => a.tick - b.tick);
+      first.events?.sort((a, b) => a.tick - b.tick);
       doc.tracks = doc.tracks.filter(x => !rest.includes(x));
       doc.activeTrackId = first.id;
       doc.sortNotes();
@@ -685,7 +687,7 @@ function setActiveTrack(id) {
   roll.invalidate();
 }
 on('activetrack', setActiveTrack);
-on('mixer', () => player.mixer?.update(state.active?.tracks || []));
+on('mixer', () => player.mixer?.update(state.active?.tracks || [], player.tick()));
 
 on('trackcmd', ({ id, cmd }) => {
   const doc = docOrNull(); if (!doc) return;
@@ -723,7 +725,7 @@ on('trackcmd', ({ id, cmd }) => {
       doc.activeTrackId = copy.id;
     });
   }
-  if (cmd === 'clear') doc.change('Clear track', () => { const x = doc.track(id); doc.selectedNoteIds = []; x.notes = []; x.cc = []; });
+  if (cmd === 'clear') doc.change('Clear track', () => { const x = doc.track(id); doc.selectedNoteIds = []; x.notes = []; x.cc = []; x.events = []; });
   if (cmd === 'rename') {
     sidebar.show('tracks');
     if (isMobile()) document.body.classList.add('side-open');
