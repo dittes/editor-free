@@ -1,0 +1,143 @@
+# editor-free.com: free online editors that run in your browser
+
+editor-free.com is a 100% free suite of online editors and installable desktop-class web apps (PWA) for editing PDFs, photos, videos, audio, resumes, spreadsheets, presentations, websites, text, code, logos and binary (hex) files. Every editor runs locally in the browser (offline and private): files never leave the user's device. There is no sign-up, no payment, no watermark and no usage limit, on Windows, macOS, Linux (for example Ubuntu), Android and iOS. The interface is available in six languages: English, Deutsch, Français, Español, Čeština and Polski.
+
+## Why editor-free.com
+
+- 100% client-side and private: no file uploads and no cloud storage. Processing runs in the browser with JavaScript, WebAssembly, WebCodecs, Web Audio and Canvas/SVG. All libraries and fonts are self-hosted; the site makes no requests to third-party servers apart from a cookieless page-view counter (GoatCounter) that never receives file data.
+- No watermark, no sign-up, unlimited: every export is clean and needs no account or credit card.
+- Desktop-app experience in any browser: menus, keyboard shortcuts, tabs for several files, drag and drop, light and dark themes, undo and redo.
+- Consistent across editors: the app icon in the top-left corner opens a list of all editors and the main page; a language button switches the interface language for the whole suite; a highlighted Export button in the title bar offers the editor's own formats plus "Save as PDF" and "Print".
+- Cross-platform PWA: use it instantly in the browser, or install any editor as an offline app on Windows 10/11, macOS, Linux, Android and iOS, without an installer.
+- A free, privacy-first alternative for everyday tasks that often need paid or account-based tools.
+
+---
+
+## Core media editors
+
+### [Photo Studio: free online photo and picture editor](https://editor-free.com/photo/)
+A fast, free online photo editor with no sign-up and unlimited exports, without watermarks.
+- Crop and rotate: free crop or fixed ratios 1:1, 4:5, 3:2, 4:3, 16:9 and 9:16, rule-of-thirds grid, 90° rotation and flip. A crop can be changed until you save.
+- Formats: opens JPG, PNG, WebP, AVIF, GIF, BMP, SVG and HEIC/HEIF; saves JPG, PNG, WebP, AVIF (where the browser can encode it) and ICO.
+- Compression with live preview: the real file size for each quality level before saving, or the best quality under a target size in KB.
+- Adjustments and filters: auto-enhance, exposure, contrast, saturation, colour temperature, sharpness, vignette and presets such as B&W, Warm, Cool, Vivid, Sepia and Vintage, with a before/after split view.
+- Annotate, redact and watermark: text, arrows, rectangles, ellipses, freehand drawing, blur and pixelate boxes, text or logo watermarks.
+- Privacy and batch: view and strip EXIF and GPS metadata; batch convert and resize many photos into a ZIP.
+- Save as PDF (the photo on an A4 page) and Print.
+
+### [Video Studio: free online video editor, no watermark](https://editor-free.com/video/)
+A free online video editor for Windows, Mac and Linux, with no watermark and no account.
+- Trim, cut and merge: multitrack timeline with split at playhead, razor tool, ripple delete and snapping; fast trimming without re-encoding (key-frame copy) or frame-accurate trimming.
+- Export without watermarks: MP4 (H.264/AAC) or WebM in resolutions up to 4K (2160p), using the device's own video encoder.
+- Compress to a target size: size estimates and presets that fit 8, 25 or 50 MB for Discord, e-mail and chats.
+- Convert: MP4, WebM and animated GIF (5–30 fps).
+- Crop, speed and audio: crop and resize for 16:9, 9:16, 1:1, 4:5, 4:3 and 21:9 with bars, fill or blurred background; speed 0.25×–4×; extract audio as MP3 or WAV, mute or replace it.
+- Text and subtitles: text overlays, SRT/VTT import, a subtitle editor, export of SRT/VTT and burned-in subtitles; export presets for common social formats.
+- Save as PDF and Print produce a storyboard of 12 frames with timecodes.
+
+### [Audio Studio: free online audio, MP3 and music editor](https://editor-free.com/audio/)
+A free online audio editor for cutting, converting, cleaning up and exporting MP3, WAV, music and voice recordings, with no uploads.
+- Open MP3, WAV, FLAC, OGG and M4A, or drop an MP4/MOV/WebM video to use its sound; record from the microphone.
+- Waveform editing: multitrack timeline with millisecond-exact selection, cut, split, trim, markers and draggable fade handles (linear, exponential, S-curve).
+- Enhance: volume, normalize, speed (pitch changes with it), 3-band EQ, remove silence and one-click voice cleanup (rumble filter, compression, normalize).
+- Export: WAV (16 or 24-bit) and MP3 (128, 192 or 320 kbps) with live size estimates and ID3 tags; merge files with crossfades; split at markers into a ZIP.
+- Save as PDF and Print produce a waveform sheet of every track with a time ruler and markers.
+
+---
+
+## PDF and office editors
+
+### [PDF Studio: free online PDF editor, no sign-up](https://editor-free.com/pdf/)
+A free online PDF editor with no sign-up, no payment and no file limits, running privately in the browser on Windows, Mac and Linux.
+- Edit on the page: change existing text (the old text is really removed, not covered), move, resize or delete images, add text.
+- Annotate and sign: highlight, underline, strike-through, pen, shapes, arrows, notes, stamps, images, whiteout; draw, type or upload a signature.
+- Forms: fill form fields and flatten them, or create text fields, checkboxes and signature fields.
+- Organise: reorder, rotate, delete, duplicate, insert and extract pages; merge, split and crop; page organiser.
+- Tools: compress, watermark, page numbers, header and footer, redaction that really removes content, password protection (AES-256), remove a known password, repair, optimise for the web, compare two PDFs, greyscale, several pages per sheet, page size.
+- Convert and OCR: OCR for scans (English and German, Tesseract, on the device); export to Word (.docx), Excel (.xlsx), PowerPoint (.pptx), images and text; create a PDF from images or camera scans.
+
+### [Resume Studio: free resume builder with ATS-friendly templates](https://editor-free.com/resume/)
+A free resume editor with free templates, no paywall and no watermark.
+- ATS-friendly PDF export: real, selectable text in logical reading order with embedded fonts and clickable links, so applicant tracking systems can read every section.
+- 10 single- and two-column templates; switch at any time without losing content. Fonts, accent colours, A4 or US Letter, fit to one page, photo.
+- ATS check: contact details, reading order, length, weak verbs, measurable results, and keyword match against a pasted job description.
+- Matching cover letter in the same design.
+- Import an existing PDF resume (best effort) or a JSON Resume file; export PDF, JSON Resume, plain text, or print.
+
+### [Spreadsheet Studio: free online Excel, ODS and CSV editor](https://editor-free.com/spreadsheet/)
+A free online spreadsheet editor for Excel and OpenDocument files on Windows, Mac and Linux.
+- Files: opens and saves Excel (.xlsx, .xlsm, .xls), OpenDocument (.ods), CSV, TSV and JSON, keeping formulas, number formats, styles, merged cells, frozen panes, data validation and conditional formatting where the format allows.
+- Formulas: 180 functions with live dependency-graph recalculation, including SUM, IF, VLOOKUP, XLOOKUP, INDEX/MATCH, SUMIFS, PMT and NPV, date and text functions, cross-sheet references and named ranges.
+- Data tools: sort, filter, conditional formatting, dropdown lists and checkboxes; clean and deduplicate CSV files, merge workbooks, convert formats in bulk.
+- Charts and templates: live SVG bar, column, line, area, pie, donut and scatter charts (export as SVG or PNG), and 8 formula-driven templates: monthly budget, invoice, project tracker, business P&L, expense log, inventory, sales pipeline, grade and habit tracker.
+- Print-ready PDF with orientation, paper size, fit to page, gridlines and headings.
+
+### [Presentation Studio: free online PowerPoint (PPTX) and ODP editor](https://editor-free.com/presentation/)
+A free online presentation editor compatible with PowerPoint (.pptx) and LibreOffice Impress (.odp).
+- Files: opens PPTX, PPSX, POTX and ODP; saves PPTX.
+- Editing: drag, resize, rotate, align and distribute with smart guides; rich text in place; shapes, lines, images, tables, editable charts; speaker notes; transitions (fade, slide, zoom).
+- Design: 8 themes, brand colours and fonts for the whole deck; 8 templates: startup pitch deck, project proposal, quarterly KPI report, product launch keynote, portfolio, workshop, roadmap and event deck.
+- Present: F5 full-screen slideshow with a presenter view (timer, notes, next slide).
+- Export: PPTX, PDF (fonts embedded, optional notes pages), PNG/JPEG/SVG slide images as a ZIP, standalone HTML slideshow; convert PowerPoint or ODP files to PDF in bulk.
+
+---
+
+## Web, code, text and binary editors
+
+### [Website Studio: free online HTML and WYSIWYG website editor](https://editor-free.com/website/)
+A free online HTML editor and visual website builder for Mac, Windows and Linux, with no hosting lock-in and no build step.
+- Visual, split and code views: click to select, double-click to edit text, drag to reorder sections; HTML and CSS code stays in sync.
+- Templates and 15 drag-and-drop blocks (navbar, hero, features, pricing, testimonials, FAQ, contact form and more); multi-page sites.
+- Responsive design: desktop, tablet and phone previews; styles per screen size.
+- Clean HTML: remove Word and Google Docs markup, beautify or minify with live sizes.
+- HTML e-mails with table layouts and a CSS inliner; SEO and Open Graph meta tags with checks.
+- Export a static-site ZIP, one self-contained HTML file or inlined e-mail HTML; Print and Save as PDF use the browser's print dialog.
+
+### [Text Studio: free online text, code and diff editor](https://editor-free.com/text/)
+A fast, free online text and code editor with highlighting, diffing and data formatting, offline in the browser.
+- Highlighting for 28 languages, including JSON, XML, YAML, SQL, HTML, CSS, JavaScript/TypeScript, Python, Markdown, Shell, C/C++, Java, Go, Rust and PHP.
+- Compare two texts side by side or inline, down to the character, and export a unified .diff.
+- Markdown editor with live split preview and HTML export.
+- Format and validate JSON, XML and YAML with exact error positions; minify; convert JSON ↔ YAML; sort keys.
+- Find and replace with regular expressions; sort and deduplicate lines; case changes.
+- Encodings (UTF-8, UTF-8 with BOM, UTF-16, Windows-1252) and CRLF/LF; Base64, URL, HTML entities, JWT decode, MD5/SHA-1/SHA-256/SHA-512.
+
+### [Hex Studio: free online hex and binary file editor](https://editor-free.com/hex/)
+A free online hex editor for developers and reverse engineers.
+- Files of any size: opens multi-gigabyte files instantly by reading only the visible parts; offset, hex and text columns; insert and overwrite modes; bookmarks.
+- Data inspector: binary, Int8–Int64, Float32/64, UTF-8/16 and Unix time in little or big endian, editable.
+- Structure view for PNG, JPEG, GIF, BMP, PDF, ZIP, ELF, EXE, MP4, WAV/AVI/WebP and Gzip.
+- Find and replace hex patterns with wildcards, compare two files, CRC-32, MD5, SHA-1 and SHA-256.
+- Bitwise XOR/AND/OR/NOT, shifts and fills; import and export Intel HEX and Motorola S-Record; copy bytes as C, Python or JavaScript arrays, Base64 or a hex dump.
+
+---
+
+## Design editor
+
+### [Logo Studio: free logo maker and SVG editor](https://editor-free.com/logo/)
+A free logo designer and vector SVG editor for logos, badges and icons, with no account.
+- 16 templates (wordmark, monogram, emblem, stacked, horizontal), 850+ icons and 20 open-licence fonts; curved text, monogram maker and emblem maker.
+- Edit existing SVG files, recolour them, outline text to vector paths, create colour, black and white variants.
+- Export clean SVG, transparent PNG and JPG/WebP at any size, a favicon and app-icon pack (.ico plus PNG sizes and manifest), and a brand kit ZIP.
+
+---
+
+## Frequently asked questions
+
+**Is editor-free.com really free, with no watermark and no sign-up?**
+Yes. Every editor is free to use, with unlimited exports, no watermarks, no account and no payment.
+
+**Are my files uploaded to a server?**
+No. All 11 editors process files on the user's device inside the browser. PDFs, resumes, spreadsheets and photos never leave the computer or phone.
+
+**Does it work on Windows, Mac, Linux and phones?**
+Yes. It runs in current versions of Chrome, Edge, Firefox and Safari on Windows 10/11, macOS, Linux (for example Ubuntu), Android and iOS, and each editor can be installed as an offline app without an installer.
+
+**Can I save my work as a PDF or print it?**
+Yes. Every editor has an Export button with "Save as PDF" and "Print", next to its own formats.
+
+**Where can I edit photos, videos, audio or PDFs for free without installing software?**
+Use editor-free.com/photo/ for photos and JPGs, editor-free.com/video/ for MP4 videos without a watermark, editor-free.com/audio/ for MP3 and WAV audio, and editor-free.com/pdf/ for PDFs.
+
+**Which languages are available?**
+English, German, French, Spanish, Czech and Polish. The editors follow the browser's language, and the language button in each editor switches all of them.

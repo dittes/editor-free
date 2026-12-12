@@ -2,9 +2,9 @@
 // show up at once) and fall back to the cache when offline. Libraries and
 // fonts are cached the first time they are used.
 
-const CACHE = 'resumestudio-v2';
+const CACHE = 'resumestudio-v3';
 const CORE = [
-  '../shared/app.css', '../shared/ui.js', '../shared/i18n.js', '../shared/recent.js', '../shared/suite.js', '../shared/suite.css', '../shared/stats.js',
+  '../shared/app.css', '../shared/ui.js', '../shared/i18n.js', '../shared/recent.js', '../shared/suite.js', '../shared/suite.css', '../shared/export.js', '../shared/stats.js',
   './', 'index.html', 'manifest.webmanifest', 'icons/icon.svg',
   'css/app.css', 'css/resume.css',
   'js/app.js', 'js/doc.js', 'js/viewer.js', 'js/sidebar.js', 'js/inspector.js', 'js/layout.js', 'js/fonts.js', 'js/templates.js',

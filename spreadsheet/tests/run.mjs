@@ -1,0 +1,513 @@
+// Spreadsheet Studio browser tests (Playwright + Chrome). Every exported file is
+// checked independently with Python (openpyxl, csv, pypdf, json) via verify.py.
+//
+//   python3 -m http.server 8130 &          (in the editor-free folder)
+//   node tests/run.mjs [http://localhost:8130/spreadsheet/]
+//
+// Set CHROME=/path/to/chrome and PLAYWRIGHT=/path/to/playwright-core/index.mjs if needed.
+// SECTIONS=desktop,dark,phone,lang runs only some parts.
+
+import fs from 'fs';
+import path from 'path';
+import { execFileSync } from 'child_process';
+import { fileURLToPath } from 'url';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const OUT = path.join(here, 'out');
+fs.mkdirSync(OUT, { recursive: true });
+const URL_ = process.argv[2] || 'http://localhost:8130/spreadsheet/';
+const SECTIONS = (process.env.SECTIONS || 'desktop,dark,phone,lang').split(',');
+const pw = await import(process.env.PLAYWRIGHT || 'playwright-core');
+const { chromium, devices } = pw.default || pw;
+const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined });
+
+const results = [];
+let failed = 0;
+async function step(name, fn) {
+  const t0 = Date.now();
+  try { const info = await fn(); results.push({ name, ok: true, ms: Date.now() - t0, info }); console.log(`✓ ${name}${info ? `  ${typeof info === 'string' ? info : JSON.stringify(info)}` : ''}`); }
+  catch (err) { failed++; results.push({ name, ok: false, error: String(err?.stack || err) }); console.log(`✗ ${name}\n  ${String(err?.message || err).split('\n').join('\n  ')}`); }
+}
+const assert = (c, m) => { if (!c) throw new Error(m); };
+const eq = (a, b, m) => assert(a === b, `${m}: expected ${JSON.stringify(b)}, got ${JSON.stringify(a)}`);
+const verify = (...args) => {
+  try { return JSON.parse(execFileSync('python3', [path.join(here, 'verify.py'), ...args.map(String)], { encoding: 'utf8' })); }
+  catch (err) { throw new Error(`verify.py ${args.join(' ')}: ${err.stdout || err.message}`); }
+};
+
+// ─── Fixtures ─────────────────────────────────────────────────────────────────
+fs.writeFileSync(path.join(OUT, 'people.csv'), 'Name,City,Score\n Ann ,Berlin,10\nBob,Paris,7\nAnn,Berlin,10\n\nCara,Prague,12\nbob,paris,7\n');
+fs.writeFileSync(path.join(OUT, 'q1.csv'), 'Region,Sales\nNorth,100\nSouth,80\n');
+fs.writeFileSync(path.join(OUT, 'q2.csv'), 'Region,Sales\nNorth,120\nEast,60\n');
+
+async function newPage({ lang = 'en', theme = 'light', mobile = false } = {}) {
+  const ctx = await browser.newContext(mobile ? { ...devices['Pixel 7'], acceptDownloads: true } : { viewport: { width: 1440, height: 900 }, acceptDownloads: true });
+  await ctx.grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => {});
+  const page = await ctx.newPage();
+  page.setDefaultTimeout(10000);
+  const errors = [];
+  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  page.on('pageerror', e => errors.push(`pageerror: ${e.message}\n${e.stack}`));
+  await page.addInitScript(([lang, theme]) => {
+    localStorage.setItem('sheetstudio.lang', lang);
+    localStorage.setItem('sheetstudio.theme', JSON.stringify(theme));
+    Object.defineProperty(window, 'showSaveFilePicker', { value: undefined });
+    Object.defineProperty(window, 'showOpenFilePicker', { value: undefined });
+  }, [lang, theme]);
+  await page.goto(URL_);
+  await page.waitForFunction(() => window.sheetStudio);
+  page.errors = errors;
+  return page;
+}
+
+const S = (page, fn, arg) => page.evaluate(fn, arg);
+const cellText = (page, ref, sheet) => S(page, ([ref, sheet]) => {
+  const s = window.sheetStudio, d = s.state.active;
+  const m = /^([A-Z]+)(\d+)$/.exec(ref);
+  let c = 0; for (const ch of m[1]) c = c * 26 + ch.charCodeAt(0) - 64;
+  return d.display(+m[2] - 1, c - 1, sheet ? d.sheetByName(sheet) : d.sheet).text;
+}, [ref, sheet]);
+const editText = (page, ref) => S(page, ref => {
+  const d = window.sheetStudio.state.active;
+  const m = /^([A-Z]+)(\d+)$/.exec(ref);
+  let c = 0; for (const ch of m[1]) c = c * 26 + ch.charCodeAt(0) - 64;
+  return d.editText(+m[2] - 1, c - 1);
+}, ref);
+
+/** Screen point at the middle of a cell. */
+async function cellPoint(page, ref) {
+  return S(page, ref => {
+    const v = window.sheetStudio.viewer;
+    const m = /^([A-Z]+)(\d+)$/.exec(ref);
+    let c = 0; for (const ch of m[1]) c = c * 26 + ch.charCodeAt(0) - 64;
+    v.scrollToCell(+m[2] - 1, c - 1); v.render();
+    const rc = v.cellRect(+m[2] - 1, c - 1);
+    const b = v.body.getBoundingClientRect();
+    return { x: b.left + rc.x + rc.w / 2, y: b.top + rc.y + rc.h / 2, rx: b.left + rc.x + rc.w, ry: b.top + rc.y + rc.h };
+  }, ref);
+}
+async function clickCell(page, ref, opts = {}) { const p = await cellPoint(page, ref); await page.mouse.click(p.x, p.y, opts); await page.waitForTimeout(40); }
+async function typeIn(page, ref, text) { await clickCell(page, ref); await page.keyboard.type(text); await page.keyboard.press('Enter'); await page.waitForTimeout(30); }
+
+async function openFile(page, file) {
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click('.tb-btn[data-id="open"]')]);
+  await chooser.setFiles(path.join(OUT, file));
+  await page.waitForFunction(n => window.sheetStudio.state.active?.name === n, file, { timeout: 20000 });
+  await page.waitForTimeout(200);
+}
+
+async function download(page, trigger, name) {
+  const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 30000 }), trigger()]);
+  const file = path.join(OUT, name || dl.suggestedFilename());
+  await dl.saveAs(file);
+  return file;
+}
+
+async function menu(page, top, ...items) {
+  await page.click(`.menubar-item:text-is("${top}")`);
+  for (const [i, label] of items.entries()) {
+    const row = page.locator('.menu .menu-item', { has: page.locator(`.mi-label:text-is("${label}")`) }).last();
+    if (i < items.length - 1) await row.hover(); else await row.click();
+    await page.waitForTimeout(60);
+  }
+}
+const dialogBtn = (page, label) => page.click(`.backdrop.show .dlg-footer .btn:text-is("${label}")`);
+
+// ─── Desktop ──────────────────────────────────────────────────────────────────
+if (SECTIONS.includes('desktop')) {
+  const page = await newPage();
+
+  await step('start screen: 8 tool cards, privacy note, no errors', async () => {
+    const cards = await page.$$eval('.start-card', n => n.map(x => x.querySelector('strong').textContent));
+    eq(cards.length, 8, 'cards');
+    assert(await page.isVisible('.sd-privacy'), 'privacy note');
+    assert(await page.isVisible('.sb-privacy'), 'status bar badge');
+    await page.screenshot({ path: path.join(OUT, 'desktop-start.png') });
+    assert(!page.errors.length, page.errors.join('\n'));
+    return cards.join(' | ');
+  });
+
+  await step('blank workbook: typing, formulas and live recalculation', async () => {
+    await page.click('.start-card:has-text("New blank spreadsheet")');
+    await page.waitForSelector('.sv-canvas');
+    await typeIn(page, 'A1', '10');
+    await page.keyboard.type('20'); await page.keyboard.press('Enter');
+    await page.keyboard.type('=A1+A2*2'); await page.keyboard.press('Enter');
+    eq(await cellText(page, 'A3'), '50', 'A3');
+    await typeIn(page, 'A1', '15');
+    eq(await cellText(page, 'A3'), '55', 'A3 after edit');
+    // F2 edit, formula with a function and a range
+    await typeIn(page, 'B1', '=SUM(A1:A3)');
+    eq(await cellText(page, 'B1'), '90', 'SUM');
+    await clickCell(page, 'B1'); await page.keyboard.press('F2'); await page.keyboard.press('Backspace'); await page.keyboard.press('Backspace'); await page.keyboard.type('2)*2'); await page.keyboard.press('Enter');
+    eq(await editText(page, 'B1'), '=SUM(A1:A2)*2', 'F2 edit');
+    eq(await cellText(page, 'B1'), '70', 'F2 value');
+    // Errors
+    await typeIn(page, 'C1', '=1/0'); eq(await cellText(page, 'C1'), '#DIV/0!', 'div0');
+    await typeIn(page, 'C2', '=FOO(1)'); eq(await cellText(page, 'C2'), '#NAME?', 'name');
+    await typeIn(page, 'C3', '=C3+1'); eq(await cellText(page, 'C3'), '#CYCLE!', 'cycle');
+  });
+  await step('undo and redo', async () => {
+    await typeIn(page, 'A1', '100');
+    eq(await cellText(page, 'A3'), '140', 'after edit');
+    await page.keyboard.press('ControlOrMeta+z');
+    eq(await cellText(page, 'A3'), '55', 'after undo');
+    await page.keyboard.press('ControlOrMeta+Shift+z');
+    eq(await cellText(page, 'A3'), '140', 'after redo');
+    await page.keyboard.press('ControlOrMeta+z'); await page.keyboard.press('ControlOrMeta+y');
+    eq(await cellText(page, 'A3'), '140', 'after Ctrl+Y redo');
+    eq(await editText(page, 'A1'), '100', 'A1 intact');
+  });
+  await step('keyboard: Tab/Enter, Shift+Arrow selection, Delete', async () => {
+    await clickCell(page, 'E1');
+    await page.keyboard.type('x'); await page.keyboard.press('Tab'); await page.keyboard.type('y'); await page.keyboard.press('Enter');
+    const a = await S(page, () => window.sheetStudio.state.active.activeCell);
+    eq(JSON.stringify(a), JSON.stringify({ r: 1, c: 4 }), 'Enter returns to the column where Tab started');
+    await clickCell(page, 'E1'); await page.keyboard.press('Shift+ArrowRight'); await page.keyboard.press('Shift+ArrowDown');
+    const s = await S(page, () => window.sheetStudio.state.active.selection);
+    eq(JSON.stringify(s), JSON.stringify({ r1: 0, c1: 4, r2: 1, c2: 5 }), 'selection');
+    await page.keyboard.press('Delete');
+    eq(await cellText(page, 'E1') + await cellText(page, 'F1'), '', 'cleared');
+  });
+  await step('copy/paste (TSV clipboard) moves relative references', async () => {
+    await clickCell(page, 'A1'); await page.keyboard.press('Shift+ArrowDown'); await page.keyboard.press('Shift+ArrowDown');
+    await page.keyboard.press('ControlOrMeta+c');
+    await clickCell(page, 'D1');
+    await page.keyboard.press('ControlOrMeta+v');
+    await page.waitForTimeout(100);
+    eq(await editText(page, 'D3'), '=D1+D2*2', 'shifted formula');
+    eq(await cellText(page, 'D3'), '140', 'pasted value ' + JSON.stringify([await editText(page, 'A1'), await editText(page, 'D1'), await editText(page, 'D2')]));
+    const clip = await page.evaluate(() => navigator.clipboard.readText().catch(() => ''));
+    assert(!clip || clip.startsWith('100\n20'), 'clipboard tsv: ' + JSON.stringify(clip));
+  });
+
+  await step('fill handle: series and relative formulas', async () => {
+    await typeIn(page, 'H1', '1'); await page.keyboard.type('3'); await page.keyboard.press('Enter');
+    await typeIn(page, 'I1', '=H1*10');
+    await clickCell(page, 'H1'); await page.keyboard.press('Shift+ArrowDown'); await page.keyboard.press('Shift+ArrowRight');
+    const from = await cellPoint(page, 'I2'), to = await cellPoint(page, 'I5');
+    await page.mouse.move(from.rx - 1, from.ry - 1); await page.mouse.down();
+    await page.mouse.move(to.x, to.y, { steps: 6 }); await page.mouse.up();
+    await page.waitForTimeout(100);
+    eq(await cellText(page, 'H5'), '9', 'series continues 1,3,5,7,9');
+    eq(await editText(page, 'I5'), '=H5*10', 'formula shifted');
+    eq(await cellText(page, 'I5'), '90', 'formula value');
+  });
+
+  await step('template gallery: load Monthly Budget, live totals', async () => {
+    await S(page, () => { window.sheetStudio.tools.templateGallery(); });
+    await page.waitForSelector('.tp-card');
+    eq(await page.locator('.tp-card').count(), 8, 'eight templates');
+    await page.click('.tp-card[data-id="budget"]');
+    await page.waitForFunction(() => window.sheetStudio.state.active?.name === 'Monthly Budget');
+    await page.waitForSelector('.backdrop', { state: 'detached' }).catch(() => {});
+    await page.waitForTimeout(250);
+    eq(await cellText(page, 'B8'), '$4,900.00', 'income total');
+    await typeIn(page, 'B5', '5000');
+    eq(await cellText(page, 'B8'), '$5,700.00', 'recalculated total ' + JSON.stringify([await editText(page, 'B5'), await editText(page, 'B8'), await S(page, () => window.sheetStudio.state.active.activeCell)]));
+    eq(await cellText(page, 'B23'), '$1,905.00', 'left over');
+    await page.screenshot({ path: path.join(OUT, 'desktop-budget.png') });
+  });
+
+  await step('every template builds without formula errors', async () => {
+    const out = await S(page, async () => {
+      const s = window.sheetStudio, res = {};
+      for (const tpl of ['budget', 'invoice', 'project', 'pnl', 'expenses', 'inventory', 'pipeline', 'tracker']) {
+        const d = s.tools.newFromTemplate(tpl);
+        await new Promise(r => setTimeout(r, 120));
+        const errs = [];
+        for (const sh of d.sheets) for (const [k, c] of sh.cells) if (c.value && c.value.code) errs.push(`${sh.name}!${k}:${c.formula}=${c.value.code}`);
+        res[tpl] = { sheets: d.sheets.length, charts: d.sheets.reduce((n, x) => n + x.charts.length, 0), errs };
+      }
+      return res;
+    });
+    for (const [k, v] of Object.entries(out)) assert(!v.errs.length, `${k}: ${v.errs.slice(0, 5).join(', ')}`);
+    await page.screenshot({ path: path.join(OUT, 'desktop-tracker.png') });
+    return Object.entries(out).map(([k, v]) => `${k}:${v.sheets}s/${v.charts}c`).join(' ');
+  });
+
+  await step('sort, filter, freeze, merge, formats from the UI', async () => {
+    await S(page, () => { window.sheetStudio.tools.newBlank(); });
+    await page.waitForTimeout(100);
+    for (const [i, row] of [['Fruit', 'Qty'], ['pear', '3'], ['apple', '9'], ['fig', '1']].entries()) { await typeIn(page, `A${i + 1}`, row[0]); await typeIn(page, `B${i + 1}`, row[1]); }
+    await clickCell(page, 'B2');
+    await page.click('.tb-btn[data-id="sort"]');
+    eq(await cellText(page, 'A2') + await cellText(page, 'A4'), 'figapple', 'sorted by Qty ascending, header kept');
+    await page.click('.tb-btn[data-id="filter"]');
+    const f = await S(page, () => window.sheetStudio.state.active.sheet.filter);
+    assert(f && f.r1 === 0 && f.r2 === 3, 'filter range ' + JSON.stringify(f));
+    await S(page, () => { const d = window.sheetStudio.state.active; d.change('Filter', () => { d.sheet.filter.cols[0] = { hidden: ['pear'] }; }); });
+    eq(await S(page, () => window.sheetStudio.state.active.isRowHidden(2)), true, 'pear row hidden');
+    // Bold, currency, merge
+    await clickCell(page, 'A1'); await page.keyboard.press('Shift+ArrowRight');
+    await page.click('.tb-btn[data-id="bold"]');
+    await page.click('.tb-btn[data-id="merge"]');
+    await clickCell(page, 'B2'); await page.click('.tb-btn[data-id="currency"]');
+    eq(await cellText(page, 'B2'), '$1.00', 'currency');
+    await menu(page, 'View', 'Freeze', 'Freeze top row');
+    eq(await S(page, () => window.sheetStudio.state.active.sheet.frozen.rows), 1, 'frozen row');
+    await page.screenshot({ path: path.join(OUT, 'desktop-sorted.png') });
+  });
+
+  await step('insert and delete rows keep formulas right', async () => {
+    await typeIn(page, 'D1', '=SUM(B2:B4)');
+    const before = await cellText(page, 'D1');
+    await clickCell(page, 'A3');
+    await menu(page, 'Insert', 'Rows above');
+    eq(await editText(page, 'D1'), '=SUM(B2:B5)', 'range grew');
+    eq(await cellText(page, 'D1'), before, 'same total');
+    await menu(page, 'Insert', 'Columns left');
+    eq(await editText(page, 'E1'), '=SUM(C2:C5)', 'moved right');
+  });
+
+  await step('chart from selection (dialog), shown live on the sheet', async () => {
+    await S(page, () => { window.sheetStudio.tools.newFromTemplate('pnl'); });
+    await page.waitForTimeout(200);
+    await clickCell(page, 'A4'); await page.keyboard.press('Shift+ArrowRight'); await page.keyboard.press('Shift+ArrowRight');
+    await page.click('.tb-btn[data-id="chart"]');
+    await page.waitForSelector('.ch-preview svg');
+    await page.click('.ch-type:nth-child(3)');
+    await dialogBtn(page, 'Insert chart');
+    await page.waitForTimeout(250);
+    const n = await S(page, () => window.sheetStudio.state.active.sheet.charts.length);
+    assert(n >= 2, 'chart added');
+    assert(await page.locator('.sv-chart').count() >= 2, 'chart overlay');
+    await page.screenshot({ path: path.join(OUT, 'desktop-chart.png') });
+  });
+
+  let xlsxPath;
+  await step('export .xlsx: formulas, values, sheets, styles (openpyxl)', async () => {
+    await S(page, () => { window.sheetStudio.tools.newFromTemplate('pipeline'); });
+    await page.waitForTimeout(200);
+    const names = await S(page, () => window.sheetStudio.state.active.sheets.map(s => s.name));
+    xlsxPath = await download(page, () => menu(page, 'File', 'Export', 'Excel workbook (.xlsx)'), 'pipeline.xlsx');
+    const chk = await S(page, () => { const d = window.sheetStudio.state.active; return { f: d.editText(3, 6), v: d.display(3, 6).text }; });
+    const res = verify('xlsx', xlsxPath, `sheets=${names.join(',')}`, 'formulas>=10');
+    return { ...res, sample: chk };
+  });
+
+  await step('export .xlsx from a typed workbook: exact formulas and values', async () => {
+    await S(page, () => { window.sheetStudio.tools.newBlank(); });
+    await page.waitForTimeout(100);
+    await typeIn(page, 'A1', 'Item'); await typeIn(page, 'B1', 'Price');
+    await typeIn(page, 'A2', 'Pen'); await typeIn(page, 'B2', '1.5');
+    await typeIn(page, 'A3', 'Book'); await typeIn(page, 'B3', '12');
+    await typeIn(page, 'B4', '=SUM(B2:B3)');
+    await typeIn(page, 'C4', '=IF(B4>10,"big","small")');
+    await clickCell(page, 'A1'); await page.click('.tb-btn[data-id="bold"]');
+    await S(page, () => { const d = window.sheetStudio.state.active; d.change('x', () => { d.applyStyle({ r1: 1, c1: 0, r2: 1, c2: 0 }, { fill: '#dcfce7' }); d.merge({ r1: 5, c1: 0, r2: 5, c2: 2 }); }); });
+    await S(page, () => window.sheetStudio.viewer.showSheet(window.sheetStudio.state.active.sheet.id));
+    await S(page, () => { const d = window.sheetStudio.state.active; d.change('Add sheet', () => { const s = d.addSheet('Data 2'); d.input(0, 0, '=Sheet1!B4*2', s); }); });
+    const file = await download(page, () => menu(page, 'File', 'Export', 'Excel workbook (.xlsx)'), 'typed.xlsx');
+    return verify('xlsx', file, 'sheets=Sheet1,Data 2', 'Sheet1!B4==SUM(B2:B3)', 'Sheet1!B4=13.5', 'Sheet1!C4=big', "Data 2!A1==Sheet1!B4*2", 'Data 2!A1=27', 'bold:Sheet1!A1', 'fill:Sheet1!A2=dcfce7', 'merged:Sheet1!A6:C6');
+  });
+
+  await step('export .csv, .tsv, .json, .ods (Python csv/json/zip)', async () => {
+    const csvFile = await download(page, () => menu(page, 'File', 'Export', 'CSV, this sheet (.csv)'), 'typed.csv');
+    const a = verify('csv', csvFile, 'rows=4', '0,0=Item', '3,1=13.5', '3,2=big');
+    const jsonFile = await download(page, () => menu(page, 'File', 'Export', 'JSON (.json)'), 'typed.json');
+    const b = verify('json', jsonFile, 'Sheet1.1.0=Pen', 'Sheet1.2.1=12', 'Data 2.0.0=27');
+    const odsFile = await download(page, () => menu(page, 'File', 'Export', 'OpenDocument (.ods)'), 'typed.ods');
+    const c = verify('ods', odsFile, 'sheets=2', 'text=Book');
+    return { csv: a, json: b, ods: c };
+  });
+
+  await step('export print-ready PDF (pypdf)', async () => {
+    await S(page, () => { window.sheetStudio.tools.newFromTemplate('invoice'); });
+    await page.waitForTimeout(200);
+    await page.click('.tb-btn[data-id="pdf"]');
+    await page.waitForSelector('.backdrop.show .dialog');
+    const file = await download(page, () => dialogBtn(page, 'Export PDF'), 'invoice.pdf');
+    return verify('pdf', file, 'pages>=1', 'text=INVOICE');
+  });
+
+  await step('open the exported .xlsx again: formulas, styles and charts survive', async () => {
+    await openFile(page, 'typed.xlsx');
+    eq(await editText(page, 'B4'), '=SUM(B2:B3)', 'formula');
+    eq(await cellText(page, 'B4'), '13.5', 'value');
+    const info = await S(page, () => { const d = window.sheetStudio.state.active; return { sheets: d.sheets.map(s => s.name), bold: !!d.getCell(0, 0)?.style?.b, fill: d.getCell(1, 0)?.style?.fill, merges: d.sheet.merges.length }; });
+    eq(info.sheets.join(','), 'Sheet1,Data 2', 'sheets');
+    assert(info.bold, 'bold kept'); eq((info.fill || '').toLowerCase(), '#dcfce7', 'fill kept'); eq(info.merges, 1, 'merge kept');
+    await typeIn(page, 'B2', '2.5');
+    eq(await cellText(page, 'A1', 'Data 2'), '29', 'cross-sheet recalc after import');
+  });
+
+  await step('open a pipeline .xlsx with charts and validation', async () => {
+    await openFile(page, 'pipeline.xlsx');
+    const info = await S(page, () => { const d = window.sheetStudio.state.active; return { sheets: d.sheets.length, vals: d.sheets[0].validations.length, frozen: d.sheets[0].frozen }; });
+    assert(info.sheets >= 2, 'sheets'); assert(info.vals >= 1, 'validations kept');
+    return info;
+  });
+
+  await step('clean & deduplicate CSV tool', async () => {
+    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), S(page, () => { window.sheetStudio.tools.cleanDialog(); })]);
+    await chooser.setFiles(path.join(OUT, 'people.csv'));
+    await page.waitForSelector('.clean-stats');
+    await page.click('.backdrop.show .check:has-text("Ignore upper/lower case") input');
+    const stats = await page.$$eval('.clean-stats .cs b', n => n.map(x => x.textContent));
+    eq(stats.join(','), '7,2,1,1,4', 'in, duplicates, empty, trimmed, out');
+    const file = await download(page, () => dialogBtn(page, 'Save as CSV'), 'people-clean.csv');
+    return verify('csv', file, 'rows=4', '1,0=Ann', '3,0=Cara');
+  });
+
+  await step('merge two CSVs into one stacked table', async () => {
+    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), S(page, () => { window.sheetStudio.tools.mergeDialog(); })]);
+    await chooser.setFiles([path.join(OUT, 'q1.csv'), path.join(OUT, 'q2.csv')]);
+    await page.waitForSelector('.backdrop.show .file-list');
+    await page.click('.backdrop.show .segmented button:nth-child(2)');
+    await dialogBtn(page, 'Merge');
+    await page.waitForFunction(() => window.sheetStudio.state.active?.name === 'Merged workbook');
+    eq(await cellText(page, 'C1'), 'Source', 'source column');
+    eq(await cellText(page, 'A5'), 'East', 'rows stacked');
+  });
+
+  await step('convert CSV to XLSX', async () => {
+    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), S(page, () => { window.sheetStudio.tools.convertDialog(); })]);
+    await chooser.setFiles(path.join(OUT, 'q1.csv'));
+    await page.waitForSelector('.backdrop.show select');
+    await page.selectOption('.backdrop.show select', 'xlsx');
+    const file = await download(page, () => dialogBtn(page, 'Convert'), 'q1.xlsx');
+    return verify('xlsx', file, 'q1!B2=100', 'q1!A3=South');
+  });
+
+  await step('no console errors on desktop', async () => { assert(!page.errors.length, page.errors.join('\n')); });
+  await page.context().close();
+}
+
+// ─── Dark theme ───────────────────────────────────────────────────────────────
+if (SECTIONS.includes('dark')) {
+  const page = await newPage({ theme: 'dark' });
+  await step('dark theme: start, template, chart and dialogs', async () => {
+    eq(await page.evaluate(() => document.documentElement.dataset.theme), 'dark', 'theme');
+    await page.screenshot({ path: path.join(OUT, 'dark-start.png') });
+    await S(page, () => { window.sheetStudio.tools.newFromTemplate('project'); });
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: path.join(OUT, 'dark-project.png') });
+    await S(page, () => { window.sheetStudio.tools.newFromTemplate('inventory'); });
+    await page.waitForTimeout(300);
+    await S(page, () => { window.sheetStudio.tools.cfDialog(); });
+    await page.waitForTimeout(150);
+    await page.screenshot({ path: path.join(OUT, 'dark-dialog.png') });
+    await page.keyboard.press('Escape');
+    await typeIn(page, 'E5', '0');
+    assert(!page.errors.length, page.errors.join('\n'));
+  });
+  await page.context().close();
+}
+
+// ─── Phone (Pixel 7) ──────────────────────────────────────────────────────────
+if (SECTIONS.includes('phone')) {
+  for (const theme of ['light', 'dark']) {
+    const page = await newPage({ theme, mobile: true });
+    await step(`phone ${theme}: start screen, template, tap-to-edit, drawer and sheet`, async () => {
+      assert(await page.evaluate(() => document.body.classList.contains('mobile')), 'mobile layout');
+      await page.screenshot({ path: path.join(OUT, `phone-${theme}-start.png`) });
+      await page.tap('.start-card:has-text("Start from a template")');
+      await page.waitForSelector('.tp-card');
+      await page.tap('.tp-card[data-id="budget"]');
+      await page.waitForFunction(() => window.sheetStudio.state.active);
+      await page.waitForTimeout(300);
+      // Tap a cell, then the formula bar, type a value
+      const p = await cellPoint(page, 'B6');
+      await page.touchscreen.tap(p.x, p.y);
+      await page.waitForTimeout(100);
+      await page.tap('.fb-input');
+      await page.fill('.fb-input', '900');
+      await page.keyboard.press('Enter');
+      await page.waitForTimeout(100);
+      eq(await cellText(page, 'B6'), '$900.00', 'edited from the formula bar');
+      eq(await cellText(page, 'B8'), '$5,200.00', 'recalculated');
+      // Inputs are at least 16px (no zoom on focus)
+      const fs16 = await page.$eval('.fb-input', n => parseFloat(getComputedStyle(n).fontSize));
+      assert(fs16 >= 16, 'formula bar font ' + fs16);
+      await page.screenshot({ path: path.join(OUT, `phone-${theme}-grid.png`) });
+      await page.tap('.tb-btn[data-id="sidebar"]');
+      await page.waitForTimeout(300);
+      assert(await page.evaluate(() => document.body.classList.contains('side-open')), 'drawer open');
+      await page.screenshot({ path: path.join(OUT, `phone-${theme}-drawer.png`) });
+      await page.tap('#mBackdrop', { position: { x: 380, y: 400 } }).catch(() => page.evaluate(() => document.getElementById('mBackdrop').click()));
+      await page.waitForTimeout(250);
+      await page.tap('.tb-btn[data-id="inspector"]');
+      await page.waitForTimeout(300);
+      assert(await page.evaluate(() => document.body.classList.contains('insp-open')), 'bottom sheet open');
+      await page.screenshot({ path: path.join(OUT, `phone-${theme}-inspector.png`) });
+      await page.evaluate(() => document.getElementById('mBackdrop').click());
+      await page.tap('#menuBtn');
+      await page.waitForTimeout(150);
+      await page.screenshot({ path: path.join(OUT, `phone-${theme}-menu.png`) });
+      await page.keyboard.press('Escape');
+      // Undo from the toolbar
+      await page.tap('.tb-btn[data-id="undo"]');
+      eq(await cellText(page, 'B6'), '$600.00', 'undo on phone');
+      assert(!page.errors.length, page.errors.join('\n'));
+    });
+    await page.context().close();
+  }
+}
+
+// ─── Every language: menus, dialogs and panels, no missing strings ────────────
+if (SECTIONS.includes('lang')) {
+  for (const lang of (process.env.LANGS || 'en,de,fr,es,cs,pl').split(',')) {
+    for (const mobile of [false, true]) {
+      const page = await newPage({ lang, mobile });
+      await step(`${lang}${mobile ? ' phone' : ''}: all views and dialogs translated`, async () => {
+        await page.waitForTimeout(200);
+        await S(page, () => { window.sheetStudio.tools.newFromTemplate('pipeline'); });
+        await page.waitForTimeout(250);
+        if (!mobile) {
+          for (const b of await page.$$('.menubar-item')) {
+            await b.dispatchEvent('pointerdown'); await page.waitForTimeout(60);
+            for (const s of await page.$$('.menu .menu-item:has(.mi-key svg)')) { await s.hover().catch(() => {}); await page.waitForTimeout(40); }
+            await page.keyboard.press('Escape');
+          }
+          for (const b of await page.$$('.tb-btn.has-menu')) { if (await b.isVisible()) { await b.click(); await page.waitForTimeout(50); await page.keyboard.press('Escape'); } }
+          for (const b of await page.$$('.rail-btn')) { await b.click(); await page.waitForTimeout(120); }
+        } else {
+          await page.tap('#menuBtn'); await page.waitForTimeout(150); await page.keyboard.press('Escape');
+          await page.tap('.tb-btn[data-id="sidebar"]'); await page.waitForTimeout(200);
+          for (const b of await page.$$('.rail-btn')) { await b.click(); await page.waitForTimeout(120); }
+          await page.evaluate(() => document.getElementById('mBackdrop').click());
+        }
+        const dialogs = [
+          'templateGallery()', 'chartDialog()', 'pdfDialog()', 'insertFunctionDialog()', 'sortDialog()', 'cfDialog()', 'validationDialog()',
+          'findReplaceDialog(true)', 'gotoDialog()', 'defineNameDialog()', 'sizeDialog("col")',
+          'convertDialog([new File(["a,b\\n1,2"], "x.csv")])', 'cleanDialog(new File(["a,b\\n1,2\\n1,2"], "x.csv"))', 'mergeDialog([new File(["a\\n1"], "m.csv")])',
+        ];
+        for (const call of dialogs) {
+          await page.evaluate(c => { new Function('t', `t.${c}`)(window.sheetStudio.tools); }, call);
+          await page.waitForSelector('.backdrop.show .dialog');
+          await page.waitForTimeout(150);
+          await page.keyboard.press('Escape');
+          await page.waitForTimeout(150);
+        }
+        // Context menus, filter menu, chart inspector, shortcuts, about
+        await S(page, () => { const s = window.sheetStudio; s.copySelection(false); });
+        await S(page, () => { window.sheetStudio.tools.pasteSpecialDialog(); }); await page.waitForTimeout(120); await page.keyboard.press('Escape');
+        for (const kind of ['cell', 'row', 'col', 'sheet']) {
+          await S(page, k => { const s = window.sheetStudio; const d = s.state.active; window.dispatchEvent(new Event('x')); import('./js/store.js').then(m => m.emit('ctxmenu', { x: 200, y: 200, kind: k, id: d.sheet.id })); }, kind);
+          await page.waitForTimeout(120);
+          await page.keyboard.press('Escape');
+        }
+        await S(page, () => { const s = window.sheetStudio; const d = s.state.active; if (!d.sheet.filter) s.tools.toggleFilter(); s.tools.filterMenu({ c: 0, x: 100, y: 100 }); });
+        await page.waitForTimeout(150); await page.keyboard.press('Escape');
+        await S(page, () => { const s = window.sheetStudio; const ch = s.state.active.sheet.charts[0]; if (ch) s.viewer.selectChart(ch.id); });
+        await page.waitForTimeout(150);
+        if (mobile) { await page.tap('.tb-btn[data-id="inspector"]'); await page.waitForTimeout(200); }
+        await S(page, () => { window.sheetStudio.viewer.selectChart(null); window.sheetStudio.viewer.select({ r1: 1, c1: 1, r2: 4, c2: 3 }); });
+        await page.waitForTimeout(150);
+        if (lang !== 'en' && !mobile) await page.screenshot({ path: path.join(OUT, `lang-${lang}.png`) });
+        await page.keyboard.press('?'); await page.waitForTimeout(100); await page.keyboard.press('Escape');
+        const missing = await page.evaluate(() => window.__missingStrings());
+        if (missing.length && process.env.MISSING_OUT) fs.writeFileSync(process.env.MISSING_OUT + `-${mobile ? 'm' : 'd'}.json`, JSON.stringify(missing));
+        assert(!missing.length, 'missing translations: ' + JSON.stringify(missing));
+        assert(!page.errors.length, page.errors.join('\n'));
+      });
+      await page.context().close();
+    }
+  }
+}
+
+await browser.close();
+fs.writeFileSync(path.join(OUT, 'results.json'), JSON.stringify(results, null, 2));
+console.log(`\n${results.length - failed}/${results.length} passed`);
+process.exit(failed ? 1 : 0);

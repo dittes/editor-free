@@ -1,0 +1,17 @@
+/* Spreadsheet Studio: Forest Green accent over the shared design system (../../shared/app.css). */
+:root {
+  --accent: #16a34a;
+  --accent-hover: #15803d;
+  --accent-soft: rgba(22, 163, 74, .12);
+  --accent-text: #15803d;
+  --sel: #16a34a;
+}
+[data-theme="dark"] {
+  --accent: #22c55e;
+  --accent-hover: #4ade80;
+  --accent-soft: rgba(34, 197, 94, .18);
+  --accent-text: #86efac;
+  --sel: #22c55e;
+}
+.btn.primary { color: #fff; }
+[data-theme="dark"] .btn.primary { color: #052e16; }

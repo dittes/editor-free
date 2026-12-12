@@ -1,0 +1,654 @@
+// doc.js
+// The document model. A WorkbookDoc holds sheets; a sheet holds cells in a
+// Map keyed "r:c" with {raw, value, formula, fmt, style}, plus column widths,
+// row heights, merges, frozen panes, conditional formatting, validation and charts.
+// Every edit goes through doc.change(label, fn), which records a snapshot for
+// undo. Cell objects are never changed in place (except their computed value),
+// so a snapshot only has to copy the Maps.
+
+import { Engine, key, unkey, parseInput, shiftFormula, adjustForInsert, renameSheetRefs, valueText, isErr, FErr, MAX_ROWS, MAX_COLS, parseRange, rangeAddr, quoteSheet } from './formula.js';
+import { render, isDateFormat } from './format.js';
+
+let counter = 0;
+export const uid = (p = 'o') => `${p}${Date.now().toString(36)}${(counter++).toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+
+export const DEFAULT_COL_W = 96, DEFAULT_ROW_H = 24;
+
+export function newSheet(name, extra = {}) {
+  return {
+    id: uid('s'), name, cells: new Map(), colWidths: {}, rowHeights: {}, merges: [], frozen: { rows: 0, cols: 0 },
+    conditionalRules: [], charts: [], validations: [], filter: null, hiddenRows: {}, hiddenCols: {}, tabColor: null, showGrid: true,
+    ...extra,
+  };
+}
+
+function cloneSheet(s) {
+  return {
+    ...s, cells: new Map(s.cells), colWidths: { ...s.colWidths }, rowHeights: { ...s.rowHeights }, merges: s.merges.map(m => ({ ...m })),
+    frozen: { ...s.frozen }, conditionalRules: structuredClone(s.conditionalRules), charts: structuredClone(s.charts),
+    validations: structuredClone(s.validations), filter: s.filter ? structuredClone(s.filter) : null,
+    hiddenRows: { ...s.hiddenRows }, hiddenCols: { ...s.hiddenCols }, _ext: null, _filtered: null,
+  };
+}
+
+const EMPTY_STYLE = {};
+const isEmptyCell = c => !c || (c.raw == null && c.formula == null && !c.fmt && (!c.style || !Object.keys(c.style).length));
+
+export class WorkbookDoc extends EventTarget {
+  constructor(name, data = {}) {
+    super();
+    this.id = uid('d');
+    this.name = name;
+    this.sheets = data.sheets?.length ? data.sheets : [newSheet('Sheet1')];
+    this.names = data.names || {};
+    this.activeSheetId = this.sheets[0].id;
+    this.selection = { r1: 0, c1: 0, r2: 0, c2: 0 };
+    this.activeCell = { r: 0, c: 0 };
+    this.undoStack = [];
+    this.redoStack = [];
+    this.dirty = false;
+    this.version = 0;
+    this.savedVersion = 0;
+    this.fileHandle = null;
+    this.recentId = null;
+    this.format = data.format || 'xlsx';
+    this.engine = new Engine(this);
+    this.touched = null;
+    this.structural = false;
+    this.engine.rebuildAll();
+    for (const s of this.sheets) this.applyFilter(s);
+    this.views = {}; // per sheet scroll position and selection
+  }
+
+  get sheet() { return this.sheets.find(s => s.id === this.activeSheetId) || this.sheets[0]; }
+  sheetById(id) { return this.sheets.find(s => s.id === id); }
+  sheetByName(n) { const l = n.toLowerCase(); return this.sheets.find(s => s.name.toLowerCase() === l); }
+
+  // ─── Snapshots & undo ──────────────────────────────────────────────────────
+
+  snapshot() {
+    return { sheets: this.sheets.map(cloneSheet), names: structuredClone(this.names), activeSheetId: this.activeSheetId, selection: { ...this.selection }, activeCell: { ...this.activeCell } };
+  }
+
+  restore(s) {
+    this.sheets = s.sheets.map(cloneSheet);
+    this.names = structuredClone(s.names);
+    if (this.sheetById(s.activeSheetId)) this.activeSheetId = s.activeSheetId;
+    this.selection = { ...s.selection };
+    this.activeCell = { ...s.activeCell };
+    this.engine.rebuildAll();
+    for (const sh of this.sheets) this.applyFilter(sh);
+  }
+
+  /** Run fn as one undoable step called `label`. */
+  change(label, fn, detail = {}) {
+    const before = this.snapshot();
+    this.touched = [];
+    this.structural = false;
+    let res;
+    try { res = fn(); }
+    finally {
+      const touched = this.touched;
+      this.touched = null;
+      if (this.structural) this.engine.rebuildAll();
+      else if (touched.length) this.engine.recalc(touched);
+      for (const s of this.sheets) if (s.filter || s._filtered) this.applyFilter(s);
+    }
+    this.undoStack.push({ label, snap: before });
+    if (this.undoStack.length > 100) this.undoStack.shift();
+    this.redoStack = [];
+    this.version++;
+    this.dirty = this.version !== this.savedVersion;
+    this.emitChange({ label, ...detail });
+    return res;
+  }
+
+  get canUndo() { return this.undoStack.length > 0; }
+  get canRedo() { return this.redoStack.length > 0; }
+  get undoLabel() { return this.undoStack.at(-1)?.label; }
+  get redoLabel() { return this.redoStack.at(-1)?.label; }
+
+  undo() {
+    const step = this.undoStack.pop();
+    if (!step) return null;
+    this.redoStack.push({ label: step.label, snap: this.snapshot() });
+    this.restore(step.snap);
+    this.version--;
+    this.dirty = this.version !== this.savedVersion;
+    this.emitChange({ undo: true });
+    return step.label;
+  }
+
+  redo() {
+    const step = this.redoStack.pop();
+    if (!step) return null;
+    this.undoStack.push({ label: step.label, snap: this.snapshot() });
+    this.restore(step.snap);
+    this.version++;
+    this.dirty = this.version !== this.savedVersion;
+    this.emitChange({ redo: true });
+    return step.label;
+  }
+
+  markSaved() { this.savedVersion = this.version; this.dirty = false; this.dispatchEvent(new CustomEvent('saved')); }
+  emitChange(detail = {}) { this.dispatchEvent(new CustomEvent('change', { detail })); }
+  destroy() { this.undoStack = []; this.redoStack = []; }
+
+  // ─── Cells ─────────────────────────────────────────────────────────────────
+
+  getCell(r, c, sheet = this.sheet) { return sheet.cells.get(key(r, c)); }
+  value(r, c, sheet = this.sheet) { return sheet.cells.get(key(r, c))?.value ?? null; }
+
+  /** Text shown in a cell, with its number format applied: {text, color}. */
+  display(r, c, sheet = this.sheet) {
+    const cell = sheet.cells.get(key(r, c));
+    if (!cell) return { text: '' };
+    if (cell.formula == null && cell.raw == null) return { text: '' };
+    return render(cell.value, cell.fmt);
+  }
+
+  /** What the formula bar shows for a cell. */
+  editText(r, c, sheet = this.sheet) {
+    const cell = sheet.cells.get(key(r, c));
+    if (!cell) return '';
+    if (cell.formula != null) return `=${cell.formula}`;
+    const v = cell.value;
+    if (typeof v === 'number' && cell.fmt && isDateFormat(cell.fmt)) {
+      const f = /h|s/.test(cell.fmt) && v % 1 ? (Math.floor(v) ? 'yyyy-mm-dd hh:mm:ss' : 'hh:mm:ss') : 'yyyy-mm-dd';
+      return render(v, f).text;
+    }
+    if (typeof v === 'number' && /%/.test(cell.fmt || '')) return `${+(v * 100).toPrecision(12)}%`;
+    if (typeof v === 'string' && cell.raw?.startsWith("'")) return cell.raw;
+    return valueText(v);
+  }
+
+  /** Replace a cell with patch merged in. Records the cell for recalculation. */
+  setCell(r, c, patch, sheet = this.sheet) {
+    const k = key(r, c);
+    const old = sheet.cells.get(k);
+    const cell = { raw: null, value: null, formula: null, fmt: null, style: EMPTY_STYLE, ...(old || {}), ...patch };
+    if (isEmptyCell(cell)) sheet.cells.delete(k); else sheet.cells.set(k, cell);
+    this.touch(sheet, r, c);
+    return cell;
+  }
+
+  touch(sheet, r, c) { this.touched?.push({ sheet, r, c }); }
+
+  /** What the user typed into a cell. */
+  input(r, c, text, sheet = this.sheet) {
+    const p = parseInput(text);
+    const old = sheet.cells.get(key(r, c));
+    const patch = { raw: text === '' ? null : text, formula: p.formula ?? null, value: p.formula != null ? null : p.value };
+    if (p.fmt && (!old?.fmt || old.fmt === 'General')) patch.fmt = p.fmt;
+    if (p.text) patch.fmt = old?.fmt || null;
+    return this.setCell(r, c, patch, sheet);
+  }
+
+  setValue(r, c, value, sheet = this.sheet) {
+    if (typeof value === 'string' && value.startsWith('=')) return this.input(r, c, value, sheet);
+    return this.setCell(r, c, { raw: value === null || value === undefined ? null : valueText(value), value: value ?? null, formula: null }, sheet);
+  }
+
+  forRange(rg, fn, sheet = this.sheet) {
+    const ext = this.usedRange(sheet);
+    const r2 = Math.min(rg.r2, Math.max(rg.r1, ext.r2 + 1)), c2 = Math.min(rg.c2, Math.max(rg.c1, ext.c2 + 1));
+    for (let r = rg.r1; r <= r2; r++) for (let c = rg.c1; c <= c2; c++) fn(r, c);
+  }
+
+  /** Last used row and column (data or formatting). */
+  usedRange(sheet = this.sheet) {
+    const ext = this.engine.extent(sheet.id);
+    let r2 = ext.rows - 1, c2 = ext.cols - 1;
+    if (!sheet.cells.size) { r2 = 0; c2 = 0; }
+    return { r1: 0, c1: 0, r2, c2 };
+  }
+
+  /** Bounding box of cells that hold data (no formatting-only cells). */
+  dataRange(sheet = this.sheet) {
+    let r2 = -1, c2 = -1, r1 = Infinity, c1 = Infinity;
+    for (const [k, cell] of sheet.cells) {
+      if (cell.raw == null && cell.formula == null) continue;
+      const [r, c] = unkey(k);
+      if (r > r2) r2 = r; if (c > c2) c2 = c; if (r < r1) r1 = r; if (c < c1) c1 = c;
+    }
+    return r2 < 0 ? null : { r1, c1, r2, c2 };
+  }
+
+  // ─── Formatting ────────────────────────────────────────────────────────────
+
+  applyStyle(rg, patch, sheet = this.sheet) {
+    this.eachCellIn(rg, (r, c) => {
+      const old = sheet.cells.get(key(r, c));
+      const style = { ...(old?.style || {}) };
+      for (const [k, v] of Object.entries(patch)) { if (v === null || v === undefined || v === false) delete style[k]; else style[k] = v; }
+      this.setCell(r, c, { style }, sheet);
+    }, sheet);
+  }
+
+  setFormat(rg, fmt, sheet = this.sheet) {
+    this.eachCellIn(rg, (r, c) => this.setCell(r, c, { fmt: fmt === 'General' ? null : fmt }, sheet), sheet);
+  }
+
+  /** Visits every cell of a range; whole rows/columns are limited to the used area. */
+  eachCellIn(rg, fn, sheet = this.sheet) {
+    const used = this.usedRange(sheet);
+    const r2 = rg.r2 >= MAX_ROWS - 1 ? Math.max(rg.r1, used.r2) : rg.r2;
+    const c2 = rg.c2 >= MAX_COLS - 1 ? Math.max(rg.c1, used.c2) : rg.c2;
+    if ((r2 - rg.r1 + 1) * (c2 - rg.c1 + 1) > 2_000_000) throw new Error('Range too large');
+    for (let r = rg.r1; r <= r2; r++) for (let c = rg.c1; c <= c2; c++) fn(r, c);
+  }
+
+  /** what: 'all' | 'content' | 'format' */
+  clear(rg, what = 'content', sheet = this.sheet) {
+    const keys = [...sheet.cells.keys()];
+    for (const k of keys) {
+      const [r, c] = unkey(k);
+      if (r < rg.r1 || r > rg.r2 || c < rg.c1 || c > rg.c2) continue;
+      if (what === 'all') { sheet.cells.delete(k); this.touch(sheet, r, c); }
+      else if (what === 'content') this.setCell(r, c, { raw: null, value: null, formula: null }, sheet);
+      else this.setCell(r, c, { fmt: null, style: EMPTY_STYLE }, sheet);
+    }
+    if (what !== 'content') {
+      sheet.conditionalRules = sheet.conditionalRules.filter(cf => !contains(rg, cf.range));
+      sheet.merges = sheet.merges.filter(m => !overlaps(rg, m));
+    }
+  }
+
+  // ─── Merges ────────────────────────────────────────────────────────────────
+
+  mergeAt(r, c, sheet = this.sheet) { return sheet.merges.find(m => r >= m.r1 && r <= m.r2 && c >= m.c1 && c <= m.c2) || null; }
+
+  merge(rg, sheet = this.sheet) {
+    if (rg.r1 === rg.r2 && rg.c1 === rg.c2) return;
+    sheet.merges = sheet.merges.filter(m => !overlaps(rg, m));
+    sheet.merges.push({ r1: rg.r1, c1: rg.c1, r2: rg.r2, c2: rg.c2 });
+    // Keep the top-left value, as Excel does
+    for (let r = rg.r1; r <= rg.r2; r++) for (let c = rg.c1; c <= rg.c2; c++) {
+      if (r === rg.r1 && c === rg.c1) continue;
+      if (sheet.cells.has(key(r, c))) this.setCell(r, c, { raw: null, value: null, formula: null }, sheet);
+    }
+    const first = sheet.cells.get(key(rg.r1, rg.c1));
+    if (!first?.style?.align) this.applyStyle({ r1: rg.r1, c1: rg.c1, r2: rg.r1, c2: rg.c1 }, { align: 'center' }, sheet);
+  }
+
+  unmerge(rg, sheet = this.sheet) { sheet.merges = sheet.merges.filter(m => !overlaps(rg, m)); }
+
+  /** Grows a range so it doesn't cut through merged cells. */
+  expandToMerges(rg, sheet = this.sheet) {
+    let out = { ...rg }, grew = true;
+    while (grew) {
+      grew = false;
+      for (const m of sheet.merges) {
+        if (!overlaps(out, m)) continue;
+        const n = { r1: Math.min(out.r1, m.r1), c1: Math.min(out.c1, m.c1), r2: Math.max(out.r2, m.r2), c2: Math.max(out.c2, m.c2) };
+        if (n.r1 !== out.r1 || n.c1 !== out.c1 || n.r2 !== out.r2 || n.c2 !== out.c2) { out = n; grew = true; }
+      }
+    }
+    return out;
+  }
+
+  // ─── Rows & columns ────────────────────────────────────────────────────────
+
+  /** axis 'row' | 'col'; count > 0 inserts before `at`, < 0 deletes -count from `at`. */
+  shift(axis, at, count, sheet = this.sheet) {
+    this.structural = true;
+    const isRow = axis === 'row';
+    const moved = new Map();
+    for (const [k, cell] of sheet.cells) {
+      let [r, c] = unkey(k);
+      const i = isRow ? r : c;
+      if (count < 0 && i >= at && i < at - count) continue;
+      const ni = i >= at ? i + count : i;
+      if (ni < 0) continue;
+      if (isRow) r = ni; else c = ni;
+      moved.set(key(r, c), cell);
+    }
+    sheet.cells = moved;
+    // Formulas everywhere that point at this sheet
+    for (const s of this.sheets) {
+      for (const [k, cell] of s.cells) {
+        if (cell.formula == null) continue;
+        const f = adjustForInsert(cell.formula, s.name, sheet.name, axis, at, count);
+        if (f !== cell.formula) s.cells.set(k, { ...cell, formula: f, raw: `=${f}` });
+      }
+    }
+    const shiftMap = obj => {
+      const out = {};
+      for (const [k, v] of Object.entries(obj)) {
+        const i = +k;
+        if (count < 0 && i >= at && i < at - count) continue;
+        out[i >= at ? i + count : i] = v;
+      }
+      return out;
+    };
+    if (isRow) { sheet.rowHeights = shiftMap(sheet.rowHeights); sheet.hiddenRows = shiftMap(sheet.hiddenRows); }
+    else { sheet.colWidths = shiftMap(sheet.colWidths); sheet.hiddenCols = shiftMap(sheet.hiddenCols); }
+    const moveRange = rg => {
+      const a = isRow ? 'r1' : 'c1', b = isRow ? 'r2' : 'c2';
+      const out = { ...rg };
+      if (count > 0) { if (rg[a] >= at) out[a] += count; if (rg[b] >= at) out[b] += count; return out; }
+      const del = -count, end = at + del - 1;
+      if (rg[a] >= at && rg[b] <= end) return null;
+      out[a] = rg[a] < at ? rg[a] : rg[a] > end ? rg[a] - del : at;
+      out[b] = rg[b] < at ? rg[b] : rg[b] > end ? rg[b] - del : at - 1;
+      if (out[b] < out[a]) return null;
+      return out;
+    };
+    sheet.merges = sheet.merges.map(moveRange).filter(m => m && (m.r1 !== m.r2 || m.c1 !== m.c2));
+    sheet.conditionalRules = sheet.conditionalRules.map(cf => { const rg = moveRange(cf.range); return rg ? { ...cf, range: rg } : null; }).filter(Boolean);
+    sheet.validations = sheet.validations.map(v => { const rg = moveRange(v.range); return rg ? { ...v, range: rg } : null; }).filter(Boolean);
+    if (sheet.filter) { const rg = moveRange(sheet.filter); sheet.filter = rg ? { ...sheet.filter, ...rg } : null; }
+    for (const ch of sheet.charts) {
+      const rg = parseRange(ch.range.replace(/^.*!/, ''));
+      if (!rg || (ch.range.includes('!') && !ch.range.startsWith(quoteSheet(sheet.name) + '!'))) continue;
+      const m = moveRange(rg);
+      if (m) ch.range = (ch.range.includes('!') ? ch.range.slice(0, ch.range.lastIndexOf('!') + 1) : '') + rangeAddr(m);
+    }
+    const fz = isRow ? 'rows' : 'cols';
+    if (sheet.frozen[fz] > at) sheet.frozen[fz] = Math.max(at, sheet.frozen[fz] + count);
+  }
+
+  // ─── Sheets ────────────────────────────────────────────────────────────────
+
+  uniqueSheetName(base) {
+    let name = base, n = 2;
+    while (this.sheetByName(name)) name = `${base} ${n++}`;
+    return name;
+  }
+
+  addSheet(name, at = this.sheets.length) {
+    const s = newSheet(this.uniqueSheetName(name));
+    this.sheets.splice(at, 0, s);
+    this.structural = true;
+    return s;
+  }
+
+  renameSheet(sheet, name) {
+    const old = sheet.name;
+    if (old === name) return;
+    sheet.name = name;
+    for (const s of this.sheets) for (const [k, cell] of s.cells) {
+      if (cell.formula == null) continue;
+      const f = renameSheetRefs(cell.formula, old, name);
+      if (f !== cell.formula) s.cells.set(k, { ...cell, formula: f, raw: `=${f}` });
+    }
+    for (const s of this.sheets) for (const ch of s.charts) if (ch.range.startsWith(`${quoteSheet(old)}!`)) ch.range = `${quoteSheet(name)}!${ch.range.slice(ch.range.lastIndexOf('!') + 1)}`;
+    for (const n of Object.values(this.names)) if (n.sheet === old) n.sheet = name;
+    this.structural = true;
+  }
+
+  deleteSheet(sheet) {
+    if (this.sheets.length < 2) return false;
+    const i = this.sheets.indexOf(sheet);
+    this.sheets.splice(i, 1);
+    if (this.activeSheetId === sheet.id) this.activeSheetId = this.sheets[Math.max(0, i - 1)].id;
+    this.structural = true;
+    return true;
+  }
+
+  duplicateSheet(sheet) {
+    const copy = cloneSheet(sheet);
+    copy.id = uid('s');
+    copy.name = this.uniqueSheetName(`${sheet.name} (2)`);
+    copy.charts = copy.charts.map(ch => ({ ...ch, id: uid('c') }));
+    this.sheets.splice(this.sheets.indexOf(sheet) + 1, 0, copy);
+    this.structural = true;
+    return copy;
+  }
+
+  moveSheet(sheet, to) {
+    const i = this.sheets.indexOf(sheet);
+    this.sheets.splice(i, 1);
+    this.sheets.splice(Math.max(0, Math.min(to, this.sheets.length)), 0, sheet);
+  }
+
+  // ─── Copy, paste and fill ──────────────────────────────────────────────────
+
+  /** A copy of a range: {rows, cols, cells: [[cell|null]], origin:{r,c}, sheetName}. */
+  copyRange(rg, sheet = this.sheet) {
+    const cells = [];
+    for (let r = rg.r1; r <= rg.r2; r++) {
+      const row = [];
+      for (let c = rg.c1; c <= rg.c2; c++) { const cell = sheet.cells.get(key(r, c)); row.push(cell ? { ...cell } : null); }
+      cells.push(row);
+    }
+    const merges = sheet.merges.filter(m => contains(rg, m)).map(m => ({ r1: m.r1 - rg.r1, c1: m.c1 - rg.c1, r2: m.r2 - rg.r1, c2: m.c2 - rg.c1 }));
+    return { rows: rg.r2 - rg.r1 + 1, cols: rg.c2 - rg.c1 + 1, cells, origin: { r: rg.r1, c: rg.c1 }, sheetName: sheet.name, merges };
+  }
+
+  /** Paste a copy at (r, c); formulas move with the cells. what: 'all' | 'values' | 'formats'. Repeats to fill a larger target. */
+  paste(clip, target, { what = 'all', sheet = this.sheet, transpose = false } = {}) {
+    let rows = clip.rows, cols = clip.cols;
+    if (transpose) [rows, cols] = [cols, rows];
+    const tr = target.r2 - target.r1 + 1, tc = target.c2 - target.c1 + 1;
+    const repR = tr > rows && tr % rows === 0 ? tr / rows : 1, repC = tc > cols && tc % cols === 0 ? tc / cols : 1;
+    for (let rr = 0; rr < repR; rr++) for (let cc = 0; cc < repC; cc++) {
+      for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) {
+        const src = transpose ? clip.cells[j][i] : clip.cells[i][j];
+        const r = target.r1 + rr * rows + i, c = target.c1 + cc * cols + j;
+        if (r >= MAX_ROWS || c >= MAX_COLS) continue;
+        const srcR = clip.origin.r + (transpose ? j : i), srcC = clip.origin.c + (transpose ? i : j);
+        if (!src) { if (what !== 'formats') this.setCell(r, c, { raw: null, value: null, formula: null }, sheet); if (what !== 'values') this.setCell(r, c, { fmt: null, style: EMPTY_STYLE }, sheet); continue; }
+        const patch = {};
+        if (what !== 'formats') {
+          if (src.formula != null && what === 'all') {
+            const f = shiftFormula(src.formula, r - srcR, c - srcC);
+            Object.assign(patch, { formula: f, raw: `=${f}`, value: null });
+          } else Object.assign(patch, { formula: null, value: src.value, raw: src.value == null ? null : valueText(src.value) });
+        }
+        if (what !== 'values' || src.formula != null) { patch.fmt = src.fmt; }
+        if (what !== 'values') patch.style = src.style;
+        this.setCell(r, c, patch, sheet);
+      }
+      if (!transpose) for (const m of clip.merges || []) this.merge({ r1: target.r1 + rr * rows + m.r1, c1: target.c1 + cc * cols + m.c1, r2: target.r1 + rr * rows + m.r2, c2: target.c1 + cc * cols + m.c2 }, sheet);
+    }
+    return { r1: target.r1, c1: target.c1, r2: target.r1 + rows * repR - 1, c2: target.c1 + cols * repC - 1 };
+  }
+
+  /** Paste plain text values (a 2-D array of strings), typed as if entered. */
+  pasteValues(grid, at, sheet = this.sheet) {
+    grid.forEach((row, i) => row.forEach((v, j) => this.input(at.r + i, at.c + j, v, sheet)));
+    return { r1: at.r, c1: at.c, r2: at.r + grid.length - 1, c2: at.c + Math.max(...grid.map(r => r.length)) - 1 };
+  }
+
+  /** Fill handle: extend src into dest (which contains src), continuing series. */
+  fill(src, dest, sheet = this.sheet) {
+    const down = dest.r2 > src.r2, up = dest.r1 < src.r1, right = dest.c2 > src.c2, left = dest.c1 < src.c1;
+    if (down || up) {
+      for (let c = src.c1; c <= src.c2; c++) {
+        const seq = [];
+        for (let r = src.r1; r <= src.r2; r++) seq.push({ r, c, cell: sheet.cells.get(key(r, c)) });
+        const targets = [];
+        if (down) for (let r = src.r2 + 1; r <= dest.r2; r++) targets.push(r);
+        else for (let r = src.r1 - 1; r >= dest.r1; r--) targets.push(r);
+        this.fillSeries(seq, targets.map((r, k) => ({ r, c, k: down ? k + 1 : -(k + 1) })), 'row', sheet);
+      }
+    } else if (right || left) {
+      for (let r = src.r1; r <= src.r2; r++) {
+        const seq = [];
+        for (let c = src.c1; c <= src.c2; c++) seq.push({ r, c, cell: sheet.cells.get(key(r, c)) });
+        const targets = [];
+        if (right) for (let c = src.c2 + 1; c <= dest.c2; c++) targets.push(c);
+        else for (let c = src.c1 - 1; c >= dest.c1; c--) targets.push(c);
+        this.fillSeries(seq, targets.map((c, k) => ({ r, c, k: right ? k + 1 : -(k + 1) })), 'col', sheet);
+      }
+    }
+  }
+
+  fillSeries(seq, targets, axis, sheet) {
+    const n = seq.length;
+    const series = detectSeries(seq.map(s => s.cell));
+    for (const t of targets) {
+      // k counts from the end of the source (forward) or the start (backward)
+      const idx = t.k > 0 ? n - 1 + t.k : t.k;
+      const srcPos = ((idx % n) + n) % n;
+      const src = seq[srcPos];
+      const cell = src.cell;
+      if (!cell) { this.setCell(t.r, t.c, { raw: null, value: null, formula: null, fmt: null, style: EMPTY_STYLE }, sheet); continue; }
+      const base = { fmt: cell.fmt, style: cell.style };
+      if (cell.formula != null) {
+        const f = shiftFormula(cell.formula, t.r - src.r, t.c - src.c);
+        this.setCell(t.r, t.c, { ...base, formula: f, raw: `=${f}`, value: null }, sheet);
+        continue;
+      }
+      const v = series ? series(idx, srcPos) : cell.value;
+      this.setCell(t.r, t.c, { ...base, formula: null, value: v, raw: v == null ? null : valueText(v) }, sheet);
+    }
+  }
+
+  // ─── Sort & filter ─────────────────────────────────────────────────────────
+
+  /** Sorts the rows of a range by one or more keys [{c, desc}]. */
+  sort(rg, keys, { header = false } = {}, sheet = this.sheet) {
+    const r1 = rg.r1 + (header ? 1 : 0);
+    if (r1 >= rg.r2 + 1) return;
+    const rows = [];
+    for (let r = r1; r <= rg.r2; r++) {
+      const cells = [];
+      for (let c = rg.c1; c <= rg.c2; c++) cells.push(sheet.cells.get(key(r, c)) || null);
+      rows.push({ r, cells });
+    }
+    const cmp = (a, b) => {
+      for (const { c, desc } of keys) {
+        const va = a.cells[c - rg.c1]?.value ?? null, vb = b.cells[c - rg.c1]?.value ?? null;
+        const x = sortCompare(va, vb);
+        if (x) return desc && va !== null && vb !== null ? -x : x;
+      }
+      return a.r - b.r;
+    };
+    rows.sort(cmp);
+    rows.forEach((row, i) => {
+      const r = r1 + i;
+      row.cells.forEach((cell, j) => {
+        const c = rg.c1 + j;
+        if (!cell) { sheet.cells.delete(key(r, c)); this.touch(sheet, r, c); return; }
+        let patch = { ...cell };
+        if (cell.formula != null && row.r !== r) { const f = shiftFormula(cell.formula, r - row.r, 0); patch = { ...patch, formula: f, raw: `=${f}` }; }
+        sheet.cells.set(key(r, c), patch);
+        this.touch(sheet, r, c);
+      });
+    });
+    this.structural = true;
+  }
+
+  /** Works out which rows the auto filter hides. */
+  applyFilter(sheet) {
+    const f = sheet.filter;
+    sheet._filtered = null;
+    if (!f) return;
+    const hidden = {};
+    const crit = Object.entries(f.cols || {}).filter(([, v]) => v && (v.hidden?.length || v.cond));
+    if (!crit.length) return;
+    for (let r = f.r1 + 1; r <= f.r2; r++) {
+      for (const [c, v] of crit) {
+        const cell = sheet.cells.get(key(r, +c));
+        const text = cell ? this.display(r, +c, sheet).text : '';
+        if (v.hidden?.includes(text)) { hidden[r] = true; break; }
+        if (v.cond && !matchCond(cell?.value ?? null, text, v.cond)) { hidden[r] = true; break; }
+      }
+    }
+    sheet._filtered = hidden;
+  }
+
+  isRowHidden(r, sheet = this.sheet) { return !!(sheet.hiddenRows[r] || sheet._filtered?.[r]); }
+  isColHidden(c, sheet = this.sheet) { return !!sheet.hiddenCols[c]; }
+
+  /** Unique display values of a column inside the filter range, with counts. */
+  columnValues(c, sheet = this.sheet) {
+    const f = sheet.filter;
+    if (!f) return [];
+    const map = new Map();
+    for (let r = f.r1 + 1; r <= f.r2; r++) {
+      const text = this.display(r, c, sheet).text;
+      const v = sheet.cells.get(key(r, c))?.value ?? null;
+      const e = map.get(text) || { text, value: v, n: 0 };
+      e.n++;
+      map.set(text, e);
+    }
+    return [...map.values()].sort((a, b) => sortCompare(a.value, b.value));
+  }
+}
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
+export function overlaps(a, b) { return a.r1 <= b.r2 && a.r2 >= b.r1 && a.c1 <= b.c2 && a.c2 >= b.c1; }
+export function contains(outer, inner) { return inner.r1 >= outer.r1 && inner.r2 <= outer.r2 && inner.c1 >= outer.c1 && inner.c2 <= outer.c2; }
+export const norm = rg => ({ r1: Math.min(rg.r1, rg.r2), c1: Math.min(rg.c1, rg.c2), r2: Math.max(rg.r1, rg.r2), c2: Math.max(rg.c1, rg.c2) });
+
+/** Sort order: numbers, then text (case-insensitive, natural), then logicals, errors, blanks last. */
+export function sortCompare(a, b) {
+  const rank = v => (v === null || v === '' ? 5 : typeof v === 'number' ? 0 : typeof v === 'string' ? 1 : typeof v === 'boolean' ? 2 : 3);
+  const ra = rank(a), rb = rank(b);
+  if (ra !== rb) return ra - rb;
+  if (ra === 0) return a - b;
+  if (ra === 1) return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
+  if (ra === 2) return (a ? 1 : 0) - (b ? 1 : 0);
+  return 0;
+}
+
+function matchCond(value, text, cond) {
+  const { op, a } = cond;
+  const n = typeof value === 'number' ? value : parseFloat(text);
+  switch (op) {
+    case 'gt': return n > +a;
+    case 'lt': return n < +a;
+    case 'eq': return String(text).toLowerCase() === String(a).toLowerCase();
+    case 'contains': return String(text).toLowerCase().includes(String(a).toLowerCase());
+    case 'notEmpty': return text !== '';
+    default: return true;
+  }
+}
+
+const MONTHS_EN = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+const DAYS_EN = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+const LISTS = [MONTHS_EN, MONTHS_EN.map(m => m.slice(0, 3)), DAYS_EN, DAYS_EN.map(d => d.slice(0, 3)),
+  ['januar', 'februar', 'märz', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'dezember'],
+  ['montag', 'dienstag', 'mittwoch', 'donnerstag', 'freitag', 'samstag', 'sonntag'],
+  ['q1', 'q2', 'q3', 'q4']];
+
+function matchCase(word, like) {
+  if (like === like.toUpperCase()) return word.toUpperCase();
+  if (like[0] === like[0].toUpperCase()) return word[0].toUpperCase() + word.slice(1);
+  return word;
+}
+
+/**
+ * Looks at the source cells of a fill and returns (idx, srcPos) → value for a
+ * continuing series, or null to repeat the cells as they are.
+ */
+export function detectSeries(cells) {
+  const vals = cells.map(c => (c && c.formula == null ? c.value : undefined));
+  if (vals.some(v => v === undefined || v === null)) return null;
+  const n = vals.length;
+  if (vals.every(v => typeof v === 'number')) {
+    const isDate = cells.some(c => c.fmt && isDateFormat(c.fmt));
+    if (n === 1) return isDate ? idx => vals[0] + idx : null;
+    // Linear trend (least squares, as Excel's fill does)
+    const xs = vals.map((_, i) => i), mx = (n - 1) / 2, my = vals.reduce((a, b) => a + b, 0) / n;
+    let sxy = 0, sxx = 0;
+    xs.forEach(x => { sxy += (x - mx) * (vals[x] - my); sxx += (x - mx) ** 2; });
+    const step = sxy / sxx, start = my - step * mx;
+    return idx => +(start + step * idx).toPrecision(15);
+  }
+  if (vals.every(v => typeof v === 'string')) {
+    // Month and weekday names
+    for (const list of LISTS) {
+      const ix = vals.map(v => list.indexOf(v.toLowerCase()));
+      if (ix.every(i => i >= 0)) {
+        const step = n > 1 ? ix[1] - ix[0] : 1;
+        return idx => matchCase(list[(((ix[0] + step * idx) % list.length) + list.length) % list.length], vals[0]);
+      }
+    }
+    // Text with a trailing number: "Item 1", "Q1 2024" (last number counts)
+    const m = vals.map(v => /^(.*?)(\d+)(\D*)$/.exec(v));
+    if (m.every(Boolean) && m.every(x => x[1] === m[0][1] && x[3] === m[0][3])) {
+      const nums = m.map(x => +x[2]);
+      const step = n > 1 ? nums[1] - nums[0] : 1;
+      const pad = m[0][2].startsWith('0') ? m[0][2].length : 0;
+      return idx => { const v = nums[0] + step * idx; return `${m[0][1]}${pad ? String(Math.max(0, v)).padStart(pad, '0') : v}${m[0][3]}`; };
+    }
+  }
+  return null;
+}
+
+export { key, unkey, isErr, FErr, parseRange, rangeAddr };

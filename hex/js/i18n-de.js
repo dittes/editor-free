@@ -440,4 +440,5 @@ export default {
   "{n} matches": "{n} Treffer",
   "{n} replacements": "{n} Ersetzungen",
   "{op} applied to {n} bytes": "{op} auf {n} Bytes angewendet",
+  "Only the first {n} are included.": "Nur die ersten {n} sind enthalten.",
 };

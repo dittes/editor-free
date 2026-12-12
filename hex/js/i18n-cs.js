@@ -440,4 +440,5 @@ export default {
   "{n} matches": "Shod: {n}",
   "{n} replacements": "Nahrazení: {n}",
   "{op} applied to {n} bytes": "{op} použito na {n} bajtů",
+  "Only the first {n} are included.": "Obsahuje jen prvních {n}.",
 };

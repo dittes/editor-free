@@ -6,6 +6,7 @@ import { state, emit, on, setTool, select, saveToolOpts, prefs } from './store.j
 import { $, el, showMenu, closeMenus, toast, dialog, confirmDialog, promptDialog, progress, download, pickFiles as pick, initTooltips, keyLabel, isMac, field, formatBytes } from './ui.js';
 import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
+import { registerExport, pdfPrintItems } from '../../shared/export.js';
 import { PdfDoc, PasswordNeeded, uid } from './doc.js';
 import { Viewer } from './viewer.js';
 import { Sidebar } from './sidebar.js';
@@ -703,18 +704,9 @@ function menus() {
       { label: 'Save', icon: 'save', key: 'Mod+S', action: save, disabled: noDoc },
       { label: 'Save as…', key: 'Mod+Shift+S', action: saveAs, disabled: noDoc },
       { label: 'Save protected copy…', icon: 'lock', action: () => runTool('protect'), disabled: noDoc },
-      { label: 'Export', icon: 'download', disabled: noDoc, submenu: [
-        { label: 'Images (PNG/JPG)…', icon: 'image', action: () => runTool('exportImages') },
-        { label: 'Word document (.docx)', icon: 'fileText', action: () => runTool('exportWord') },
-        { label: 'Excel workbook (.xlsx)', icon: 'pages', action: () => runTool('exportExcel') },
-        { label: 'PowerPoint (.pptx)', icon: 'slides', action: () => runTool('exportPpt') },
-        { label: 'Plain text (.txt)', icon: 'text', action: () => runTool('exportText') },
-        '-',
-        { label: 'Images contained in the PDF', icon: 'images', action: () => runTool('extractImages') },
-        { label: 'Optimised for the web…', icon: 'globe', action: () => runTool('optimizeWeb') },
-      ] },
+      { label: 'Export', icon: 'download', disabled: noDoc, submenu: exportItems() },
       '-',
-      { label: 'Print…', icon: 'print', key: 'Mod+P', action: printDoc, disabled: noDoc },
+      ...pdfPrintItems(),
       '-',
       { label: 'Document properties…', icon: 'info', key: 'Mod+Alt+I', action: () => runTool('properties'), disabled: noDoc },
       { label: 'Close', key: isMac ? 'Mod+W' : 'Mod+F4', action: () => state.active && closeDoc(state.active), disabled: noDoc },
@@ -1413,3 +1405,24 @@ window.pdfStudio = { state, app, viewer, sidebar, openBytes, save, actions, tool
 document.addEventListener('scroll', e => {
   for (const n of [document.documentElement, document.body]) if (n.scrollTop || n.scrollLeft) { n.scrollTop = 0; n.scrollLeft = 0; }
 }, true);
+
+// ─── Export button (shared title-bar button; Save as PDF and Print in every app) ───
+function exportItems() {
+  return [
+        { label: 'Images (PNG/JPG)…', icon: 'image', action: () => runTool('exportImages') },
+        { label: 'Word document (.docx)', icon: 'fileText', action: () => runTool('exportWord') },
+        { label: 'Excel workbook (.xlsx)', icon: 'pages', action: () => runTool('exportExcel') },
+        { label: 'PowerPoint (.pptx)', icon: 'slides', action: () => runTool('exportPpt') },
+        { label: 'Plain text (.txt)', icon: 'text', action: () => runTool('exportText') },
+        '-',
+        { label: 'Images contained in the PDF', icon: 'images', action: () => runTool('extractImages') },
+        { label: 'Optimised for the web…', icon: 'globe', action: () => runTool('optimizeWeb') },];
+}
+registerExport({
+  enabled: () => !!state.active,
+  ownPrintKey: true,
+  print: printDoc,
+  items: exportItems,
+  saveBytes: (bytes, name) => saveBytesAs(bytes, name),
+  pages: async () => ({ name: state.active.name, pdf: await buildOutput(state.active) }),
+});

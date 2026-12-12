@@ -6,6 +6,7 @@ import { state, emit, on, select, prefs } from './store.js';
 import { $, el, showMenu, closeMenus, toast, dialog, progress, download, pickFiles, initTooltips, keyLabel, isMac } from './ui.js';
 import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
+import { registerExport, pdfPrintItems } from '../../shared/export.js';
 import { ResumeDoc, blankData, newSection, newItem, SECTION_TYPES, HAS_BULLETS, uid, defaultName } from './doc.js';
 import { Viewer, prepareLayout, pageSvg } from './viewer.js';
 import { Sidebar } from './sidebar.js';
@@ -560,13 +561,9 @@ function menus() {
       '-',
       { label: 'Save', icon: 'save', key: 'Mod+S', action: save, disabled: noDoc },
       { label: 'Save as…', key: 'Mod+Shift+S', action: saveAs, disabled: noDoc },
-      { label: 'Export', icon: 'download', disabled: noDoc, submenu: [
-        { label: 'PDF…', icon: 'fileText', key: 'Mod+E', action: exportPdf },
-        { label: 'JSON Resume (.json)', icon: 'code', action: exportJson },
-        { label: 'Plain text (.txt)', icon: 'text', action: exportText },
-      ] },
+      { label: 'Export', icon: 'download', disabled: noDoc, submenu: exportItems() },
       '-',
-      { label: 'Print…', icon: 'print', key: 'Mod+P', action: printDoc, disabled: noDoc },
+      ...pdfPrintItems(),
       '-',
       { label: 'Close', key: isMac ? 'Mod+W' : 'Mod+F4', action: () => state.active && closeDoc(state.active), disabled: noDoc },
     ]],
@@ -1089,3 +1086,18 @@ window.resumeStudio = { state, viewer, sidebar, inspector, actions, openBytes, s
 document.addEventListener('scroll', () => {
   for (const n of [document.documentElement, document.body]) if (n.scrollTop || n.scrollLeft) { n.scrollTop = 0; n.scrollLeft = 0; }
 }, true);
+
+// ─── Export button (shared title-bar button; Save as PDF and Print in every app) ───
+function exportItems() {
+  return [
+        { label: 'PDF…', icon: 'fileText', key: 'Mod+E', action: exportPdf },
+        { label: 'JSON Resume (.json)', icon: 'code', action: exportJson },
+        { label: 'Plain text (.txt)', icon: 'text', action: exportText },];
+}
+registerExport({
+  enabled: () => !!state.active,
+  ownPrintKey: true,
+  print: printDoc,
+  savePdf: exportPdf,
+  items: exportItems,
+});

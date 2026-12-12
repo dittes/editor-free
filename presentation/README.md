@@ -1,0 +1,35 @@
+# Presentation Studio
+
+A presentation editor that runs entirely in the browser. Decks are opened, edited, presented and exported on your computer and are never uploaded. Part of the editor-free.com suite, served from `/presentation/`.
+
+## Start it
+
+Browsers do not load the app's modules from a `file://` address, so it needs a small local web server. The app uses the suite's shared files in `../shared/`, so serve the whole `editor-free` folder.
+
+- **Mac:** double-click `start.command` (the first time, right-click it and choose Open). It starts a server and opens http://localhost:8000/presentation/.
+- **Any system with Python 3:** in the `editor-free` folder run `python3 -m http.server 8000`, then open http://localhost:8000/presentation/.
+
+Chrome or Edge give the best experience. There, Ctrl/Cmd+S saves straight back to the .pptx you opened, and the app can be installed as a desktop app from the address bar (it then opens .pptx and .odp files from the system). Firefox and Safari work too, but they save by downloading a copy.
+
+## What it does
+
+- **Files:** opens PowerPoint (.pptx, .ppsx, .potx) and OpenDocument (.odp) decks with text, bullets, shapes, pictures, tables, charts, backgrounds, hidden slides, transitions and speaker notes. Saves PowerPoint (.pptx) and exports PDF (fonts embedded, optional notes pages), PNG, JPEG or SVG images (zipped), a standalone HTML slideshow and JSON.
+- **Editor:** select, move, resize and rotate objects with handles, smart guides and snapping; marquee selection, arrow-key nudging, align and distribute, z-order, copy and paste, undo and redo for every change. Rich text editing in place with bold, italic, underline, colour, size, alignment, bullets, numbering and indent levels. Text boxes, eight shapes, lines and arrows, images (drag, paste or pick), editable tables and charts (column, bar, line, area, pie, donut, scatter) with a data editor.
+- **Slides:** thumbnails you drag to reorder, eight layouts, backgrounds (theme, colour, gradient or picture), transitions (fade, slide, zoom), hidden slides, 16:9 or 4:3, speaker notes.
+- **Design:** eight themes and a theme & brand colours dialog that recolours and refonts the whole deck (Inter, Plus Jakarta Sans and Source Serif 4, self-hosted).
+- **Templates:** startup pitch deck, project proposal, quarterly KPI report, product launch keynote, portfolio, workshop, roadmap and event deck.
+- **Present:** F5 starts a full-screen slideshow with transitions, black and white screens, slide jumping, a presenter view with timer, notes and next slide, and swipe on touch screens.
+- **Tools:** convert PowerPoint or ODP files to PDF in bulk, merge presentations, export slides as images.
+- **Languages:** English, German, French, Spanish, Czech and Polish.
+- **Phones and tablets:** below 760 px wide the menus move into a menu button, the slide list becomes a drawer and the format panel a bottom sheet. Larger handles, pinch to zoom, swipe in the slideshow.
+
+## Tests
+
+`tests/run.mjs` drives the app with Playwright on desktop and a Pixel 7, in light and dark mode and in all six languages. Every exported file is checked independently with Python (`tests/verify.py`: python-pptx for slides, text, tables, charts and notes; pypdf for PDF pages, text and fonts; zipfile and Pillow for images).
+
+```
+python3 -m http.server 8130 &          # in the editor-free folder
+node tests/run.mjs http://localhost:8130/presentation/
+```
+
+Libraries (in `vendor/`, loaded only when needed): PptxGenJS (MIT), pdf-lib with fontkit (MIT), fflate (MIT), and the fonts Inter, Plus Jakarta Sans and Source Serif 4 (SIL OFL).

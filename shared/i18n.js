@@ -10,7 +10,8 @@ export const LANGUAGES = [
 ];
 const CODES = LANGUAGES.map(l => l[0]);
 
-const stored = localStorage.getItem(`${APP_ID}.lang`);
+// One language for the whole suite (editorfree.lang); older per-app choices still count.
+const stored = localStorage.getItem('editorfree.lang') || localStorage.getItem(`${APP_ID}.lang`);
 const fromBrowser = (navigator.languages || [navigator.language]).map(l => (l || '').slice(0, 2).toLowerCase()).find(l => CODES.includes(l));
 export const LANG = CODES.includes(stored) ? stored : (fromBrowser || 'en');
 document.documentElement.lang = LANG;
@@ -42,7 +43,8 @@ export function t(text, params) {
 }
 
 export function setLang(lang) {
-  localStorage.setItem(`${APP_ID}.lang`, lang);
+  localStorage.setItem('editorfree.lang', lang);
+  localStorage.removeItem(`${APP_ID}.lang`);
   location.reload();
 }
 

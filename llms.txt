@@ -1,0 +1,34 @@
+# editor-free.com
+
+> editor-free.com is a free suite of 11 browser-based editors for PDFs, photos, videos, audio, resumes, spreadsheets, presentations, logos, websites, text/code and binary (hex) files. Every editor runs locally in the browser: files are opened, edited and saved on the user's device and are never uploaded. No sign-up, no payment, no watermark and no usage limits. Each editor can be installed as an offline app (PWA) on Windows, macOS, Linux, Android and iOS. Interface languages: English, German, French, Spanish, Czech and Polish.
+
+Every editor has desktop-style menus, keyboard shortcuts, tabs for several files, undo/redo, light and dark themes, a phone layout, and an Export button in the title bar with the editor's own formats plus "Save as PDF" and "Print". The app icon in the top-left corner lists all editors.
+
+## Editors
+
+- [PDF Studio](https://editor-free.com/pdf/): Edit existing PDF text and images on the page, annotate, sign, fill and create forms; merge, split, reorder, rotate, compress, watermark, redact, protect/unlock; OCR (English, German); export to Word, Excel, PowerPoint, images and text; create PDFs from images.
+- [Photo Studio](https://editor-free.com/photo/): Crop (1:1, 4:5, 16:9, 9:16 and more), rotate, resize, compress to a target size, convert JPG/PNG/WebP/AVIF/ICO, open HEIC; adjustments and filters, text, arrows, shapes, blur/pixelate, watermark; view and strip EXIF/GPS; batch convert to ZIP.
+- [Video Studio](https://editor-free.com/video/): Multitrack timeline: trim, split, merge, crop/resize (16:9, 9:16, 1:1), speed 0.25x–4x, text and subtitles (SRT/VTT, burn-in); compress to 8/25/50 MB; export MP4 or WebM up to 4K, animated GIF, MP3/WAV audio; no watermark.
+- [Audio Studio](https://editor-free.com/audio/): Multitrack audio editor for MP3, WAV, FLAC, OGG, M4A and the sound of videos; record from the microphone; cut, fade, speed, volume, normalize, 3-band EQ, voice cleanup, remove silence; export MP3 (128/192/320 kbps) or WAV, merge with crossfade, split at markers.
+- [Resume Studio](https://editor-free.com/resume/): ATS-friendly resume builder with 10 templates, ATS check with job-ad keyword match, matching cover letter, PDF export with real selectable text, JSON Resume import/export, import of an existing PDF resume.
+- [Spreadsheet Studio](https://editor-free.com/spreadsheet/): Open and save XLSX/XLS/ODS/CSV/TSV/JSON; 180 functions (VLOOKUP, XLOOKUP, INDEX/MATCH, SUMIFS, PMT …), sort, filter, conditional formatting, dropdowns, live charts, 8 templates, CSV cleanup, merge workbooks, print-ready PDF.
+- [Presentation Studio](https://editor-free.com/presentation/): Open PPTX and ODP, save PPTX; 8 templates, 8 themes, text, shapes, images, tables, charts, transitions, speaker notes; full-screen slideshow with presenter view; export PDF, PNG/JPEG/SVG images, HTML slideshow.
+- [Logo Studio](https://editor-free.com/logo/): Logo and icon designer with 16 templates, 850+ icons and 20 fonts, curved text, monograms and emblems; edit existing SVGs; export SVG, transparent PNG/JPG/WebP, favicon and app-icon pack, colour variants, brand kit ZIP.
+- [Website Studio](https://editor-free.com/website/): Visual (WYSIWYG) HTML editor with visual, split and code views; templates and 15 blocks; responsive desktop/tablet/phone preview; clean Word/Google Docs HTML, beautify/minify; SEO and Open Graph tags; HTML e-mails with CSS inliner; export static-site ZIP or one HTML file.
+- [Text Studio](https://editor-free.com/text/): Text and code editor with highlighting for 28 languages (incl. JSON, XML, YAML, SQL, Python, JavaScript, Markdown); compare two texts (diff); Markdown live preview; format and validate JSON, XML, YAML; regex find and replace; sort/deduplicate lines; encodings and line endings; Base64, URL, JWT decode and hashes.
+- [Hex Studio](https://editor-free.com/hex/): Hex editor for files of any size (multi-gigabyte); insert/overwrite, data inspector (Int8–Int64, Float32/64, UTF-8/16, Unix time, both endians), find/replace with wildcards, compare two files, CRC-32/MD5/SHA-1/SHA-256, bitwise operations, Intel HEX and S-Record, export as C/Python/JavaScript arrays.
+
+## Languages
+
+- [English](https://editor-free.com/)
+- [Deutsch](https://editor-free.com/de/)
+- [Français](https://editor-free.com/fr/)
+- [Español](https://editor-free.com/es/)
+- [Čeština](https://editor-free.com/cs/)
+- [Polski](https://editor-free.com/pl/)
+
+## Optional
+
+- [Full description of every editor](https://editor-free.com/llms-full.txt)
+- [Privacy](https://editor-free.com/privacy/): GitHub Pages hosting, cookieless page counts, no file uploads.
+- [Imprint](https://editor-free.com/imprint/)

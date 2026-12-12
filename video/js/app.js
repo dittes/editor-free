@@ -6,6 +6,7 @@ import { state, emit, on, setTool, select, prefs } from './store.js';
 import { $, el, showMenu, closeMenus, toast, dialog, confirmDialog, promptDialog, progress, download, pickFiles as pick, initTooltips, keyLabel, isMac, formatBytes } from './ui.js';
 import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
+import { registerExport, pdfPrintItems } from '../../shared/export.js';
 import { VideoDoc, uid, clipEnd, clipDur, timecode, aspectOf, ASPECTS, isVisual } from './doc.js';
 import { Viewer } from './viewer.js';
 import { Sidebar, EXPORT_PRESETS, TEXT_PRESETS } from './sidebar.js';
@@ -810,6 +811,7 @@ function menus() {
       { label: 'Export video…', icon: 'export', key: 'Mod+E', action: () => runTool('export'), disabled: noDoc },
       { label: 'Export with preset', icon: 'sliders', disabled: noDoc, submenu: EXPORT_PRESETS.map(p => ({ label: p.label, icon: p.icon, action: () => actions.exportPreset(p) })) },
       { label: 'Save frame as image', icon: 'snapshot', action: actions.saveFrame, disabled: noDoc },
+      ...pdfPrintItems(),
       { label: 'Export subtitles', icon: 'subtitles', disabled: () => !state.active?.subtitleTrack(), submenu: [
         { label: 'SRT', raw: true, action: () => actions.exportSubtitles('srt') },
         { label: 'WebVTT', raw: true, action: () => actions.exportSubtitles('vtt') },
@@ -1334,3 +1336,63 @@ document.addEventListener('scroll', () => {
 }, true);
 
 void formatBytes; void isVisual;
+
+// ─── Export button (shared title-bar button; Save as PDF and Print in every app) ───
+registerExport({
+  enabled: () => !!state.active,
+  items: () => [
+    { label: 'Export video…', icon: 'export', key: 'Mod+E', action: () => runTool('export') },
+    { label: 'Export with preset', icon: 'sliders', submenu: EXPORT_PRESETS.map(p => ({ label: p.label, icon: p.icon, action: () => actions.exportPreset(p) })) },
+    { label: 'Save frame as image', icon: 'snapshot', action: actions.saveFrame },
+    { label: 'Export subtitles', icon: 'subtitles', disabled: () => !state.active?.subtitleTrack(), submenu: [
+      { label: 'SRT', raw: true, action: () => actions.exportSubtitles('srt') },
+      { label: 'WebVTT', raw: true, action: () => actions.exportSubtitles('vtt') },
+    ] },
+  ],
+  // PDF and print: a storyboard of 12 frames across the timeline, with timecodes.
+  pages: async () => {
+    const doc = state.active;
+    player.pause();
+    const keep = player.time;
+    const dur = Math.max(doc.duration, 0.04);
+    const N = 12, cols = 3, rows = 4;
+    const W = 1654, H = 2339, m = 90, gap = 36, head = 150; // A4 at 200 dpi
+    const c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    const g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#18181b'; g.font = '600 40px system-ui, sans-serif';
+    g.fillText(doc.name, m, m + 30);
+    g.fillStyle = '#71717a'; g.font = '26px system-ui, sans-serif';
+    const { width: vw, height: vh, fps } = doc.settings;
+    g.fillText(`${timecode(dur, fps)} · ${vw}×${vh} · ${fps} fps`, m, m + 78);
+    const cw = (W - 2 * m - gap * (cols - 1)) / cols;
+    const fh = cw * vh / vw;
+    const ch = Math.min(fh + 46, (H - 2 * m - head - gap * (rows - 1)) / rows);
+    const ready = () => new Promise(res => {
+      const t0 = performance.now();
+      const check = () => {
+        const busy = [...player.els.values()].some(r => r.el && (r.el.seeking || r.el.readyState < 2));
+        if (!busy || performance.now() - t0 > 3000) res(); else setTimeout(check, 40);
+      };
+      setTimeout(check, 60);
+    });
+    for (let i = 0; i < N; i++) {
+      const tm = dur * (i + 0.5) / N;
+      player.seek(tm);
+      await ready();
+      const blob = await player.snapshot();
+      const img = await createImageBitmap(blob);
+      const x = m + (i % cols) * (cw + gap), y = m + head + Math.floor(i / cols) * (ch + gap);
+      const ih = Math.min(fh, ch - 46);
+      const iw = ih * vw / vh;
+      g.fillStyle = '#000'; g.fillRect(x, y, cw, ih);
+      g.drawImage(img, x + (cw - iw) / 2, y, iw, ih);
+      g.strokeStyle = '#d4d4d8'; g.lineWidth = 2; g.strokeRect(x, y, cw, ih);
+      g.fillStyle = '#3f3f46'; g.font = '24px ui-monospace, monospace';
+      g.fillText(`${i + 1}  ·  ${timecode(tm, fps)}`, x, y + ih + 32);
+    }
+    player.seek(keep);
+    return { name: doc.name, images: [{ canvas: c, width: 595.28, height: 841.89 }] };
+  },
+});
