@@ -1,0 +1,35 @@
+# Spreadsheet Studio
+
+A spreadsheet editor that runs entirely in the browser. Workbooks are opened, calculated and saved on your computer and are never uploaded. Part of the editor-free.com suite, served from `/spreadsheet/`.
+
+## Start it
+
+Browsers do not load the app's modules from a `file://` address, so it needs a small local web server. The app uses the suite's shared files in `../shared/`, so serve the whole `editor-free` folder.
+
+- **Mac:** double-click `start.command` (the first time, right-click it and choose Open). It starts a server and opens http://localhost:8000/spreadsheet/.
+- **Any system with Python 3:** in the `editor-free` folder run `python3 -m http.server 8000`, then open http://localhost:8000/spreadsheet/.
+
+Chrome or Edge give the best experience. There, Ctrl/Cmd+S saves straight back to the file you opened, and the app can be installed as a desktop app from the address bar (it then opens .xlsx, .xls, .ods, .csv and .tsv files from the system). Firefox and Safari work too, but they save by downloading a copy.
+
+## What it does
+
+- **Files:** opens and saves Excel (.xlsx, .xlsm, .xls), OpenDocument (.ods), CSV, TSV and JSON, with formulas, number formats, fonts, fills, borders, merged cells, column widths, frozen panes, data validation and conditional formatting where the format allows. Exports print-ready PDF (orientation, paper size, fit to page, gridlines, headings, charts).
+- **Formulas:** a dependency-graph engine that recalculates only what changed, with 180 functions (maths, statistics, text, dates, logic, lookups such as VLOOKUP, XLOOKUP and INDEX/MATCH, financial functions such as PMT and NPV), ranges, absolute references, cross-sheet references, named ranges, and the errors #DIV/0!, #REF!, #NAME?, #VALUE!, #N/A, #NUM! and #CYCLE!.
+- **Grid:** a virtualised canvas grid that stays smooth with large sheets: formula bar with function suggestions and signatures, sheet tabs (rename, colour, drag to reorder), Excel keyboard navigation, point-and-click references while typing a formula, F4 to toggle `$`, copy and paste as TSV/HTML with other spreadsheet apps, paste special, fill handle with series detection, resizable and auto-fit rows and columns, hide/unhide, frozen panes, sort (multi-level) and filter by value or condition, find and replace, undo and redo for every change.
+- **Formatting:** number formats (currency, percent, dates, custom codes), fonts, colours, alignment, wrap, indent, merge, borders, conditional formatting (comparisons, text, top/bottom, averages, duplicates, colour scales, data bars, custom formulas) and dropdown lists or checkboxes.
+- **Charts:** live SVG bar, column, line, area, pie, donut and scatter charts that sit on the sheet and update as you type; move and resize them, export as SVG or PNG.
+- **Templates:** monthly budget, invoice, project tracker, business P&L, expense log, inventory manager, sales pipeline, and grade & habit tracker, all with working formulas.
+- **Tools:** convert between formats in bulk, clean and deduplicate CSV files (trim, empty rows, duplicates by chosen columns, split a column), merge workbooks and CSVs into sheets or one stacked table, create a chart from a selection, export a print-ready PDF.
+- **Languages:** English, German, French, Spanish, Czech and Polish.
+- **Phones and tablets:** below 760 px wide the menus move into a menu button, the sidebar becomes a drawer and the format panel a bottom sheet. Tap to select, tap again or use the formula bar to edit, long-press to select a range, pinch to zoom.
+
+## Tests
+
+`tests/run.mjs` drives the app with Playwright on desktop and a Pixel 7, in light and dark mode and in all six languages. Every exported file is checked independently with Python (`tests/verify.py`: openpyxl for .xlsx formulas, values, sheets and styles, the csv module, json, zipfile for .ods, pypdf for PDF).
+
+```
+python3 -m http.server 8130 &          # in the editor-free folder
+node tests/run.mjs http://localhost:8130/spreadsheet/
+```
+
+Libraries (in `vendor/`, loaded only when needed): SheetJS Community Edition (Apache 2.0), pdf-lib with fontkit (MIT), fflate (MIT), and the Inter font (SIL OFL).

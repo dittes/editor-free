@@ -1,26 +1,79 @@
-/* App switcher (shared/suite.js). Uses the tokens of shared/app.css. */
-#suiteBtn.on { background: var(--press); color: var(--text); }
+/* editor-free.com title bar parts (shared/suite.js, shared/export.js). Uses the tokens of shared/app.css. */
+
+/* App icon: opens the list of all editors */
+.suite-mark {
+  display: inline-flex !important; align-items: center; gap: 3px; height: 28px; padding: 0 5px 0 6px; margin-right: 2px;
+  border: 0; border-radius: 6px; background: transparent; color: var(--text-2); cursor: default; font: inherit;
+}
+.suite-mark:hover { background: var(--hover); color: var(--text); }
+.suite-mark.on { background: var(--press); color: var(--text); }
+.suite-mark:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.suite-mark img { display: block; }
+.suite-caret { opacity: .7; }
+body.mobile .suite-mark { display: inline-flex !important; height: 36px; }
+
+/* Language button */
+.suite-lang {
+  display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 7px; border: 0; border-radius: 6px;
+  background: transparent; color: var(--text-2); font: 600 11.5px/1 var(--font); letter-spacing: .02em; cursor: default;
+}
+.suite-lang:hover { background: var(--hover); color: var(--text); }
+.suite-lang.on { background: var(--press); color: var(--text); }
+.suite-lang:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+body.mobile .suite-lang { height: 36px; padding: 0 6px; }
+
+/* The Export button: the same accent pill in every app */
+.ef-export {
+  display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px 0 11px; margin-right: 4px;
+  border: 0; border-radius: 7px; background: var(--accent); color: #fff; cursor: default;
+  font: 600 12.5px/1 var(--font); white-space: nowrap; box-shadow: 0 1px 2px rgba(0, 0, 0, .12);
+}
+.ef-export:hover, .ef-export.open { background: var(--accent-hover, var(--accent)); filter: brightness(1.05); }
+.ef-export:active { filter: brightness(.95); }
+.ef-export:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ef-export svg:last-child { opacity: .85; margin-left: -1px; }
+.ef-export.idle { opacity: .55; }
+body.mobile .ef-export { height: 34px; padding: 0 10px; margin-right: 2px; }
+body.mobile .ef-export span, body.mobile .ef-export svg:last-child { display: none; }
+
+/* Pop-ups */
 .suite-pop {
-  position: fixed; z-index: 3000; width: 300px; padding: 12px;
+  position: fixed; z-index: 3000; width: 344px; max-height: calc(100vh - 60px); overflow: auto; padding: 10px;
   background: var(--surface); color: var(--text); border-radius: 10px; box-shadow: var(--menu-shadow);
   font: 13px/1.4 var(--font); user-select: none; -webkit-user-select: none;
 }
-.suite-h { font-weight: 600; color: var(--text-2); font-size: 12px; margin: 0 2px 8px; }
-.suite-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.suite-home {
+  display: flex; align-items: center; gap: 8px; padding: 8px 10px; margin-bottom: 8px; border-radius: 7px;
+  background: var(--accent-soft); color: var(--accent-text); text-decoration: none; font-weight: 600; cursor: default; outline: none;
+}
+.suite-home:hover, .suite-home:focus-visible { filter: brightness(.97); box-shadow: inset 0 0 0 1px var(--accent); }
+.suite-h { font-weight: 600; color: var(--text-2); font-size: 12px; margin: 2px 4px 6px; }
+.suite-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; }
 .suite-app {
-  display: grid; justify-items: center; gap: 5px; padding: 10px 4px 8px; border-radius: 8px;
-  color: var(--text); text-decoration: none; cursor: default; outline: none;
+  display: grid; justify-items: center; gap: 4px; padding: 8px 2px 7px; border-radius: 8px;
+  color: var(--text); text-decoration: none; cursor: default; outline: none; text-align: center;
 }
 .suite-app:hover, .suite-app:focus-visible { background: var(--hover); }
 .suite-app:focus-visible { box-shadow: 0 0 0 2px var(--accent); }
 .suite-app.cur { background: var(--accent-soft); }
-.suite-app span { font-size: 12px; }
+.suite-app span { font-size: 11.5px; line-height: 1.2; }
 .suite-foot {
-  display: flex; justify-content: space-between; gap: 8px; margin-top: 10px; padding: 10px 2px 0;
+  display: flex; justify-content: flex-end; gap: 14px; margin-top: 8px; padding: 8px 4px 0;
   border-top: 1px solid var(--border-soft); font-size: 12px;
 }
 .suite-foot a { color: var(--text-2); text-decoration: none; cursor: default; }
 .suite-foot a:hover { color: var(--accent-text); text-decoration: underline; }
-body.mobile .suite-pop { width: auto; left: 8px; right: 8px !important; }
-body.mobile .suite-app { padding: 12px 4px; }
+.suite-lang-pop { width: 210px; padding: 6px; }
+.suite-lang-item {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 8px; border: 0; border-radius: 6px;
+  background: transparent; color: var(--text); font: 13px/1.2 var(--font); text-align: left; cursor: default;
+}
+.suite-lang-item b { width: 22px; font-size: 11px; color: var(--text-2); }
+.suite-lang-item:hover, .suite-lang-item:focus-visible { background: var(--hover); outline: none; }
+.suite-lang-item.cur { background: var(--accent-soft); color: var(--accent-text); font-weight: 600; }
+body.mobile .suite-pop { width: auto; left: 8px !important; right: 8px !important; }
+body.mobile .suite-lang-pop { left: auto !important; width: 210px; }
+body.mobile .suite-app { padding: 10px 2px; }
 .suite-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+@media print { .suite-pop { display: none !important; } }

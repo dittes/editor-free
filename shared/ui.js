@@ -222,6 +222,7 @@ export function toast(text, { kind = 'info', timeout = 3200, action } = {}) {
   $('#toasts').append(node);
   requestAnimationFrame(() => node.classList.add('show'));
   setTimeout(() => { node.classList.remove('show'); setTimeout(() => node.remove(), 300); }, timeout);
+  return node;
 }
 
 // ─── Dialogs ──────────────────────────────────────────────────────────────────

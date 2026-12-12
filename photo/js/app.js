@@ -16,6 +16,7 @@ import { move, bounds } from './objects.js';
 import { autoEnhanceParams } from './pixels.js';
 import * as recent from './recent.js';
 import { fflate } from './lib.js';
+import { registerExport, pdfPrintItems } from '../../shared/export.js';
 
 // ─── Boot ─────────────────────────────────────────────────────────────────────
 
@@ -612,7 +613,7 @@ function menus() {
       ] },
       { label: 'Batch convert…', icon: 'batch', action: () => runTool('batch') },
       '-',
-      { label: 'Print…', icon: 'print', key: 'Mod+P', action: printDoc, disabled: noDoc },
+      ...pdfPrintItems(),
       '-',
       { label: 'Revert to original', icon: 'history', action: () => actions.resetAll(), disabled: () => !state.active?.canUndo && !state.active?.dirty },
       { label: 'Close', key: isMac ? 'Mod+W' : 'Mod+F4', action: () => state.active && closeDoc(state.active), disabled: noDoc },
@@ -1236,3 +1237,26 @@ window.photoStudio = { state, app, viewer, sidebar, inspector, openBytes, save, 
 document.addEventListener('scroll', () => {
   for (const n of [document.documentElement, document.body]) if (n.scrollTop || n.scrollLeft) { n.scrollTop = 0; n.scrollLeft = 0; }
 }, true);
+
+// ─── Export button (shared title-bar button; Save as PDF and Print in every app) ───
+registerExport({
+  enabled: () => !!state.active,
+  ownPrintKey: true,
+  print: printDoc,
+  items: () => [
+    { header: 'Export as' },
+    { label: 'JPG…', raw: true, icon: 'image', action: () => tools.convertTool({ title: 'Export', defaultFormat: 'jpeg' }) },
+    { label: 'PNG…', raw: true, icon: 'image', action: () => tools.convertTool({ title: 'Export', defaultFormat: 'png' }) },
+    { label: 'WebP…', raw: true, icon: 'image', action: () => tools.convertTool({ title: 'Export', defaultFormat: 'webp' }) },
+    { label: 'ICO…', raw: true, icon: 'image', action: () => tools.convertTool({ title: 'Export', defaultFormat: 'ico' }) },
+    '-',
+    { label: 'Compress image…', icon: 'compress', action: () => runTool('compress') },
+    { label: 'Batch convert…', icon: 'batch', action: () => runTool('batch') },
+  ],
+  pages: async () => {
+    const doc = state.active;
+    const format = doc.mime === 'image/jpeg' ? 'jpeg' : 'png'; // keep transparency
+    const out = await ops.exportDoc(doc, { format, quality: 0.92, meta: 'none' });
+    return { name: doc.name, images: [{ blob: new Blob([out.bytes], { type: out.mime }) }] };
+  },
+});

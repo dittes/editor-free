@@ -1,0 +1,6 @@
+Bundled fonts (all free to use, embed and redistribute):
+- Inter: SIL Open Font License 1.1, (c) The Inter Project Authors, https://github.com/rsms/inter
+- Source Serif 4: SIL Open Font License 1.1, (c) Adobe, https://github.com/adobe-fonts/source-serif
+- IBM Plex Sans: SIL Open Font License 1.1, (c) IBM Corp., https://github.com/IBM/plex
+- DejaVu Sans: Bitstream Vera / DejaVu license (free), https://dejavu-fonts.github.io
+Full OFL text: https://openfontlicense.org

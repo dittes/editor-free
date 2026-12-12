@@ -7,6 +7,7 @@ import { state, emit, on, saveToolOpts, prefs } from './store.js';
 import { $, el, showMenu, closeMenus, toast, dialog, confirmDialog, progress, download, pickFiles as pick, initTooltips, keyLabel, isMac, formatBytes } from './ui.js';
 import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
+import { registerExport, pdfPrintItems } from '../../shared/export.js';
 import { TextDoc, uid, indentLabel } from './doc.js';
 import { Viewer } from './viewer.js';
 import { Sidebar } from './sidebar.js';
@@ -683,6 +684,7 @@ function menus() {
       { label: 'Save', icon: 'save', key: 'Mod+S', action: save, disabled: noDoc },
       { label: 'Save as…', key: 'Mod+Shift+S', action: saveAs, disabled: noDoc },
       { label: 'Export…', icon: 'download', key: 'Mod+E', action: () => runTool('export'), disabled: noDoc },
+      ...pdfPrintItems(),
       '-',
       { label: 'Rename…', icon: 'editText', action: () => renameDoc(state.active), disabled: noDoc },
       { label: 'Close', key: isMac ? 'Mod+W' : 'Mod+F4', action: () => state.active && closeDoc(state.active), disabled: noDoc },
@@ -1240,3 +1242,16 @@ document.addEventListener('scroll', e => {
   for (const n of [document.documentElement, document.body]) if (n.scrollTop || n.scrollLeft) { n.scrollTop = 0; n.scrollLeft = 0; }
 }, true);
 void TEXT_EXT;
+
+// ─── Export button (shared title-bar button; Save as PDF and Print in every app) ───
+registerExport({
+  enabled: () => !!state.active,
+  items: () => [
+    { label: 'Export…', icon: 'download', key: 'Mod+E', action: () => runTool('export') },
+    { label: 'Save as…', key: 'Mod+Shift+S', action: saveAs },
+  ],
+  pages: async () => {
+    const doc = state.active;
+    return { name: doc.name, text: doc.text, mono: true };
+  },
+});

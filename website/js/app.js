@@ -6,6 +6,7 @@ import { state, emit, on, setTool, select, prefs } from './store.js';
 import { $, el, showMenu, closeMenus, toast, dialog, progress, download, pickFiles as pick, initTooltips, keyLabel, isMac, promptDialog, confirmDialog } from './ui.js';
 import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
+import { registerExport, pdfPrintItems } from '../../shared/export.js';
 import { SiteDoc, uid, VIEWPORTS } from './doc.js';
 import { Viewer, describeEl } from './viewer.js';
 import { Sidebar, ELEMENTS } from './sidebar.js';
@@ -723,13 +724,8 @@ function menus() {
       '-',
       { label: 'Save', icon: 'save', key: 'Mod+S', action: save, disabled: noDoc },
       { label: 'Save as…', key: 'Mod+Shift+S', action: saveAs, disabled: noDoc },
-      { label: 'Export', icon: 'exportFile', disabled: noDoc, submenu: [
-        { label: 'Export…', icon: 'exportFile', key: 'Mod+E', action: () => runTool('export') },
-        '-',
-        { label: 'Static site ZIP…', icon: 'zip', action: () => runTool('exportZip'), disabled: () => d?.kind === 'email' },
-        { label: 'Single HTML file…', icon: 'html', action: () => runTool('exportSingle') },
-        { label: 'E-mail HTML (inlined CSS)…', icon: 'email', action: () => runTool('exportEmail') },
-      ] },
+      { label: 'Export', icon: 'exportFile', disabled: noDoc, submenu: exportItems() },
+      ...pdfPrintItems(),
       '-',
       { label: 'Close', key: isMac ? 'Mod+W' : 'Mod+F4', action: () => state.active && closeDoc(state.active), disabled: noDoc },
     ]],
@@ -1325,3 +1321,25 @@ async function addAssetFile(file, opts) {
   const [a] = await actions.addAssets([file], opts);
   return a;
 }
+
+// ─── Export button (shared title-bar button; Save as PDF and Print in every app) ───
+function exportItems() {
+  return [
+        { label: 'Export…', icon: 'exportFile', key: 'Mod+E', action: () => runTool('export') },
+        '-',
+        { label: 'Static site ZIP…', icon: 'zip', action: () => runTool('exportZip'), disabled: () => state.active?.kind === 'email' },
+        { label: 'Single HTML file…', icon: 'html', action: () => runTool('exportSingle') },
+        { label: 'E-mail HTML (inlined CSS)…', icon: 'email', action: () => runTool('exportEmail') },];
+}
+registerExport({
+  enabled: () => !!state.active,
+  items: exportItems,
+  pages: async () => {
+    const doc = state.active;
+    viewer.finishEditing();
+    viewer.flushCode();
+    const html = await ops.exportSingle(doc.site, doc.page, { pretty: false });
+    // Printed by the browser itself; shared/export.js strips scripts and event handlers first.
+    return { name: doc.page.filename || doc.name, html };
+  },
+});

@@ -6,6 +6,7 @@ import { state, emit, on, saveToolOpts, prefs } from './store.js';
 import { $, el, showMenu, closeMenus, toast, dialog, progress, download, pickFiles as pick, initTooltips, keyLabel, isMac, formatBytes } from './ui.js';
 import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
+import { registerExport, pdfPrintItems } from '../../shared/export.js';
 import { HexDoc, uid, MEMORY_COPY_LIMIT } from './doc.js';
 import { Viewer } from './viewer.js';
 import { Sidebar } from './sidebar.js';
@@ -478,12 +479,8 @@ function menus() {
       { label: 'Save', icon: 'save', key: 'Mod+S', action: save, disabled: noDoc },
       { label: 'Save as…', key: 'Mod+Shift+S', action: saveAs, disabled: noDoc },
       { label: 'Save selection as…', action: saveSelection, disabled: noSel },
-      { label: 'Export', icon: 'download', disabled: noDoc, submenu: [
-        { label: 'Code snippet…', icon: 'code', action: () => tools.snippetDialog() },
-        { label: 'Intel HEX (.hex)…', icon: 'chip', action: () => tools.exportRecordsDialog('ihex') },
-        { label: 'Motorola S-Record (.srec)…', icon: 'chip', action: () => tools.exportRecordsDialog('srec') },
-        { label: 'Hex dump (.txt)…', icon: 'fileText', action: () => tools.snippetDialog('dump') },
-      ] },
+      { label: 'Export', icon: 'download', disabled: noDoc, submenu: exportItems() },
+      ...pdfPrintItems(),
       '-',
       { label: 'Close', key: isMac ? 'Mod+W' : 'Mod+F4', action: () => state.active && closeDoc(state.active), disabled: noDoc },
     ]],
@@ -1072,3 +1069,28 @@ window.hexStudio = { state, app, viewer, sidebar, inspector, openFile, openBlob,
 document.addEventListener('scroll', () => {
   for (const n of [document.documentElement, document.body]) if (n.scrollTop || n.scrollLeft) { n.scrollTop = 0; n.scrollLeft = 0; }
 }, true);
+
+// ─── Export button (shared title-bar button; Save as PDF and Print in every app) ───
+function exportItems() {
+  return [
+        { label: 'Code snippet…', icon: 'code', action: () => tools.snippetDialog() },
+        { label: 'Intel HEX (.hex)…', icon: 'chip', action: () => tools.exportRecordsDialog('ihex') },
+        { label: 'Motorola S-Record (.srec)…', icon: 'chip', action: () => tools.exportRecordsDialog('srec') },
+        { label: 'Hex dump (.txt)…', icon: 'fileText', action: () => tools.snippetDialog('dump') },];
+}
+const PDF_DUMP_LIMIT = 64 * 1024;
+registerExport({
+  enabled: () => !!state.active,
+  items: exportItems,
+  pages: async () => {
+    const doc = state.active;
+    // The selection, or the start of the file: a hex dump needs about one A4 page per kilobyte.
+    const sel = doc.sel;
+    const start = sel ? sel.start : 0;
+    const end = Math.min(sel ? sel.end : doc.size, start + PDF_DUMP_LIMIT);
+    const bytes = await doc.read(start, end - start);
+    let text = ops.hexDump(bytes, { offset: start });
+    if ((sel ? sel.end : doc.size) > end) text += '\n\n' + t('Only the first {n} are included.', { n: formatBytes(PDF_DUMP_LIMIT) });
+    return { name: doc.name, text, mono: true };
+  },
+});

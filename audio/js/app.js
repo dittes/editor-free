@@ -6,6 +6,7 @@ import { state, emit, on, setTool, select, saveToolOpts, prefs } from './store.j
 import { $, el, showMenu, closeMenus, toast, dialog, progress, download, pickFiles as pick, initTooltips, keyLabel, isMac, formatBytes } from './ui.js';
 import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
+import { registerExport, pdfPrintItems } from '../../shared/export.js';
 import { AudioDoc, uid, fmtTime } from './doc.js';
 import { Player, analyzeMix } from './engine.js';
 import { Timeline, fmtDb } from './viewer.js';
@@ -770,6 +771,7 @@ function menus() {
       { label: 'Save as / Convert…', key: 'Mod+Shift+S', action: saveAs, disabled: noDoc },
       { label: 'Export selection…', icon: 'download', key: 'Mod+E', action: exportSelection, disabled: () => noDoc() || noSel() },
       { label: 'Split at markers…', icon: 'marker', action: () => runTool('splitMarkers'), disabled: noDoc },
+      ...pdfPrintItems(),
       '-',
       { label: 'Title, artist and tags…', icon: 'info', key: 'Mod+Alt+I', action: () => runTool('properties'), disabled: noDoc },
       { label: 'Close', key: isMac ? 'Mod+W' : 'Mod+F4', action: () => state.active && closeDoc(state.active), disabled: noDoc },
@@ -1468,3 +1470,75 @@ window.audioStudio = { state, app, timeline, player, sidebar, inspector, actions
 document.addEventListener('scroll', () => {
   for (const n of [document.documentElement, document.body]) if (n.scrollTop || n.scrollLeft) { n.scrollTop = 0; n.scrollLeft = 0; }
 }, true);
+
+// ─── Export button (shared title-bar button; Save as PDF and Print in every app) ───
+registerExport({
+  enabled: () => !!state.active,
+  items: () => [
+    { label: 'Save as / Convert…', icon: 'download', key: 'Mod+Shift+S', action: saveAs },
+    { label: 'Export selection…', icon: 'download', key: 'Mod+E', action: exportSelection, disabled: noSel },
+    { label: 'Split at markers…', icon: 'marker', action: () => runTool('splitMarkers') },
+  ],
+  // PDF and print: a waveform sheet of every track, with a time ruler and the markers.
+  pages: async () => {
+    const doc = state.active;
+    const W = 2339, H = 1654, m = 90; // A4 landscape at 200 dpi
+    const c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    const g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
+    const dur = Math.max(doc.duration, 0.001);
+    g.fillStyle = '#18181b'; g.font = '600 40px system-ui, sans-serif';
+    g.fillText(doc.name, m, m + 30);
+    g.fillStyle = '#71717a'; g.font = '26px system-ui, sans-serif';
+    g.fillText(`${fmtTime(dur)} · ${doc.sampleRate} Hz · ${doc.channels === 1 ? 'mono' : 'stereo'}`, m, m + 76);
+    const top = m + 150, left = m + 220, right = W - m, bottom = H - m;
+    const px = sec => left + (right - left) * sec / dur;
+    // Ruler
+    const step = [0.1, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600].find(s => dur / s <= 14) || 3600;
+    g.strokeStyle = '#d4d4d8'; g.lineWidth = 2; g.fillStyle = '#52525b'; g.font = '22px ui-monospace, monospace';
+    for (let s = 0; s <= dur + 1e-9; s += step) {
+      const x = px(s);
+      g.beginPath(); g.moveTo(x, top - 34); g.lineTo(x, bottom); g.stroke();
+      g.fillText(fmtTime(s, { ms: step < 1 }), x + 6, top - 12);
+    }
+    const lane = Math.min(260, (bottom - top) / Math.max(1, doc.tracks.length));
+    doc.tracks.forEach((tr, ti) => {
+      const y0 = top + ti * lane, mid = y0 + lane / 2, amp = lane * 0.42;
+      g.fillStyle = '#3f3f46'; g.font = '600 26px system-ui, sans-serif';
+      g.fillText(tr.name.slice(0, 16), m, mid + 9);
+      for (const cl of doc.clipsOn(tr.id)) {
+        const src = doc.source(cl.sourceId);
+        const x0 = px(cl.startSec), x1 = px(cl.startSec + cl.durationSec);
+        g.fillStyle = (tr.color || '#0ea5e9') + '22';
+        g.fillRect(x0, y0 + 6, x1 - x0, lane - 12);
+        if (!src) continue;
+        const data = src.buffer.getChannelData(0), rate = src.buffer.sampleRate;
+        g.strokeStyle = tr.color || '#0ea5e9'; g.lineWidth = 1.4;
+        g.beginPath();
+        const cols = [];
+        for (let x = Math.floor(x0); x < x1; x++) {
+          const a = cl.offsetSec + ((x - x0) / (right - left)) * dur * cl.speed;
+          const b = a + (dur / (right - left)) * cl.speed;
+          let lo = 0, hi = 0;
+          const i0 = Math.max(0, Math.floor(a * rate)), i1 = Math.min(data.length, Math.ceil(b * rate));
+          const stride = Math.max(1, Math.floor((i1 - i0) / 400));
+          for (let i = i0; i < i1; i += stride) { const v = data[i]; if (v < lo) lo = v; if (v > hi) hi = v; }
+          cols.push([x, lo, hi]);
+        }
+        // Scale quiet recordings up so the shape stays readable on paper.
+        const peak = Math.max(0.05, ...cols.map(([, lo, hi]) => Math.max(-lo, hi)));
+        const k = Math.min(1 / peak, 8) * amp;
+        for (const [x, lo, hi] of cols) { g.moveTo(x + 0.5, mid - hi * k); g.lineTo(x + 0.5, mid - lo * k + 1); }
+        g.stroke();
+      }
+    });
+    g.fillStyle = '#e11d48'; g.strokeStyle = '#e11d48'; g.lineWidth = 2; g.font = '22px system-ui, sans-serif';
+    for (const mk of doc.markers) {
+      const x = px(mk.timeSec);
+      g.beginPath(); g.moveTo(x, top - 30); g.lineTo(x, bottom); g.stroke();
+      if (mk.label) g.fillText(mk.label, x + 6, bottom + 30);
+    }
+    return { name: doc.name, images: [{ canvas: c, width: 841.89, height: 595.28 }] };
+  },
+});

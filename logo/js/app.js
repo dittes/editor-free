@@ -6,6 +6,7 @@ import { state, emit, on, setTool, select, prefs } from './store.js';
 import { $, el, showMenu, closeMenus, toast, dialog, progress, download, pickFiles as pick, initTooltips, keyLabel, isMac } from './ui.js';
 import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
+import { registerExport, pdfPrintItems } from '../../shared/export.js';
 import { LogoDoc, uid } from './doc.js';
 import { Viewer, reId } from './viewer.js';
 import { Sidebar } from './sidebar.js';
@@ -716,15 +717,8 @@ function menus() {
       '-',
       { label: 'Save', icon: 'save', key: 'Mod+S', action: save, disabled: noDoc },
       { label: 'Save as…', key: 'Mod+Shift+S', action: saveAs, disabled: noDoc },
-      { label: 'Export', icon: 'exportFile', disabled: noDoc, submenu: [
-        { label: 'Export image…', icon: 'png', key: 'Mod+E', action: () => runTool('export') },
-        { label: 'Transparent PNG…', icon: 'png', action: () => runTool('exportPng') },
-        { label: 'SVG file…', icon: 'exportFile', action: () => runTool('exportSvg') },
-        '-',
-        { label: 'Favicon & app icon pack…', icon: 'favicon', action: () => runTool('favicon') },
-        { label: 'Brand colour variants…', icon: 'variants', action: () => runTool('variants') },
-        { label: 'Brand kit…', icon: 'zip', action: () => runTool('brandKit') },
-      ] },
+      { label: 'Export', icon: 'exportFile', disabled: noDoc, submenu: exportItems() },
+      ...pdfPrintItems(),
       '-',
       { label: 'Close', key: isMac ? 'Mod+W' : 'Mod+F4', action: () => state.active && closeDoc(state.active), disabled: noDoc },
     ]],
@@ -1397,3 +1391,25 @@ document.addEventListener('scroll', () => {
 }, true);
 
 void refit;
+
+// ─── Export button (shared title-bar button; Save as PDF and Print in every app) ───
+function exportItems() {
+  return [
+        { label: 'Export image…', icon: 'png', key: 'Mod+E', action: () => runTool('export') },
+        { label: 'Transparent PNG…', icon: 'png', action: () => runTool('exportPng') },
+        { label: 'SVG file…', icon: 'exportFile', action: () => runTool('exportSvg') },
+        '-',
+        { label: 'Favicon & app icon pack…', icon: 'favicon', action: () => runTool('favicon') },
+        { label: 'Brand colour variants…', icon: 'variants', action: () => runTool('variants') },
+        { label: 'Brand kit…', icon: 'zip', action: () => runTool('brandKit') },];
+}
+registerExport({
+  enabled: () => !!state.active,
+  items: exportItems,
+  pages: async () => {
+    const doc = state.active;
+    const { width, height } = ops.fitSize(doc, 2400);
+    const bytes = await ops.rasterize(doc, { width, height, format: 'png' });
+    return { name: doc.name, images: [{ blob: new Blob([bytes], { type: 'image/png' }) }] };
+  },
+});
