@@ -90,7 +90,7 @@ main { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
 }
 .chips .ico { color: var(--success); }
 
-.app-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; text-align: left; }
+.app-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; text-align: left; }
 .app-card {
   display: flex; align-items: center; gap: 14px; padding: 16px; color: var(--text);
   background: var(--surface); border: 1px solid var(--border-soft); border-radius: 10px;

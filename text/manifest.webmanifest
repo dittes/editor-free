@@ -1,0 +1,37 @@
+{
+  "name": "Text Studio",
+  "short_name": "Text Studio",
+  "description": "Edit, compare, format and convert text and code entirely in your browser.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone"],
+  "background_color": "#f2f2f4",
+  "theme_color": "#ebebee",
+  "icons": [
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ],
+  "file_handlers": [
+    {
+      "action": "./",
+      "accept": {
+        "text/plain": [".txt", ".text", ".log", ".ini", ".cfg", ".conf", ".env", ".properties"],
+        "text/markdown": [".md", ".markdown"],
+        "application/json": [".json", ".jsonc", ".geojson"],
+        "text/html": [".html", ".htm"],
+        "text/css": [".css", ".scss", ".less"],
+        "text/javascript": [".js", ".mjs", ".cjs", ".jsx", ".ts", ".tsx"],
+        "text/x-python": [".py"],
+        "application/sql": [".sql"],
+        "application/xml": [".xml", ".svg", ".plist"],
+        "application/yaml": [".yaml", ".yml", ".toml"],
+        "text/csv": [".csv", ".tsv"],
+        "application/x-sh": [".sh", ".bash", ".zsh"],
+        "text/x-diff": [".diff", ".patch"],
+        "text/x-c": [".c", ".h", ".cpp", ".hpp", ".cs", ".java", ".go", ".rs", ".php", ".rb", ".kt", ".swift", ".lua"]
+      }
+    }
+  ]
+}

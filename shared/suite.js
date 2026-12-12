@@ -4,7 +4,7 @@ import { pageview } from './stats.js';
 
 const APPS = [
   ['pdf', 'PDF Studio'], ['photo', 'Photo Studio'], ['video', 'Video Studio'], ['resume', 'Resume Studio'],
-  ['audio', 'Audio Studio'], ['logo', 'Logo Studio'], ['hex', 'Hex Studio'],
+  ['audio', 'Audio Studio'], ['logo', 'Logo Studio'], ['website', 'Website Studio'], ['text', 'Text Studio'], ['hex', 'Hex Studio'],
 ];
 const TEXT = {
   en: { all: 'All editors', home: 'editor-free.com', privacy: 'Privacy', imprint: 'Imprint', tip: 'Switch editor' },

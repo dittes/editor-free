@@ -132,6 +132,7 @@ def landing(lang):
       <ul class="feats" aria-label="{e(t['learn'])}">{feats}</ul>
       <a class="btn primary" href="{href}">{e(t['open'].format(name=a['name']))} {icon('arrow', 16)}</a>
     </section>""")
+    soon_card = f'        <div class="app-card soon-card"><span>{e(t["soon"])}</span></div>' if t["soon"] else ""
     why_icons = ["lock", "gift", "window", "offline"]
     why = "".join(f'<div class="why-item">{icon(why_icons[i], 22)}<h3>{e(h)}</h3><p>{e(p)}</p></div>'
                   for i, (h, p) in enumerate(t["why"]))
@@ -199,7 +200,7 @@ def landing(lang):
       <p class="lead">{e(t['lead'])}</p>
       <ul class="chips">{chips}</ul>
       <div class="app-grid" id="apps" aria-label="{e(t['apps_h'])}">{''.join(cards)}
-        <div class="app-card soon-card"><span>{e(t['soon'])}</span></div>
+{soon_card}
       </div>
     </section>
 
@@ -321,7 +322,7 @@ def images():
     im.paste(suite_png(84), (96, 92), suite_png(84))
     d.text((200, 104), "editor-free.com", font=bold(52), fill=(28, 28, 33))
     d.text((98, 220), "Free editors that run in your browser", font=bold(46), fill=(28, 28, 33))
-    d.text((98, 286), " · ".join(a["name"].replace(" Studio", "") for a in APPS) + "   —   no upload, no sign-up", font=reg(28), fill=(93, 93, 104))
+    d.text((98, 286), " · ".join(a["name"].replace(" Studio", "") for a in APPS), font=reg(26), fill=(93, 93, 104))
     n = len(APPS)
     size = min(120, int(1000 / n) - 22)
     step = (1100 - 98 - size) / max(1, n - 1)
@@ -476,32 +477,36 @@ def privacy():
     <h2>1. Verantwortlicher</h2>
     <p>{contact}</p>
     <h2>2. Ihre Dateien bleiben auf Ihrem Gerät</h2>
-    <p>Alle Editoren auf editor-free.com (PDF, Foto, Video, Lebenslauf, Audio, Logo, Hex) laufen vollständig in Ihrem Browser. Dateien, die Sie öffnen, bearbeiten oder speichern, werden nicht an uns oder an Dritte übertragen und nicht auf einem Server gespeichert.</p>
+    <p>Alle Editoren auf editor-free.com (PDF, Foto, Video, Lebenslauf, Audio, Logo, Website, Text, Hex) laufen vollständig in Ihrem Browser. Dateien, die Sie öffnen, bearbeiten oder speichern, werden nicht an uns oder an Dritte übertragen und nicht auf einem Server gespeichert.</p>
     <h2>3. Hosting durch GitHub Pages</h2>
     <p>Die Website wird über GitHub Pages bereitgestellt (GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, USA, eine Tochter der Microsoft Corporation). Beim Aufruf verarbeitet GitHub technisch notwendige Verbindungsdaten wie Ihre IP-Adresse, Datum und Uhrzeit, die aufgerufene Adresse und Browserangaben, um die Seiten auszuliefern und die Sicherheit zu gewährleisten. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO; unser berechtigtes Interesse ist die sichere und zuverlässige Bereitstellung der Website. Dabei können Daten in die USA übermittelt werden; GitHub ist nach dem EU-US Data Privacy Framework zertifiziert. Weitere Informationen: <a href="https://docs.github.com/de/site-policy/privacy-policies/github-general-privacy-statement">Datenschutzerklärung von GitHub</a>.</p>
-    <h2>4. Reichweitenmessung mit GoatCounter</h2>
+    <h2>4. Keine externen Schriften und Skripte</h2>
+    <p>Alle Schriften, Programmbibliotheken und Sprachdateien werden direkt von editor-free.com geladen. Wir binden keine Google Fonts, keine Content-Delivery-Networks und keine Skripte Dritter ein. Die einzige Verbindung zu einem anderen Dienst ist die unten beschriebene Zählung durch GoatCounter, die ohne fremdes Skript als einfache Zählanfrage erfolgt.</p>
+    <h2>5. Reichweitenmessung mit GoatCounter</h2>
     <p>Wir zählen Seitenaufrufe und die Nutzung einzelner Werkzeuge mit GoatCounter (Martin Tournoij, Irland; Server bei Hetzner in Deutschland und Finnland), um zu sehen, welche Editoren genutzt werden. Übermittelt werden die aufgerufene Seite oder der Name des Werkzeugs, die verweisende Seite, die Bildschirmbreite sowie technisch bedingt Ihre IP-Adresse und Browserangaben. GoatCounter setzt keine Cookies, speichert keine Kennungen auf Ihrem Gerät und erstellt keine Profile; die IP-Adresse wird nur kurzzeitig im Arbeitsspeicher genutzt, um das Land abzuleiten und wiederholte Aufrufe innerhalb weniger Stunden nicht doppelt zu zählen, und nicht gespeichert. Dateinamen oder Inhalte Ihrer Dateien werden nie übermittelt. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO; unser berechtigtes Interesse ist die Verbesserung des Angebots. Sie können die Zählung abschalten, indem Sie in der Browserkonsole <code>localStorage.setItem('editorfree.nostats', '1')</code> ausführen. Weitere Informationen: <a href="https://www.goatcounter.com/help/privacy">Datenschutz bei GoatCounter</a>.</p>
-    <h2>5. Speicherung in Ihrem Browser</h2>
+    <h2>6. Speicherung in Ihrem Browser</h2>
     <p>Die Editoren speichern Einstellungen (zum Beispiel Sprache und Farbschema) im lokalen Speicher Ihres Browsers und zuletzt geöffnete Dateien in der IndexedDB Ihres Browsers, damit Sie sie schnell wieder öffnen können. Außerdem werden die Programmdateien für die Offline-Nutzung zwischengespeichert. Diese Daten verlassen Ihr Gerät nicht. Sie können sie jederzeit in den Einstellungen Ihres Browsers löschen. Rechtsgrundlage ist § 25 Abs. 2 Nr. 2 TDDDG, da die Speicherung für die von Ihnen gewünschte Funktion erforderlich ist.</p>
-    <h2>6. Kontakt per E-Mail</h2>
+    <h2>7. Kontakt per E-Mail</h2>
     <p>Wenn Sie uns per E-Mail schreiben, verarbeiten wir Ihre Angaben, um Ihre Anfrage zu beantworten (Art. 6 Abs. 1 lit. b oder f DSGVO), und löschen sie, wenn sie nicht mehr benötigt werden.</p>
-    <h2>7. Ihre Rechte</h2>
+    <h2>8. Ihre Rechte</h2>
     <p>Sie haben das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch gegen die Verarbeitung (Art. 15 bis 21 DSGVO). Außerdem können Sie sich bei einer Datenschutz-Aufsichtsbehörde beschweren, zum Beispiel bei der Berliner Beauftragten für Datenschutz und Informationsfreiheit.</p>"""
     en = f"""
     <h1>Privacy policy</h1>
     <h2>1. Controller</h2>
     <p>{contact}</p>
     <h2>2. Your files stay on your device</h2>
-    <p>All editors on editor-free.com (PDF, Photo, Video, Resume, Audio, Logo, Hex) run entirely in your browser. Files you open, edit or save are not transferred to us or to third parties and are not stored on any server.</p>
+    <p>All editors on editor-free.com (PDF, Photo, Video, Resume, Audio, Logo, Website, Text, Hex) run entirely in your browser. Files you open, edit or save are not transferred to us or to third parties and are not stored on any server.</p>
     <h2>3. Hosting by GitHub Pages</h2>
     <p>The website is served by GitHub Pages (GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, USA, a subsidiary of Microsoft Corporation). When you visit, GitHub processes technically necessary connection data such as your IP address, date and time, the requested address and browser details to deliver the pages and keep them secure. The legal basis is Art. 6(1)(f) GDPR; our legitimate interest is providing the website securely and reliably. Data may be transferred to the USA; GitHub is certified under the EU-US Data Privacy Framework. More information: <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a>.</p>
-    <h2>4. Usage statistics with GoatCounter</h2>
+    <h2>4. No external fonts or scripts</h2>
+    <p>All fonts, program libraries and language files are loaded from editor-free.com itself. We use no Google Fonts, no content delivery networks and no third-party scripts. The only connection to another service is the GoatCounter count described below, which is a simple counting request without any third-party script.</p>
+    <h2>5. Usage statistics with GoatCounter</h2>
     <p>We count page views and the use of individual tools with GoatCounter (Martin Tournoij, Ireland; servers at Hetzner in Germany and Finland) to see which editors are used. The page or tool name, the referring page, the screen width and, for technical reasons, your IP address and browser details are sent. GoatCounter sets no cookies, stores no identifiers on your device and builds no profiles; the IP address is only held briefly in memory to derive the country and to avoid counting repeat visits within a few hours twice, and is not stored. File names or file contents are never sent. The legal basis is Art. 6(1)(f) GDPR; our legitimate interest is improving the service. You can switch counting off by running <code>localStorage.setItem('editorfree.nostats', '1')</code> in your browser console. More information: <a href="https://www.goatcounter.com/help/privacy">GoatCounter privacy</a>.</p>
-    <h2>5. Storage in your browser</h2>
+    <h2>6. Storage in your browser</h2>
     <p>The editors keep settings (such as language and theme) in your browser's local storage and recently opened files in your browser's IndexedDB so you can reopen them quickly. The program files are also cached for offline use. This data never leaves your device, and you can delete it at any time in your browser settings. The legal basis is § 25(2) no. 2 TDDDG, because the storage is needed for the function you asked for.</p>
-    <h2>6. Contact by email</h2>
+    <h2>7. Contact by email</h2>
     <p>If you email us, we process your details to answer your request (Art. 6(1)(b) or (f) GDPR) and delete them when they are no longer needed.</p>
-    <h2>7. Your rights</h2>
+    <h2>8. Your rights</h2>
     <p>You have the right of access, rectification, erasure, restriction of processing, data portability and objection (Art. 15 to 21 GDPR). You can also lodge a complaint with a data protection supervisory authority, for example the Berlin Commissioner for Data Protection and Freedom of Information.</p>"""
     out = ROOT / "privacy" / "index.html"
     out.parent.mkdir(exist_ok=True)

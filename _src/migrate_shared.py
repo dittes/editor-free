@@ -89,6 +89,14 @@ def migrate(app):
 
     js = d / "js" / "app.js"
     s = js.read_text(encoding="utf-8")
+    if "label: 'Imprint'" not in s:
+        s2 = re.sub(r"(\n(\s*)\{ label: 'About [A-Za-z]+ Studio', icon: 'info', action: showAbout \},)",
+                    lambda m: m.group(1) + "\n" + m.group(2) + "{ label: 'Imprint', icon: 'info', action: () => window.open('../imprint/', '_blank', 'noopener') },", s, count=1)
+        assert s2 != s, f"{app}: no About menu item"
+        s = s2
+    # Keep the SEO title (set in index.html) while no file is open.
+    s = re.sub(r"(document\.title = doc \? [^\n]*?) : ('[A-Za-z]+ Studio'|APP_NAME|APP);",
+               lambda m: m.group(1) + " : (window.__seoTitle ??= document.title);", s, count=1)
     if "label: 'Privacy'" not in s:
         s2 = re.sub(r"(\n(\s*)\{ label: 'Imprint', [^\n]*\},)",
                     lambda m: m.group(1) + "\n" + m.group(2) + "{ label: 'Privacy', icon: 'info', action: () => window.open('../privacy/', '_blank', 'noopener') },", s, count=1)
