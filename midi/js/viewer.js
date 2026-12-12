@@ -92,6 +92,7 @@ export class PianoRoll {
     this.dpr = dpr;
     this.canvas.width = this.W * dpr; this.canvas.height = this.H * dpr;
     this.canvas.style.width = `${this.W}px`; this.canvas.style.height = `${this.H}px`;
+    if (this.needFit && this.W > 120 && this.H > 120) { this.needFit = false; this.fit(true); }
     this.clampScroll();
     this.invalidate();
   }
@@ -103,7 +104,8 @@ export class PianoRoll {
     this.op = null;
     if (doc) {
       if (doc._view) Object.assign(this, doc._view);
-      else this.fit(true);
+      else if (this.W > 120 && this.H > 120) this.fit(true);
+      else this.needFit = true;
     }
     this.invalidate();
   }
@@ -119,7 +121,7 @@ export class PianoRoll {
   /** Fit the song horizontally and centre its pitch range vertically. */
   fit(initial = false) {
     const doc = this.doc;
-    if (!doc || !this.W) { this.invalidate(); return; }
+    if (!doc || this.W <= 120 || this.H <= 120) { this.needFit = true; this.invalidate(); return; }
     const end = Math.max(doc.endTick, doc.ticksPerBar() * 4);
     const bar = doc.ticksPerBar();
     const span = Math.ceil(end / bar) * bar;
@@ -279,16 +281,16 @@ export class PianoRoll {
         if (y < top - this.rowH || y > bottom) continue;
         const x = this.x(n.startTick), w = Math.max(3, n.durationTick * this.pxPerTick);
         const on = sel.has(n.id);
-        g.globalAlpha = 0.5 + 0.5 * (n.velocity / 127);
-        g.fillStyle = on ? this.col('accent') : tr.color;
+        g.globalAlpha = on ? 1 : 0.5 + 0.5 * (n.velocity / 127);
+        g.fillStyle = on ? (this.col('dark') ? '#fdf4ff' : '#4a044e') : tr.color;
         roundRect(g, x + 0.5, y + 1, w - 1, this.rowH - 2, Math.min(3, this.rowH / 4));
         g.fill();
         g.globalAlpha = 1;
-        g.strokeStyle = on ? (this.col('dark') ? '#fff' : '#3b0764') : 'rgba(0,0,0,.28)';
+        g.strokeStyle = on ? this.col('accent') : 'rgba(0,0,0,.28)';
         g.lineWidth = on ? 1.5 : 1;
         g.stroke();
         if (w > 30 && this.rowH >= 11) {
-          g.fillStyle = 'rgba(255,255,255,.92)';
+          g.fillStyle = on && this.col('dark') ? '#4a044e' : 'rgba(255,255,255,.92)';
           g.fillText(drums ? '' : ops.noteName(n.pitch), x + 4, y + this.rowH / 2 + 0.5);
         }
       }

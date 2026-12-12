@@ -217,7 +217,7 @@ function freeChannel(doc, exceptId) {
 /** The General MIDI instrument list, grouped by family, plus the drum kit. */
 export function instrumentSelect(tr, onChange) {
   const s = el('select.input.tc-inst', { 'aria-label': t('Instrument') });
-  s.append(el('option', { value: 'drums', selected: tr.channel === ops.DRUM_CH }, `🥁 ${t('Drum kit (channel 10)')}`));
+  s.append(el('option', { value: 'drums', selected: tr.channel === ops.DRUM_CH }, `🥁 ${t('Drum kit')}`));
   ops.GM_FAMILIES.forEach((fam, f) => {
     const g = el('optgroup', { label: t(fam) });
     for (let i = f * 8; i < f * 8 + 8; i++) g.append(el('option', { value: i, selected: tr.channel !== ops.DRUM_CH && tr.program === i }, `${i + 1}. ${ops.GM_PROGRAMS[i]}`));
