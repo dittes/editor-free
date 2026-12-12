@@ -5,7 +5,6 @@
 
 .checker { background: var(--checker-a) repeating-conic-gradient(var(--checker-b) 0 25%, transparent 0 50%) 0 0 / 16px 16px; }
 
-/* Four task cards per row on the start screen */
 .start-privacy { display: flex; align-items: center; justify-content: center; gap: 6px; color: var(--success); font-weight: 500; margin: 18px 0 0; font-size: 12.5px; text-align: center; flex-wrap: wrap; }
 .start-privacy > span:first-child { display: grid; }
 .start-privacy .sep { color: var(--text-3); }
