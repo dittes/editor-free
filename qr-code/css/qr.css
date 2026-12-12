@@ -6,8 +6,6 @@
 .checker { background: var(--checker-a) repeating-conic-gradient(var(--checker-b) 0 25%, transparent 0 50%) 0 0 / 16px 16px; }
 
 /* Four task cards per row on the start screen */
-.start-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-@media (max-width: 980px) { .start-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .start-privacy { display: flex; align-items: center; justify-content: center; gap: 6px; color: var(--success); font-weight: 500; margin: 18px 0 0; font-size: 12.5px; text-align: center; flex-wrap: wrap; }
 .start-privacy > span:first-child { display: grid; }
 .start-privacy .sep { color: var(--text-3); }
@@ -106,7 +104,6 @@
 .cam-box .dlg-hint { position: absolute; left: 0; right: 0; bottom: 8px; text-align: center; color: #fff; }
 
 /* ─── Phones ─────────────────────────────────────────────────────────────── */
-.mobile .start-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .mobile .qr-inner { padding: 16px 16px 90px; }
 .mobile .qr-diag { bottom: 10px; }
 .mobile .qr-pill { height: 28px; font-size: 12px; }
