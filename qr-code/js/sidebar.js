@@ -59,7 +59,7 @@ export class Sidebar {
     this.doc?.removeEventListener('change', this.onChange);
     this.doc = doc;
     this.onChange = e => {
-      if (e.detail?.label !== 'Edit content') this.renderContent();
+      if (e.detail?.label !== 'Edit content' || !this.contentView.contains(document.activeElement)) this.renderContent();
       if (this.tab === 'templates') this.renderTemplatesSoon();
     };
     doc?.addEventListener('change', this.onChange);

@@ -4,6 +4,7 @@
 // Every edit goes through doc.change(label, fn), which records a snapshot for undo.
 
 import { DEFAULTS, prefs } from './store.js';
+import { t } from './i18n.js';
 
 let counter = 0;
 export const uid = (p = 'q') => `${p}${Date.now().toString(36)}${(counter++).toString(36)}${Math.random().toString(36).slice(2, 5)}`;
@@ -33,7 +34,7 @@ const merge = (base, over) => {
 /** The starting look of new codes: the built-in defaults, or the user's saved default style. */
 export function startingLook() {
   const saved = prefs('defaults') || {};
-  return { ecc: saved.ecc || DEFAULTS.ecc, style: merge(DEFAULTS.style, saved.style), logo: clone(DEFAULTS.logo), frame: merge(DEFAULTS.frame, saved.frame) };
+  return { ecc: saved.ecc || DEFAULTS.ecc, style: merge(DEFAULTS.style, saved.style), logo: clone(DEFAULTS.logo), frame: merge({ ...DEFAULTS.frame, labelText: t(DEFAULTS.frame.labelText) }, saved.frame) };
 }
 
 export class QrDoc extends EventTarget {

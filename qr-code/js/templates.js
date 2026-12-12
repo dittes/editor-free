@@ -1,5 +1,7 @@
 // templates.js
 // Styled presets. A template changes the look (style, frame, error correction).
+import { t } from './i18n.js';
+
 // Type-specific ones (Wi-Fi, vCard, event) also switch the content type while nothing has been typed yet.
 
 export const TEMPLATES = [
@@ -45,6 +47,7 @@ export function applyTemplateTo(doc, tpl) {
   const s = tpl.style;
   doc.style = { ...doc.style, ...s, fgGradient: { ...doc.style.fgGradient, ...s.fgGradient }, sizePx: doc.style.sizePx };
   doc.frame = { ...doc.frame, ...tpl.frame };
+  if (tpl.frame.labelText) doc.frame.labelText = t(tpl.frame.labelText);
   if (tpl.ecc) doc.ecc = tpl.ecc;
   if (doc.logo.dataUrl && doc.ecc !== 'H') doc.ecc = 'H';
   const empty = Object.values(doc.fields).every(v => v === '' || v === false || v == null);

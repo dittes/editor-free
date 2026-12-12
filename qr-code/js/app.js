@@ -588,7 +588,8 @@ function renderStatus() {
   if (!d) { info.textContent = ''; return; }
   const sc = viewer.scene;
   info.textContent = sc
-    ? `${t(TYPE_INFO[d.payloadType][1])} · ${t('Version {v}', { v: sc.version })} · ${sc.n} × ${sc.n} · ${t('Error correction {e}', { e: d.ecc })}`
+    ? (isMobile() ? `${t('Version {v}', { v: sc.version })} · ${sc.n} × ${sc.n} · ${d.ecc}`
+      : `${t(TYPE_INFO[d.payloadType][1])} · ${t('Version {v}', { v: sc.version })} · ${sc.n} × ${sc.n} · ${t('Error correction {e}', { e: d.ecc })}`)
     : t(TYPE_INFO[d.payloadType][1]);
   renderZoom();
 }

@@ -484,9 +484,9 @@ export async function svgToCanvas(svg, width, height, { flatten = null } = {}) {
 
 const canvasBlob = (c, type, q) => new Promise((res, rej) => c.toBlob(b => (b ? res(b) : rej(new Error('encode'))), type, q));
 
-/** Scene → PNG / WebP / JPEG blob, sized so the code (with quiet zone) is sizePx wide. */
+/** Scene → PNG / WebP / JPEG blob, sized so the whole image (code, quiet zone and frame) is sizePx wide. */
 export async function sceneToImage(sc, { type = 'image/png', quality = 0.95, sizePx } = {}) {
-  const k = (sizePx || sc.scale * sc.N) / sc.N;
+  const k = (sizePx || sc.scale * sc.N) / sc.W;
   const w = Math.round(sc.W * k), h = Math.round(sc.H * k);
   const svg = sceneToSVG(sc, { width: w });
   const c = await svgToCanvas(svg, w, h, { flatten: type === 'image/jpeg' ? '#ffffff' : null });
