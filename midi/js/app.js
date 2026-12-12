@@ -439,7 +439,8 @@ function stopRecording() {
   player.allNotesOff();
   roll.lit.clear();
   doc.sortNotes();
-  if (doc.commitFrom('Record', rec.before)) toast(t('Recorded {n} notes.', { n: doc.activeTrack.notes.length - (rec.before.tracks.find(x => x.id === rec.trackId)?.notes.length || 0) }), { kind: 'success' });
+  const n = (doc.track(rec.trackId)?.notes.length || 0) - (rec.before.tracks.find(x => x.id === rec.trackId)?.notes.length || 0);
+  if (doc.commitFrom('Record', rec.before) && n > 0) toast(t('Recorded {n} notes.', { n }), { kind: 'success' });
   else toast(t('Nothing was recorded.'), { kind: 'warn' });
   updateToolbar();
 }

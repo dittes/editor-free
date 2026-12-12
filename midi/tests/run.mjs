@@ -22,7 +22,7 @@ const results = [];
 let failed = 0;
 async function step(name, fn) {
   const t0 = Date.now();
-  try { const info = await fn(); results.push({ name, ok: true, ms: Date.now() - t0 }); console.log(`✓ ${name}${info ? `  ${typeof info === 'string' ? info : JSON.stringify(info)}` : ''}`); }
+  try { const info = await fn(); results.push({ name, ok: true, ms: Date.now() - t0 }); console.log(`✓ ${name} (${((Date.now() - t0) / 1000).toFixed(1)}s)${info ? `  ${typeof info === 'string' ? info : JSON.stringify(info)}` : ''}`); }
   catch (err) { failed++; results.push({ name, ok: false, error: String(err?.stack || err) }); console.log(`✗ ${name}\n  ${String(err?.message || err).split('\n').join('\n  ')}`); }
 }
 const assert = (c, m) => { if (!c) throw new Error(m); };
@@ -37,6 +37,8 @@ async function newPage({ lang = 'en', theme = 'light', mobile = false } = {}) {
   const errors = [];
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   page.on('pageerror', e => errors.push(`pageerror: ${e.message}`));
+  page.on('crash', () => console.log('  (page crashed)'));
+  page.on('close', () => console.log('  (page closed)'));
   await page.addInitScript(([lang, theme]) => {
     localStorage.setItem('editorfree.lang', lang);
     localStorage.setItem('midistudio.theme', JSON.stringify(theme));
@@ -108,7 +110,8 @@ if (run('desktop')) {
     await page.locator('.start-card').first().click();
     await page.waitForSelector('.dialog');
     await page.click('.dialog .btn.primary');
-    await page.waitForFunction(() => window.midiStudio.state.active);
+    await page.waitForFunction(() => window.midiStudio.state.active && window.midiStudio.roll.W > 120);
+    await page.waitForTimeout(300);
     const s = await S(page);
     assert(s.tracks === 1 && s.all === 0 && s.bpm === 120 && s.ppq === 480, JSON.stringify(s));
   });
@@ -219,7 +222,7 @@ if (run('desktop')) {
   });
 
   await step('open template (Lo-Fi Chords), save as type 0 and type 1, both verified', async () => {
-    await page.evaluate(() => window.midiStudio.newFromTemplate('lofi'));
+    await page.evaluate(() => void window.midiStudio.newFromTemplate('lofi'));
     const s = await S(page);
     assert(s.tracks === 3 && s.all > 150, JSON.stringify({ tracks: s.tracks, all: s.all }));
     for (const fmt of [0, 1]) {
@@ -253,7 +256,7 @@ if (run('desktop')) {
   });
 
   await step('playback: Space plays, the playhead moves, Space pauses', async () => {
-    await page.evaluate(() => window.midiStudio.newFromTemplate('rock'));
+    await page.evaluate(() => void window.midiStudio.newFromTemplate('rock'));
     await page.locator('#viewer').click({ position: { x: 600, y: 300 } });
     await page.keyboard.press('Escape');
     await page.keyboard.press('Space');
@@ -275,7 +278,7 @@ if (run('desktop')) {
   });
 
   await step('record with the computer keyboard (A S D), notes land on the track as one undo step', async () => {
-    await page.evaluate(() => window.midiStudio.newProject({}));
+    await page.evaluate(() => void window.midiStudio.newProject({}));
     const before = (await S(page)).undo;
     await page.keyboard.press('r');
     await page.waitForFunction(() => window.midiStudio.state.recording);
@@ -287,8 +290,14 @@ if (run('desktop')) {
     await page.keyboard.press('Control+k');
   });
 
+  if (process.env.PROBE) {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Debugger.enable');
+    cdp.on('Debugger.paused', ev => { console.log('PAUSED', ev.callFrames.slice(0, 12).map(f => `${f.functionName} ${f.url.split('/').pop()}:${f.location.lineNumber + 1}`).join('\n')); process.exit(3); });
+    setTimeout(() => cdp.send('Debugger.pause'), 4000);
+  }
   await step('dialogs: quantize & humanize, transpose & tempo, split by key, drum maker', async () => {
-    await page.evaluate(() => window.midiStudio.newFromTemplate('ballad'));
+    await page.evaluate(() => void window.midiStudio.newFromTemplate('ballad'));
     // Humanize via dialog
     const s0 = await S(page);
     await page.keyboard.press('Control+Shift+Q');
@@ -310,15 +319,15 @@ if (run('desktop')) {
     assert(s.bpm === 144 && Math.abs(d1 - d0 / 2) < 0.01, `bpm ${s.bpm}, ${d0}→${d1}`);
     assert(s.notes[0].pitch === s0.notes[0].pitch + 2, `${s0.notes[0].pitch}→${s.notes[0].pitch}`);
     // Split the arpeggio track at C4
-    await page.evaluate(() => window.midiStudio.setActiveTrack(window.midiStudio.state.active.tracks[1].id));
+    await page.evaluate(() => void window.midiStudio.setActiveTrack(window.midiStudio.state.active.tracks[1].id));
     const tracks0 = (await S(page)).tracks;
-    await page.evaluate(() => window.midiStudio.actions.run('splitMerge'));
+    await page.evaluate(() => void window.midiStudio.actions.run('splitMerge'));
     await page.waitForSelector('.dialog');
     await page.click('.dialog .btn.primary');
     assert((await S(page)).tracks === tracks0 + 1, 'no new track');
     // Drum maker
     await page.locator('.tb-btn[data-id="open"]').hover();
-    await page.evaluate(() => window.midiStudio.drumMaker());
+    await page.evaluate(() => void window.midiStudio.drumMaker());
     s = await S(page);
     assert(s.active.channel === 9 && (await page.evaluate(() => window.midiStudio.state.tool)) === 'draw', JSON.stringify(s.active));
     const a = await at(page, 0, 36);
@@ -328,8 +337,8 @@ if (run('desktop')) {
   });
 
   await step('Export button: menu has MIDI, WAV, Save as PDF and Print; PDF downloads', async () => {
-    await page.evaluate(() => window.midiStudio.newFromTemplate('etude'));
-    const btn = page.locator('.titlebar .export-btn, #exportBtn').first();
+    await page.evaluate(() => void window.midiStudio.newFromTemplate('etude'));
+    const btn = page.locator('.ef-export').first();
     await btn.click();
     const items = await page.$$eval('.menu .menu-item', ns => ns.map(n => n.textContent));
     assert(items.some(x => x.includes('MIDI')) && items.some(x => x.includes('WAV')) && items.some(x => x.includes('PDF')) && items.some(x => x.includes('Print')), items.join(' | '));
@@ -339,7 +348,7 @@ if (run('desktop')) {
   });
 
   await step('screenshots: editor with a template, light theme; no console errors', async () => {
-    await page.evaluate(() => window.midiStudio.newFromTemplate('synthwave'));
+    await page.evaluate(() => void window.midiStudio.newFromTemplate('synthwave'));
     await page.waitForTimeout(300);
     await page.screenshot({ path: path.join(OUT, 'shot-editor-light.png') });
     assert(!page.errors.length, page.errors.join('\n'));
@@ -354,7 +363,7 @@ if (run('dark')) {
     const page = await newPage({ theme: 'dark' });
     assert(await page.evaluate(() => document.documentElement.dataset.theme) === 'dark', 'not dark');
     await page.screenshot({ path: path.join(OUT, 'shot-start-dark.png') });
-    await page.evaluate(() => window.midiStudio.newFromTemplate('lofi'));
+    await page.evaluate(() => void window.midiStudio.newFromTemplate('lofi'));
     await page.evaluate(() => window.midiStudio.actions.selectAll());
     await page.waitForTimeout(300);
     await page.screenshot({ path: path.join(OUT, 'shot-editor-dark.png') });
@@ -373,7 +382,7 @@ if (run('phone')) {
       const tops = await page.$$eval('.start-card', cs => cs.map(c => Math.round(c.getBoundingClientRect().top)));
       assert(tops[0] === tops[1] && tops[2] > tops[1], `rows ${tops}`);
       await page.screenshot({ path: path.join(OUT, `shot-phone-start-${theme}.png`) });
-      await page.evaluate(() => window.midiStudio.newFromTemplate('ballad'));
+      await page.evaluate(() => void window.midiStudio.newFromTemplate('ballad'));
       await page.waitForTimeout(300);
       await page.click('.tb-btn[data-tool="draw"]');
       const before = (await S(page)).notes.length;
@@ -402,11 +411,11 @@ if (run('phone')) {
 // ─── Languages: every menu, dialog, panel ─────────────────────────────────────
 
 if (run('lang')) {
-  for (const lang of ['de', 'fr', 'es', 'cs', 'pl']) {
+  for (const lang of (process.env.LANGS || 'de,fr,es,cs,pl').split(',')) {
     await step(`${lang}: no missing strings in menus, dialogs, panels, start screen`, async () => {
       const page = await newPage({ lang });
       await page.waitForTimeout(200);
-      await page.evaluate(() => window.midiStudio.newFromTemplate('lofi'));
+      await page.evaluate(() => void window.midiStudio.newFromTemplate('lofi'));
       // Every menu and submenu
       const menus = await page.$$('.menubar-item');
       for (let i = 0; i < menus.length; i++) {
@@ -436,12 +445,12 @@ if (run('lang')) {
       await page.mouse.click(g.x, g.y, { button: 'right' }); await page.keyboard.press('Escape');
       const ru = await page.evaluate(() => { const r = window.midiStudio.roll; const b = r.canvas.getBoundingClientRect(); return { x: b.left + r.x(480), y: b.top + 12 }; });
       await page.mouse.click(ru.x, ru.y, { button: 'right' }); await page.keyboard.press('Escape');
-      await page.evaluate(() => window.midiStudio.setActiveTrack(window.midiStudio.state.active.tracks[2].id));
-      await page.evaluate(() => window.midiStudio.actions.run('splitMerge'));
+      await page.evaluate(() => void window.midiStudio.setActiveTrack(window.midiStudio.state.active.tracks[2].id));
+      await page.evaluate(() => void window.midiStudio.actions.run('splitMerge'));
       await page.waitForSelector('.dialog'); await page.keyboard.press('Escape');
       // Recording toasts and the drum maker
       await page.keyboard.press('r'); await page.waitForTimeout(100); await page.keyboard.press('r');
-      await page.evaluate(() => window.midiStudio.drumMaker());
+      await page.evaluate(() => void window.midiStudio.drumMaker());
       await page.evaluate(() => window.midiStudio.app.roll.invalidate());
       // Start screen
       for (let i = 0; i < 12; i++) { const n = await page.evaluate(() => window.midiStudio.state.docs.length); if (!n) break; await page.evaluate(() => { const d = window.midiStudio.state.active; d.dirty = false; }); await page.evaluate(() => document.querySelector('.tab.on .tab-close').click()); await page.waitForTimeout(30); }

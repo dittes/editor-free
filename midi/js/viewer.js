@@ -816,7 +816,8 @@ export class PianoRoll {
         if (a.pitch + dp !== op.lastPitch) { op.lastPitch = a.pitch + dp; this.player.preview(doc.activeTrack, op.lastPitch, a.velocity, 0.2); }
         this.setHint(`${doc.bbt(a.startTick + dt)} · ${ops.noteName(a.pitch + dp)}`);
       } else {
-        const rawEnd = a.startTick + a.durationTick + (p.x - op.p0.x) / this.pxPerTick;
+        // A freshly drawn note ends where the pointer is; an existing one grows by the drag distance
+        const rawEnd = op.drawn ? this.tickAt(p.x) : a.startTick + a.durationTick + (p.x - op.p0.x) / this.pxPerTick;
         const end = grid ? Math.round(rawEnd / grid) * grid : Math.round(rawEnd);
         const minLen = grid || Math.max(1, doc.ppq / 32);
         const dl = Math.max(end - a.startTick, minLen) - a.durationTick;
