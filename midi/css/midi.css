@@ -146,8 +146,7 @@
 .info-dl dt { color: var(--text-2); }
 .info-dl dd { margin: 0; font-variant-numeric: tabular-nums; }
 
-/* Start screen: four task cards per row */
-.start-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+/* Start screen (the 4-per-row card grid comes from shared/app.css) */
 .sd-privacy { display: flex; align-items: center; gap: 6px; margin-top: 8px; color: var(--success); font-size: 12.5px; font-weight: 500; }
 .start-drop .row { justify-content: center; margin-top: 2px; gap: 8px; }
 .recent-thumb { height: 90px; }
@@ -162,7 +161,6 @@
 
 /* ─── Phones ──────────────────────────────────────────────────────────── */
 
-.mobile .start-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .mobile .lcd { padding: 0 2px 0 6px; }
 .mobile .lcd-pos { min-width: 62px; }
 .mobile .lcd-bbt { font-size: 12.5px; }
