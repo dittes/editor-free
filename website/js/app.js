@@ -1339,7 +1339,7 @@ registerExport({
     viewer.finishEditing();
     viewer.flushCode();
     const html = await ops.exportSingle(doc.site, doc.page, { pretty: false });
-    // Printed by the browser itself: scripts stay off, the layout is the real page.
-    return { name: doc.page.filename || doc.name, html: html.replace(/<script\b[\s\S]*?<\/script>/gi, '') };
+    // Printed by the browser itself; shared/export.js strips scripts and event handlers first.
+    return { name: doc.page.filename || doc.name, html };
   },
 });

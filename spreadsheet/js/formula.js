@@ -1176,6 +1176,13 @@ export class Engine {
       if (s.cells.get(key(r, c))?.formula != null) dirty.add(id);
       queue.push([s.id, r, c]);
     }
+    // Volatile formulas (RAND, NOW…) change on every recalculation, so their dependents must follow.
+    for (const id of this.volatile) {
+      dirty.add(id);
+      const [sid, rc] = id.split('|');
+      const [rr, cc] = unkey(rc);
+      queue.push([sid, rr, cc]);
+    }
     const seen = new Set();
     while (queue.length) {
       const [sid, r, c] = queue.pop();
@@ -1187,7 +1194,6 @@ export class Engine {
         queue.push([s2, rr, cc]);
       }
     }
-    for (const id of this.volatile) dirty.add(id);
     this.run(dirty);
     return dirty;
   }

@@ -144,8 +144,25 @@ function printUrl(url, cleanup) {
   });
 }
 
+/** Makes a document safe to print in this origin: no scripts, event handlers, javascript: URLs or embeds. */
+function inertHtml(html) {
+  const doc = new DOMParser().parseFromString(html, 'text/html'); // parsing never runs anything
+  doc.querySelectorAll('script, iframe, frame, object, embed, base, meta[http-equiv]').forEach(n => n.remove());
+  for (const node of doc.querySelectorAll('*')) {
+    for (const a of [...node.attributes]) {
+      if (/^on/i.test(a.name) || /^\s*(javascript|vbscript|data:text\/html)/i.test(a.value) && /^(href|src|action|formaction|xlink:href|srcdoc)$/i.test(a.name)) node.removeAttribute(a.name);
+    }
+  }
+  // A second line of defence: the page itself forbids any script.
+  const csp = doc.createElement('meta');
+  csp.httpEquiv = 'Content-Security-Policy';
+  csp.content = "script-src 'none'; object-src 'none'; frame-src 'none'";
+  doc.head.prepend(csp);
+  return '<!DOCTYPE html>\n' + doc.documentElement.outerHTML;
+}
+
 function printHtml(html) {
-  const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+  const url = URL.createObjectURL(new Blob([inertHtml(html)], { type: 'text/html' }));
   printUrl(url, () => URL.revokeObjectURL(url));
 }
 

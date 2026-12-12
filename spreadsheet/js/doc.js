@@ -97,6 +97,8 @@ export class WorkbookDoc extends EventTarget {
     this.undoStack.push({ label, snap: before });
     if (this.undoStack.length > 100) this.undoStack.shift();
     this.redoStack = [];
+    // The saved state was on the redo branch that this edit just discarded: it can't come back.
+    if (this.savedVersion > this.version) this.savedVersion = -1;
     this.version++;
     this.dirty = this.version !== this.savedVersion;
     this.emitChange({ label, ...detail });
@@ -337,6 +339,11 @@ export class WorkbookDoc extends EventTarget {
     sheet.merges = sheet.merges.map(moveRange).filter(m => m && (m.r1 !== m.r2 || m.c1 !== m.c2));
     sheet.conditionalRules = sheet.conditionalRules.map(cf => { const rg = moveRange(cf.range); return rg ? { ...cf, range: rg } : null; }).filter(Boolean);
     sheet.validations = sheet.validations.map(v => { const rg = moveRange(v.range); return rg ? { ...v, range: rg } : null; }).filter(Boolean);
+    for (const [k, n] of Object.entries(this.names || {})) {
+      if (n.sheet !== sheet.name) continue;
+      const rg = moveRange(n);
+      if (rg) this.names[k] = rg; else delete this.names[k];
+    }
     if (sheet.filter) { const rg = moveRange(sheet.filter); sheet.filter = rg ? { ...sheet.filter, ...rg } : null; }
     for (const ch of sheet.charts) {
       const rg = parseRange(ch.range.replace(/^.*!/, ''));
