@@ -1,5 +1,9 @@
 // Interface strings (cs). Keys are the English text used in the code.
 export default {
+  "Privacy": "Ochrana soukromí",
+  "Space": "Mezerník",
+  "Home key": "Home",
+  "End key": "End",
   "Imprint": "Tiráž",
   "\"{name}\" could not be opened. The file may be damaged.": "„{name}“ nelze otevřít. Soubor je možná poškozený.",
   "\"{name}\" is not a PDF file.": "„{name}“ není soubor PDF.",

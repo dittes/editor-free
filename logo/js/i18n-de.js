@@ -1,5 +1,9 @@
 // Logo Studio · de
 export default {
+  "Privacy": "Datenschutz",
+  "Space": "Leertaste",
+  "Home key": "Pos1",
+  "End key": "Ende",
   "Imprint": "Impressum",
 "\"{name}\" could not be opened. The file may be damaged.": "„{name}“ konnte nicht geöffnet werden. Die Datei ist möglicherweise beschädigt.",
 "\"{name}\" is not an SVG file.": "„{name}“ ist keine SVG-Datei.",

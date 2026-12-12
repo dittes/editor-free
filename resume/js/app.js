@@ -629,7 +629,8 @@ function menus() {
     ['Help', [
       { label: 'Keyboard shortcuts', icon: 'keyboard', key: '?', action: showShortcuts },
       { label: 'About Resume Studio', icon: 'info', action: showAbout },
-      { label: 'Imprint', icon: 'info', action: () => window.open('/imprint/', '_blank', 'noopener') },
+      { label: 'Imprint', icon: 'info', action: () => window.open('../imprint/', '_blank', 'noopener') },
+      { label: 'Privacy', icon: 'info', action: () => window.open('../privacy/', '_blank', 'noopener') },
     ]],
   ];
 }

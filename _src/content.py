@@ -42,6 +42,7 @@ IMPRINT = {
 T = {}
 
 T["en"] = {
+    "privacy": "Privacy",
     "imprint": "Imprint",
     "title": "editor-free.com – Free Online Editors for PDF, Photo, Video, Resume, Audio, Logo & Hex",
     "desc": "Free editors that run entirely in your browser: edit PDFs, photos, videos, resumes, audio, logos and binary files. No upload, no sign-up, no watermark, works offline.",
@@ -105,6 +106,7 @@ T["en"] = {
 }
 
 T["de"] = {
+    "privacy": "Datenschutz",
     "imprint": "Impressum",
     "title": "editor-free.com – Kostenlose Online-Editoren für PDF, Foto, Video, Lebenslauf, Audio, Logo & Hex",
     "desc": "Kostenlose Editoren, die komplett im Browser laufen: PDFs, Fotos, Videos, Lebensläufe, Audio, Logos und Binärdateien bearbeiten. Kein Upload, keine Anmeldung, kein Wasserzeichen.",
@@ -168,6 +170,7 @@ T["de"] = {
 }
 
 T["fr"] = {
+    "privacy": "Confidentialité",
     "imprint": "Mentions légales",
     "title": "editor-free.com – Éditeurs en ligne gratuits pour PDF, photo, vidéo, CV, audio, logo et hex",
     "desc": "Des éditeurs gratuits qui fonctionnent entièrement dans votre navigateur : PDF, photos, vidéos, CV, audio, logos et fichiers binaires. Sans envoi, sans inscription, sans filigrane.",
@@ -231,6 +234,7 @@ T["fr"] = {
 }
 
 T["es"] = {
+    "privacy": "Privacidad",
     "imprint": "Aviso legal",
     "title": "editor-free.com – Editores online gratis para PDF, fotos, vídeos, CV, audio, logos y hex",
     "desc": "Editores gratuitos que funcionan por completo en tu navegador: PDF, fotos, vídeos, currículums, audio, logos y archivos binarios. Sin subir archivos, sin registro, sin marca de agua.",
@@ -294,6 +298,7 @@ T["es"] = {
 }
 
 T["cs"] = {
+    "privacy": "Ochrana soukromí",
     "imprint": "Tiráž",
     "title": "editor-free.com – Bezplatné online editory pro PDF, fotky, video, životopis, audio, logo a hex",
     "desc": "Bezplatné editory, které běží celé ve vašem prohlížeči: PDF, fotky, videa, životopisy, audio, loga a binární soubory. Bez nahrávání, bez registrace, bez vodoznaku.",
@@ -357,6 +362,7 @@ T["cs"] = {
 }
 
 T["pl"] = {
+    "privacy": "Prywatność",
     "imprint": "Nota prawna",
     "title": "editor-free.com – Darmowe edytory online do PDF, zdjęć, wideo, CV, audio, logo i hex",
     "desc": "Darmowe edytory działające w całości w przeglądarce: PDF, zdjęcia, filmy, CV, audio, logo i pliki binarne. Bez wysyłania plików, bez rejestracji, bez znaku wodnego.",

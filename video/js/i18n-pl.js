@@ -1,5 +1,6 @@
 // i18n-pl.js: Video Studio interface strings. Keys are the English text.
 export default {
+  "Privacy": "Prywatność",
   "Imprint": "Nota prawna",
   "\"{name}\" is not a video, audio or image file.": "„{name}” nie jest plikiem wideo, audio ani obrazem.",
   "\"{name}\" is too large to keep in the browser. Please open it again.": "„{name}” jest zbyt duży, by przechować go w przeglądarce. Otwórz go ponownie.",

@@ -1,5 +1,9 @@
 // i18n-cs.js — generated from tools/tr/*.txt (keys are the English text).
 export default {
+  "Privacy": "Ochrana soukromí",
+  "Space": "Mezerník",
+  "Home key": "Home",
+  "End key": "End",
   "Imprint": "Tiráž",
   "\"{name}\" could not be opened: {msg}": "„{name}“ nelze otevřít: {msg}",
   "A 2–3 sentence summary helps recruiters and ATS match you quickly.": "Shrnutí o 2–3 větách pomáhá náborářům i ATS vás rychle zařadit.",

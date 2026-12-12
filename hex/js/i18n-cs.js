@@ -1,5 +1,9 @@
 // Czech interface strings. Keys are the English text used in the code.
 export default {
+  "Privacy": "Ochrana soukromí",
+  "Space": "Mezerník",
+  "Home key": "Home",
+  "End key": "End",
   "Imprint": "Tiráž",
   "\"{name}\" could not be opened: {msg}": "„{name}“ nelze otevřít: {msg}",
   "\"{name}\" is not a valid {fmt} file. {msg}": "„{name}“ není platný soubor {fmt}. {msg}",

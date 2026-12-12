@@ -1,5 +1,9 @@
 // Spanish interface strings. Keys are the English text used in the code.
 export default {
+  "Privacy": "Privacidad",
+  "Space": "Espacio",
+  "Home key": "Inicio",
+  "End key": "Fin",
   "Imprint": "Aviso legal",
   "\"{name}\" could not be opened: {msg}": "No se pudo abrir «{name}»: {msg}",
   "\"{name}\" is not a valid {fmt} file. {msg}": "«{name}» no es un archivo {fmt} válido. {msg}",

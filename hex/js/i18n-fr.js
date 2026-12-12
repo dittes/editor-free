@@ -1,5 +1,9 @@
 // French interface strings. Keys are the English text used in the code.
 export default {
+  "Privacy": "Confidentialité",
+  "Space": "Espace",
+  "Home key": "Début",
+  "End key": "Fin",
   "Imprint": "Mentions légales",
   "\"{name}\" could not be opened: {msg}": "Impossible d’ouvrir « {name} » : {msg}",
   "\"{name}\" is not a valid {fmt} file. {msg}": "« {name} » n’est pas un fichier {fmt} valide. {msg}",

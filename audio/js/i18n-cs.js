@@ -1,5 +1,8 @@
 // Czech interface strings. Keys are the English text used in the code.
 const T = {
+  "Privacy": "Ochrana soukromí",
+  "Home key": "Home",
+  "End key": "End",
   "Imprint": "Tiráž",
   "\"{name}\" could not be read as audio.": "„{name}“ se nepodařilo načíst jako zvuk.",
   "\"{name}\" has no audio track this browser can read.": "„{name}“ nemá zvukovou stopu, kterou by tento prohlížeč uměl přečíst.",

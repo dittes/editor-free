@@ -1,5 +1,9 @@
 // Interface strings (pl). Keys are the English text used in the code.
 export default {
+  "Privacy": "Prywatność",
+  "Space": "Spacja",
+  "Home key": "Home",
+  "End key": "End",
   "Imprint": "Nota prawna",
   "\"{name}\" could not be opened. The file may be damaged.": "Nie można otworzyć „{name}”. Plik może być uszkodzony.",
   "\"{name}\" is not a PDF file.": "„{name}” nie jest plikiem PDF.",

@@ -1,0 +1,26 @@
+/* App switcher (shared/suite.js). Uses the tokens of shared/app.css. */
+#suiteBtn.on { background: var(--press); color: var(--text); }
+.suite-pop {
+  position: fixed; z-index: 3000; width: 300px; padding: 12px;
+  background: var(--surface); color: var(--text); border-radius: 10px; box-shadow: var(--menu-shadow);
+  font: 13px/1.4 var(--font); user-select: none; -webkit-user-select: none;
+}
+.suite-h { font-weight: 600; color: var(--text-2); font-size: 12px; margin: 0 2px 8px; }
+.suite-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.suite-app {
+  display: grid; justify-items: center; gap: 5px; padding: 10px 4px 8px; border-radius: 8px;
+  color: var(--text); text-decoration: none; cursor: default; outline: none;
+}
+.suite-app:hover, .suite-app:focus-visible { background: var(--hover); }
+.suite-app:focus-visible { box-shadow: 0 0 0 2px var(--accent); }
+.suite-app.cur { background: var(--accent-soft); }
+.suite-app span { font-size: 12px; }
+.suite-foot {
+  display: flex; justify-content: space-between; gap: 8px; margin-top: 10px; padding: 10px 2px 0;
+  border-top: 1px solid var(--border-soft); font-size: 12px;
+}
+.suite-foot a { color: var(--text-2); text-decoration: none; cursor: default; }
+.suite-foot a:hover { color: var(--accent-text); text-decoration: underline; }
+body.mobile .suite-pop { width: auto; left: 8px; right: 8px !important; }
+body.mobile .suite-app { padding: 12px 4px; }
+.suite-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

@@ -1,5 +1,8 @@
 // German interface strings. Keys are the English text used in the code.
 const T = {
+  "Privacy": "Datenschutz",
+  "Home key": "Pos1",
+  "End key": "Ende",
   "Imprint": "Impressum",
   "\"{name}\" could not be read as audio.": "„{name}“ konnte nicht als Audio gelesen werden.",
   "\"{name}\" has no audio track this browser can read.": "„{name}“ hat keine Tonspur, die dieser Browser lesen kann.",

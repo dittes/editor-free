@@ -1,5 +1,9 @@
 // Logo Studio · cs
 export default {
+  "Privacy": "Ochrana soukromí",
+  "Space": "Mezerník",
+  "Home key": "Home",
+  "End key": "End",
   "Imprint": "Tiráž",
 "\"{name}\" could not be opened. The file may be damaged.": "„{name}“ nelze otevřít. Soubor je možná poškozený.",
 "\"{name}\" is not an SVG file.": "„{name}“ není soubor SVG.",

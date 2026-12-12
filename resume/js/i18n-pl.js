@@ -1,5 +1,9 @@
 // i18n-pl.js — generated from tools/tr/*.txt (keys are the English text).
 export default {
+  "Privacy": "Prywatność",
+  "Space": "Spacja",
+  "Home key": "Home",
+  "End key": "End",
   "Imprint": "Nota prawna",
   "\"{name}\" could not be opened: {msg}": "Nie można otworzyć „{name}”: {msg}",
   "A 2–3 sentence summary helps recruiters and ATS match you quickly.": "Podsumowanie z 2–3 zdań pomaga rekruterom i systemom ATS szybko Cię dopasować.",

@@ -1,5 +1,9 @@
 // Polish interface strings. Keys are the English text used in the code.
 export default {
+  "Privacy": "Prywatność",
+  "Space": "Spacja",
+  "Home key": "Home",
+  "End key": "End",
   "Imprint": "Nota prawna",
   "\"{name}\" could not be opened: {msg}": "Nie można otworzyć „{name}”: {msg}",
   "\"{name}\" is not a valid {fmt} file. {msg}": "„{name}” nie jest prawidłowym plikiem {fmt}. {msg}",
