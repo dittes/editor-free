@@ -184,6 +184,10 @@ export function parsePayload(text) {
     for (const part of splitEsc(s.slice(7), ';')) { const i = part.indexOf(':'); const k = part.slice(0, i).toUpperCase(), v = part.slice(i + 1); if (k === 'TO') f.to = v; if (k === 'SUB') f.subject = v; if (k === 'BODY') f.body = v; }
     return { type: 'email', fields: f };
   }
+  if (/^sms:[^?]*\?/i.test(s) && !/^smsto:/i.test(s)) {  // RFC 5724: sms:+123?body=… (before the legacy SMS:number:text form)
+    const [num, query = ''] = s.slice(4).split('?');
+    return { type: 'sms', fields: { phone: decodeURIComponent(num), message: new URLSearchParams(query).get('body') || '' } };
+  }
   if (/^(SMSTO|SMS):/i.test(s)) {
     const rest = s.replace(/^(SMSTO|SMS):/i, '');
     const i = rest.indexOf(':');
@@ -726,7 +730,10 @@ export function parseBatch(text) {
   const lines = String(text || '').replace(/\r\n?/g, '\n').split('\n').map(l => l.trim()).filter(Boolean);
   const rows = [];
   // A CSV file: the first line has a separator (tab, semicolon or comma). Plain lists are kept whole.
-  const csv = lines.length > 0 && /[\t;,]/.test(lines[0]) && !/^[a-z][a-z0-9+.-]*:\S*$/i.test(lines[0]);
+  // A URL list stays whole unless every line ends in a comma-separated file name (no / ? = & in it).
+  const isUri = l => /^[a-z][a-z0-9+.-]*:\S*$/i.test(l);
+  const namedRows = lines.every(l => /,\s*[^,/?=&:]+$/.test(l));
+  const csv = lines.length > 0 && /[\t;,]/.test(lines[0]) && (!isUri(lines[0]) || namedRows);
   for (const line of lines) {
     let cells = [line];
     if (csv || /\t/.test(line)) cells = splitCsv(line);

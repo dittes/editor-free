@@ -126,7 +126,7 @@ function newCode(type = 'url', opts = {}) {
   const tpl = opts.template && TEMPLATES.find(x => x.id === opts.template);
   if (tpl) applyTemplateTo(doc, tpl);
   addDoc(doc);
-  if (!opts.data) { doc.dirty = true; doc.savedVersion = -1; }
+  if (!opts.data) { doc.dirty = true; doc.savedSnap = null; }
   renderChrome();
   if (isMobile()) { sidebar.show('content'); }
   if (!opts.data && !opts.fields) setTimeout(() => sidebar.focusContent(), 50);

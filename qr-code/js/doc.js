@@ -55,8 +55,8 @@ export class QrDoc extends EventTarget {
     this.dirty = false;
     this.fileHandle = null;
     this.recentId = null;
-    this.savedVersion = 0;
     this.version = 0;
+    this.savedSnap = this.snapshot(); // dirty = differs from the last saved content, not from an undo depth
   }
 
   // ─── Snapshots & undo ──────────────────────────────────────────────────────
@@ -78,7 +78,7 @@ export class QrDoc extends EventTarget {
     const res = fn(this);
     const last = this.undoStack.at(-1);
     if (merge && last && last.label === label && !this.redoStack.length && Date.now() - last.time < 1500) {
-      if (before !== this.snapshot()) { last.time = Date.now(); this.version++; this.dirty = this.version !== this.savedVersion; }
+      if (before !== this.snapshot()) { last.time = Date.now(); this.version++; this.dirty = this.snapshot() !== this.savedSnap; }
       this.emitChange({ label, ...detail });
       return res;
     }
@@ -93,7 +93,7 @@ export class QrDoc extends EventTarget {
     if (this.undoStack.length > 200) this.undoStack.shift();
     this.redoStack = [];
     this.version++;
-    this.dirty = this.version !== this.savedVersion;
+    this.dirty = this.snapshot() !== this.savedSnap;
     this.emitChange({ label, ...detail });
   }
 
@@ -117,7 +117,7 @@ export class QrDoc extends EventTarget {
     this.redoStack.push({ label: step.label, snap: this.snapshot() });
     this.restore(step.snap);
     this.version--;
-    this.dirty = this.version !== this.savedVersion;
+    this.dirty = this.snapshot() !== this.savedSnap;
     this.emitChange({ undo: true });
     return step.label;
   }
@@ -128,13 +128,13 @@ export class QrDoc extends EventTarget {
     this.undoStack.push({ label: step.label, snap: this.snapshot(), time: 0 });
     this.restore(step.snap);
     this.version++;
-    this.dirty = this.version !== this.savedVersion;
+    this.dirty = this.snapshot() !== this.savedSnap;
     this.emitChange({ redo: true });
     return step.label;
   }
 
   markSaved() {
-    this.savedVersion = this.version;
+    this.savedSnap = this.snapshot();
     this.dirty = false;
     this.dispatchEvent(new CustomEvent('saved'));
   }
