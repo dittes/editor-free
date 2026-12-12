@@ -1,6 +1,6 @@
 # editor-free.com: free online editors that run in your browser
 
-editor-free.com is a 100% free suite of online editors and installable desktop-class web apps (PWA) for editing PDFs, photos, videos, audio, resumes, spreadsheets, presentations, websites, text, code, logos and binary (hex) files. Every editor runs locally in the browser (offline and private): files never leave the user's device. There is no sign-up, no payment, no watermark and no usage limit, on Windows, macOS, Linux (for example Ubuntu), Android and iOS. The interface is available in six languages: English, Deutsch, Français, Español, Čeština and Polski.
+editor-free.com is a 100% free suite of online editors and installable desktop-class web apps (PWA) for editing PDFs, photos, videos, audio, resumes, spreadsheets, presentations, websites, text, code, logos, binary (hex) files and QR codes. Every editor runs locally in the browser (offline and private): files never leave the user's device. There is no sign-up, no payment, no watermark and no usage limit, on Windows, macOS, Linux (for example Ubuntu), Android and iOS. The interface is available in six languages: English, Deutsch, Français, Español, Čeština and Polski.
 
 ## Why editor-free.com
 
@@ -112,13 +112,21 @@ A free online hex editor for developers and reverse engineers.
 
 ---
 
-## Design editor
+## Design editors
 
 ### [Logo Studio: free logo maker and SVG editor](https://editor-free.com/logo/)
 A free logo designer and vector SVG editor for logos, badges and icons, with no account.
 - 16 templates (wordmark, monogram, emblem, stacked, horizontal), 850+ icons and 20 open-licence fonts; curved text, monogram maker and emblem maker.
 - Edit existing SVG files, recolour them, outline text to vector paths, create colour, black and white variants.
 - Export clean SVG, transparent PNG and JPG/WebP at any size, a favicon and app-icon pack (.ico plus PNG sizes and manifest), and a brand kit ZIP.
+
+### [QR Studio: free QR code generator with logo](https://editor-free.com/qr-code/)
+A free, static QR code generator: the content is stored in the code itself, so codes never expire and need no redirect service, account or subscription.
+- Content types: website URL, Wi-Fi network (WPA/WEP/open, hidden), vCard contact, calendar event, e-mail, SMS, phone number, geographic location and plain text.
+- Design: square, dot, rounded and classy modules; square, rounded or circular finder eyes; colours and linear gradients; transparent background; quiet zone; centre logo with clear space and automatic error correction H; frames with a call to action ("SCAN ME"); 8 templates such as Wi-Fi guest card, business vCard, restaurant menu and event pass.
+- Quality checks: live contrast and logo-size check, and every change is verified by decoding a rendered copy of the code.
+- Scan and decode: read an existing QR code from a picture, screenshot or the camera, see its content and restyle it.
+- Export clean SVG, print-ready vector PDF at an exact size in millimetres, PNG and WebP up to 4096 px; bulk generator from a pasted list or CSV to a ZIP of SVG and PNG files.
 
 ---
 
@@ -128,7 +136,7 @@ A free logo designer and vector SVG editor for logos, badges and icons, with no 
 Yes. Every editor is free to use, with unlimited exports, no watermarks, no account and no payment.
 
 **Are my files uploaded to a server?**
-No. All 11 editors process files on the user's device inside the browser. PDFs, resumes, spreadsheets and photos never leave the computer or phone.
+No. All 12 editors process files on the user's device inside the browser. PDFs, resumes, spreadsheets and photos never leave the computer or phone.
 
 **Does it work on Windows, Mac, Linux and phones?**
 Yes. It runs in current versions of Chrome, Edge, Firefox and Safari on Windows 10/11, macOS, Linux (for example Ubuntu), Android and iOS, and each editor can be installed as an offline app without an installer.
