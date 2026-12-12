@@ -1,0 +1,13 @@
+/* MIDI Studio: accent colours over the shared design system (../../shared/app.css). */
+:root {
+  --accent: #c026d3;
+  --accent-hover: #a21caf;
+  --accent-soft: rgba(192, 38, 211, .12);
+  --accent-text: #a21caf;
+}
+[data-theme="dark"] {
+  --accent: #d946ef;
+  --accent-hover: #e879f9;
+  --accent-soft: rgba(217, 70, 239, .18);
+  --accent-text: #f0abfc;
+}
