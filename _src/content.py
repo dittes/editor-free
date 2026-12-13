@@ -44,6 +44,9 @@ APPS = [
     {"id": "hex", "name": "Hex Studio", "color": "#059669", "category": "DeveloperApplication",
      "seo_title": "Free Online Hex Editor – Edit Binary Files of Any Size | Hex Studio",
      "seo_desc": "View and edit binary files byte by byte, even multi-gigabyte ones. Search, compare, checksums, data inspector and file structure. Free, nothing uploaded."},
+    {"id": "qr-code", "name": "QR Studio", "color": "#0891b2", "category": "UtilitiesApplication", "appid": "qrstudio",
+     "seo_title": "Free QR Code Generator with Logo – Static, No Expiry | QR Studio",
+     "seo_desc": "Create static QR codes that never expire: URL, Wi-Fi, vCard, event and more. Add a logo, colours and frames, scan to edit, bulk ZIP and vector PDF. Free, nothing uploaded."},
 ]
 
 # Operator details for /imprint/. Fill in name and address; None shows a visible placeholder.
@@ -119,6 +122,10 @@ T["en"] = {
                 "tag": "Edit any file byte by byte",
                 "desc": "Open files of any size, even several gigabytes, and inspect or patch them byte by byte. Built for developers, reverse engineers and the curious.",
                 "feats": ["Hex and text columns with insert and overwrite", "Data inspector for integers, floats, text and dates", "Find and replace with wildcards, compare two files", "CRC-32, MD5, SHA-1 and SHA-256 checksums", "Structure view for PNG, JPEG, ZIP, PDF, ELF, EXE and more"]},
+        "qr-code": {"h": "Free QR code generator",
+                "tag": "Static QR codes with logo, never expiring",
+                "desc": "Create QR codes for links, Wi-Fi, contacts, events and more. Style them with colours, logo and frame, check that they scan, and export SVG, PDF or PNG. Every code is static and works forever.",
+                "feats": ["URL, Wi-Fi, vCard, event, e-mail, SMS, phone and location", "Logo, colours, gradients, dots and rounded eyes", "Live contrast check and real scan verification", "SVG, vector PDF, PNG and WebP export", "Bulk generator from a list or CSV, scan to edit"]},
     },
     "why_h": "Why editor-free",
     "why": [
@@ -205,6 +212,10 @@ T["de"] = {
                 "tag": "Jede Datei Byte für Byte bearbeiten",
                 "desc": "Öffne Dateien jeder Größe, auch mehrere Gigabyte, und untersuche oder ändere sie Byte für Byte. Für Entwickler, Reverse Engineers und Neugierige.",
                 "feats": ["Hex- und Textspalte mit Einfügen und Überschreiben", "Daten-Inspektor für Ganzzahlen, Gleitkomma, Text und Datum", "Suchen und Ersetzen mit Platzhaltern, zwei Dateien vergleichen", "Prüfsummen CRC-32, MD5, SHA-1 und SHA-256", "Strukturansicht für PNG, JPEG, ZIP, PDF, ELF, EXE und mehr"]},
+        "qr-code": {"h": "Kostenloser QR-Code-Generator",
+                "tag": "Statische QR-Codes mit Logo, ohne Ablaufdatum",
+                "desc": "Erstelle QR-Codes für Links, WLAN, Kontakte, Termine und mehr. Gestalte sie mit Farben, Logo und Rahmen, prüfe, ob sie sich scannen lassen, und exportiere SVG, PDF oder PNG. Jeder Code ist statisch und funktioniert für immer.",
+                "feats": ["URL, WLAN, vCard, Termin, E-Mail, SMS, Telefon und Ort", "Logo, Farben, Verläufe, Punkte und runde Ecken", "Live-Kontrastprüfung und echte Scan-Kontrolle", "Export als SVG, Vektor-PDF, PNG und WebP", "Massen-Generator aus Liste oder CSV, Scannen und Bearbeiten"]},
     },
     "why_h": "Warum editor-free",
     "why": [
@@ -291,6 +302,10 @@ T["fr"] = {
                 "tag": "Modifier n'importe quel fichier octet par octet",
                 "desc": "Ouvrez des fichiers de toute taille, même de plusieurs gigaoctets, et inspectez-les ou modifiez-les octet par octet. Pour les développeurs, la rétro-ingénierie et les curieux.",
                 "feats": ["Colonnes hex et texte, modes insertion et remplacement", "Inspecteur de données : entiers, flottants, texte et dates", "Rechercher et remplacer avec jokers, comparer deux fichiers", "Sommes de contrôle CRC-32, MD5, SHA-1 et SHA-256", "Vue de structure pour PNG, JPEG, ZIP, PDF, ELF, EXE et plus"]},
+        "qr-code": {"h": "Générateur de QR code gratuit",
+                "tag": "QR codes statiques avec logo, sans expiration",
+                "desc": "Créez des QR codes pour des liens, le Wi-Fi, des contacts, des événements et plus. Personnalisez-les avec couleurs, logo et cadre, vérifiez qu'ils se scannent et exportez en SVG, PDF ou PNG. Chaque code est statique et fonctionne pour toujours.",
+                "feats": ["URL, Wi-Fi, vCard, événement, e-mail, SMS, téléphone et lieu", "Logo, couleurs, dégradés, points et yeux arrondis", "Contrôle du contraste et vérification réelle du scan", "Export SVG, PDF vectoriel, PNG et WebP", "Génération en masse depuis une liste ou un CSV, scanner pour modifier"]},
     },
     "why_h": "Pourquoi editor-free",
     "why": [
@@ -377,6 +392,10 @@ T["es"] = {
                 "tag": "Edita cualquier archivo byte a byte",
                 "desc": "Abre archivos de cualquier tamaño, incluso de varios gigabytes, e inspecciónalos o modifícalos byte a byte. Para desarrolladores, ingeniería inversa y curiosos.",
                 "feats": ["Columnas hex y de texto con inserción y sobrescritura", "Inspector de datos: enteros, flotantes, texto y fechas", "Buscar y reemplazar con comodines, comparar dos archivos", "Sumas de control CRC-32, MD5, SHA-1 y SHA-256", "Vista de estructura para PNG, JPEG, ZIP, PDF, ELF, EXE y más"]},
+        "qr-code": {"h": "Generador de códigos QR gratis",
+                "tag": "Códigos QR estáticos con logo, sin caducidad",
+                "desc": "Crea códigos QR para enlaces, Wi-Fi, contactos, eventos y más. Personalízalos con colores, logo y marco, comprueba que se escanean y exporta SVG, PDF o PNG. Cada código es estático y funciona para siempre.",
+                "feats": ["URL, Wi-Fi, vCard, evento, correo, SMS, teléfono y ubicación", "Logo, colores, degradados, puntos y ojos redondeados", "Control de contraste y verificación real del escaneo", "Exportación SVG, PDF vectorial, PNG y WebP", "Generador masivo desde lista o CSV, escanear para editar"]},
     },
     "why_h": "Por qué editor-free",
     "why": [
@@ -463,6 +482,10 @@ T["cs"] = {
                 "tag": "Upravujte jakýkoli soubor bajt po bajtu",
                 "desc": "Otevřete soubory libovolné velikosti, i několik gigabajtů, a zkoumejte nebo upravujte je bajt po bajtu. Pro vývojáře, reverzní inženýry i zvědavce.",
                 "feats": ["Hex a textový sloupec s vkládáním i přepisováním", "Inspektor dat pro celá čísla, desetinná čísla, text a data", "Hledání a nahrazení se zástupnými znaky, porovnání dvou souborů", "Kontrolní součty CRC-32, MD5, SHA-1 a SHA-256", "Zobrazení struktury pro PNG, JPEG, ZIP, PDF, ELF, EXE a další"]},
+        "qr-code": {"h": "Bezplatný generátor QR kódů",
+                "tag": "Statické QR kódy s logem, bez vypršení platnosti",
+                "desc": "Vytvářejte QR kódy pro odkazy, Wi-Fi, kontakty, události a další. Upravte je barvami, logem a rámečkem, ověřte, že jdou naskenovat, a exportujte SVG, PDF nebo PNG. Každý kód je statický a funguje navždy.",
+                "feats": ["URL, Wi-Fi, vizitka vCard, událost, e-mail, SMS, telefon a místo", "Logo, barvy, přechody, tečky a zaoblená oka", "Živá kontrola kontrastu a skutečné ověření skenování", "Export do SVG, vektorového PDF, PNG a WebP", "Hromadné generování ze seznamu nebo CSV, skenování a úpravy"]},
     },
     "why_h": "Proč editor-free",
     "why": [
@@ -549,6 +572,10 @@ T["pl"] = {
                 "tag": "Edytuj dowolny plik bajt po bajcie",
                 "desc": "Otwieraj pliki dowolnej wielkości, nawet kilkugigabajtowe, i badaj lub zmieniaj je bajt po bajcie. Dla programistów, inżynierii wstecznej i ciekawskich.",
                 "feats": ["Kolumny hex i tekstowa z wstawianiem i nadpisywaniem", "Inspektor danych: liczby całkowite, zmiennoprzecinkowe, tekst i daty", "Szukaj i zamień z symbolami wieloznacznymi, porównanie dwóch plików", "Sumy kontrolne CRC-32, MD5, SHA-1 i SHA-256", "Widok struktury dla PNG, JPEG, ZIP, PDF, ELF, EXE i innych"]},
+        "qr-code": {"h": "Darmowy generator kodów QR",
+                "tag": "Statyczne kody QR z logo, bez daty ważności",
+                "desc": "Twórz kody QR dla linków, Wi-Fi, kontaktów, wydarzeń i nie tylko. Nadaj im kolory, logo i ramkę, sprawdź, czy się skanują, i eksportuj SVG, PDF lub PNG. Każdy kod jest statyczny i działa zawsze.",
+                "feats": ["URL, Wi-Fi, wizytówka vCard, wydarzenie, e-mail, SMS, telefon i lokalizacja", "Logo, kolory, gradienty, kropki i zaokrąglone oczy", "Kontrola kontrastu na żywo i prawdziwa weryfikacja skanowania", "Eksport SVG, wektorowy PDF, PNG i WebP", "Generator masowy z listy lub CSV, skanowanie do edycji"]},
     },
     "why_h": "Dlaczego editor-free",
     "why": [

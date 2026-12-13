@@ -260,7 +260,7 @@ def app_seo_block(a):
   <meta name="twitter:card" content="summary_large_image">
   <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>
   <script>window.__seoTitle = document.title;</script>
-  <meta name="app-id" content="{a['id']}studio">
+  <meta name="app-id" content="{a.get('appid', a['id'] + 'studio')}">
   <link rel="stylesheet" href="../shared/suite.css">
   <script type="module" src="../shared/suite.js"></script>
   <!-- seo:end -->"""

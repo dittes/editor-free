@@ -1,0 +1,13 @@
+/* QR Studio: accent colours over the shared design system (../../shared/app.css). */
+:root {
+  --accent: #0891b2;
+  --accent-hover: #0e7490;
+  --accent-soft: rgba(8, 145, 178, .12);
+  --accent-text: #0e7490;
+}
+[data-theme="dark"] {
+  --accent: #06b6d4;
+  --accent-hover: #22d3ee;
+  --accent-soft: rgba(6, 182, 212, .18);
+  --accent-text: #67e8f9;
+}
