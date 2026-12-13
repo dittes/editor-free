@@ -208,7 +208,6 @@
 
 /* ─── Start screen ──────────────────────────────────────────────────────── */
 
-.start-grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
 .sd-privacy { display: flex; align-items: center; gap: 6px; margin-top: 8px; color: var(--success); font-size: 12.5px; font-weight: 500; }
 .recent-thumb img.pixel { image-rendering: pixelated; width: 120px; height: 120px; border-radius: 6px; }
 

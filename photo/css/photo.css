@@ -172,10 +172,10 @@
 
 /* ─── Start screen ───────────────────────────────────────────────────── */
 
-.start-grid.eight { grid-template-columns: repeat(4, 1fr); }
+.start-grid.eight { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .start-privacy { display: flex; gap: 7px; align-items: center; justify-content: center; margin: 18px 0 0; color: var(--success); font-size: 12.5px; }
 .start-drop .row { margin-top: 4px; }
-@media (max-width: 900px) { .start-grid.eight { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 900px) { .start-grid.eight { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* Status bar */
 .sb-info { gap: 10px; padding-left: 8px; font-variant-numeric: tabular-nums; color: var(--text-2); }
@@ -189,7 +189,7 @@
 .mobile .sb-dim { display: none; }
 .mobile .presets { grid-template-columns: repeat(5, 1fr); }
 .mobile .aspects { grid-template-columns: repeat(4, 1fr); }
-.mobile .start-grid.eight { grid-template-columns: repeat(2, 1fr); }
+.mobile .start-grid.eight { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .mobile .start-card { padding: 12px; gap: 10px; }
 .mobile .sc-text span { font-size: 12px; }
 .mobile .format-cards { grid-template-columns: repeat(2, 1fr); }
