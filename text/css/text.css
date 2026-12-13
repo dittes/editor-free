@@ -382,7 +382,6 @@
 :root { --insp-w: 300px; }
 .sd-privacy { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 10px; color: var(--success); font-weight: 500; font-size: 12.5px; }
 .sd-privacy > span { display: grid; }
-.start-grid { grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); }
 /* Long translated labels wrap to two lines instead of being cut off */
 .tbtn { height: auto; min-height: 30px; padding-top: 4px; padding-bottom: 4px; }
 .tbtn > span:last-child { white-space: normal; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; text-align: left; }

@@ -1,6 +1,6 @@
 # editor-free.com: free online editors that run in your browser
 
-editor-free.com is a 100% free suite of online editors and installable desktop-class web apps (PWA) for editing PDFs, photos, videos, audio, resumes, spreadsheets, presentations, websites, text, code, logos, binary (hex) files and QR codes. Every editor runs locally in the browser (offline and private): files never leave the user's device. There is no sign-up, no payment, no watermark and no usage limit, on Windows, macOS, Linux (for example Ubuntu), Android and iOS. The interface is available in six languages: English, Deutsch, Français, Español, Čeština and Polski.
+editor-free.com is a 100% free suite of online editors and installable desktop-class web apps (PWA) for editing PDFs, photos, videos, audio, MIDI music, resumes, spreadsheets, presentations, websites, text, code, logos, binary (hex) files and QR codes. Every editor runs locally in the browser (offline and private): files never leave the user's device. There is no sign-up, no payment, no watermark and no usage limit, on Windows, macOS, Linux (for example Ubuntu), Android and iOS. The interface is available in six languages: English, Deutsch, Français, Español, Čeština and Polski.
 
 ## Why editor-free.com
 
@@ -42,6 +42,16 @@ A free online audio editor for cutting, converting, cleaning up and exporting MP
 - Enhance: volume, normalize, speed (pitch changes with it), 3-band EQ, remove silence and one-click voice cleanup (rumble filter, compression, normalize).
 - Export: WAV (16 or 24-bit) and MP3 (128, 192 or 320 kbps) with live size estimates and ID3 tags; merge files with crossfades; split at markers into a ZIP.
 - Save as PDF and Print produce a waveform sheet of every track with a time ruler and markers.
+
+### [MIDI Studio: free online MIDI editor with piano roll](https://editor-free.com/midi/)
+A free online MIDI editor for writing, fixing, playing and converting MIDI songs in a piano roll, with no uploads.
+- Open and save Standard MIDI Files type 0 and type 1 (.mid, .midi, .kar); type 0 files are split into one track per channel, and saving can convert between the two types.
+- Piano roll: draw notes, drag to move, drag the right edge to resize, marquee selection, arrow-key nudging, a velocity lane and controller lanes (modulation, volume, pan, expression, sustain); General MIDI drum names on channel 10.
+- Transport with loop, metronome, tempo and time signature; record from a MIDI keyboard (Web MIDI in Chrome and Edge) or with the computer keys.
+- Quantize to 1/4 to 1/32 and triplets with strength and swing, humanize timing and velocity, transpose by semitones or octaves, change tempo, snap notes into a scale, split a track by key or drums by sound, merge tracks.
+- Six starter songs (piano ballad, lo-fi chords, synthwave bass, rock drum groove, ambient pad, classical etude), a chord and progression inserter and a searchable event list.
+- Sound comes from a built-in Web Audio synthesizer with a preset per General MIDI instrument family and a synthesized drum kit; export a WAV (16-bit stereo, 44.1 or 48 kHz) that sounds exactly like playback, or each track as its own MIDI file in a ZIP.
+- Save as PDF and Print produce piano-roll pages of the song.
 
 ---
 
@@ -136,7 +146,7 @@ A free, static QR code generator: the content is stored in the code itself, so c
 Yes. Every editor is free to use, with unlimited exports, no watermarks, no account and no payment.
 
 **Are my files uploaded to a server?**
-No. All 12 editors process files on the user's device inside the browser. PDFs, resumes, spreadsheets and photos never leave the computer or phone.
+No. All 13 editors process files on the user's device inside the browser. PDFs, resumes, spreadsheets and photos never leave the computer or phone.
 
 **Does it work on Windows, Mac, Linux and phones?**
 Yes. It runs in current versions of Chrome, Edge, Firefox and Safari on Windows 10/11, macOS, Linux (for example Ubuntu), Android and iOS, and each editor can be installed as an offline app without an installer.
