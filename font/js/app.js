@@ -6,7 +6,7 @@ import { state, emit, on, setTool, prefs, options, setOption } from './store.js'
 import { $, el, showMenu, closeMenus, toast, dialog, confirmDialog, progress, download, pickFiles as pick, initTooltips, keyLabel, isMac } from './ui.js';
 import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
-import { registerExport, pdfPrintItems } from '../../shared/export.js';
+import { registerExport, refresh as refreshExport, pdfPrintItems } from '../../shared/export.js';
 import { FontDoc, uid } from './doc.js';
 import { parseFont } from './otf/parse.js';
 import { buildSfnt, readProject, fullName } from './otf/build.js';
@@ -60,7 +60,7 @@ function closeSheets() {
 function activate(doc) {
   if (state.active === doc && doc) return renderChrome();
   if (state.active && state.mode === 'edit') actions.leaveGlyph();
-  state.active = doc;
+  state.active = doc; refreshExport();
   document.body.classList.toggle('has-doc', !!doc);
   document.body.classList.toggle('no-doc', !doc);
   sidebar.setDoc(doc);

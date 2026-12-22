@@ -130,6 +130,14 @@ A free logo designer and vector SVG editor for logos, badges and icons, with no 
 - Edit existing SVG files, recolour them, outline text to vector paths, create colour, black and white variants.
 - Export clean SVG, transparent PNG and JPG/WebP at any size, a favicon and app-icon pack (.ico plus PNG sizes and manifest), and a brand kit ZIP.
 
+### [Font Studio: free online font editor and font maker](https://editor-free.com/font/)
+A free font editor for creating your own typeface and for editing or converting existing font files, with no account.
+- Create a font: draw letters with a Bézier pen, a pressure-sensitive round or broad-nib brush, or shapes; a letter from another font can be shown behind the drawing as a guide; import SVG files or trace a photo or scan of a letter.
+- 9 templates to begin from (round, geometric, typewriter, elegant, calligraphy, outline, stencil, pixel, dot matrix) with adjustable weight, width and slant. Each gives a complete, fully editable Latin font with accented letters that may be used freely, also commercially.
+- Build accented letters from base letters and accents, automatic side bearings, kerning pairs, merge overlaps, slant and scale, font check for common mistakes.
+- Open and edit TTF, OTF, WOFF, WOFF2 and TTC files; change names, author and licence details; convert between TTF, OTF, WOFF and WOFF2, one file or many.
+- Subset a font to the characters a website needs, export a web-font kit (WOFF2, stylesheet, demo page), create a static font from a variable font, and print a specimen as PDF.
+
 ### [QR Studio: free QR code generator with logo](https://editor-free.com/qr-code/)
 A free, static QR code generator: the content is stored in the code itself, so codes never expire and need no redirect service, account or subscription.
 - Content types: website URL, Wi-Fi network (WPA/WEP/open, hidden), vCard contact, calendar event, e-mail, SMS, phone number, geographic location and plain text.
@@ -146,7 +154,7 @@ A free, static QR code generator: the content is stored in the code itself, so c
 Yes. Every editor is free to use, with unlimited exports, no watermarks, no account and no payment.
 
 **Are my files uploaded to a server?**
-No. All 13 editors process files on the user's device inside the browser. PDFs, resumes, spreadsheets and photos never leave the computer or phone.
+No. All 14 editors process files on the user's device inside the browser. PDFs, resumes, spreadsheets and photos never leave the computer or phone.
 
 **Does it work on Windows, Mac, Linux and phones?**
 Yes. It runs in current versions of Chrome, Edge, Firefox and Safari on Windows 10/11, macOS, Linux (for example Ubuntu), Android and iOS, and each editor can be installed as an offline app without an installer.

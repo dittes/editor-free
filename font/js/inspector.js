@@ -181,7 +181,7 @@ export class Inspector {
         tool('reverse', 'Reverse path direction', () => actions.reversePaths()), tool('verified', 'Correct path directions', () => actions.fixPaths()))));
     res.push(...this.usage(g));
     res.push(sec('Helpers',
-      checkboxEl('Show the letter from another font as a template', o.template.on, v => { setOption('template', { on: v }); this.render(); }),
+      checkboxEl('Show the letter from another font as a guide', o.template.on, v => { setOption('template', { on: v }); this.render(); }),
       o.template.on ? selectEl([['sans', 'Sans serif'], ['serif', 'Serif'], ['mono', 'Monospaced'], ['cursive', 'Handwriting']], o.template.font, v => setOption('template', { font: v })) : null,
       checkboxEl('Snap to lines and points', o.snap, v => setOption('snap', v)),
       checkboxEl('Fill the shape', o.fill, v => setOption('fill', v)),

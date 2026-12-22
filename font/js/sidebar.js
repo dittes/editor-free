@@ -76,7 +76,7 @@ export class Sidebar {
     const blocks = new Array(BLOCKS.length).fill(0);
     for (const g of doc.glyphs) { const u = g.unicodes[0]; if (u === undefined) continue; const i = BLOCKS.findIndex(b => u >= b[0] && u <= b[1]); if (i >= 0) blocks[i]++; }
     this.chars.replaceChildren(...groups.map(g => row(...g)), status.length ? el('div.cat-h', t('Progress')) : '', ...status.map(g => row(...g)),
-      el('div.cat-h', t('Unicode blocks')), ...BLOCKS.map((b, i) => (blocks[i] ? row(`block:${i}`, b[2], null, blocks[i], true) : '')).filter(Boolean));
+      el('div.cat-h', t('Unicode blocks')), ...BLOCKS.map((b, i) => (blocks[i] ? row(`block:${i}`, t(b[2]), null, blocks[i], true) : '')).filter(Boolean));
     this.markCategory();
   }
   markCategory() { for (const b of this.chars.querySelectorAll('.cat')) b.classList.toggle('on', !state.query && b.dataset.cat === state.category); }
