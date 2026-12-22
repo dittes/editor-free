@@ -3,7 +3,7 @@
 // the actions every part of the interface calls.
 
 import { state, emit, on, setTool, prefs, DEFAULTS } from './store.js';
-import { $, el, showMenu, closeMenus, toast, dialog, progress, download, pickFiles as pick, initTooltips, keyLabel, isMac } from './ui.js';
+import { $, el, showMenu, closeMenus, toast, dialog, progress, download, pickFiles as pick, initTooltips, keyLabel, isMac, canWebp } from './ui.js';
 import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
 import { registerExport, pdfPrintItems } from '../../shared/export.js';
@@ -358,7 +358,7 @@ function exportItems() {
     { label: 'SVG vector', icon: 'exportFile', action: () => tools.quickExport('svg'), disabled: noCode },
     { label: 'PDF vector…', icon: 'print', action: () => tools.exportTool({ format: 'pdf' }), disabled: noCode },
     { label: 'PNG image', icon: 'image', action: () => tools.quickExport('png'), disabled: noCode },
-    { label: 'WebP image', icon: 'image', action: () => tools.quickExport('webp'), disabled: noCode },
+    ...(canWebp() ? [{ label: 'WebP image', icon: 'image', action: () => tools.quickExport('webp'), disabled: noCode }] : []),
     '-',
     { label: 'Bulk QR codes (ZIP)…', icon: 'batch', action: () => tools.batchTool() },
   ];

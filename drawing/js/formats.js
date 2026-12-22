@@ -4,6 +4,7 @@
 
 import { DrawDoc, BLENDS, MAX_SIDE, MAX_PIXELS, maxLayers, defaultGuides } from './doc.js';
 import { makeCanvas, cropCanvas, scaleCanvas, toBlob, imageToCanvas } from './canvas.js';
+import { encodePng, decodePng } from './png.js';
 import { fflate, agPsd } from './lib.js';
 import { t } from './i18n.js';
 
@@ -24,7 +25,7 @@ async function encodeLayer(doc, layer) {
   if (layer.enc && layer.enc.version === layer.version && layer.enc.canvas === layer.canvas) return layer.enc;
   const version = layer.version, canvas = layer.canvas;
   const r = doc.contentBounds(layer) || { x: 0, y: 0, w: 1, h: 1 };
-  const bytes = await u8(await toBlob(cropCanvas(canvas, r)));
+  const bytes = await encodePng(cropCanvas(canvas, r));
   return (layer.enc = { version, canvas, bytes, x: r.x, y: r.y });
 }
 
@@ -59,11 +60,6 @@ export async function writeOra(doc, { lapse = true } = {}) {
   return zipSync(files);
 }
 
-async function decode(bytes, type = 'image/png') {
-  const url = URL.createObjectURL(new Blob([bytes], { type }));
-  try { const img = new Image(); img.src = url; await img.decode(); return img; } finally { setTimeout(() => URL.revokeObjectURL(url), 1000); }
-}
-
 export async function readOra(bytes, name) {
   const { unzipSync } = await fflate();
   const files = unzipSync(bytes);
@@ -91,7 +87,7 @@ export async function readOra(bytes, name) {
     if (meta?.bg && src === 'data/background.png') { doc.bg = /^#[0-9a-f]{6}$/i.test(meta.bg) ? meta.bg : '#ffffff'; continue; }
     const mode = BLENDS.find(b => b[3] === n.getAttribute('composite-op'))?.[0] || 'source-over', extra = meta?.layers?.[k++] || {};
     const layer = doc.makeLayer(n.getAttribute('name') || t('Layer {n}', { n: doc.layers.length + 1 }), { opacity: Math.max(0, Math.min(1, o || 0)), visible: v, blend: mode, locked: n.getAttribute('edit-locked') === 'true', clip: !!extra.clip, alphaLock: !!extra.alphaLock });
-    if (files[src]) layer.ctx.drawImage(await decode(files[src]), +n.getAttribute('x') || 0, +n.getAttribute('y') || 0);
+    if (files[src]) layer.ctx.drawImage(await decodePng(files[src]), +n.getAttribute('x') || 0, +n.getAttribute('y') || 0);
     doc.layers.push(layer);
     if (n.getAttribute('selected') === 'true') doc.activeId = layer.id;
   }
@@ -215,7 +211,7 @@ export async function writeLayerZip(doc) {
   const { zipSync } = await fflate(), files = {};
   for (let i = 0; i < doc.layers.length; i++) {
     const l = doc.layers[i];
-    files[`${String(i + 1).padStart(2, '0')} ${l.name.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '_').slice(0, 80)}.png`] = [withDpi(await u8(await toBlob(l.canvas)), doc.dpi), { level: 0 }];
+    files[`${String(i + 1).padStart(2, '0')} ${l.name.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '_').slice(0, 80)}.png`] = [withDpi(await encodePng(l.canvas), doc.dpi), { level: 0 }];
   }
   return zipSync(files);
 }

@@ -7,7 +7,7 @@ import path from 'node:path';
 
 const url = process.argv[2] || 'http://localhost:8790/';
 const out = process.argv[3] || '/tmp/website-out';
-const SECTIONS = (process.env.SECTIONS || 'desktop,import,email,dark,phone').split(',');
+const SECTIONS = (process.env.SECTIONS || 'desktop,import,email,dark,safety,phone').split(',');
 fs.mkdirSync(out, { recursive: true });
 const here = path.dirname(new URL(import.meta.url).pathname);
 const fixture = name => path.join(here, 'fixtures', name);
@@ -123,7 +123,14 @@ if (SECTIONS.includes('desktop')) {
 
   // Drag a block onto the page
   const before = await sections(page);
-  await page.locator('.block-card[data-block=faq]').dragTo(page.locator('#viewer .vw-device').first(), { targetPosition: { x: 300, y: 60 } });
+  // (in small steps: Firefox and WebKit only report the drop place once the mouse has moved over it)
+  await page.locator('.block-card[data-block=faq]').hover();
+  const dev = await page.locator('#viewer .vw-device').first().boundingBox();
+  await page.mouse.down();
+  await page.mouse.move(dev.x + 200, dev.y + 80, { steps: 8 });
+  await page.mouse.move(dev.x + 300, dev.y + 60, { steps: 4 });
+  await page.waitForTimeout(150);
+  await page.mouse.up();
   await page.waitForTimeout(500);
   check('blocks: drag and drop inserts a section', await sections(page) === before + 1);
 
@@ -266,6 +273,26 @@ if (SECTIONS.includes('dark')) {
   await shot(page, 'dark-editor');
   check('dark: portfolio template created', (await body(page)).includes('gallery'));
   await finish('dark', s);
+}
+
+// ─── Opened pages can't run code ──────────────────────────────────────────────
+if (SECTIONS.includes('safety')) {
+  const s = await session({ viewport: { width: 1440, height: 900 } }, 'light');
+  const { page } = s;
+  await W(page, () => {
+    const run = n => `(top.__ran = top.__ran || []).push('${n}')`, tag = 'script';
+    const html = `<!doctype html><html><head><${tag}>${run('head')}</${tag}></head><body onload="${run('body')}"><h1>Hi</h1>
+      <img src="nope.png" onerror="${run('img')}"><video src="nope.mp4" onerror="${run('video')}"></video><svg onload="${run('svg')}"></svg>
+      <details open ontoggle="${run('toggle')}">d</details><a href="javascript:${run('link')}">link</a><${tag}>${run('body script')}</${tag}></body></html>`;
+    return window.websiteStudio.openBytes(new TextEncoder().encode(html), 'page.html');
+  });
+  await page.waitForTimeout(3500);   // the start screen's thumbnail is drawn after 2.5 s
+  await frame(page).locator('a').click();
+  await page.waitForTimeout(200);
+  check('safety: page opened', (await body(page)).includes('ontoggle='));
+  const ran = await W(page, () => window.__ran || []);
+  check('safety: nothing in the page ran', ran.length === 0, ran.join(', '));
+  await s.ctx.close();
 }
 
 // ─── Phone ───────────────────────────────────────────────────────────────────

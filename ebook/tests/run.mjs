@@ -82,6 +82,13 @@ if (sections.includes('desktop')) for (const theme of ['light', 'dark']) {
   await S.q(() => window.ebookStudio.redo()); await S.settle();
   c('redo bold', /<b>/.test(await S.html()));
   await S.q(() => window.ebookStudio.undo()); await S.settle();
+  // Select all: Firefox selects the page around the paragraphs, typing must still land inside one
+  const kept = await S.html();
+  await page.keyboard.press('Control+a'); await page.keyboard.press('ArrowRight'); await page.keyboard.type(' End.');
+  c('typing after Select all stays in the paragraph', /Nobody came\. End\.<\/p>\s*$/.test(await S.html()), await S.html());
+  await page.keyboard.press('Control+a'); await page.keyboard.type('New');
+  c('typing replaces the whole page', /^<(h1|p)>New<\/\1>$/.test((await S.html()).trim()), await S.html());
+  await S.q(h => { const s = window.ebookStudio, { id } = s.viewer.chapter; s.state.active.change('Typing', d => d.setHtml(id, h)); return s.viewer.open(id); }, kept); await S.settle();
   await body.locator('h1').click(); await page.keyboard.press('End'); await page.keyboard.type(': Storm');
   await S.html(); await S.settle();
   c('page name follows heading', (await S.pages()).includes('Chapter 1: Storm'), await S.pages());
@@ -230,7 +237,7 @@ if (sections.includes('desktop')) for (const theme of ['light', 'dark']) {
   // Reopen: everything survives
   const before = await S.q(() => { const d = window.ebookStudio.state.active; return { ch: d.chapters.map(k => [k.kind, ...(['cover', 'toc'].includes(k.kind) ? [] : [k.title, k.html])]), meta: { ...d.meta, isbn: d.meta.isbn.replace(/-/g, '') }, design: d.design, toc: d.toc, spec: d.cover.spec }; });
   await page.locator('.tab-close').click(); await page.waitForSelector('.start-card');
-  c('recent list', (await page.locator('.start-recent .recent').count()) >= 1);
+  c('recent list', await page.waitForSelector('.start-recent .recent').then(() => true, () => false));
   await S.pick(() => page.click('[data-task=edit]'), `../${path.basename(file)}`); await page.waitForSelector('.has-doc'); await S.settle();
   const after = await S.q(() => { const d = window.ebookStudio.state.active; return { ch: d.chapters.map(k => [k.kind, ...(['cover', 'toc'].includes(k.kind) ? [] : [k.title, k.html])]), meta: { ...d.meta, isbn: d.meta.isbn.replace(/-/g, '') }, design: d.design, toc: d.toc, spec: d.cover.spec }; });
   for (const k of ['meta', 'design', 'toc', 'spec']) c(`round trip: ${k}`, JSON.stringify(before[k]) === JSON.stringify(after[k]), [before[k], after[k]]);

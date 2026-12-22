@@ -40,7 +40,7 @@ body.mobile .ef-export span, body.mobile .ef-export svg:last-child { display: no
 .suite-pop {
   position: fixed; z-index: 3000; width: 344px; max-height: calc(100vh - 60px); overflow: auto; padding: 10px;
   background: var(--surface); color: var(--text); border-radius: 10px; box-shadow: var(--menu-shadow);
-  font: 13px/1.4 var(--font); user-select: none; -webkit-user-select: none;
+  font: 13px/1.4 var(--font); -webkit-user-select: none; user-select: none;
 }
 .suite-home {
   display: flex; align-items: center; gap: 8px; padding: 8px 10px; margin-bottom: 8px; border-radius: 7px;

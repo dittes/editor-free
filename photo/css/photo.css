@@ -43,7 +43,7 @@
 
 .text-edit {
   position: absolute; outline: 1.5px dashed var(--sel); outline-offset: 2px; min-height: 1em;
-  user-select: text; -webkit-user-select: text; cursor: text; caret-color: currentColor; z-index: 3;
+  -webkit-user-select: text; user-select: text; cursor: text; caret-color: currentColor; z-index: 3;
 }
 .wm-sel { position: absolute; inset: 0; outline: 2px dashed var(--accent); outline-offset: -4px; pointer-events: none; }
 
