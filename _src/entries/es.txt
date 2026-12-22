@@ -92,7 +92,7 @@ S: Elige el tamaño de página: A4, Carta o igual que la imagen.
 S: Ordena las páginas si hace falta y guarda el PDF.
 F: Las fotos tomadas de lado se ponen derechas.
 F: Antes de guardar puedes añadir texto, una firma o números de página.
-F: El reconocimiento de texto (OCR) para inglés y alemán permite buscar en páginas escaneadas.
+F: El reconocimiento de texto (OCR) para español, inglés, alemán, francés, checo y polaco permite buscar en páginas escaneadas.
 F: Si el PDF queda muy grande, comprímelo en la misma ventana.
 Q: ¿Puedo poner varias imágenes en un solo PDF?
 A: Sí, elígelas todas a la vez. Cada imagen tendrá su propia página.
