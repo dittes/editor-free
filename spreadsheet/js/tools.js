@@ -14,9 +14,11 @@ import { TEMPLATES, buildTemplate } from './templates.js';
 import { CHART_TYPES, PALETTES, chartData, renderChart, svgToPng } from './charts.js';
 import { FUNCTION_NAMES, SIGNATURES, rangeAddr, parseRange, colName, quoteSheet, key, MAX_ROWS, MAX_COLS } from './formula.js';
 import { render as formatRender } from './format.js';
+import { initPivots, pivotDialog, sortPivot, lockedNote } from './pivot-ui.js';
 
 let app = null;
-export function initTools(a) { app = a; }
+export function initTools(a) { app = a; initPivots(a); }
+export { pivotDialog };
 
 const doc = () => app.doc;
 export const stem = ops.stem;
@@ -300,7 +302,7 @@ export async function chartDialog({ id = null, type = null, exportOnly = false }
     return b;
   }));
   const range = el('input.input', { value: ch.range, spellcheck: false });
-  range.addEventListener('input', () => { ch.range = range.value.trim(); delete ch.values; draw(); });
+  range.addEventListener('input', () => { ch.range = range.value.trim(); ch.values = ch.pivot = undefined; draw(); });
   const title = el('input.input', { value: ch.title || '', placeholder: t('Chart title') });
   title.addEventListener('input', () => { ch.title = title.value; draw(); });
   const palette = el('div.ch-palettes', Object.entries(PALETTES).map(([k, cols]) => {
@@ -531,6 +533,8 @@ const guessHeader = (d, rg) => {
 export function quickSort(desc) {
   const d = doc();
   if (!d) return;
+  const pv = d.pivotAt(d.activeCell.r, d.activeCell.c);
+  if (pv) { sortPivot(pv, desc); return; }
   const rg = dataBlock(d);
   const header = d.sheet.filter && d.sheet.filter.r1 === rg.r1 ? true : guessHeader(d, rg);
   const c = d.activeCell.c;
@@ -541,6 +545,7 @@ export function quickSort(desc) {
 export async function sortDialog() {
   const d = doc();
   if (!d) return;
+  if (d.pivotAt(d.activeCell.r, d.activeCell.c)) { lockedNote(); return; }
   const rg = dataBlock(d);
   let header = guessHeader(d, rg);
   const colLabel = c => (header ? `${colName(c)} · ${d.display(rg.r1, c).text || ''}` : t('Column {col}', { col: colName(c) }));

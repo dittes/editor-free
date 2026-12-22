@@ -4,13 +4,14 @@
 // selection statistics, or the properties of the selected chart.
 
 import { state, emit, on } from './store.js';
-import { el, selectEl, colorRow, plainSelect } from './ui.js';
+import { el, selectEl, colorRow, plainSelect, segmented } from './ui.js';
 import { icon } from './icons.js';
 import { t } from './i18n.js';
 import { FORMATS, formatKind, render as formatRender } from './format.js';
 import { addr, rangeAddr, FErr, MAX_ROWS, MAX_COLS, key } from './formula.js';
 import { CHART_TYPES, PALETTES } from './charts.js';
 import * as tools from './tools.js';
+import { pivotPanel } from './pivot-ui.js';
 
 export const FONT_SIZES = [8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 36];
 const FILL_PALETTE = ['#ffffff', '#f1f5f9', '#dcfce7', '#86efac', '#16a34a', '#fef9c3', '#fde68a', '#fee2e2', '#fca5a5', '#dbeafe', '#93c5fd', '#ede9fe'];
@@ -48,12 +49,28 @@ export class Inspector {
     this.lastKey = this.selKey();
     const chart = this.viewer.selChart && d.sheet.charts.find(c => c.id === this.viewer.selChart);
     if (chart) { this.renderChart(chart); return; }
-    this.renderCells();
+    const pivot = d.pivotAt(d.activeCell.r, d.activeCell.c);
+    if (pivot && state.pivotTab === 'pivot') { this.renderPivot(pivot); return; }
+    this.renderCells(pivot);
   }
 
   selKey() { const s = this.doc?.selection; return s ? `${this.doc.activeSheetId}|${s.r1}|${s.c1}|${s.r2}|${s.c2}` : ''; }
 
-  renderCells() {
+  pivotTabs() {
+    return el('div.pv-tabs', segmented([['pivot', 'Pivot table'], ['cells', 'Cells']], state.pivotTab, v => { state.pivotTab = v; this.render(); }));
+  }
+
+  renderPivot(p) {
+    // Keep the scroll position while fields are ticked and moved
+    const y = this.root.querySelector(`.pv-panel[data-id="${p.id}"]`) ? this.root.scrollTop : 0;
+    const body = el('div.insp-scroll.pv-panel', { dataset: { id: p.id } }, pivotPanel(this.doc, p, (title, ...c) => this.section(title, ...c)));
+    this.root.replaceChildren(
+      el('div.insp-title', el('span', t('Pivot table')), el('div.grow'), el('button.icon-btn.sm.m-only', { 'data-tip': 'Close', 'aria-label': t('Close'), html: icon('close', 16), onclick: () => emit('close-sheets') })),
+      this.pivotTabs(), body);
+    this.root.scrollTop = y;
+  }
+
+  renderCells(pivot = null) {
     const d = this.doc, a = d.activeCell, sel = d.selection;
     const cell = d.getCell(a.r, a.c);
     const st = cell?.style || {};
@@ -147,7 +164,7 @@ export class Inspector {
     const stats = this.stats(d, sel);
     const statSec = stats ? this.section('Selection', el('dl.stats', ...stats.flatMap(([k, val]) => [el('dt', t(k)), el('dd', val)]))) : null;
 
-    this.root.replaceChildren(head, el('div.insp-scroll', numSec, fontSec, alignSec, borderSec, cfSec, valSec, statSec));
+    this.root.replaceChildren(head, ...(pivot ? [this.pivotTabs()] : []), el('div.insp-scroll', numSec, fontSec, alignSec, borderSec, cfSec, valSec, statSec));
   }
 
   tog(ic, tip, fn, on = false, key) {
@@ -193,7 +210,7 @@ export class Inspector {
     const title = el('input.input', { value: ch.title || '', placeholder: t('Chart title') });
     title.addEventListener('change', () => set({ title: title.value }));
     const range = el('input.input.mono', { value: ch.range, spellcheck: false });
-    range.addEventListener('change', () => set({ range: range.value.trim(), values: undefined }));
+    range.addEventListener('change', () => set({ range: range.value.trim(), values: undefined, pivot: undefined }));
     const types = el('div.tog-row', CHART_TYPES.map(([v, label, ic]) => this.tog(ic, label, () => set({ type: v }), ch.type === v)));
     const pal = el('div.ch-palettes', Object.entries(PALETTES).map(([k, cols]) => el('button.ch-pal', { type: 'button', 'aria-pressed': String((ch.palette || 'forest') === k), onclick: () => set({ palette: k }) }, cols.slice(0, 5).map(c => el('span', { style: { background: c } })))));
     const num = (k, label) => {

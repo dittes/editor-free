@@ -5,6 +5,7 @@
 import { parseRange, key, FErr } from './formula.js';
 import { render as formatCell } from './format.js';
 import { t } from './i18n.js';
+import { pivotChartData } from './pivot.js';
 
 export const CHART_TYPES = [
   ['column', 'Column', 'chartBar'],
@@ -28,6 +29,8 @@ const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').re
 
 /** Reads the chart's range: {categories, series:[{name, values}], fmt} */
 export function chartData(doc, chart) {
+  const pivot = chart.pivot && doc.pivotById(chart.pivot)?.pivot, fromPivot = pivot && pivotChartData(doc, pivot);
+  if (fromPivot) return fromPivot;
   let sheet = doc.sheet, ref = chart.range || '';
   const bang = ref.lastIndexOf('!');
   if (bang > 0) {

@@ -8,6 +8,7 @@
 
 import { Engine, key, unkey, parseInput, shiftFormula, adjustForInsert, renameSheetRefs, valueText, isErr, FErr, MAX_ROWS, MAX_COLS, parseRange, rangeAddr, quoteSheet } from './formula.js';
 import { render, isDateFormat } from './format.js';
+import { refreshPivot, clonePivot, remapFields, newId } from './pivot.js';
 
 let counter = 0;
 export const uid = (p = 'o') => `${p}${Date.now().toString(36)}${(counter++).toString(36)}${Math.random().toString(36).slice(2, 5)}`;
@@ -17,7 +18,7 @@ export const DEFAULT_COL_W = 96, DEFAULT_ROW_H = 24;
 export function newSheet(name, extra = {}) {
   return {
     id: uid('s'), name, cells: new Map(), colWidths: {}, rowHeights: {}, merges: [], frozen: { rows: 0, cols: 0 },
-    conditionalRules: [], charts: [], validations: [], filter: null, hiddenRows: {}, hiddenCols: {}, tabColor: null, showGrid: true,
+    conditionalRules: [], charts: [], validations: [], pivots: [], filter: null, hiddenRows: {}, hiddenCols: {}, tabColor: null, showGrid: true,
     ...extra,
   };
 }
@@ -27,6 +28,7 @@ function cloneSheet(s) {
     ...s, cells: new Map(s.cells), colWidths: { ...s.colWidths }, rowHeights: { ...s.rowHeights }, merges: s.merges.map(m => ({ ...m })),
     frozen: { ...s.frozen }, conditionalRules: structuredClone(s.conditionalRules), charts: structuredClone(s.charts),
     validations: structuredClone(s.validations), filter: s.filter ? structuredClone(s.filter) : null,
+    pivots: s.pivots.map(clonePivot),
     hiddenRows: { ...s.hiddenRows }, hiddenCols: { ...s.hiddenCols }, _ext: null, _filtered: null,
   };
 }
@@ -56,6 +58,7 @@ export class WorkbookDoc extends EventTarget {
     this.touched = null;
     this.structural = false;
     this.engine.rebuildAll();
+    this.syncPivots(null, { fromFile: true });
     for (const s of this.sheets) this.applyFilter(s);
     this.views = {}; // per sheet scroll position and selection
   }
@@ -90,8 +93,10 @@ export class WorkbookDoc extends EventTarget {
     finally {
       const touched = this.touched;
       this.touched = null;
+      let dirty = null;
       if (this.structural) this.engine.rebuildAll();
-      else if (touched.length) this.engine.recalc(touched);
+      else if (touched.length) dirty = this.engine.recalc(touched);
+      if (this.sheets.some(s => s.pivots.length)) { if (this.syncPivots(this.structural ? null : { touched, dirty })) detail = { ...detail, pivotLocked: true }; }
       for (const s of this.sheets) if (s.filter || s._filtered) this.applyFilter(s);
     }
     this.undoStack.push({ label, snap: before });
@@ -135,6 +140,64 @@ export class WorkbookDoc extends EventTarget {
   markSaved() { this.savedVersion = this.version; this.dirty = false; this.dispatchEvent(new CustomEvent('saved')); }
   emitChange(detail = {}) { this.dispatchEvent(new CustomEvent('change', { detail })); }
   destroy() { this.undoStack = []; this.redoStack = []; }
+
+  // ─── Pivot tables ──────────────────────────────────────────────────────────
+
+  /** The pivot table shown at a cell. */
+  pivotAt(r, c, sheet = this.sheet) { return sheet.pivots.find(p => p.out && r >= p.out.r1 && r <= p.out.r2 && c >= p.out.c1 && c <= p.out.c2) || null; }
+  pivotById(id) { for (const sheet of this.sheets) { const pivot = sheet.pivots.find(p => p.id === id); if (pivot) return { sheet, pivot }; } return null; }
+
+  /**
+   * Refreshes the pivots whose source, definition or output changed.
+   * changed: {touched, dirty} from an edit, or null for all of them.
+   * Returns true when the edit had overwritten cells of a pivot (they are put back).
+   */
+  syncPivots(changed, { fromFile = false } = {}) {
+    const outer = this.touched;
+    let locked = false, list = changed;
+    // A pivot can feed another one, so go round until nothing changes
+    for (let round = 0; round < 6; round++) {
+      const cells = list && [...list.touched.map(x => [typeof x.sheet === 'string' ? x.sheet : x.sheet.id, x.r, x.c]),
+        ...[...(list.dirty || [])].map(id => { const i = id.indexOf('|'); return [id.slice(0, i), ...unkey(id.slice(i + 1))]; })];
+      const hit = (sheetId, rg, below = 0) => !cells || cells.some(([s, r, c]) => s === sheetId && r >= rg.r1 && r <= rg.r2 + below && c >= rg.c1 && c <= rg.c2);
+      this.touched = [];
+      for (const sheet of this.sheets) for (const p of sheet.pivots) {
+        const src = this.sheetByName(p.src.sheet);
+        const own = round === 0 && !!cells && !!p.out && hit(sheet.id, p.out);
+        const fresh = p.dirty || p.error || (src && hit(src.id, p.src, p.auto ? 1 : 0)) || !src;
+        if (cells ? !(own || fresh) : round > 0) continue;
+        const before = own && !p.dirty ? this.pivotContent(sheet, p.out) : null;
+        refreshPivot(this, sheet, p, { fromFile, harvest: own && !p.dirty });
+        if (before !== null && !fresh && before !== this.pivotContent(sheet, p.out)) locked = true;
+        delete p.dirty;
+      }
+      const touched = this.touched;
+      if (!touched.length) break;
+      list = { touched, dirty: this.engine.recalc(touched) };
+    }
+    this.touched = outer;
+    return locked;
+  }
+
+  pivotContent(sheet, rg) {
+    let s = '';
+    for (let r = rg.r1; r <= rg.r2; r++) for (let c = rg.c1; c <= rg.c2; c++) { const x = sheet.cells.get(key(r, c)); s += x ? `${x.formula ?? ''}\u0001${valueText(x.value)}\u0002` : '\u0002'; }
+    return s;
+  }
+
+  uniquePivotName() {
+    const used = new Set(this.sheets.flatMap(s => s.pivots.map(p => p.name.toLowerCase())));
+    let n = 1;
+    while (used.has(`pivottable${n}`)) n++;
+    return `PivotTable${n}`;
+  }
+
+  /** Removes a pivot with everything it shows. */
+  deletePivot(p, sheet) {
+    sheet.pivots = sheet.pivots.filter(x => x !== p);
+    if (p.out) this.clear(p.out, 'all', sheet);
+    for (const s of this.sheets) for (const ch of s.charts) if (ch.pivot === p.id) delete ch.pivot;
+  }
 
   // ─── Cells ─────────────────────────────────────────────────────────────────
 
@@ -242,6 +305,8 @@ export class WorkbookDoc extends EventTarget {
 
   /** what: 'all' | 'content' | 'format' */
   clear(rg, what = 'content', sheet = this.sheet) {
+    // Emptying a whole pivot table removes it, as in Excel
+    if (what !== 'format') for (const p of sheet.pivots.filter(x => x.out && contains(rg, x.out))) this.deletePivot(p, sheet);
     const keys = [...sheet.cells.keys()];
     for (const k of keys) {
       const [r, c] = unkey(k);
@@ -344,6 +409,25 @@ export class WorkbookDoc extends EventTarget {
       const rg = moveRange(n);
       if (rg) this.names[k] = rg; else delete this.names[k];
     }
+    // Pivot tables: the place they are shown at and the source they read
+    sheet.pivots = sheet.pivots.filter(p => {
+      const rg = p.out ? moveRange(p.out) : { r1: p.at.r, c1: p.at.c };
+      if (!rg) return false;
+      if (p.out) p.out = rg;
+      p.at = { r: rg.r1, c: rg.c1 };
+      return true;
+    });
+    for (const s of this.sheets) for (const p of s.pivots) {
+      if (p.src.sheet.toLowerCase() !== sheet.name.toLowerCase()) continue;
+      const old = p.src, rg = moveRange(old);
+      if (!rg || (isRow && count < 0 && old.r1 >= at && old.r1 < at - count)) { p.src = { ...old, sheet: '' }; continue; }
+      p.src = { ...rg, sheet: old.sheet };
+      if (!isRow) remapFields(p, f => {
+        const c = old.c1 + f;
+        if (count < 0 && c >= at && c < at - count) return null;
+        return (c >= at ? c + count : c) - rg.c1;
+      });
+    }
     if (sheet.filter) { const rg = moveRange(sheet.filter); sheet.filter = rg ? { ...sheet.filter, ...rg } : null; }
     for (const ch of sheet.charts) {
       const rg = parseRange(ch.range.replace(/^.*!/, ''));
@@ -380,6 +464,7 @@ export class WorkbookDoc extends EventTarget {
       if (f !== cell.formula) s.cells.set(k, { ...cell, formula: f, raw: `=${f}` });
     }
     for (const s of this.sheets) for (const ch of s.charts) if (ch.range.startsWith(`${quoteSheet(old)}!`)) ch.range = `${quoteSheet(name)}!${ch.range.slice(ch.range.lastIndexOf('!') + 1)}`;
+    for (const s of this.sheets) for (const p of s.pivots) if (p.src.sheet.toLowerCase() === old.toLowerCase()) p.src.sheet = name;
     for (const n of Object.values(this.names)) if (n.sheet === old) n.sheet = name;
     this.structural = true;
   }
@@ -397,8 +482,11 @@ export class WorkbookDoc extends EventTarget {
     const copy = cloneSheet(sheet);
     copy.id = uid('s');
     copy.name = this.uniqueSheetName(`${sheet.name} (2)`);
-    copy.charts = copy.charts.map(ch => ({ ...ch, id: uid('c') }));
+    const twin = new Map();
+    copy.pivots.forEach(p => { const id = newId('pv'); twin.set(p.id, id); p.id = id; p.name = ''; });
+    copy.charts = copy.charts.map(ch => ({ ...ch, id: uid('c'), ...(ch.pivot ? { pivot: twin.get(ch.pivot) || ch.pivot } : {}) }));
     this.sheets.splice(this.sheets.indexOf(sheet) + 1, 0, copy);
+    for (const p of copy.pivots) p.name = this.uniquePivotName();
     this.structural = true;
     return copy;
   }

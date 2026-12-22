@@ -10,6 +10,8 @@ import * as lib from './lib.js';
 import { key, unkey, colName, addr, parseRange, rangeAddr, valueText, isErr, errOf, ERRORS, parseInput, FErr, numToText } from './formula.js';
 import { newSheet, DEFAULT_COL_W, DEFAULT_ROW_H } from './doc.js';
 import { render, isDateFormat } from './format.js';
+import { writePivots, readPivots, PIVOT_PARTS } from './pivot-xlsx.js';
+import { t } from './i18n.js';
 
 export const OPEN_ACCEPT = '.xlsx,.xlsm,.xls,.ods,.csv,.tsv,.tab,.txt,.json';
 export const stem = name => String(name || 'Workbook').replace(/\.[^.]+$/, '');
@@ -305,7 +307,9 @@ export async function readSpreadsheet(bytes, ext = 'xlsx') {
     const rg = m && parseRange(m[2].replace(/\$/g, ''));
     if (rg) names[n.Name.toUpperCase()] = { name: n.Name, sheet: m[1] || sheets[0].name, ...rg };
   }
-  return { sheets, names, format: ext === 'xls' ? 'xlsx' : ext === 'ods' ? 'ods' : 'xlsx' };
+  const skipped = extra ? readPivots(sheets, extra.parts, extra.parse, extra.numFmt, names) : 0;
+  const warnings = skipped ? [t('{n} pivot table(s) use Excel features that are not available here. Their values are kept, but they no longer update.', { n: skipped })] : [];
+  return { sheets, names, warnings, format: ext === 'xls' ? 'xlsx' : ext === 'ods' ? 'ods' : 'xlsx' };
 }
 
 function colIndexOf(s) { let n = 0; for (const ch of s) n = n * 26 + ch.charCodeAt(0) - 64; return n - 1; }
@@ -339,7 +343,7 @@ function tintColor(hex, tint) {
 
 async function readXlsxExtras(bytes) {
   const { unzipSync, strFromU8 } = await lib.fflate();
-  const files = unzipSync(bytes, { filter: f => /^xl\/(styles\.xml|workbook\.xml|_rels\/workbook\.xml\.rels|worksheets\/[^/]+\.xml)$/.test(f.name) });
+  const files = unzipSync(bytes, { filter: f => (/^xl\/(styles\.xml|workbook\.xml|_rels\/workbook\.xml\.rels|worksheets\/[^/]+\.xml)$/.test(f.name) || PIVOT_PARTS.test(f.name)) && !/pivotCacheRecords/.test(f.name) });
   const parseX = name => (files[name] ? new DOMParser().parseFromString(strFromU8(files[name]), 'application/xml') : null);
   const kids = (node, tag) => (node ? [...node.getElementsByTagNameNS(NS, tag)] : []);
   const styles = parseX('xl/styles.xml');
@@ -385,6 +389,7 @@ async function readXlsxExtras(bytes) {
       if (h && ['left', 'center', 'right'].includes(h)) style.align = h;
       if (v && ['top', 'center'].includes(v)) style.valign = v === 'center' ? 'middle' : 'top';
       if (al.getAttribute('wrapText') === '1') style.wrap = true;
+      if (+(al.getAttribute('indent') || 0)) style.indent = +al.getAttribute('indent');
     }
     const id = +(x.getAttribute('numFmtId') || 0);
     return { style, fmt: numFmts.get(id) || BUILTIN_FMT[id] || null };
@@ -393,12 +398,13 @@ async function readXlsxExtras(bytes) {
   const wbx = parseX('xl/workbook.xml'), rels = parseX('xl/_rels/workbook.xml.rels');
   const relMap = new Map([...(rels?.getElementsByTagName('Relationship') || [])].map(r => [r.getAttribute('Id'), r.getAttribute('Target')]));
   const sheetEls = kids(wbx, 'sheet');
-  const out = { sheets: [] };
+  const out = { sheets: [], parts: [], parse: parseX, numFmt: id => numFmts.get(id) || BUILTIN_FMT[id] || null };
   for (const se of sheetEls) {
     const rid = se.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id') || se.getAttribute('r:id');
     let target = relMap.get(rid) || '';
     target = target.replace(/^\/?xl\//, '').replace(/^\//, '');
     const sx = parseX(`xl/${target}`);
+    out.parts.push(`xl/${target}`);
     const info = { styles: new Map(), frozen: { rows: 0, cols: 0 }, showGrid: true, validations: [], tabColor: null };
     if (sx) {
       for (const c of kids(sx, 'c')) {
@@ -522,8 +528,8 @@ async function addXlsxStyles(bytes, doc) {
     const side = (n, b) => (b ? `<${n} style="${b.w >= 3 ? 'thick' : b.w === 2 ? 'medium' : 'thin'}"><color rgb="${argb(b.c)}"/></${n}>` : `<${n}/>`);
     const bd = st.border ? idx(borders, `<border>${side('left', st.border.l)}${side('right', st.border.r)}${side('top', st.border.t)}${side('bottom', st.border.b)}<diagonal/></border>`) : 0;
     const nf = fmtId(cell.fmt);
-    const al = st.align || st.valign || st.wrap
-      ? `<alignment${st.align ? ` horizontal="${st.align}"` : ''}${st.valign ? ` vertical="${st.valign === 'middle' ? 'center' : st.valign}"` : ''}${st.wrap ? ' wrapText="1"' : ''}/>` : '';
+    const al = st.align || st.valign || st.wrap || st.indent
+      ? `<alignment${st.align || st.indent ? ` horizontal="${st.align || 'left'}"` : ''}${st.indent ? ` indent="${st.indent}"` : ''}${st.valign ? ` vertical="${st.valign === 'middle' ? 'center' : st.valign}"` : ''}${st.wrap ? ' wrapText="1"' : ''}/>` : '';
     const xml = `<xf numFmtId="${nf}" fontId="${font}" fillId="${fill}" borderId="${bd}" xfId="0"${nf ? ' applyNumberFormat="1"' : ''}${font ? ' applyFont="1"' : ''}${fill ? ' applyFill="1"' : ''}${bd ? ' applyBorder="1"' : ''}${al ? ' applyAlignment="1">' + al + '</xf>' : '/>'}`;
     const i = idx(xfs, xml);
     xfCache.set(sig, i);
@@ -586,6 +592,7 @@ async function addXlsxStyles(bytes, doc) {
     }
     files[path] = strToU8(xml);
   });
+  writePivots(doc, files, fmtId, { strFromU8, strToU8 });
   const stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<styleSheet xmlns="${NS}">`
     + (numFmts.length ? `<numFmts count="${numFmts.length}">${numFmts.join('')}</numFmts>` : '')
     + `<fonts count="${fonts.length}">${fonts.join('')}</fonts><fills count="${fills.length}">${fills.join('')}</fills>`
@@ -598,7 +605,7 @@ async function addXlsxStyles(bytes, doc) {
   // Excel recalculates formulas when the file opens
   if (files['xl/workbook.xml']) {
     let w = strFromU8(files['xl/workbook.xml']);
-    if (!/<calcPr/.test(w)) w = w.replace('</workbook>', '<calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>');
+    if (!/<calcPr/.test(w)) w = w.replace(/<pivotCaches>|<\/workbook>/, m => `<calcPr calcId="191029" fullCalcOnLoad="1"/>${m}`);
     files['xl/workbook.xml'] = strToU8(w);
   }
   return zipSync(files, { level: 6 });
