@@ -7,6 +7,7 @@ import { $, el, showMenu, closeMenus, toast, dialog, confirmDialog, progress, do
 import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
 import { registerExport, pdfPrintItems, savePdf } from '../../shared/export.js';
+import { registerEntry } from '../../shared/handoff.js';
 import { WordDoc, uid } from './doc.js';
 import { readDocx, MIME } from './docx-read.js';
 import { writeDocx, DOCX_MIME } from './docx-write.js';
@@ -995,8 +996,21 @@ registerExport({
 {
   const q = new URLSearchParams(location.search), id = q.get('new');
   if (q.has('new')) tools.createNew({ template: TEMPLATES.some(x => x[0] === id) ? id : 'blank' });
-  if (q.get('task') === 'templates') tools.newTool({ template: 'letter' });
 }
+registerEntry({
+  active: () => state.active,
+  noFile: ['templates'],
+  tasks: {
+    open: openFiles,
+    templates: () => tools.newTool({ template: 'letter' }),
+    // Asks first: the click also lets every browser show its save dialog.
+    'word-to-pdf': async files => {
+      await openFiles(files);
+      await editor.job;
+      if (state.active && await confirmDialog('Word to PDF', 'Real text, links and bookmarks', { ok: 'Export' })) savePdf();
+    },
+  },
+});
 
 // Expose for debugging and tests
 window.documentStudio = { state, app, editor, sidebar, inspector, actions, tools, tables: T, addDoc, openFile, openFiles, save, saveAs, undo, redo, closeDoc, activate, recoverDraft, lostDrafts, writeDocx, readDocx, WordDoc, updateToc, insertToc, find };

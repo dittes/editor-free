@@ -7,6 +7,7 @@ import { $, el, showMenu, closeMenus, toast, dialog, progress, download, pickFil
 import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
 import { registerExport, pdfPrintItems } from '../../shared/export.js';
+import { registerEntry } from '../../shared/handoff.js';
 import { AudioDoc, uid, fmtTime } from './doc.js';
 import { Player, analyzeMix } from './engine.js';
 import { Timeline, fmtDb } from './viewer.js';
@@ -1540,5 +1541,14 @@ registerExport({
       if (mk.label) g.fillText(mk.label, x + 6, bottom + 30);
     }
     return { name: doc.name, images: [{ canvas: c, width: 841.89, height: 595.28 }] };
+  },
+});
+
+// ─── Entry pages: ?task=<name>, with files chosen there (see shared/handoff.js) ───
+registerEntry({
+  active: () => state.active,
+  tasks: {
+    open: openFiles,
+    'from-video': async files => { await openFiles(files); if (state.active) await tools.exportTool({ title: 'Save the audio' }); },
   },
 });

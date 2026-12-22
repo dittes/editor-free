@@ -8,6 +8,7 @@ import { $, el, showMenu, closeMenus, toast, dialog, confirmDialog, progress, do
 import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
 import { registerExport, pdfPrintItems } from '../../shared/export.js';
+import { registerEntry } from '../../shared/handoff.js';
 import { TextDoc, uid, indentLabel } from './doc.js';
 import { Viewer } from './viewer.js';
 import { Sidebar } from './sidebar.js';
@@ -1255,3 +1256,28 @@ registerExport({
     return { name: doc.name, text: doc.text, mono: true };
   },
 });
+
+// ─── Entry pages: ?task=<name>, with files chosen there (see shared/handoff.js) ───
+{
+  const paste = (language, icon, title, text, pending) => {
+    const d = newDoc({ language, hint: title ? { icon, title, text } : null });
+    if (pending) { d.pendingTask = pending; viewer.updateHint(); }
+  };
+  const format = files => (files.length ? openFiles(files).then(d => d && runTool('format'))
+    : paste('json', 'braces', 'Paste JSON, XML or YAML', 'It is checked right away; then choose how to format it.', 'format'));
+  registerEntry({
+    active: () => state.active,
+    noFile: ['json', 'xml', 'sql', 'compare'],
+    tasks: {
+      open: openFiles,
+      json: format,
+      xml: files => (files.length ? openFiles(files) : format(files)),
+      sql: files => (files.length ? openFiles(files) : newDoc({ language: 'sql' })),
+      compare: async files => {
+        if (files.length < 2) { if (files.length) { const d = await openFiles(files); if (d) newComparison(d.text, '', { name: d.name, language: d.language }); } else newComparison(); return; }
+        const a = await openFiles(files.slice(0, 1)), b = await openFiles(files.slice(1, 2));
+        if (a && b) compareDocs(a, b);
+      },
+    },
+  });
+}

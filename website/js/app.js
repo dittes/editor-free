@@ -7,6 +7,7 @@ import { $, el, showMenu, closeMenus, toast, dialog, progress, download, pickFil
 import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
 import { registerExport, pdfPrintItems } from '../../shared/export.js';
+import { registerEntry } from '../../shared/handoff.js';
 import { SiteDoc, uid, VIEWPORTS } from './doc.js';
 import { Viewer, describeEl } from './viewer.js';
 import { Sidebar, ELEMENTS } from './sidebar.js';
@@ -1342,4 +1343,11 @@ registerExport({
     // Printed by the browser itself; shared/export.js strips scripts and event handlers first.
     return { name: doc.page.filename || doc.name, html };
   },
+});
+
+// ─── Entry pages: ?task=<name>, with files chosen there (see shared/handoff.js) ───
+registerEntry({
+  active: () => state.active,
+  noFile: ['new'],
+  tasks: { open: openFiles, new: () => runTool('newSite') },
 });

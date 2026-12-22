@@ -3,9 +3,9 @@
 // fonts come from the cache first. All of them are stored on install, so
 // opening, writing and exporting documents work offline from the start.
 
-const CACHE = 'documentstudio-v1';
+const CACHE = 'documentstudio-v2';
 const CORE = [
-  '../shared/app.css', '../shared/ui.js', '../shared/i18n.js', '../shared/recent.js', '../shared/suite.js', '../shared/suite.css', '../shared/export.js', '../shared/stats.js',
+  '../shared/app.css', '../shared/ui.js', '../shared/i18n.js', '../shared/recent.js', '../shared/suite.js', '../shared/suite.css', '../shared/export.js', '../shared/handoff.js', '../shared/stats.js',
   './', 'index.html', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
   '../shared/vendor/pdf-lib/pdf-lib.esm.min.js', '../shared/vendor/pdf-lib/fontkit.umd.min.js?v=2', 'css/app.css', 'css/document.css',
   'js/app.js', 'js/clip.js', 'js/doc.js', 'js/docx-read.js', 'js/docx-write.js', 'js/drafts.js', 'js/editor.js', 'js/exporters.js',

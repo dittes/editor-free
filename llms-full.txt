@@ -187,6 +187,37 @@ A free editor for writing, editing and publishing EPUB e-books, without an accou
 
 ---
 
+## Direct pages for common tasks
+
+Each page takes a file and opens the right editor and tool with it. The file stays on the device. The pages exist in all six languages.
+
+- [Merge PDF](https://editor-free.com/merge-pdf/): Combine PDF files and pictures into one PDF in your browser. Reorder pages before saving. Free, no watermark, nothing uploaded.
+- [Compress PDF](https://editor-free.com/compress-pdf/): Make a PDF smaller for e-mail or upload limits. Four levels with the real file size shown first. Free, in your browser, nothing uploaded.
+- [Sign PDF](https://editor-free.com/sign-pdf/): Add your signature to a PDF in your browser: draw it, type it or use a picture. Free, no account, the document is never uploaded.
+- [Split PDF](https://editor-free.com/split-pdf/): Split a PDF into several files by page ranges or every few pages and download them as a ZIP. Free, in your browser, nothing uploaded.
+- [JPG to PDF](https://editor-free.com/jpg-to-pdf/): Turn JPG, PNG and WebP pictures into one PDF, on A4, Letter or in picture size. Free, no watermark, nothing uploaded.
+- [PDF to JPG](https://editor-free.com/pdf-to-jpg/): Save PDF pages as JPG or PNG pictures at 72, 150 or 300 dpi. Choose single pages or all. Free, in your browser, nothing uploaded.
+- [PDF to Word](https://editor-free.com/pdf-to-word/): Turn the text of a PDF into an editable Word file (DOCX) in your browser. Headings, bold and italics are kept. Free, nothing uploaded.
+- [Word to PDF](https://editor-free.com/word-to-pdf/): Convert Word files (DOCX) to PDF in your browser, with real text, links and bookmarks. Check and correct the pages first. Free, no sign-up.
+- [CSV editor](https://editor-free.com/csv/): Open CSV and TSV files as a table, sort, filter, remove duplicates and save as CSV or Excel. Free, in your browser, nothing uploaded.
+- [Compress image](https://editor-free.com/compress-image/): Make JPG, PNG and WebP pictures smaller, by quality or to a size in KB, and see the result first. Free, nothing uploaded.
+- [Resize image](https://editor-free.com/resize-image/): Change the size of a photo in pixels or percent, or pick a size for Instagram, YouTube and more. Free, no watermark, nothing uploaded.
+- [HEIC to JPG](https://editor-free.com/heic-to-jpg/): Convert iPhone HEIC photos to JPG, PNG or WebP in any browser, one or many at once. Free, nothing uploaded, location data removed.
+- [JPG editor](https://editor-free.com/jpg/): Open a JPG and crop, brighten, retouch, add text, blur faces, compress or convert it. Free, no sign-up, no watermark, nothing uploaded.
+- [Compress video](https://editor-free.com/compress-video/): Make MP4, MOV and WebM videos smaller for e-mail, Discord and WhatsApp. Pick a size or quality. Free, no watermark, no upload.
+- [Trim video](https://editor-free.com/trim-video/): Cut the beginning, end or a middle part out of a video, frame by frame or without re-encoding. Free, no watermark, no upload.
+- [MP4 to GIF](https://editor-free.com/mp4-to-gif/): Turn MP4, MOV or WebM clips into animated GIFs. Set width and frames per second. Free, no watermark, no upload.
+- [MP4 to MP3](https://editor-free.com/mp4-to-mp3/): Save the sound of an MP4, MOV or WebM video as MP3 or WAV. Choose 128, 192 or 320 kbps. Free, in your browser, no upload.
+- [MP3 editor](https://editor-free.com/mp3/): Cut MP3 files, fade in and out, make them louder, join them and save as MP3 or WAV. Free, in your browser, no upload, no sign-up.
+- [JSON formatter](https://editor-free.com/json-formatter/): Format, validate and minify JSON, find errors by line and column, sort keys or convert to YAML. Free, nothing uploaded.
+- [XML editor](https://editor-free.com/xml/): Open, edit and format XML files with highlighting, and find errors by line and column. Free, in your browser, nothing uploaded.
+- [SQL editor](https://editor-free.com/sql/): Open and edit .sql files with syntax highlighting, outline, regex search and file comparison. Free, in your browser, nothing uploaded.
+- [Compare text](https://editor-free.com/compare-text/): Compare two texts or files side by side and see every difference down to the character. Free, in your browser, nothing uploaded.
+- [HTML editor](https://editor-free.com/html/): Open an HTML file and edit it right on the page or in the code, with both views in sync. Free, no sign-up, nothing uploaded.
+- [Templates](https://editor-free.com/templates/): Free templates for letters, invoices, resumes, budgets, presentations, flowcharts and logos. Open one and start typing, no sign-up.
+
+---
+
 ## Frequently asked questions
 
 **Is editor-free.com really free, with no watermark and no sign-up?**

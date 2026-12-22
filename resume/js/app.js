@@ -7,6 +7,7 @@ import { $, el, showMenu, closeMenus, toast, dialog, progress, download, pickFil
 import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
 import { registerExport, pdfPrintItems } from '../../shared/export.js';
+import { registerEntry } from '../../shared/handoff.js';
 import { ResumeDoc, blankData, newSection, newItem, SECTION_TYPES, HAS_BULLETS, uid, defaultName } from './doc.js';
 import { Viewer, prepareLayout, pageSvg } from './viewer.js';
 import { Sidebar } from './sidebar.js';
@@ -1101,3 +1102,6 @@ registerExport({
   savePdf: exportPdf,
   items: exportItems,
 });
+
+// ─── Entry pages: ?task=<name>, with files chosen there (see shared/handoff.js) ───
+registerEntry({ active: () => state.active, noFile: ['new'], tasks: { new: newResume } });

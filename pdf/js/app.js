@@ -7,6 +7,7 @@ import { $, el, showMenu, closeMenus, toast, dialog, confirmDialog, promptDialog
 import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
 import { registerExport, pdfPrintItems } from '../../shared/export.js';
+import { registerEntry } from '../../shared/handoff.js';
 import { PdfDoc, PasswordNeeded, uid } from './doc.js';
 import { Viewer } from './viewer.js';
 import { Sidebar } from './sidebar.js';
@@ -1425,4 +1426,29 @@ registerExport({
   items: exportItems,
   saveBytes: (bytes, name) => saveBytesAs(bytes, name),
   pages: async () => ({ name: state.active.name, pdf: await buildOutput(state.active) }),
+});
+
+// ─── Entry pages: ?task=<name>, with files chosen there (see shared/handoff.js) ───
+registerEntry({
+  active: () => state.active,
+  noFile: ['jpg-to-pdf'],
+  tasks: {
+    open: openFiles,
+    merge: async files => {
+      if (files.length) await openFiles(files.slice(0, 1));
+      if (!state.active) return;
+      if (files.length > 1) await actions.insertFiles(files.slice(1), state.active.pages.length);
+      toggleOrganize(true);
+    },
+    compress: async files => { await openFiles(files); await runTool('compress'); },
+    split: async files => { await openFiles(files); await runTool('split'); },
+    sign: async files => { await openFiles(files); await startSignature(); },
+    'jpg-to-pdf': files => (files.length ? tools.imagesToPdfTool(files) : runTool('imagesToPdf')),
+    'pdf-to-jpg': async files => { await openFiles(files); if (state.active) await tools.exportImagesTool({ format: 'jpg' }); },
+    // Asks first: the click also lets every browser start the download.
+    'pdf-to-word': async files => {
+      await openFiles(files);
+      if (state.active && await dialog({ title: 'Word document (.docx)', body: el('p.dlg-text', state.active.name), width: 400, buttons: [{ label: 'Cancel', value: null }, { label: 'Convert', value: true, primary: true }] })) await runTool('exportWord');
+    },
+  },
 });

@@ -7,6 +7,8 @@ import { $, el, showMenu, closeMenus, toast, dialog, progress, download, pickFil
 import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
 import { registerExport, pdfPrintItems, printDoc } from '../../shared/export.js';
+import { registerEntry } from '../../shared/handoff.js';
+import { TEMPLATES } from './templates.js';
 import { WorkbookDoc, uid, DEFAULT_COL_W } from './doc.js';
 import { Viewer } from './viewer.js';
 import { Sidebar } from './sidebar.js';
@@ -1443,3 +1445,10 @@ registerExport({
     return { name: d.name, pdf: new Uint8Array(await out.blob.arrayBuffer()) };
   },
 });
+
+// ─── Entry pages: ?task=<name>, with files chosen there (see shared/handoff.js) ───
+registerEntry({ active: () => state.active, tasks: { open: openFiles } });
+{
+  const id = new URLSearchParams(location.search).get('new');
+  if (TEMPLATES.some(x => x.id === id)) tools.newFromTemplate(id);
+}
