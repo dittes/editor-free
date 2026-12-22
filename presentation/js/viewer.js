@@ -10,6 +10,9 @@ import { t } from './i18n.js';
 import { slideHTML, objectHTML, parasHTML, PX } from './render.js';
 import { newText, newShape, bounds, uid } from './doc.js';
 import { resolveColor, contrastOn } from './themes.js';
+import { mediaUrl } from './media.js';
+import { createPlayer, playerOptions } from './player.js';
+import { addPlayerStyles, playerLabels } from './presenter.js';
 
 const ZOOMS = [0.25, 0.33, 0.5, 0.67, 0.75, 0.9, 1, 1.25, 1.5, 2, 3];
 const HANDLES = [['nw', -1, -1], ['n', 0, -1], ['ne', 1, -1], ['e', 1, 0], ['se', 1, 1], ['s', 0, 1], ['sw', -1, 1], ['w', -1, 0]];
@@ -43,6 +46,7 @@ export class Viewer {
   // ─── Document ──────────────────────────────────────────────────────────────
 
   setDoc(doc) {
+    this.stopPreview();
     if (this.editing) this.endEdit();
     this.doc?.removeEventListener('change', this.onChange);
     this.doc?.removeEventListener('selection', this.onSel);
@@ -79,6 +83,7 @@ export class Viewer {
     const doc = this.doc;
     if (!doc) return;
     const editingId = this.editing?.id;
+    this.stopPreview();
     this.slideEl.innerHTML = slideHTML(doc.slide, doc, { edit: true });
     const inner = this.slideEl.firstElementChild;
     inner.style.transformOrigin = '0 0';
@@ -98,12 +103,29 @@ export class Viewer {
       const obj = doc.objById(id, doc.slide);
       const node = this.slideEl.querySelector(`.sobj[data-id="${CSS.escape(id)}"]`);
       if (!obj || !node) continue;
+      if (this.preview?.id === id) this.stopPreview();
       const tmp = document.createElement('div');
       tmp.innerHTML = objectHTML(obj, doc.theme, size, { edit: true });
       node.replaceWith(tmp.firstElementChild);
     }
     this.drawOverlay();
   }
+
+  /** Play or pause a video on the slide while editing. */
+  togglePreview(id) {
+    if (this.preview?.id === id) { this.preview.toggle(); return; }
+    this.stopPreview();
+    const o = this.doc?.objById(id, this.doc.slide);
+    const box = this.slideEl.querySelector(`.sobj[data-id="${CSS.escape(id)}"]`);
+    if (!o || !box || !o.playable || !mediaUrl(o.media)) return;
+    addPlayerStyles();
+    this.preview = createPlayer(box, playerOptions(o), mediaUrl(o.media), playerLabels());
+    this.preview.id = id;
+    box.classList.add('vid-preview');
+    this.preview.play();
+  }
+
+  stopPreview() { this.preview?.destroy(); this.preview = null; }
 
   // ─── Zoom ──────────────────────────────────────────────────────────────────
 
@@ -393,7 +415,7 @@ export class Viewer {
         for (const id of ids) Object.assign(doc.objById(id, slide), orig.get(id));
         this.sizeTip = null;
         if (started && !cancelled) doc.change(label, () => { for (const id of ids) Object.assign(doc.objById(id, slide), finals.get(id)); });
-        else this.render();
+        else if (started) this.render(); // redrawing after a plain click would swallow the double-click
         onUp?.();
         this.drawOverlay();
       },
@@ -435,7 +457,7 @@ export class Viewer {
     const live = this.liveEdit([o0.id], 'Resize');
     const { w: W, h: H } = this.size;
     const a = rad(o0.rot || 0);
-    const keepRatio = o0.type === 'image' || o0.type === 'chart';
+    const keepRatio = o0.type === 'image' || o0.type === 'video' || o0.type === 'chart';
     let guides = [];
     this.drag(e, {
       threshold: 0,
@@ -542,7 +564,7 @@ export class Viewer {
   createDrag(e, p0) {
     const doc = this.doc, tool = this.tool;
     const { w: W, h: H } = this.size;
-    if (tool === 'image' || tool === 'table' || tool === 'chart') { emit('insert', { kind: tool, at: p0 }); this.setTool('select'); return; }
+    if (tool === 'image' || tool === 'video' || tool === 'table' || tool === 'chart') { emit('insert', { kind: tool, at: p0 }); this.setTool('select'); return; }
     let ghost = null;
     this.drag(e, {
       move: ev => {
@@ -584,6 +606,7 @@ export class Viewer {
     const hit = this.hitTest(p);
     if (!hit) return;
     if (hit.role === 'image' || hit.type === 'image') { emit('insert', { kind: 'image', replace: hit.id }); return; }
+    if (hit.type === 'video') { this.togglePreview(hit.id); return; }
     if (hit.type === 'chart') { emit('chart-edit', hit.id); return; }
     if (hit.type === 'table') { this.startEdit(hit.id, { at: { x: e.clientX, y: e.clientY } }); return; }
     if (hit.type === 'text' || (hit.type === 'shape' && !isLine(hit))) this.startEdit(hit.id, { at: { x: e.clientX, y: e.clientY } });
@@ -620,7 +643,7 @@ export class Viewer {
       return;
     }
     const one = sel.length === 1 ? doc.selected[0] : null;
-    if (one && (e.key === 'Enter' || e.key === 'F2')) { e.preventDefault(); if (one.type === 'chart') emit('chart-edit', one.id); else if (!isLine(one) && one.type !== 'image') this.startEdit(one.id); return; }
+    if (one && (e.key === 'Enter' || e.key === 'F2')) { e.preventDefault(); if (one.type === 'chart') emit('chart-edit', one.id); else if (one.type === 'video') this.togglePreview(one.id); else if (!isLine(one) && one.type !== 'image') this.startEdit(one.id); return; }
     // Typing on a selected text object replaces its text
     if (one && e.key.length === 1 && !mod && !e.altKey && (one.type === 'text' || (one.type === 'shape' && !isLine(one)))) {
       e.preventDefault();

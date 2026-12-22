@@ -5,6 +5,7 @@
 // deck = { aspect: '16:9'|'4:3', theme: {id, name, colors, headingFont, bodyFont}, slides: [slide] }
 // slide = { id, layout, background: null|{type:'color', color}|{type:'gradient', from, to, angle}|{type:'image', src},
 //           transition: 'none'|'fade'|'slide'|'zoom', hidden, notes, objects: [obj] }
+// A video object holds the id of its file in media.js, never the file itself.
 // obj positions (x, y, w, h) are fractions (0–1) of the slide; font sizes are points on a
 // slide 7.5 in (540 pt) high, so they scale with the slide and map 1:1 to PowerPoint.
 
@@ -43,6 +44,10 @@ export function newShape(shape = 'rect', o = {}) {
 }
 export function newImage(src, o = {}) {
   return { id: uid(), type: 'image', src, x: 0.3, y: 0.25, w: 0.4, h: 0.5, rot: 0, fit: 'cover', radius: 0, stroke: null, strokeW: 0, shadow: false, ...o };
+}
+/** media: id in media.js; vw × vh: size of the video; start/end: trim in seconds (end null = to the end). */
+export function newVideo(o = {}) {
+  return { id: uid(), type: 'video', media: null, name: '', poster: null, vw: 16, vh: 9, dur: 0, playable: true, x: 0.2, y: 0.2, w: 0.6, h: 0.6, rot: 0, play: 'click', start: 0, end: null, loop: false, muted: false, fit: 'cover', crop: null, radius: 0, stroke: null, strokeW: 0, shadow: false, ...o };
 }
 export function newTable(rows = 3, cols = 3, o = {}) {
   const data = Array.from({ length: rows }, (_, r) => Array.from({ length: cols }, (_, c) => (r === 0 ? `Column ${c + 1}` : '')));

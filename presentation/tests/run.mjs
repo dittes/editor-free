@@ -5,11 +5,12 @@
 //   node tests/run.mjs [http://localhost:8130/presentation/]
 //
 // Set CHROME=/path/to/chrome and PLAYWRIGHT=/path/to/playwright-core/index.mjs if needed.
-// SECTIONS=desktop,dark,phone,lang runs only some parts.
+// SECTIONS=desktop,video,dark,phone,lang runs only some parts.
 
 import fs from 'fs';
 import path from 'path';
 import { execFileSync } from 'child_process';
+import { createHash } from 'crypto';
 import { fileURLToPath } from 'url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -17,7 +18,7 @@ const OUT = path.join(here, 'out');
 fs.mkdirSync(OUT, { recursive: true });
 const URL_ = process.argv[2] || 'http://localhost:8130/presentation/';
 const ONLY = process.env.ONLY ? new RegExp(process.env.ONLY) : null;
-const SECTIONS = (process.env.SECTIONS || 'desktop,dark,phone,lang').split(',');
+const SECTIONS = (process.env.SECTIONS || 'desktop,video,dark,phone,lang').split(',');
 const pw = await import(process.env.PLAYWRIGHT || 'playwright-core');
 const { chromium, devices } = pw.default || pw;
 const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined });
@@ -251,6 +252,11 @@ if (SECTIONS.includes('desktop')) {
     await page.waitForTimeout(150);
     const ch = await S(page, () => { const o = window.slideStudio.state.active.selected[0]; return [o.type, o.chart]; });
     eq(ch[0], 'chart', 'chart');
+    const at = await objPt(page, "o.type === 'chart'");
+    await page.mouse.dblclick(at.x, at.y);
+    await page.waitForSelector('.backdrop.show .ch-types'); // a double-click edits it
+    await dialogBtn(page, 'Cancel');
+    await page.waitForTimeout(250);
     return `${tbl[1]}×${tbl[2]} table, ${ch[1]} chart`;
   });
 
@@ -472,6 +478,195 @@ if (SECTIONS.includes('desktop')) {
   await page.context().close();
 }
 
+// ─── Videos on slides (needs ffmpeg for the test clips) ───────────────────────
+if (SECTIONS.includes('video')) {
+  verify('videos', OUT);
+  const sha1 = f => createHash('sha1').update(fs.readFileSync(path.join(OUT, f))).digest('hex');
+  const page = await newPage();
+  const sel = () => S(page, () => { const { poster, ...o } = window.slideStudio.state.active.selected[0] || {}; return { ...o, poster: !!poster }; });
+  const show = () => S(page, () => import('./js/presenter.js').then(m => { const p = m.presenterState(); return { index: p.index, videos: p.players.map(x => ({ playing: !x.video.paused, time: x.video.currentTime, started: x.started, muted: x.video.muted })) }; }));
+  const waitShow = async (test, what) => { for (let i = 0; i < 60; i++) { const s = await show(); if (test(s)) return s; await page.waitForTimeout(100); } throw new Error(`${what}: ${JSON.stringify(await show())}`); };
+  const pick = async (trigger, file) => { const [c] = await Promise.all([page.waitForEvent('filechooser'), trigger()]); await c.setFiles(path.join(OUT, file)); await page.waitForFunction(() => !document.querySelector('.progress-backdrop')); await page.waitForTimeout(200); };
+  /** Average colour of a screen area, as the name of its strongest channel. */
+  const colorAt = async (p, x, y) => { const b = (await p.screenshot({ clip: { x: x - 3, y: y - 3, width: 6, height: 6 } })).toString('base64'); return p.evaluate(async b => { const i = await createImageBitmap(await (await fetch(`data:image/png;base64,${b}`)).blob()); const c = new OffscreenCanvas(1, 1).getContext('2d'); c.drawImage(i, 0, 0, 1, 1); const [r, g, bl] = c.getImageData(0, 0, 1, 1).data; return r > 150 && g < 100 ? 'red' : g > 150 && r < 100 ? 'green' : bl > 150 && r < 100 ? 'blue' : `${r},${g},${bl}`; }, b); };
+
+  await step('video: insert from the toolbar, size and preview picture', async () => {
+    await S(page, () => { window.slideStudio.tools.newBlank(); window.slideStudio.actions.newSlide('blank'); });
+    await page.waitForTimeout(200);
+    await pick(() => page.click('.tb-btn[data-id="tool-video"]'), 'clip.webm');
+    const o = await sel();
+    eq(o.type, 'video', 'type');
+    eq([o.vw, o.vh].join(), '640,360', 'video size');
+    assert(Math.abs(o.dur - 4) < 0.1, `length ${o.dur}`);
+    assert(o.poster && Math.abs(o.w / o.h - 1) < 0.01, 'poster and aspect ratio');
+    const c = await objPt(page, "o.type === 'video'");
+    eq(await colorAt(page, c.x - 100, c.y - 60), 'red', 'first frame on the slide');
+    assert(await S(page, () => window.slideStudio.state.active.snapshot().length < 300000), 'undo steps hold no video data');
+    await page.screenshot({ path: path.join(OUT, 'video-editor.png') });
+  });
+
+  await step('video: a clip that fades in from black gets a visible preview picture', async () => {
+    await pick(() => menu(page, 'Insert', 'Video…'), 'fade.webm');
+    const c = await objPt(page, "o.name === 'fade.webm'");
+    eq(await colorAt(page, c.x - 100, c.y - 60), 'red', 'preview');
+    await page.keyboard.press('Delete');
+  });
+
+  await step('video: double-click plays it on the slide, again pauses; moving stops it', async () => {
+    const c = await objPt(page, "o.type === 'video'");
+    await page.mouse.dblclick(c.x, c.y);
+    await page.waitForFunction(() => { const v = document.querySelector('.dv-slide video'); return v && !v.paused && v.currentTime > 0.1; });
+    await page.waitForTimeout(400);
+    await page.mouse.dblclick(c.x, c.y);
+    await page.waitForFunction(() => document.querySelector('.dv-slide video')?.paused);
+    await page.mouse.move(c.x, c.y); await page.mouse.down(); await page.mouse.move(c.x - 60, c.y - 40, { steps: 5 }); await page.mouse.up();
+    await page.waitForTimeout(100);
+    assert(!(await page.$('.dv-slide video')), 'preview gone after moving');
+    assert((await sel()).x < 0.2, 'moved');
+  });
+
+  await step('video: trim, crop, playback settings and undo', async () => {
+    await page.fill('.insp-scroll input[aria-label="Start (seconds)"]', '1.7'); await page.keyboard.press('Enter'); await page.waitForTimeout(100);
+    await page.fill('.insp-scroll input[aria-label="End (seconds)"]', '2.6'); await page.keyboard.press('Enter'); await page.waitForTimeout(100);
+    let o = await sel();
+    eq([o.start, o.end].join(), '1.7,2.6', 'trim');
+    await page.fill('.insp-scroll input[aria-label="End (seconds)"]', '1'); await page.keyboard.press('Enter'); await page.waitForTimeout(100);
+    eq((await sel()).end, 2.6, 'an end before the start is refused');
+    await S(page, () => { document.querySelector('.vid-clip').currentTime = 2; });
+    await page.waitForFunction(() => { const v = document.querySelector('.vid-clip'); return !v.seeking && v.readyState > 1; });
+    await page.click('.btn:has-text("Use this frame")'); await page.waitForTimeout(200);
+    let c = await objPt(page, "o.type === 'video'");
+    eq(await colorAt(page, c.x - 100, c.y - 60), 'green', 'chosen preview picture');
+    // Narrow the box: the video is cropped, not squeezed
+    await S(page, () => window.slideStudio.actions.resizeTo(0.3, null));
+    await S(page, () => window.slideStudio.actions.patch({ crop: { x: 0, y: 0.5, zoom: 1.5 } }, 'Crop video'));
+    const r = await S(page, () => { const b = document.querySelector('.dv-slide .sobj-video'), i = b.querySelector('img'); return { ratio: i.offsetWidth / i.offsetHeight, over: i.offsetWidth / b.offsetWidth, left: parseFloat(i.style.left) }; });
+    assert(Math.abs(r.ratio - 16 / 9) < 0.02 && r.over > 2.5 && Math.abs(r.left) < 0.1, `cropped: ${JSON.stringify(r)}`);
+    await page.click('.check:has-text("No sound") input'); await page.waitForTimeout(80);
+    await page.click('.segmented button:has-text("Automatically")'); await page.waitForTimeout(80);
+    o = await sel();
+    eq([o.muted, o.play].join(), 'true,auto', 'settings');
+    await page.click('.tb-btn[data-id="undo"]');
+    eq((await sel()).play, 'click', 'undo');
+    await page.click('.tb-btn[data-id="redo"]');
+    await page.screenshot({ path: path.join(OUT, 'video-inspector.png') });
+  });
+
+  await step('slideshow: a video starts by itself, keeps to its trim and stops with the slide', async () => {
+    await S(page, async () => {
+      const s = window.slideStudio, d = s.state.active, v = d.slide.objects.find(o => o.type === 'video');
+      const copy = { ...JSON.parse(JSON.stringify(v)), id: 'second', play: 'click', start: 0, end: null, crop: null, x: 0.55, w: 0.4, h: 0.4, y: 0.3 };
+      d.change('x', () => d.addObject(copy));
+      s.actions.newSlide('blank'); s.present(d, { from: 1 });
+    });
+    let s = await waitShow(s => s.videos[0]?.playing, 'autoplay');
+    assert(s.videos[0].time >= 1.6, `starts at the trim: ${s.videos[0].time}`);
+    eq(s.videos[1].playing, false, 'the other waits for a click');
+    s = await waitShow(s => !s.videos[0].playing, 'stops at the end of the trim');
+    assert(Math.abs(s.videos[0].time - 2.6) < 0.15, `stopped at ${s.videos[0].time}`);
+    await page.keyboard.press('ArrowRight');
+    s = await waitShow(s => s.videos[1]?.playing && s.videos[1].time > 0.2, 'next click starts the waiting video');
+    eq(s.index, 1, 'still on the slide');
+    await page.keyboard.press('s'); // presenter view redraws the slide
+    s = await waitShow(x => x.videos[1].playing && x.videos[1].time > s.videos[1].time + 0.1, 'keeps playing in the presenter view');
+    await page.screenshot({ path: path.join(OUT, 'video-presenter.png') });
+    await page.keyboard.press('b'); await page.waitForTimeout(100);
+    eq((await show()).videos[1].playing, false, 'black screen pauses');
+    await page.keyboard.press('b');
+    await waitShow(s => s.videos[1].playing, 'and continues');
+    await page.keyboard.press('k'); await page.waitForTimeout(100);
+    eq((await show()).videos[1].playing, false, 'K pauses');
+    const box = await page.locator('.pr-main .sobj[data-id="second"]').boundingBox();
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 3);
+    s = await waitShow(s => s.videos[1].playing, 'a click on the video continues it');
+    eq(s.index, 1, 'without leaving the slide');
+    await page.keyboard.press('ArrowRight');
+    s = await waitShow(s => s.index === 2, 'next slide');
+    eq(s.videos.length, 0, 'no videos left running');
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(200);
+    assert(!page.errors.length, page.errors.join('\n'));
+  });
+
+  await step('video: PowerPoint file holds the original file, trim, crop and timing', async () => {
+    await S(page, () => { const d = window.slideStudio.state.active; d.goto(d.slides[1].id); d.change('x', () => { Object.assign(d.slide.objects[0], { radius: 0.2, loop: true }); Object.assign(d.slide.objects[1], { fit: 'contain', w: 0.4, h: 0.6 }); }); });
+    const file = await download(page, () => S(page, () => { window.slideStudio.tools.exportPptx(); }), 'video-out.pptx');
+    const [a, b] = verify('pptx', file).slides[1].videos;
+    eq(a.sha1, sha1('clip.webm'), 'same bytes');
+    eq(a.type, 'video/webm', 'type');
+    eq(a.part, b.part, 'one file for both videos');
+    assert(a.linked && a.unique_ids, 'links and timeline ids');
+    assert(+a.trim.st === 1700 && Math.abs(+a.trim.end - 1400) < 60, `trim ${JSON.stringify(a.trim)}`);
+    assert(+a.crop.l === 0 && +a.crop.r > 50000 && Math.abs(+a.crop.t - 16667) < 60, `crop ${JSON.stringify(a.crop)}`);
+    eq([a.start.join(), b.start.join(), a.mute, a.loop, a.geom].join(), 'withEffect,clickEffect,true,true,roundRect', 'playback');
+    assert(Math.abs(b.box[2] / b.box[3] - 16 / 9) < 0.01, `"fit inside" keeps the shape: ${b.box}`);
+  });
+
+  await step('video: re-opening that file gives the same settings back', async () => {
+    await openFile(page, 'video-out.pptx');
+    const [a, b] = await S(page, () => window.slideStudio.state.active.slides[1].objects.map(({ poster, ...o }) => o));
+    eq([a.start, a.play, a.loop, a.muted, a.fit, +a.radius.toFixed(2)].join(), '1.7,auto,true,true,cover,0.2', 'first');
+    assert(Math.abs(a.end - 2.6) < 0.05, `end ${a.end}`);
+    assert(Math.abs(a.crop.zoom - 1.5) < 0.01 && a.crop.x < 0.01, `crop ${JSON.stringify(a.crop)}`);
+    eq([b.start, b.end, b.play, b.loop].join(), '0,,click,false', 'second');
+  });
+
+  await step('video: a deck from elsewhere; a format the browser cannot play is kept', async () => {
+    await openFile(page, 'movies.pptx');
+    const v = await S(page, () => window.slideStudio.state.active.slides[0].objects.map(o => [o.type, o.vw, o.playable]));
+    eq(v[0].join(), 'video,640,true', 'playable video');
+    const file = await download(page, () => S(page, () => { window.slideStudio.tools.exportPptx(); }), 'movies-out.pptx');
+    const out = verify('pptx', file).slides[0].videos;
+    eq(out.map(x => x.sha1).join(), [sha1('clip.webm'), sha1('clip.wmv'), sha1('clip.mp4')].join(), 'all files unchanged');
+    if (!v[1][2]) { // the WebKit build for Linux does play WMV
+      await S(page, () => { const d = window.slideStudio.state.active; d.select([d.slide.objects[1].id]); });
+      await page.waitForSelector('.insp-scroll :text("cannot play this video")');
+    }
+    return `playable here: WMV ${v[1][2]}, H.264 ${v[2][2]}`;
+  });
+
+  await step('video: MP4 dropped on the slide; JSON and PDF exports', async () => {
+    await S(page, () => { window.slideStudio.tools.newBlank(); window.slideStudio.actions.newSlide('blank'); });
+    await filesInPage(page, ['clip-av1.mp4']);
+    const c = await pt(page, 0.5, 0.5);
+    await S(page, ([x, y]) => { const dt = new DataTransfer(); dt.items.add(new File([window.__files[0]], 'clip-av1.mp4', { type: 'video/mp4' })); dispatchEvent(new DragEvent('drop', { dataTransfer: dt, clientX: x, clientY: y, bubbles: true, cancelable: true })); }, [c.x, c.y]);
+    await page.waitForFunction(() => window.slideStudio.state.active.selected[0]?.type === 'video');
+    const json = await S(page, async () => { const s = window.slideStudio; const b = await s.ops.writeJson(s.state.active); const d = await s.ops.readDeck(new File([b], 'x.json')); return { size: b.size, type: d.slides[1].objects[0].type }; });
+    assert(json.type === 'video' && json.size > fs.statSync(path.join(OUT, 'clip-av1.mp4')).size, JSON.stringify(json));
+    const png = await S(page, async () => { const s = window.slideStudio, d = s.state.active; const o = await s.ops.writeImages(d, { scale: 1, only: [d.slide] }); const i = await createImageBitmap(o.blob); const g = new OffscreenCanvas(1280, 720).getContext('2d'); g.drawImage(i, 0, 0); return [...g.getImageData(640, 360, 1, 1).data]; });
+    assert(png[0] > 200 && png[1] < 60, `preview picture in PNG: ${png}`);
+    const pdf = await S(page, async () => { const s = window.slideStudio; return (await s.ops.writePdf(s.state.active, {})).size; });
+    assert(pdf > 2000, 'pdf');
+  });
+
+  await step('video: the HTML slideshow plays it without the app', async () => {
+    await S(page, () => { const d = window.slideStudio.state.active; d.change('x', () => { d.slides.shift(); d.slideId = d.slides[0].id; d.slide.objects[0].play = 'click'; d.slides.push({ ...JSON.parse(JSON.stringify(d.slide)), id: 'z', objects: [{ ...d.slide.objects[0], id: 'auto', play: 'auto', muted: true }] }); }); });
+    await download(page, () => S(page, () => { window.slideStudio.tools.exportHtml(); }), 'video.html');
+    const p2 = await page.context().newPage();
+    const errs = [];
+    p2.on('pageerror', e => errs.push(e.message));
+    await p2.goto(`file://${path.join(OUT, 'video.html')}`);
+    await p2.waitForSelector('.s.on video');
+    eq(await p2.evaluate(() => document.querySelector('.s.on video').paused), true, 'waits');
+    await p2.keyboard.press('ArrowRight');
+    await p2.waitForFunction(() => document.querySelector('.s.on video').currentTime > 0.2);
+    await p2.keyboard.press('ArrowRight');
+    await p2.waitForFunction(() => { const v = document.querySelectorAll('.s')[1].querySelector('video'); return !v.paused && v.currentTime > 0.2; });
+    eq(await p2.evaluate(() => document.querySelectorAll('.s')[0].querySelector('video').paused), true, 'first video stopped');
+    await p2.close();
+    assert(!errs.length, errs.join('\n'));
+  });
+
+  await step('video: closing the decks frees the video files', async () => {
+    await S(page, async () => { for (const d of window.slideStudio.state.docs) d.dirty = false; });
+    for (let n = (await page.$$('.tab-close')).length; n > 0; n--) { await page.click('.tab-close'); await page.waitForTimeout(80); }
+    const left = await S(page, async () => { const m = await import('./js/media.js'); return m.mediaCount(); });
+    eq(left, 0, 'videos in memory');
+    assert(!page.errors.length, page.errors.join('\n'));
+  });
+  await page.context().close();
+}
+
 // ─── Dark mode ────────────────────────────────────────────────────────────────
 if (SECTIONS.includes('dark')) {
   const page = await newPage({ theme: 'dark' });
@@ -577,7 +772,8 @@ if (SECTIONS.includes('lang')) {
           await page.keyboard.press('Escape');
         }
         // Object panels: text, shape, table, chart, image-less
-        const kinds = ["o.role === 'title'", "o.type === 'shape'", "o.type === 'table'", "o.type === 'chart'"];
+        await S(page, () => { const s = window.slideStudio, d = s.state.active; return import('./js/doc.js').then(m => import('./js/media.js').then(x => { const media = x.addMedia(new Blob(['x']), 'a.webm'); d.change('Insert video', () => { d.slides[0].objects.push(m.newVideo({ media, dur: 5, poster: x.blankPoster() }), m.newVideo({ media, playable: false, name: 'b', poster: x.blankPoster() })); }); })); });
+        const kinds = ["o.type === 'video'", "o.type === 'video' && !o.playable", "o.role === 'title'", "o.type === 'shape'", "o.type === 'table'", "o.type === 'chart'"];
         for (const find of kinds) {
           await S(page, find => { const d = window.slideStudio.state.active; const f = new Function('o', `return ${find}`); const s = d.slides.find(s => s.objects.some(f)); if (!s) return; d.goto(s.id); d.select([s.objects.find(f).id]); }, find);
           await page.waitForTimeout(120);
