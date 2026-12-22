@@ -1,0 +1,77 @@
+// Opens the menus, dialogs, panels and messages in each language; window.__missingStrings()
+// has to stay empty and the console clean. Usage: node invoice/tests/i18n.mjs [screenshotDir]
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+let pw; try { pw = require('playwright'); } catch { pw = require('/opt/node22/lib/node_modules/playwright'); }
+const url = process.env.URL_ || 'http://localhost:8765/invoice/', shots = process.argv[2];
+const browser = await pw.chromium.launch();
+let fail = 0;
+
+async function check(lang) {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+  await ctx.addInitScript(l => { localStorage.setItem('editorfree.lang', l); delete window.showSaveFilePicker; delete window.showOpenFilePicker; }, lang);
+  const page = await ctx.newPage(), errors = [];
+  page.setDefaultTimeout(8000);
+  page.on('console', m => { if (['error', 'warning'].includes(m.type())) errors.push(m.text()); });
+  page.on('pageerror', e => errors.push(e.stack));
+  await page.goto(url); await page.waitForSelector('.start-card');
+  const wait = ms => page.waitForTimeout(ms), shot = n => shots && page.screenshot({ path: `${shots}/${lang}-${n}.png` });
+  const esc = async () => { await page.keyboard.press('Escape'); await wait(250); };
+  await shot('start');
+  await page.click('.start-card >> nth=0'); await wait(400); await shot('new'); await esc();
+  // Everything that can be missing or wrong
+  await page.evaluate(async () => {
+    const I = invoiceStudio, y = new Date().getFullYear(), nap = ms => new Promise(r => setTimeout(r, ms));
+    I.create({ kind: 'invoice' }); await nap(200);
+    const seen = async fn => { I.state.active.change('Edit text', fn); await nap(90); };
+    await seen(d => { d.seller.vatId = 'DE1'; d.buyer.vatId = 'x'; d.pay.iban = 'DE00'; d.pay.bic = '1'; d.meta.due = '2020-01-01'; d.meta.deliveryMode = 'none'; d.meta.date = ''; d.meta.number = ''; d.items[0].qty = 0; d.discount = { type: 'amount', value: 9 }; d.meta.buyerRef = '04011000-12345-99'; d.items[0].name = '漢'; });
+    await seen(d => { d.items[0].qty = 1; d.items[0].vat = 0; d.items.push({ ...d.items[0], id: 'zz' }); d.meta.deliveryMode = 'period'; d.meta.from = `${y}-02-02`; d.meta.to = `${y}-01-01`; d.taxMode = 'intra'; d.paid = 99; d.meta.due = ''; });
+    await seen(d => { d.taxMode = 'export'; d.items.length = 0; }); await seen(d => { d.taxMode = 'exempt'; }); await seen(d => { d.taxMode = 'reverse'; });
+    I.state.active.savedSnap = I.state.active.snapshot(); I.state.active.dirty = false;
+    I.create({ sample: true, kind: 'credit' }); await nap(250);
+    await seen(d => { d.meta.refNo = ''; });
+    I.derive('credit'); I.create({ sample: true, kind: 'quote' }); await nap(200); I.derive('invoice'); await nap(200); I.create({ sample: true });
+  });
+  await wait(500); await shot('doc');
+  for (const [i, h] of (await page.locator('.acc-head').all()).entries()) { if (await h.getAttribute('aria-expanded') !== 'true') await h.click().catch(() => {}); await wait(120); await shot(`panel-${i}`); }
+  await page.evaluate(async () => {
+    const I = invoiceStudio, nap = ms => new Promise(r => setTimeout(r, ms)), a = I.actions, id = () => I.state.active.data.items[0].id;
+    for (const m of ['small', 'reverse', 'intra', 'export', 'exempt', 'standard']) { I.state.active.change('Change VAT', d => { d.taxMode = m; }); a.goTo({ sec: 'tax', bind: 'taxMode' }); await nap(40); }
+    for (const m of ['cash', 'online', 'transfer']) { I.state.active.change('Edit text', d => { d.pay.means = m; }); a.goTo({ sec: 'pay' }); await nap(40); }
+    for (const m of ['period', 'none', 'date']) { I.state.active.change('Edit text', d => { d.meta.deliveryMode = m; }); a.goTo({ sec: 'doc' }); await nap(40); }
+    a.addItem(); await nap(120); a.duplicateItem(id()); a.moveItem(id(), 1); a.deleteItem(id()); a.setTemplate('modern'); a.setKind('quote'); a.setKind('credit'); a.setKind('invoice'); a.setDocLang('es');
+    a.goTo({ sec: 'item', bind: `item.${id()}.price` }); await nap(80);
+    const c = document.createElement('canvas'); c.width = 60; c.height = 30; const blob = await new Promise(r => c.toBlob(r));
+    await I.openFiles([new File([blob], 'a.png', { type: 'image/png' })]); await nap(200);
+    await I.openFiles([new File(['x'], 'b.png', { type: 'image/png' }), new File(['x'], 'a.pdf'), new File(['%PDF-1.4 x'], 'a.pdf'), new File(['{'], 'a.json'), new File(['{}'], 'b.json'), new File(['<a/>'], 'a.xml'), new File(['<CrossIndustryDocument/>'], 'b.xml'), new File(['<a'], 'c.xml')]);
+  });
+  await shot('design');
+  for (const n of [1, 2, 0]) { await page.locator('#rail button').nth(n).click(); await wait(120); await shot(`side-${n}`); }
+  for (const f of ['zugferd', 'xrechnung', 'pdf']) { await page.evaluate(x => { void invoiceStudio.exportAs(x); }, f); await wait(900); await shot(`export-${f}`); await esc(); }
+  // A foreign invoice with everything this app says about differences
+  await page.evaluate(async () => {
+    const I = invoiceStudio, d = structuredClone(I.sampleData('invoice')); d.items[0].unit = 'XPX';
+    let x = I.toCii(d, 'en16931').replace(/<ram:GrandTotalAmount>[^<]*/, '<ram:GrandTotalAmount>1.00').replace(/<ram:LineTotalAmount>1530.00/, '<ram:LineTotalAmount>1600.00').replace('</ram:BuyerTradeParty>', '</ram:BuyerTradeParty><ram:AdditionalReferencedDocument><ram:AttachmentBinaryObject filename="a.pdf">eA==</ram:AttachmentBinaryObject></ram:AdditionalReferencedDocument>');
+    void I.openBytes(new TextEncoder().encode(x), 'Other.xml');
+  }); await wait(500); await shot('foreign'); await esc();
+  const tops = await page.locator('#menubar .menubar-item').count();
+  for (let i = 0; i < tops; i++) {
+    await page.locator('#menubar .menubar-item').nth(i).click(); await wait(80); await shot(`menu-${i}`);
+    for (const s of await page.locator('.menu-item:has(.mi-key svg)').all()) { await s.hover({ timeout: 300 }).catch(() => {}); await wait(40); }
+    await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
+  }
+  for (const k of [0, 1, 2]) { await page.locator('#menubar .menubar-item').nth(tops - 1).click(); await page.locator('.menu-item').nth(k).click(); await wait(300); await shot(`help-${k}`); await esc(); }
+  await page.evaluate(() => { for (const n of document.querySelectorAll('[data-tip]')) n.dispatchEvent(new PointerEvent('pointerover', { bubbles: true })); });
+  await page.evaluate(() => { const s = invoiceStudio; s.state.active = s.state.docs.at(-2); while (s.state.active.canUndo) s.undo(); while (s.state.active.canRedo) s.redo(); s.state.docs.at(-1).dirty = true; void s.closeDoc(s.state.docs.at(-1)); }); await wait(300); await shot('close'); await esc();
+  const overflow = await page.evaluate(() => { const b = document.querySelector('#toolbar'); return b.scrollWidth - b.clientWidth; });
+  // Names that are the same everywhere, and the choices that labels.js already translates
+  const known = new Set([...await page.evaluate(async () => { const m = await import('./js/labels.js'); return m.DOC_LANGS.flatMap(([l, n]) => [n, ...m.countryList(l).map(c => c[1]), ...Object.keys(m.UNITS).map(u => m.unitName(u, l))]).concat(m.CURRENCIES.flat()); }), 'Logo', 'ZUGFeRD', 'XRechnung', 'IBAN', 'BIC', 'UBL', 'CII', 'A4', 'Inter', 'Source Serif 4', 'IBM Plex Sans', 'DejaVu Sans']);
+  const missing = (await page.evaluate(() => window.__missingStrings())).filter(m => !known.has(m));
+  const ok = !missing.length && !errors.length && overflow <= 0;
+  if (!ok) fail++;
+  console.log([`${ok ? '✓' : '✗'} ${lang}: ${missing.length} missing strings, ${errors.length} console errors, toolbar overflow ${overflow} px`, ...missing.map(m => `   missing: ${JSON.stringify(m)}`), ...errors.map(e => `   ${e.slice(0, 300)}`)].join('\n'));
+  await ctx.close();
+}
+for (const group of [['de', 'fr', 'es'], ['cs', 'pl']]) await Promise.all(group.map(l => check(l).catch(e => { fail++; console.log(`✗ ${l}: ${e.stack.slice(0, 500)}`); })));
+await browser.close();
+process.exit(fail ? 1 : 0);

@@ -1,6 +1,6 @@
 # editor-free.com: free online editors that run in your browser
 
-editor-free.com is a 100% free suite of online editors and installable desktop-class web apps (PWA) for editing PDFs, Word documents, photos, drawings, memes, videos, audio, MIDI music, resumes, spreadsheets, presentations, websites, text, code, logos, fonts, diagrams, binary (hex) files, QR codes, EPUB e-books and ZIP archives. Every editor runs locally in the browser (offline and private): files never leave the user's device. There is no sign-up, no payment, no watermark and no usage limit, on Windows, macOS, Linux (for example Ubuntu), Android and iOS. The interface is available in six languages: English, Deutsch, Français, Español, Čeština and Polski.
+editor-free.com is a 100% free suite of online editors and installable desktop-class web apps (PWA) for editing PDFs, Word documents, photos, drawings, memes, videos, audio, MIDI music, resumes, invoices, spreadsheets, presentations, websites, text, code, logos, fonts, diagrams, binary (hex) files, QR codes, EPUB e-books and ZIP archives. Every editor runs locally in the browser (offline and private): files never leave the user's device. There is no sign-up, no payment, no watermark and no usage limit, on Windows, macOS, Linux (for example Ubuntu), Android and iOS. The interface is available in six languages: English, Deutsch, Français, Español, Čeština and Polski.
 
 ## Why editor-free.com
 
@@ -115,6 +115,17 @@ A free resume editor with free templates, no paywall and no watermark.
 - ATS check: contact details, reading order, length, weak verbs, measurable results, and keyword match against a pasted job description.
 - Matching cover letter in the same design.
 - Import an existing PDF resume (best effort) or a JSON Resume file; export PDF, JSON Resume, plain text, or print.
+
+### [Invoice Studio: free invoice generator with ZUGFeRD and XRechnung](https://editor-free.com/invoice/)
+A free invoice generator for freelancers and small businesses, without an account, a watermark or an upload.
+- Invoices, quotes and credit notes, written directly on the page. A quote becomes an invoice, and an invoice a credit note, with one click; document numbers count on by themselves.
+- 7 templates with your own logo, accent colour and font; German business letter layout (DIN 5008) that fits window envelopes, A4 or US Letter.
+- E-invoices after EN 16931: ZUGFeRD / Factur-X (a PDF/A-3 with the invoice data inside) and XRechnung 3.0 as UBL or CII, including the Leitweg-ID for public authorities in Germany.
+- Reads e-invoices: open an XRechnung file or a ZUGFeRD PDF and see it as a normal page. Totals are recalculated and differences are pointed out. Attachments inside a file are not taken over.
+- A check lists missing details before the document goes out, separately for every invoice, for e-invoices and for XRechnung. It is no tax advice.
+- VAT rates per item, small-business exemption (§ 19 UStG), reverse charge, supplies within the EU, exports; one tax treatment per document and prices without VAT. Discounts, shipping, early payment discount and part payments.
+- Payment QR code (EPC / GiroCode) for banking apps on euro invoices.
+- Customers, products and company details are kept in the browser and can be saved as a backup file. Documents can be written in English, German, French, Spanish, Czech or Polish.
 
 ### [Spreadsheet Studio: free online Excel, ODS and CSV editor](https://editor-free.com/spreadsheet/)
 A free online spreadsheet editor for Excel and OpenDocument files on Windows, Mac and Linux.

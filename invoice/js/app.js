@@ -1,0 +1,961 @@
+// app.js
+// Application shell: menus, toolbar, tabs, file handling, shortcuts and the actions
+// every part of the interface calls.
+
+import { state, emit, on, select, prefs } from './store.js';
+import { $, el, showMenu, closeMenus, toast, dialog, progress, download, pickFiles, initTooltips, keyLabel, isMac } from './ui.js';
+import { icon } from './icons.js';
+import { t, LANG, LANGUAGES, setLang } from './i18n.js';
+import { registerExport, pdfPrintItems } from '../../shared/export.js';
+import { InvoiceDoc, blankData, newItem, uid, taxNote } from './doc.js';
+import { Viewer, prepareLayout, pageSvg } from './viewer.js';
+import { Sidebar, findings } from './sidebar.js';
+import { Inspector } from './inspector.js';
+import { TEMPLATES, template } from './templates.js';
+import { FAMILIES, loadFamily } from './fonts.js';
+import { sampleData } from './samples.js';
+import { newDialog, exportDialog, output, autoFormat, rateDialog } from './tools.js';
+import { readLogo, buildPdf } from './ops.js';
+import { toCii, toUbl } from './einvoice.js';
+import { check, blockers } from './check.js';
+import { openAny } from './eimport.js';
+import { words, money, today, addDays } from './labels.js';
+import * as contacts from './contacts.js';
+import * as recent from './recent.js';
+
+const APP = 'Invoice Studio';
+
+// ─── Boot ─────────────────────────────────────────────────────────────────────
+
+if (prefs('inspector') === false) document.body.classList.add('insp-collapsed');
+const viewer = new Viewer($('#viewer'));
+const actions = {};
+const sidebar = new Sidebar({ rail: $('#rail'), panel: $('#sidePanel'), viewer, actions });
+const inspector = new Inspector($('#inspector'), viewer, actions);
+
+applyTheme(prefs('theme') || 'system');
+if (!prefs('sideWidth')) document.documentElement.style.setProperty('--side-w', '264px');
+initTooltips();
+document.body.classList.toggle('mac', isMac);
+loadFamily('inter').catch(() => {});
+
+// ─── Phones and small tablets ─────────────────────────────────────────────────
+
+const mobileQuery = matchMedia('(max-width: 760px)');
+const isMobile = () => document.body.classList.contains('mobile');
+function applyMobile() {
+  document.body.classList.toggle('mobile', mobileQuery.matches);
+  document.body.classList.remove('side-open', 'insp-open');
+  if ($('#toolbar').childElementCount) updateToolbar();
+}
+mobileQuery.addEventListener('change', () => { applyMobile(); emit('layout'); });
+applyMobile();
+function closeSheets() {
+  if (!document.body.classList.contains('side-open') && !document.body.classList.contains('insp-open')) return;
+  document.body.classList.remove('side-open', 'insp-open');
+  updateToolbar();
+}
+
+
+// ─── Documents & tabs ─────────────────────────────────────────────────────────
+
+const KIND_ICON = { invoice: 'invoice', quote: 'quote', credit: 'credit' };
+
+function activate(doc) {
+  if (state.active === doc && doc) return renderChrome();
+  viewer.finishEditing();
+  document.activeElement?.blur?.();
+  select(null);
+  state.active = doc;
+  viewer.setDoc(doc);
+  sidebar.setDoc(doc);
+  inspector.setDoc(doc);
+  document.body.classList.toggle('has-doc', !!doc);
+  if (!doc) renderStart();
+  renderChrome();
+}
+
+function renderChrome() {
+  renderTabs();
+  const doc = state.active;
+  $('#docTitle').textContent = doc ? `${doc.name}${doc.dirty ? ' •' : ''}` : APP;
+  document.title = doc ? `${doc.dirty ? '• ' : ''}${doc.name} – ${APP}` : (window.__seoTitle ??= document.title);
+  renderStatus();
+  updateToolbar();
+}
+
+function renderTabs() {
+  $('#tabstrip').replaceChildren(...state.docs.map(doc => {
+    const tab = el(`div.tab${doc === state.active ? '.on' : ''}`, { role: 'tab', title: doc.name },
+      el('span.tab-icon', { html: icon(KIND_ICON[doc.kind], 14) }), el('span.tab-name', doc.name),
+      el('button.tab-close', { 'aria-label': t('Close'), html: (doc.dirty ? '<span class="dot"></span>' : '') + icon('close', 12), onclick: e => { e.stopPropagation(); closeDoc(doc); } }));
+    if (doc.dirty) tab.classList.add('dirty');
+    tab.addEventListener('pointerdown', e => { if (e.button === 0 && !e.target.closest('.tab-close')) activate(doc); });
+    tab.addEventListener('auxclick', e => { if (e.button === 1) closeDoc(doc); });
+    return tab;
+  }), el('button.icon-btn.tab-add', { 'data-tip': 'New document', 'aria-label': t('New document'), 'data-key': 'Mod+Alt+N', html: icon('plus', 16), onclick: () => newDoc() }));
+}
+
+function addDoc(doc) {
+  state.docs.push(doc);
+  doc.addEventListener('change', e => {
+    if (doc === state.active) { if (e.detail?.live) { $('#docTitle').textContent = `${doc.name} •`; renderStatus(); } else renderChrome(); }
+    if (!e.detail?.live) scheduleAutosave(doc);
+  });
+  doc.addEventListener('saved', () => { renderChrome(); scheduleAutosave(doc, 50); });
+  activate(doc);
+  scheduleAutosave(doc, 800);
+  return doc;
+}
+
+async function closeDoc(doc, { force = false } = {}) {
+  if (doc === state.active) viewer.finishEditing();
+  if (doc.dirty && !force) {
+    if (doc !== state.active) activate(doc);
+    const res = await dialog({
+      title: 'Save changes?', width: 440,
+      body: el('p.dlg-text', t('Do you want to save the changes to "{name}" before closing?', { name: doc.name })),
+      buttons: [{ label: "Don't save", value: 'discard' }, { spacer: true }, { label: 'Cancel', value: null }, { label: 'Save', value: 'save', primary: true }],
+    });
+    if (!res) return false;
+    if (res === 'save' && !(await save())) return false;
+  }
+  const i = state.docs.indexOf(doc);
+  state.docs.splice(i, 1);
+  if (state.active === doc) activate(state.docs[Math.min(i, state.docs.length - 1)] || null);
+  else renderChrome();
+  return true;
+}
+
+
+// ─── Autosave ─────────────────────────────────────────────────────────────────
+// Every document is kept in this browser's recent list while you work, so a closed
+// tab or a crash never loses an invoice.
+
+const timers = new Map();
+function scheduleAutosave(doc, delay = 1200) {
+  clearTimeout(timers.get(doc.id));
+  timers.set(doc.id, setTimeout(async () => {
+    if (!state.docs.includes(doc)) return;
+    const bytes = new TextEncoder().encode(JSON.stringify(doc.data));
+    doc.recentId = await recent.remember({ id: doc.recentId || doc.id, name: doc.name, size: bytes.length, handle: null, bytes });
+    try {
+      const res = await prepareLayout(doc.data), svg = pageSvg(res.pages[0], { thumb: true });
+      svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+      // Pictures of the page use system fonts in the list, as an image can't load the app's fonts
+      await recent.setThumb(doc.recentId, `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg.outerHTML.replace(/font-family="[^"]*"/g, 'font-family="sans-serif"'))}`, res.pages.length);
+    } catch { /* the list works without a picture */ }
+    recentCache = await recent.list();
+  }, delay));
+}
+
+/** Your company's details, bank account and design carry over to the next document. */
+on('edited', bind => { const d = state.active?.data; if (d && /^(seller\.|pay\.(iban|bic|bank|holder|means|qr)|style\.|logo|taxMode)/.test(bind) && state.active.ownSeller) contacts.saveCompany(d); });
+
+// ─── New and open ─────────────────────────────────────────────────────────────
+
+/** A new document with your company's details, or with example content. */
+function create({ kind = 'invoice', templateId = null, sample = false, lang = LANG } = {}) {
+  const co = contacts.company(), tpl = templateId || co?.style?.template || 'classic';
+  const data = sample ? sampleData(kind, { lang, templateId: tpl }) : blankData(kind, { seller: co, lang, templateId: tpl });
+  if (!sample) {
+    data.meta.number = contacts.suggestNumber(kind, lang, state.docs);
+    if (co?.style && co.style.template !== tpl) { const tp = template(tpl); Object.assign(data.style, { template: tp.id, font: tp.font, accent: tp.accent, size: tp.size }); }
+  }
+  if (sample) data.origin = { type: 'sample' };
+  return addDoc(new InvoiceDoc(data));
+}
+
+async function newDoc(kind = 'invoice') { const r = await newDialog({ kind }); return r ? create(r) : null; }
+
+/** Turn the open document into another: quote → invoice, invoice → credit note, copy. */
+function derive(kind) {
+  const src = state.active; if (!src) return null;
+  viewer.finishEditing();
+  const d = structuredClone(src.data), date = today(), was = d.kind;
+  d.kind = kind; d.docId = uid();
+  if (d.origin) d.origin = { ...d.origin, notes: [], derived: true };
+  if (kind === 'credit') { d.meta.refNo = src.data.meta.number; d.meta.refDate = src.data.meta.date; d.paid = 0; } else { d.meta.refNo = ''; d.meta.refDate = ''; }
+  const days = src.data.meta.due ? Math.round((Date.parse(src.data.meta.due) - Date.parse(src.data.meta.date)) / 864e5) : 14;
+  d.meta.date = date;
+  if (kind === 'invoice' && was === 'quote' && d.meta.deliveryMode === 'none') d.meta.deliveryMode = 'date';
+  if (kind !== 'credit' && d.meta.deliveryMode === 'date') d.meta.delivery = date;
+  d.meta.due = kind === 'invoice' ? addDays(date, days) : ''; d.meta.valid = kind === 'quote' ? addDays(date, 30) : '';
+  if (kind === 'invoice' && was === 'invoice') d.paid = 0;
+  d.meta.number = contacts.suggestNumber(kind, d.lang, state.docs);
+  if (was !== kind) { d.text.title = ''; d.text.terms = ''; if (Object.values(words[`intro_${was}`]).includes(d.text.intro)) d.text.intro = words[`intro_${kind}`][d.lang]; }
+  d.items.forEach(i => { i.id = uid(); });
+  const doc = new InvoiceDoc(d);
+  addDoc(doc);
+  doc.savedSnap = ''; doc.emitChange({});
+  toast(t({ invoice: 'Invoice created', quote: 'Quote created', credit: 'Credit note created' }[kind]), { kind: 'success' });
+  return doc;
+}
+
+async function openBytes(bytes, name, { handle = null, recentId = null } = {}) {
+  try {
+    const res = await openAny(bytes);
+    if (res.book) { loadBookData(res.book); return null; }
+    const isPdf = bytes[0] === 0x25 || /\.pdf$/i.test(name);
+    if (!res.exact) res.data.origin = { type: 'import', name, notes: res.notes };
+    const doc = new InvoiceDoc(res.data, recentId ? { name } : { name: name.replace(/\.(pdf|xml|json)$/i, ''), handle: res.exact && isPdf ? handle : null });
+    doc.recentId = recentId;
+    if (recentId) doc.autoName = false;
+    addDoc(doc);
+    // Also when an opened invoice comes back from the recent list or from a saved PDF
+    const from = doc.data.origin;
+    if (from?.notes.length) showNotes(from.name || name, from.notes);
+    return doc;
+  } catch (err) {
+    if (err.constructor.name !== 'OpenError') console.error(err);
+    toast(t('"{name}" could not be opened: {msg}', { name, msg: t(err.message) }), { kind: 'error', timeout: 9000 });
+    return null;
+  }
+}
+
+function showNotes(name, notes) {
+  dialog({ title: 'Opened with changes', width: 500, buttons: [{ label: 'OK', value: true, primary: true }],
+    body: el('div', el('p.dlg-text', t('“{name}” was made with another program. A few things are different here:', { name })), el('ul.note-list', ...notes.map(([k, p]) => el('li', t(k, p))))) });
+}
+
+async function openFiles(files, handles = []) {
+  for (let i = 0; i < files.length; i++) {
+    const f = files[i];
+    if (/^image\//.test(f.type)) { if (state.active) await setLogo(f); else toast(t('Open or create a document first.'), { kind: 'warn' }); continue; }
+    await openBytes(new Uint8Array(await f.arrayBuffer()), f.name, { handle: handles[i] || null });
+  }
+}
+
+async function openDialog() {
+  if (window.showOpenFilePicker) {
+    try {
+      const handles = await showOpenFilePicker({ multiple: true, types: [{ description: t('Invoices (PDF, XML, JSON)'), accept: { 'application/pdf': ['.pdf'], 'application/xml': ['.xml'], 'application/json': ['.json'] } }] });
+      return openFiles(await Promise.all(handles.map(h => h.getFile())), handles);
+    } catch (err) { if (err.name === 'AbortError') return; }
+  }
+  return openFiles(await pickFiles({ accept: '.pdf,.xml,.json,application/pdf,application/xml,text/xml,application/json', multiple: true }));
+}
+
+// ─── Saving & export ──────────────────────────────────────────────────────────
+
+async function withBusy(label, fn) {
+  const p = progress(label);
+  try { return await fn(f => p.set(f)); } finally { p.done(); }
+}
+
+
+/** Save writes a PDF that opens here again, with the e-invoice inside once it is complete. */
+async function save() {
+  const doc = state.active;
+  if (!doc) return false;
+  viewer.finishEditing();
+  if (!doc.fileHandle?.createWritable) return saveAs();
+  try {
+    const out = await withBusy('Saving…', () => output(doc, autoFormat(doc)));
+    const w = await doc.fileHandle.createWritable();
+    await w.write(out.bytes); await w.close();
+    done(doc);
+    toast(t('Saved'), { kind: 'success', timeout: 1600 });
+    return true;
+  } catch (err) {
+    if (err.name === 'AbortError') return false;
+    console.warn(err);
+    return saveAs();
+  }
+}
+
+async function saveAs() {
+  const doc = state.active;
+  if (!doc) return false;
+  viewer.finishEditing();
+  let out;
+  try { out = await withBusy('Saving…', () => output(doc, autoFormat(doc))); } catch (err) { console.error(err); toast(t('The file could not be created: {msg}', { msg: err.message }), { kind: 'error', timeout: 8000 }); return false; }
+  const handle = await saveBytesAs(out.bytes, out.name, 'pdf');
+  if (handle === false) return false;
+  if (handle) { doc.fileHandle = handle; doc.name = handle.name.replace(/\.pdf$/i, ''); }
+  done(doc);
+  return true;
+}
+
+function done(doc) { if (doc.ownNumber) contacts.rememberNumber(doc); doc.markSaved(); }
+
+const TYPES = {
+  pdf: { description: 'PDF', accept: { 'application/pdf': ['.pdf'] }, mime: 'application/pdf' },
+  xml: { description: 'XML', accept: { 'application/xml': ['.xml'] }, mime: 'application/xml' },
+  json: { description: 'JSON', accept: { 'application/json': ['.json'] }, mime: 'application/json' },
+};
+
+/** Ask where to save (File System Access API) or download. Returns the handle, null after a download, or false when cancelled. */
+async function saveBytesAs(bytes, name, kind = 'pdf') {
+  const type = TYPES[kind];
+  if (window.showSaveFilePicker) {
+    try {
+      const handle = await showSaveFilePicker({ suggestedName: name, types: [{ description: type.description, accept: type.accept }] });
+      const w = await handle.createWritable();
+      await w.write(bytes); await w.close();
+      toast(t('Saved as {name}', { name: handle.name }), { kind: 'success' });
+      return handle;
+    } catch (err) {
+      if (err.name === 'AbortError') return false;
+      console.warn(err);
+    }
+  }
+  download(new Blob([bytes], { type: type.mime }), name);
+  toast(t('Saved as {name}', { name }), { kind: 'success' });
+  return null;
+}
+
+
+async function exportAs(format = null) {
+  const doc = state.active;
+  if (!doc) return;
+  viewer.finishEditing();
+  const res = await exportDialog(doc, { saveBytes: saveBytesAs, goTo: actions.goTo, format });
+  if (!res) return;
+  // Only a PDF with its editable data can be opened again without losing anything
+  if (res.fmt !== 'xrechnung' && res.source) { if (res.handle && !doc.fileHandle) doc.fileHandle = res.handle; done(doc); } else if (doc.ownNumber) contacts.rememberNumber(doc);
+}
+
+async function printDoc() {
+  const doc = state.active;
+  if (!doc) return;
+  viewer.finishEditing();
+  const { bytes } = await withBusy('Saving…', () => output(doc, 'pdf', { source: false }));
+  const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+  const frame = el('iframe', { style: { position: 'fixed', right: '0', bottom: '0', width: '1px', height: '1px', border: '0', opacity: '0' }, src: url });
+  document.body.append(frame);
+  frame.addEventListener('load', () => {
+    setTimeout(() => { try { frame.contentWindow.focus(); frame.contentWindow.print(); } catch { window.open(url, '_blank'); } }, 300);
+    setTimeout(() => { frame.remove(); URL.revokeObjectURL(url); }, 120000);
+  });
+}
+
+// ─── Editing actions ──────────────────────────────────────────────────────────
+
+const D = () => state.active;
+
+/** Texts written by the app follow the language of the document. */
+function translateIntro(d, to) {
+  const k = `intro_${d.kind}`;
+  if (Object.values(words[k]).includes(d.text.intro)) d.text.intro = words[k][to];
+}
+
+Object.assign(actions, {
+  setTemplate(id) {
+    const tp = template(id);
+    D()?.change('Change template', d => Object.assign(d.style, { template: tp.id, font: tp.font, accent: tp.accent, size: tp.size }));
+    emit('edited', 'style.template');
+  },
+  setKind(kind) {
+    const doc = D(); if (!doc || doc.kind === kind) return;
+    doc.change('Change type', d => {
+      const was = d.kind, auto = contacts.suggestNumber(was, d.lang, state.docs.filter(x => x !== doc));
+      if (Object.values(words[`intro_${was}`]).includes(d.text.intro)) d.text.intro = words[`intro_${kind}`][d.lang];
+      d.kind = kind;
+      if (was === 'quote' && d.meta.deliveryMode === 'none') Object.assign(d.meta, { deliveryMode: 'date', delivery: d.meta.date || today() });
+      if (!d.meta.number || d.meta.number === auto) d.meta.number = contacts.suggestNumber(kind, d.lang, state.docs.filter(x => x !== doc));
+      if (kind === 'invoice' && !d.meta.due) d.meta.due = addDays(d.meta.date || today(), 14);
+      if (kind === 'quote' && !d.meta.valid) d.meta.valid = addDays(d.meta.date || today(), 30);
+    });
+  },
+  setDocLang(lang) {
+    D()?.change('Change language', d => { translateIntro(d, lang); d.lang = lang; });
+    prefs('docLang', lang);
+  },
+  goTo(finding) {
+    const { sec, bind } = finding;
+    if (bind === 'items') { actions.addItem(); return; }
+    if (sec === 'item') { select('item', bind.split('.')[1]); showInspector(); inspector.focus('item', bind); return; }
+    select(sec); showInspector();
+    inspector.focus(sec, bind);
+  },
+  addItem(afterId = null, init = {}) {
+    const doc = D(); if (!doc) return;
+    viewer.finishEditing();
+    const list = doc.data.items, i = afterId ? list.findIndex(x => x.id === afterId) + 1 : list.length, near = list[Math.max(0, i - 1)];
+    const it = newItem({ vat: near?.vat ?? doc.data.shipping.vat, unit: near?.unit ?? 'C62', ...init });
+    doc.change('Add item', d => { d.items.splice(i, 0, it); });
+    select('item', it.id);
+    if (!init.name) viewer.editAfterRender(`item.${it.id}.name`);
+  },
+  duplicateItem(id) {
+    const doc = D(), i = doc?.data.items.findIndex(x => x.id === id) ?? -1; if (i < 0) return;
+    const copy = { ...structuredClone(doc.data.items[i]), id: uid() };
+    doc.change('Duplicate item', d => { d.items.splice(i + 1, 0, copy); });
+    select('item', copy.id);
+  },
+  deleteItem(id) {
+    const doc = D(); if (!doc) return;
+    viewer.finishEditing();
+    doc.change('Delete item', d => { d.items = d.items.filter(x => x.id !== id); });
+    select(null);
+    toast(t('Item deleted'), { action: { label: t('Undo'), run: undo } });
+  },
+  moveItem(id, dir) {
+    const doc = D(); if (!doc) return;
+    const i = doc.data.items.findIndex(x => x.id === id), j = i + dir;
+    if (i < 0 || j < 0 || j >= doc.data.items.length) return;
+    doc.change('Move item', d => { const [x] = d.items.splice(i, 1); d.items.splice(j, 0, x); });
+  },
+  async pickLogo() { if (!D()) return; const [f] = await pickFiles({ accept: 'image/*' }); if (f) await setLogo(f); },
+  useCustomer(c) {
+    const doc = D(); if (!doc) return;
+    const { id, ...buyer } = c; void id;
+    doc.change('Choose customer', d => { d.buyer = { ...d.buyer, ...buyer }; });
+    select('buyer');
+  },
+  useProduct(p) {
+    const doc = D(); if (!doc) return;
+    const { id, ...rest } = p; void id;
+    const only = doc.data.items.length === 1 && doc.data.items[0];
+    if (only && !only.name && !only.price) { doc.change('Add item', () => Object.assign(only, rest)); select('item', only.id); } else actions.addItem(null, rest);
+  },
+  customerMenu(anchor) {
+    const r = anchor.getBoundingClientRect(), list = contacts.customers();
+    showMenu(list.length ? list.slice(0, 40).map(c => ({ label: `${c.name}${c.city ? `, ${c.city}` : ''}`, raw: true, action: () => actions.useCustomer(c) })) : [{ label: 'No saved customers yet', disabled: true }], r.left, r.bottom + 4);
+  },
+  saveBook() { return saveBytesAs(new TextEncoder().encode(JSON.stringify(contacts.exportBook(), null, 1)), `Invoice Studio ${today()}.json`, 'json'); },
+  async loadBook() {
+    const [f] = await pickFiles({ accept: '.json,application/json' });
+    if (f) await openBytes(new Uint8Array(await f.arrayBuffer()), f.name);
+  },
+});
+
+function loadBookData(b) { contacts.importBook(b); emit('book'); toast(t('Customers and products loaded'), { kind: 'success' }); }
+
+async function setLogo(file) {
+  const doc = D(); if (!doc) return;
+  try {
+    const url = await readLogo(file);
+    doc.change('Add logo', d => { d.logo = url; });
+    emit('edited', 'logo');
+    select('design');
+  } catch { toast(t('This picture could not be read.'), { kind: 'error' }); }
+}
+
+on('additem', after => actions.addItem(after));
+on('dupitem', id => actions.duplicateItem(id));
+on('delitem', id => actions.deleteItem(id));
+on('logo', () => actions.pickLogo());
+on('focusfield', ({ sec, bind }) => { select(sec); if (isMobile() || !document.body.classList.contains('insp-collapsed')) { showInspector(); inspector.focus(sec, bind); } });
+on('otherrate', async bind => { const v = await rateDialog(); if (v !== null) D()?.change('Change VAT', () => D().set(bind, v)); });
+on('itemmenu', ({ x, y, item }) => showMenu([
+  { label: 'Add item below', icon: 'plus', key: 'Mod+Enter', action: () => actions.addItem(item) },
+  { label: 'Duplicate', icon: 'duplicate', key: 'Mod+D', action: () => actions.duplicateItem(item) },
+  '-',
+  { label: 'Move up', icon: 'arrowUp', key: 'Alt+↑', action: () => actions.moveItem(item, -1) },
+  { label: 'Move down', icon: 'arrowDown', key: 'Alt+↓', action: () => actions.moveItem(item, 1) },
+  '-',
+  { label: 'Delete item', icon: 'trash', key: 'Delete', action: () => actions.deleteItem(item) },
+], x, y));
+
+// ─── Undo / redo ──────────────────────────────────────────────────────────────
+
+function undo() {
+  const doc = D(); if (!doc) return;
+  viewer.finishEditing();
+  const label = doc.undo();
+  if (label) toastStatus(t('Undo: {what}', { what: t(label) }));
+}
+function redo() {
+  const doc = D(); if (!doc) return;
+  viewer.finishEditing();
+  const label = doc.redo();
+  if (label) toastStatus(t('Redo: {what}', { what: t(label) }));
+}
+
+let statusTimer = 0;
+function toastStatus(text) {
+  const s = $('#statusMsg');
+  if (!s) return;
+  s.textContent = text;
+  s.classList.add('show');
+  clearTimeout(statusTimer);
+  statusTimer = setTimeout(() => s.classList.remove('show'), 2500);
+}
+
+// ─── Menus ────────────────────────────────────────────────────────────────────
+
+const noDoc = () => !state.active;
+const selItem = () => (state.selection?.sec === 'item' && state.active?.item(state.selection.item) ? state.selection.item : null);
+const styleItem = (label, change, edited) => () => { state.active?.change(label, d => change(d.style)); emit('edited', edited); };
+
+const templateItems = () => TEMPLATES.map(tp => ({ label: tp.name, checked: state.active?.style.template === tp.id, action: () => actions.setTemplate(tp.id), disabled: noDoc }));
+const fontItems = () => Object.entries(FAMILIES).map(([k, f]) => ({ label: f.label, raw: true, checked: state.active?.style.font === k, action: styleItem('Change font', s => { s.font = k; }, 'style.font'), disabled: noDoc }));
+const newItems = () => Object.entries({ invoice: 'New invoice…', quote: 'New quote…', credit: 'New credit note…' }).map(([k, label]) => ({ label, icon: KIND_ICON[k], key: k === 'invoice' ? 'Mod+Alt+N' : null, action: () => newDoc(k) }));
+
+function menus() {
+  const doc = state.active, kind = doc?.kind;
+  return [
+    ['File', [
+      ...newItems(),
+      { label: 'Open…', icon: 'open', key: 'Mod+O', action: openDialog },
+      { label: 'Open recent', submenu: recentCache.slice(0, 10).map(r => ({ label: r.name, raw: true, icon: 'fileText', action: () => openRecent(r) })), disabled: !recentCache.length },
+      '-',
+      { label: 'Save', icon: 'save', key: 'Mod+S', action: save, disabled: noDoc },
+      { label: 'Save as…', key: 'Mod+Shift+S', action: saveAs, disabled: noDoc },
+      { label: 'Export e-invoice', icon: 'download', disabled: () => !doc || kind === 'quote', submenu: exportItems() },
+      '-',
+      ...pdfPrintItems(),
+      '-',
+      { label: 'Close', key: isMac ? 'Mod+W' : 'Mod+F4', action: () => doc && closeDoc(doc), disabled: noDoc },
+    ]],
+    ['Edit', [
+      { label: 'Undo', icon: 'undo', key: 'Mod+Z', action: undo, disabled: () => !doc?.canUndo },
+      { label: 'Redo', icon: 'redo', key: isMac ? 'Mod+Shift+Z' : 'Mod+Y', action: redo, disabled: () => !doc?.canRedo },
+      '-',
+      { label: 'Add item', icon: 'plus', key: 'Mod+Enter', action: () => actions.addItem(selItem()), disabled: noDoc },
+      { label: 'Duplicate item', icon: 'duplicate', key: 'Mod+D', action: () => actions.duplicateItem(selItem()), disabled: () => !selItem() },
+      { label: 'Move up', icon: 'arrowUp', key: 'Alt+↑', action: () => actions.moveItem(selItem(), -1), disabled: () => !selItem() },
+      { label: 'Move down', icon: 'arrowDown', key: 'Alt+↓', action: () => actions.moveItem(selItem(), 1), disabled: () => !selItem() },
+      { label: 'Delete item', icon: 'trash', key: 'Delete', action: () => actions.deleteItem(selItem()), disabled: () => !selItem() },
+      '-',
+      { label: 'Language', submenu: LANGUAGES.map(([code, name]) => ({ label: name, raw: true, checked: LANG === code, action: () => setLang(code) })) },
+    ]],
+    ['View', [
+      { label: 'Zoom in', icon: 'zoomIn', key: 'Mod+=', action: () => viewer.zoomStep(1), disabled: noDoc },
+      { label: 'Zoom out', icon: 'zoomOut', key: 'Mod+-', action: () => viewer.zoomStep(-1), disabled: noDoc },
+      { label: 'Actual size', key: 'Mod+0', action: () => viewer.zoomTo(1), disabled: noDoc },
+      { label: 'Fit width', icon: 'fitWidth', key: 'Mod+1', action: () => viewer.fit('fit-width'), disabled: noDoc, checked: () => viewer.mode === 'fit-width' },
+      { label: 'Fit page', icon: 'fitPage', key: 'Mod+2', action: () => viewer.fit('fit-page'), disabled: noDoc, checked: () => viewer.mode === 'fit-page' },
+      '-',
+      { label: 'Preview', icon: 'preview', key: 'Mod+Shift+P', action: togglePreview, checked: () => viewer.preview, disabled: noDoc },
+      { label: 'Sidebar', icon: 'panelLeft', key: 'F4', action: toggleSidebar, checked: () => !document.body.classList.contains('side-collapsed') },
+      { label: 'Properties panel', icon: 'panelRight', key: 'F6', action: toggleInspector, checked: () => !document.body.classList.contains('insp-collapsed') },
+      '-',
+      { label: 'Theme', icon: 'palette', submenu: [['Light', 'light'], ['Dark', 'dark'], ['Same as system', 'system']].map(([label, v]) => ({ label, checked: (prefs('theme') || 'system') === v, action: () => applyTheme(v) })) },
+      { label: 'Full screen', icon: 'fullscreen', key: 'F11', action: toggleFullscreen },
+    ]],
+    ['Document', [
+      { label: 'Create invoice from this quote', icon: 'invoice', action: () => derive('invoice'), disabled: kind !== 'quote' },
+      { label: 'Create credit note for this invoice', icon: 'credit', action: () => derive('credit'), disabled: kind !== 'invoice' },
+      { label: 'Duplicate with a new number', icon: 'duplicate', action: () => derive(kind), disabled: noDoc },
+      '-',
+      { label: 'Customer', icon: 'user', action: () => actions.goTo({ sec: 'buyer', bind: 'buyer.name' }), disabled: noDoc },
+      { label: 'Your company', icon: 'briefcase', action: () => actions.goTo({ sec: 'seller', bind: 'seller.name' }), disabled: noDoc },
+      { label: 'VAT, discount, shipping', icon: 'percent', action: () => actions.goTo({ sec: 'tax', bind: 'taxMode' }), disabled: noDoc },
+      { label: 'Payment', icon: 'bank', action: () => actions.goTo({ sec: 'pay', bind: 'pay.iban' }), disabled: noDoc },
+      '-',
+      { label: 'Check', icon: 'okCircle', action: () => showSidebarTab('check'), disabled: noDoc },
+      { label: 'Customers and products', icon: 'user', action: () => showSidebarTab('book'), disabled: noDoc },
+    ]],
+    ['Design', [
+      { label: 'Template', icon: 'template', submenu: templateItems(), disabled: noDoc },
+      { label: 'Font', icon: 'typography', submenu: fontItems(), disabled: noDoc },
+      { label: 'Accent colour', icon: 'palette', disabled: noDoc, action: () => actions.goTo({ sec: 'design' }) },
+      { label: 'Logo…', icon: 'image', action: actions.pickLogo, disabled: noDoc },
+      { label: 'Page size', icon: 'resize', disabled: noDoc, submenu: [['A4', 'A4'], ['US Letter', 'Letter']].map(([label, v]) => ({ label, checked: doc?.style.pageSize === v, action: styleItem('Change page size', s => { s.pageSize = v; }, 'style.pageSize') })) },
+    ]],
+    ['Help', [
+      { label: 'Keyboard shortcuts', icon: 'keyboard', key: '?', action: showShortcuts },
+      { label: 'About e-invoices', icon: 'info', action: showEinvoiceHelp },
+      { label: 'About Invoice Studio', icon: 'info', action: showAbout },
+      { label: 'Imprint', icon: 'info', action: () => window.open('../imprint/', '_blank', 'noopener') },
+      { label: 'Privacy', icon: 'info', action: () => window.open('../privacy/', '_blank', 'noopener') },
+    ]],
+  ];
+}
+
+function buildMenubar() {
+  const mb = $('#menuBtn');
+  if (!mb.firstChild) {
+    mb.innerHTML = icon('menu', 20);
+    mb.setAttribute('aria-label', t('Menu'));
+    mb.addEventListener('click', () => {
+      closeSheets();
+      const r = mb.getBoundingClientRect();
+      showMenu(menus().map(([label, items]) => ({ label, submenu: items })), r.left, r.bottom + 2);
+    });
+  }
+  const bar = $('#menubar');
+  bar.replaceChildren(...menus().map(([label], k) => {
+    const b = el('button.menubar-item', { role: 'menuitem', 'data-menu-trigger': '' }, t(label));
+    const open = () => {
+      const r = b.getBoundingClientRect();
+      bar.querySelectorAll('.open').forEach(n => n.classList.remove('open'));
+      b.classList.add('open');
+      showMenu(menus()[k][1], r.left, r.bottom + 2, { onClose: () => b.classList.remove('open') });
+      b.classList.add('open');
+    };
+    b.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      if (b.classList.contains('open')) { closeMenus(); return; }
+      open();
+    });
+    b.addEventListener('pointerenter', () => { if (bar.querySelector('.open') && !b.classList.contains('open')) open(); });
+    return b;
+  }));
+}
+
+
+// ─── Toolbar ──────────────────────────────────────────────────────────────────
+
+const TOOLBAR = [
+  { id: 'sidebar', icon: 'panelLeft', tip: 'Sidebar', run: () => toggleSidebar(), mobile: true },
+  { id: 'inspector', icon: 'panelRight', tip: 'Properties panel', run: () => toggleInspector(), mobile: true },
+  '|m',
+  { id: 'new', icon: 'filePlus', tip: 'New document', menu: newItems, always: true },
+  { id: 'open', icon: 'open', tip: 'Open', key: 'Mod+O', run: openDialog, always: true },
+  { id: 'save', icon: 'save', tip: 'Save', key: 'Mod+S', run: save },
+  { id: 'print', icon: 'print', tip: 'Print', key: 'Mod+P', run: printDoc },
+  '|',
+  { id: 'undo', icon: 'undo', tip: 'Undo', key: 'Mod+Z', run: undo },
+  { id: 'redo', icon: 'redo', tip: 'Redo', key: isMac ? 'Mod+Shift+Z' : 'Mod+Y', run: redo },
+  '|',
+  { id: 'item', icon: 'plus', tip: 'Add item', key: 'Mod+Enter', label: 'Item', run: () => actions.addItem(selItem()) },
+  { id: 'customer', icon: 'user', tip: 'Customer', label: 'Customer', run: () => actions.goTo({ sec: 'buyer', bind: 'buyer.name' }) },
+  { id: 'template', icon: 'template', tip: 'Template', label: 'Template', menu: templateItems },
+  { id: 'logo', icon: 'image', tip: 'Logo', run: () => actions.pickLogo() },
+  '|',
+  { id: 'preview', icon: 'preview', tip: 'Preview', key: 'Mod+Shift+P', run: () => togglePreview() },
+  '~',
+  { id: 'check', icon: 'okCircle', tip: 'Check', label: 'Check', run: () => showSidebarTab('check') },
+  { id: 'inspector', icon: 'panelRight', tip: 'Properties panel', key: 'F6', run: () => toggleInspector() },
+];
+
+function buildToolbar() {
+  const bar = $('#toolbar');
+  const nodes = [];
+  for (const item of TOOLBAR) {
+    if (item === '|') { nodes.push(el('div.tb-sep')); continue; }
+    if (item === '~') { nodes.push(el('div.grow')); continue; }
+    if (item === '|m') { nodes.push(el('div.tb-sep.m-only.m-first')); continue; }
+    const b = el('button.tb-btn', { 'data-tip': item.tip, 'data-key': item.key || null, 'aria-label': t(item.tip), dataset: { id: item.id } });
+    b.innerHTML = icon(item.icon, 20);
+    if (item.mobile) b.classList.add('m-only');
+    else if (item.id === 'inspector') b.classList.add('d-only');
+    if (item.primary) b.classList.add('tb-primary');
+    if (item.label) { b.classList.add('labeled'); b.append(el('span.tb-label', t(item.label))); }
+    if (item.menu) {
+      b.classList.add('has-menu');
+      b.append(el('span.tb-caret', { html: icon('chevronDown', 10) }));
+      b.dataset.menuTrigger = '';
+    }
+    b.addEventListener('click', () => {
+      if (!state.active && !item.always) return;
+      if (item.menu) { const r = b.getBoundingClientRect(); showMenu(item.menu(), r.left, r.bottom + 4); return; }
+      item.run?.();
+    });
+    nodes.push(b);
+  }
+  bar.replaceChildren(...nodes);
+  updateToolbar();
+}
+
+function updateToolbar() {
+  const doc = state.active;
+  for (const b of document.querySelectorAll('#toolbar .tb-btn')) {
+    const id = b.dataset.id;
+    b.disabled = !doc && !TOOLBAR.find(x => x.id === id)?.always;
+    if (id === 'undo') b.disabled = !doc?.canUndo;
+    if (id === 'redo') b.disabled = !doc?.canRedo;
+    if (id === 'preview') b.classList.toggle('on', viewer.preview);
+    if (id === 'inspector') b.classList.toggle('on', isMobile() ? document.body.classList.contains('insp-open') : !document.body.classList.contains('insp-collapsed'));
+    if (id === 'sidebar') b.classList.toggle('on', document.body.classList.contains('side-open'));
+  }
+}
+
+on('layout', () => { if (viewer.mode !== 'custom') requestAnimationFrame(() => viewer.applyFit()); });
+
+/** The Check button shows whether something is still missing. */
+on('rendered', () => {
+  const b = $('#toolbar [data-id="check"]'), doc = state.active;
+  if (!b || !doc) return;
+  const n = findings(doc).filter(i => i.level === 'error' && i.scope !== 'xr').length;
+  b.classList.toggle('good', !n);
+  b.querySelector('.ico').outerHTML = icon(n ? 'warnTri' : 'okCircle', 20);
+});
+
+// ─── Status bar ───────────────────────────────────────────────────────────────
+
+function buildStatus() {
+  const bar = $('#statusbar');
+  const zoomSel = el('button.zoom-val', { id: 'zoomVal', 'data-menu-trigger': '', 'data-tip': 'Zoom' });
+  zoomSel.addEventListener('click', () => {
+    const r = zoomSel.getBoundingClientRect();
+    showMenu([
+      { label: 'Fit width', icon: 'fitWidth', action: () => viewer.fit('fit-width'), checked: viewer.mode === 'fit-width' },
+      { label: 'Fit page', icon: 'fitPage', action: () => viewer.fit('fit-page'), checked: viewer.mode === 'fit-page' },
+      '-',
+      ...[0.5, 0.75, 1, 1.25, 1.5, 2, 3].map(z => ({ label: `${Math.round(z * 100)} %`, raw: true, action: () => viewer.zoomTo(z), checked: viewer.mode === 'custom' && Math.abs(viewer.zoom - z) < 0.01 })),
+    ], r.left, r.top - 8 - 300);
+  });
+  bar.replaceChildren(
+    el('div.sb-group',
+      el('button.icon-btn.sm', { 'data-tip': 'Previous page', 'data-key': 'PageUp', 'aria-label': t('Previous page'), html: icon('chevronLeft', 16), onclick: () => viewer.scrollToIndex(Math.max(0, viewer.current - 1)) }),
+      el('span.sb-pages', { id: 'pageInfo' }),
+      el('button.icon-btn.sm', { 'data-tip': 'Next page', 'data-key': 'PageDown', 'aria-label': t('Next page'), html: icon('chevronRight', 16), onclick: () => viewer.scrollToIndex(Math.min(viewer.pageCount - 1, viewer.current + 1)) })),
+    el('div.sb-words', { id: 'sumInfo' }),
+    el('div.sb-msg', { id: 'statusMsg' }),
+    el('div.grow'),
+    el('div.sb-privacy', { 'data-tip': 'Your files are processed on this computer and are never uploaded.' }, el('span', { html: icon('shield', 14) }), t('Offline · private')),
+    el('div.sb-group',
+      el('button.icon-btn.sm', { 'data-tip': 'Zoom out', 'data-key': 'Mod+-', 'aria-label': t('Zoom out'), html: icon('zoomOut', 16), onclick: () => viewer.zoomStep(-1) }),
+      zoomSel,
+      el('button.icon-btn.sm', { 'data-tip': 'Zoom in', 'data-key': 'Mod+=', 'aria-label': t('Zoom in'), html: icon('zoomIn', 16), onclick: () => viewer.zoomStep(1) }),
+      el('div.tb-sep'),
+      el('button.icon-btn.sm', { id: 'fitW', 'data-tip': 'Fit width', 'data-key': 'Mod+1', 'aria-label': t('Fit width'), html: icon('fitWidth', 16), onclick: () => viewer.fit('fit-width') }),
+      el('button.icon-btn.sm', { id: 'fitP', 'data-tip': 'Fit page', 'data-key': 'Mod+2', 'aria-label': t('Fit page'), html: icon('fitPage', 16), onclick: () => viewer.fit('fit-page') })),
+  );
+}
+
+
+function renderStatus() {
+  const doc = state.active, info = $('#pageInfo');
+  document.body.classList.toggle('no-doc', !doc);
+  if (!info) return;
+  if (!doc) { info.textContent = ''; $('#zoomVal').textContent = ''; $('#sumInfo').textContent = ''; return; }
+  info.textContent = t('Page {n} of {total}', { n: viewer.current + 1, total: Math.max(1, viewer.pageCount) });
+  $('#zoomVal').textContent = `${Math.round(viewer.zoom * 100)} %`;
+  $('#sumInfo').textContent = t('Total {sum}', { sum: money(doc.totals().gross, doc.data.currency, LANG) });
+  $('#fitW')?.classList.toggle('on', viewer.mode === 'fit-width');
+  $('#fitP')?.classList.toggle('on', viewer.mode === 'fit-page');
+}
+for (const ev of ['page', 'zoom', 'rendered']) on(ev, renderStatus);
+
+// ─── Layout toggles ───────────────────────────────────────────────────────────
+
+function toggleSidebar() {
+  if (isMobile()) {
+    const open = !document.body.classList.contains('side-open');
+    document.body.classList.remove('insp-open');
+    if (open && document.body.classList.contains('side-collapsed')) sidebar.show(sidebar.tab || 'check');
+    document.body.classList.toggle('side-open', open);
+    if (open) sidebar.refresh();
+    updateToolbar();
+    return;
+  }
+  if (document.body.classList.contains('side-collapsed')) sidebar.show(sidebar.tab || 'check'); else sidebar.show(null);
+}
+
+function toggleInspector() {
+  if (isMobile()) {
+    const open = !document.body.classList.contains('insp-open');
+    document.body.classList.remove('side-open');
+    document.body.classList.toggle('insp-open', open);
+    updateToolbar();
+    return;
+  }
+  document.body.classList.toggle('insp-collapsed');
+  prefs('inspector', !document.body.classList.contains('insp-collapsed'));
+  updateToolbar();
+  emit('layout');
+}
+
+function showInspector() {
+  if (isMobile()) { document.body.classList.add('insp-open'); document.body.classList.remove('side-open'); updateToolbar(); return; }
+  if (document.body.classList.contains('insp-collapsed')) toggleInspector();
+}
+
+function showSidebarTab(tab) {
+  if (isMobile()) { document.body.classList.add('side-open'); document.body.classList.remove('insp-open'); updateToolbar(); }
+  sidebar.show(tab);
+}
+
+
+function togglePreview() {
+  if (!state.active) return;
+  viewer.setPreview(!viewer.preview);
+  select(null);
+  updateToolbar();
+  toastStatus(t(viewer.preview ? 'Preview: exactly what the PDF will look like' : 'Editing'));
+}
+
+function toggleFullscreen() {
+  if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.();
+}
+
+function applyTheme(theme) {
+  prefs('theme', theme);
+  const dark = theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  const btn = $('#themeBtn');
+  if (btn) { btn.innerHTML = icon(dark ? 'sun' : 'moon', 16); btn.dataset.tip = dark ? 'Light mode' : 'Dark mode'; btn.setAttribute('aria-label', t(btn.dataset.tip)); }
+}
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applyTheme(prefs('theme') || 'system'));
+$('#themeBtn').addEventListener('click', () => applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
+
+// Sidebar splitter
+(() => {
+  const split = $('#sideSplitter');
+  const saved = prefs('sideWidth');
+  if (saved) document.documentElement.style.setProperty('--side-w', `${saved}px`);
+  split.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    split.setPointerCapture(e.pointerId);
+    const panel = $('#sidePanel');
+    const start = panel.getBoundingClientRect().width, sx = e.clientX;
+    const mv = ev => { const w = Math.max(200, Math.min(520, start + ev.clientX - sx)); document.documentElement.style.setProperty('--side-w', `${w}px`); };
+    const up = () => { split.removeEventListener('pointermove', mv); split.removeEventListener('pointerup', up); prefs('sideWidth', panel.getBoundingClientRect().width); emit('layout'); };
+    split.addEventListener('pointermove', mv);
+    split.addEventListener('pointerup', up);
+  });
+})();
+
+
+// ─── Help dialogs ─────────────────────────────────────────────────────────────
+
+function showShortcuts() {
+  const groups = [
+    ['Editing', [['Click', 'Edit text on the page'], ['Tab', 'Next field'], ['Shift+Tab', 'Previous field'], ['Escape', 'Finish editing'], ['Mod+Z', 'Undo'], [isMac ? 'Mod+Shift+Z' : 'Mod+Y', 'Redo']]],
+    ['Items', [['Mod+Enter', 'Add item'], ['Mod+D', 'Duplicate item'], ['Alt+↑', 'Move up'], ['Alt+↓', 'Move down'], ['Delete', 'Delete item']]],
+    ['Document', [['Mod+Alt+N', 'New document'], ['Mod+O', 'Open'], ['Mod+S', 'Save'], ['Mod+Shift+S', 'Save as'], ['Mod+E', 'Export'], ['Mod+P', 'Print'], ['Mod+Shift+P', 'Preview'], ['Mod+0', 'Actual size'], ['Mod+1', 'Fit width'], ['Mod+2', 'Fit page'], ['F4', 'Sidebar'], ['F6', 'Properties panel']]],
+  ];
+  dialog({
+    title: 'Keyboard shortcuts', width: 720, buttons: [{ label: 'Close', value: true, primary: true }],
+    body: el('div.shortcuts', ...groups.map(([title, list]) => el('div', el('h3', t(title)), el('dl', ...list.flatMap(([k, d]) => [el('dt', el('kbd', k === 'Click' ? t(k) : k.includes('+') ? keyLabel(k) : k)), el('dd', t(d))]))))),
+  });
+}
+
+function showEinvoiceHelp() {
+  const p = s => el('p', t(s));
+  dialog({
+    title: 'About e-invoices', width: 560, buttons: [{ label: 'Close', value: true, primary: true }],
+    body: el('div.help-text',
+      p('An e-invoice carries its details as data, so the recipient’s software can read them. A plain PDF does not count as one.'),
+      el('h3', 'ZUGFeRD'), p('A PDF with the data attached. It looks like any invoice and suits business customers. Factur-X is the French name of the same format.'),
+      el('h3', 'XRechnung'), p('A data file without a page. Public authorities in Germany ask for it, together with their Leitweg-ID.'),
+      el('h3', t('Who has to send them')),
+      p('In Germany, businesses with more than 800,000 euros of turnover in 2026 send e-invoices to other German businesses for sales from 1 January 2027, all others from 1 January 2028.'),
+      p('Exceptions include invoices to private customers, invoices up to 250 euros and invoices from small businesses under § 19 UStG. Every business has to be able to receive e-invoices since 2025.'),
+      el('p.dlg-hint', t('As of December 2026, without guarantee. Ask your tax adviser if in doubt.'))),
+  });
+}
+
+function showAbout() {
+  dialog({
+    title: 'About Invoice Studio', width: 460, buttons: [{ label: 'Close', value: true, primary: true }],
+    body: el('div.about', el('img', { src: 'icons/icon.svg', width: 56, height: 56, alt: '' }), el('h2', APP),
+      el('p', t('Invoices, quotes and credit notes as PDF, ZUGFeRD and XRechnung. Everything runs in your browser; nothing is uploaded.')),
+      el('p.muted', t('Built with pdf-lib, fontkit and qrcodegen. Fonts: Inter, Source Serif 4, IBM Plex Sans and DejaVu Sans (open licences). Works offline once loaded.'))),
+  });
+}
+
+// ─── Start screen & recent files ──────────────────────────────────────────────
+
+let recentCache = [];
+
+async function openRecent(r) {
+  const open = state.docs.find(d => d.recentId === r.id || d.id === r.id);
+  if (open) { activate(open); return null; }
+  if (r.bytes) return openBytes(r.bytes, r.name, { recentId: r.id });
+  toast(t('This file is no longer available. Open it again from your computer.'), { kind: 'warn' });
+  return null;
+}
+
+async function renderStart() {
+  recentCache = await recent.list();
+  const start = $('#start');
+  if (state.active) return;
+  const card = (ic, title, desc, fn, primary) => el(`button.start-card${primary ? '.primary' : ''}`, { onclick: fn }, el('span.sc-icon', { html: icon(ic, 26) }), el('span.sc-text', el('strong', t(title)), el('span', t(desc))));
+  const recentEls = recentCache.slice(0, 12).map(r => el('button.recent', { title: r.name, onclick: () => openRecent(r) },
+    el('div.recent-thumb', r.thumb ? el('img', { src: r.thumb, alt: '' }) : el('span', { html: icon('fileText', 32) })),
+    el('div.recent-name', r.name), el('div.recent-meta', new Date(r.date).toLocaleDateString(LANG)),
+    el('span.recent-x', { 'data-tip': 'Remove from list', html: icon('close', 12), onclick: async e => { e.stopPropagation(); await recent.forget(r.id); renderStart(); } })));
+  start.replaceChildren(el('div.start-inner',
+    el('div.start-hero', el('img', { src: 'icons/icon.svg', width: 54, height: 54, alt: '' }),
+      el('div', el('h1', APP), el('p', t('Write invoices and quotes with your logo and send them as PDF or e-invoice. Everything happens on your computer; nothing is uploaded.')))),
+    el('div.start-drop', { id: 'startDrop' }, el('div', { html: icon('open', 34) }), el('div.sd-title', t('Drop an invoice here (PDF, XML or JSON)')), el('div.sd-sub', t('or')),
+      el('div.row.sd-btns', el('button.btn.primary.lg', { onclick: () => newDoc() }, t('New invoice…')), el('button.btn.lg', { onclick: openDialog }, t('Open a file…'))), el('div.sd-keys', keyLabel('Mod+O'))),
+    el('div.start-grid',
+      card('invoice', 'Invoice', 'With VAT, your logo and a QR code for payment', () => newDoc('invoice'), true),
+      card('quote', 'Quote', 'Becomes an invoice with one click', () => newDoc('quote')),
+      card('credit', 'Credit note', 'Correct or cancel an invoice', () => newDoc('credit')),
+      card('preview', 'Read an e-invoice', 'Show XRechnung and ZUGFeRD files as a page', openDialog),
+      card('fileText', 'ZUGFeRD', 'PDF with the e-invoice inside, for companies', () => newDoc('invoice')),
+      card('code', 'XRechnung', 'For public authorities in Germany', () => newDoc('invoice')),
+      card('template', 'Example invoice', 'See what a finished invoice looks like', () => create({ sample: true })),
+      card('info', 'About e-invoices', 'What they are and who has to send them', showEinvoiceHelp)),
+    el('p.start-privacy', el('span', { html: icon('shield', 14) }), t('Offline · private: your invoices never leave this computer. No account, no upload.')),
+    recentEls.length ? el('div.start-recent', el('div.start-h', el('span', t('Recent documents')), el('div.grow'), el('button.link-btn', { onclick: async () => { await recent.clear(); renderStart(); } }, t('Clear list'))), el('div.recent-grid', ...recentEls)) : null));
+}
+
+// ─── Drag and drop ────────────────────────────────────────────────────────────
+
+(() => {
+  let depth = 0;
+  const hint = $('#dropHint');
+  const hasFiles = e => [...(e.dataTransfer?.types || [])].includes('Files');
+  addEventListener('dragenter', e => { if (!hasFiles(e)) return; depth++; document.body.classList.add('dragging-files'); hint.firstChild.textContent = state.active ? t('Drop an invoice to open it, or a picture to use as your logo.') : t('Drop to open'); });
+  addEventListener('dragleave', e => { if (!hasFiles(e)) return; depth = Math.max(0, depth - 1); if (!depth) document.body.classList.remove('dragging-files'); });
+  addEventListener('dragover', e => { if (hasFiles(e)) e.preventDefault(); });
+  addEventListener('drop', async e => {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    depth = 0; document.body.classList.remove('dragging-files');
+    const files = [...e.dataTransfer.files];
+    const handles = [];
+    for (const item of e.dataTransfer.items || []) {
+      try { handles.push(item.getAsFileSystemHandle ? await item.getAsFileSystemHandle() : null); } catch { handles.push(null); }
+    }
+    openFiles(files, handles.length === files.length ? handles : []);
+  });
+})();
+
+// ─── Keyboard ─────────────────────────────────────────────────────────────────
+
+const isTyping = n => n && (n.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(n.tagName));
+
+document.addEventListener('keydown', e => {
+  const mod = isMac ? e.metaKey : e.ctrlKey, k = e.key.toLowerCase(), typing = isTyping(e.target);
+  if (document.querySelector('.backdrop.show')) return;
+  if (mod && !e.altKey) {
+    const view = { '=': () => viewer.zoomStep(1), '+': () => viewer.zoomStep(1), '-': () => viewer.zoomStep(-1), 0: () => viewer.zoomTo(1), 1: () => viewer.fit('fit-width'), 2: () => viewer.fit('fit-page') };
+    const run = {
+      o: openDialog, s: () => (e.shiftKey ? saveAs() : save()), p: () => (e.shiftKey ? togglePreview() : printDoc()), e: () => exportAs(),
+      ...(isMac && state.active ? { w: () => closeDoc(state.active) } : {}), ...(state.active ? view : {}),
+      // Inside a text field of the panel, undo belongs to the field
+      ...(!typing || viewer.isEditing ? { z: () => (e.shiftKey ? redo() : undo()), y: redo } : {}),
+      ...(selItem() && !typing ? { d: () => actions.duplicateItem(selItem()) } : {}),
+      ...(state.active ? { enter: () => actions.addItem(selItem()) } : {}),
+    }[k];
+    if (run) { e.preventDefault(); run(); return; }
+  }
+  if (mod && e.altKey && (k === 'n' || e.code === 'KeyN')) { e.preventDefault(); newDoc(); return; }
+  if (e.key === 'F4' && e.ctrlKey && !isMac && state.active) { e.preventDefault(); closeDoc(state.active); return; }
+  const fkeys = { F4: toggleSidebar, F6: toggleInspector, F11: toggleFullscreen }[e.key];
+  if (fkeys) { e.preventDefault(); fkeys(); return; }
+  if (typing) return;
+  if (e.key === '?') { showShortcuts(); return; }
+  if (!state.active) return;
+  if (e.key === 'Escape') { if (viewer.preview) togglePreview(); else select(null); return; }
+  const it = selItem();
+  const act = it && { Delete: () => actions.deleteItem(it), Backspace: () => actions.deleteItem(it), Enter: () => viewer.startEditing(`item.${it}.name`), ...(e.altKey ? { ArrowUp: () => actions.moveItem(it, -1), ArrowDown: () => actions.moveItem(it, 1) } : {}) }[e.key];
+  if (act && e.target.tagName !== 'BUTTON') { e.preventDefault(); act(); return; }
+  if (e.key === 'PageDown') { e.preventDefault(); viewer.scrollToIndex(Math.min(viewer.pageCount - 1, viewer.current + 1)); }
+  if (e.key === 'PageUp') { e.preventDefault(); viewer.scrollToIndex(Math.max(0, viewer.current - 1)); }
+});
+
+addEventListener('beforeunload', e => { if (state.docs.some(d => d.dirty)) { e.preventDefault(); e.returnValue = ''; } });
+
+// ─── Installed app: open files from the system ────────────────────────────────
+
+if ('launchQueue' in window) window.launchQueue.setConsumer(async params => {
+  for (const handle of params.files || []) { const f = await handle.getFile(); await openBytes(new Uint8Array(await f.arrayBuffer()), f.name, { handle }); }
+});
+if ('serviceWorker' in navigator && location.protocol !== 'file:' && !navigator.webdriver) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+// ─── Start ────────────────────────────────────────────────────────────────────
+
+function exportItems() {
+  // The plain PDF is in the same menu as "Save as PDF"; a quote has no e-invoice
+  if (state.active?.kind === 'quote') return [];
+  return [
+    { label: 'ZUGFeRD (PDF with e-invoice)…', icon: 'invoice', action: () => exportAs('zugferd') },
+    { label: 'XRechnung (XML)…', icon: 'code', action: () => exportAs('xrechnung') },
+  ];
+}
+
+buildMenubar();
+buildToolbar();
+$('#mBackdrop').addEventListener('click', closeSheets);
+$('#sidebar').addEventListener('click', e => { if (isMobile() && e.target.closest('.tpl-card, .book-use')) setTimeout(closeSheets, 150); });
+buildStatus();
+activate(null);
+registerExport({ enabled: () => !!state.active, ownPrintKey: true, print: printDoc, savePdf: () => exportAs('pdf'), items: exportItems });
+
+// For debugging and tests
+window.invoiceStudio = { state, viewer, sidebar, inspector, actions, contacts, openBytes, openFiles, save, exportAs, create, derive, closeDoc, addDoc, InvoiceDoc, sampleData, blankData, prepareLayout, buildPdf, output, toCii, toUbl, check, blockers, findings, undo, redo, menus, taxNote };
+
+// The window itself never scrolls; focus moving into off-screen helpers must not shift the app.
+document.addEventListener('scroll', () => { for (const n of [document.documentElement, document.body]) if (n.scrollTop || n.scrollLeft) { n.scrollTop = 0; n.scrollLeft = 0; } }, true);
