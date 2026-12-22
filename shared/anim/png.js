@@ -88,9 +88,11 @@ export class ApngWriter {
     let seq = 0, clock = 0, written = 0;
     this.list.forEach((f, i) => {
       clock += f.delay;
-      const ms = Math.max(1, Math.min(65535, Math.round(clock - written)));
-      written += ms;
-      chunk(out, 'fcTL', Uint8Array.from([...be32(seq++), ...be32(f.rect.w), ...be32(f.rect.h), ...be32(f.rect.x), ...be32(f.rect.y), ...be16(ms), ...be16(1000), 0, f.blend]));
+      // The delay is a fraction of two 16-bit numbers: long holds use a coarser unit than 1/1000 s
+      const want = Math.max(1, clock - written), den = [1000, 100, 10, 1].find(d => want * d / 1000 <= 65535) || 1;
+      const num = Math.max(1, Math.min(65535, Math.round(want * den / 1000)));
+      written += num * 1000 / den;
+      chunk(out, 'fcTL', Uint8Array.from([...be32(seq++), ...be32(f.rect.w), ...be32(f.rect.h), ...be32(f.rect.x), ...be32(f.rect.y), ...be16(num), ...be16(den), 0, f.blend]));
       if (!i) chunk(out, 'IDAT', f.bytes);
       else { const d = new Uint8Array(f.bytes.length + 4); d.set(be32(seq++)); d.set(f.bytes, 4); chunk(out, 'fdAT', d); }
     });
