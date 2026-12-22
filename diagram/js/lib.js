@@ -16,7 +16,7 @@ export const pdfLib = once(() => import(`${SHARED}/pdf-lib/pdf-lib.esm.min.js`))
 export const fontkit = once(() => new Promise((resolve, reject) => {
   if (window.fontkit) return resolve(window.fontkit);
   const s = document.createElement('script');
-  s.src = `${SHARED}/pdf-lib/fontkit.umd.min.js`;
+  s.src = `${SHARED}/pdf-lib/fontkit.umd.min.js?v=2`;
   s.onload = () => resolve(window.fontkit);
   s.onerror = () => reject(new Error('fontkit'));
   document.head.append(s);

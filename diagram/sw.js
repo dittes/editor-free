@@ -13,7 +13,7 @@ const CORE = [
   'js/recent.js', 'js/lib.js',
   'vendor/fflate/fflate.js', 'vendor/symbols/phosphor.js',
   'vendor/fonts/Inter-Regular.ttf', 'vendor/fonts/Inter-Bold.ttf', 'vendor/fonts/Inter-Italic.ttf', 'vendor/fonts/Inter-BoldItalic.ttf',
-  '../shared/vendor/pdf-lib/pdf-lib.esm.min.js', '../shared/vendor/pdf-lib/fontkit.umd.min.js',
+  '../shared/vendor/pdf-lib/pdf-lib.esm.min.js', '../shared/vendor/pdf-lib/fontkit.umd.min.js?v=2',
 ];
 
 self.addEventListener('install', e => {

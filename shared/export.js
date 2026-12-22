@@ -48,7 +48,7 @@ const pdfLib = once(() => import(`${V}pdf-lib/pdf-lib.esm.min.js`));
 const fontkit = once(() => new Promise((resolve, reject) => {
   if (window.fontkit) return resolve(window.fontkit);
   const s = document.createElement('script');
-  s.src = `${V}pdf-lib/fontkit.umd.min.js`;
+  s.src = `${V}pdf-lib/fontkit.umd.min.js?v=2`; // ?v: libraries are cached first, a new number replaces the copy visitors have
   s.onload = () => resolve(window.fontkit);
   s.onerror = () => reject(new Error('fontkit'));
   document.head.append(s);
