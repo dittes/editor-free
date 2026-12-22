@@ -15,6 +15,8 @@ import { Inspector } from './inspector.js';
 import { signatureDialog } from './signature.js';
 import * as tools from './tools.js';
 import * as tools2 from './tools2.js';
+import { templateDialog } from './template-dialog.js';
+import { TEMPLATES, makeTemplate } from './templates.js';
 import * as ops from './ops.js';
 import { bounds, move, measureText, fitText, describe } from './objects.js';
 import * as recent from './recent.js';
@@ -217,6 +219,20 @@ function newBlank() {
   addDoc(doc);
   doc.dirty = true;
   renderChrome();
+}
+
+/** Open a ready-made PDF in a new tab: the given one, or the one picked in the gallery. */
+async function newFromTemplate(id = null) {
+  const tpl = TEMPLATES.find(x => x.id === id);
+  const made = tpl ? { id, name: `${t(tpl.name)}.pdf`, bytes: await makeTemplate(id) } : await templateDialog();
+  if (!made) return null;
+  const doc = new PdfDoc(made.name);
+  doc.pages = doc.pagesFromSource(await doc.addSource(made.bytes, made.name));
+  addDoc(doc);
+  doc.dirty = true;
+  renderChrome();
+  if (TEMPLATES.find(x => x.id === made.id).group !== 'paper') toast(t('Click a field to type in it, or print the page and fill it in by hand.'));
+  return doc;
 }
 
 // ─── Saving ───────────────────────────────────────────────────────────────────
@@ -633,7 +649,7 @@ function toggleOrganize(force) {
 }
 
 async function runTool(name) {
-  if (!state.active && !['imagesToPdf', 'scan'].includes(name)) return;
+  if (!state.active && !['imagesToPdf', 'scan', 'templates'].includes(name)) return;
   viewer.finishEditing();
   const map = {
     compress: tools.compressTool, watermark: tools.watermarkTool, pageNumbers: tools.pageNumbersTool,
@@ -643,7 +659,7 @@ async function runTool(name) {
     exportExcel: tools.exportExcelTool, removeBlank: tools.removeBlankTool, imagesToPdf: () => tools.imagesToPdfTool(),
     exportPpt: tools2.exportPptTool, extractImages: tools2.extractImagesTool, repair: tools2.repairTool,
     optimizeWeb: tools2.optimizeWebTool, removePassword: tools2.removePasswordTool, grayscale: tools2.grayscaleTool,
-    nUp: tools2.nUpTool, resize: tools2.resizeTool, compare: tools2.compareTool, scan: tools2.scanTool,
+    nUp: tools2.nUpTool, resize: tools2.resizeTool, compare: tools2.compareTool, scan: tools2.scanTool, templates: () => newFromTemplate(),
   };
   try { await map[name]?.(); } catch (err) {
     console.error(err);
@@ -697,6 +713,7 @@ function menus() {
   return [
     ['File', [
       { label: 'New blank document', icon: 'filePlus', key: 'Mod+Alt+N', action: newBlank },
+      { label: 'New from template…', icon: 'template', action: () => runTool('templates') },
       { label: 'Open…', icon: 'open', key: 'Mod+O', action: openDialog },
       { label: 'Open recent', submenu: recentMenuItems(), disabled: !recentCache.length },
       { label: 'Create PDF from images…', icon: 'images', action: () => runTool('imagesToPdf') },
@@ -1230,6 +1247,7 @@ async function renderStart() {
       el('div.sd-keys', keyLabel('Mod+O'))),
     el('div.start-grid',
       card('filePlus', 'Blank document', 'Start with an empty A4 page', newBlank),
+      card('template', 'Templates', 'Forms, planners, checklists and writing paper', () => runTool('templates')),
       card('images', 'From images', 'Turn photos or scans into a PDF', () => runTool('imagesToPdf')),
       card('compress', 'Compress PDF', 'Make a PDF smaller for e-mail and uploads', async () => { await openDialog(); if (state.active) runTool('compress'); }),
       card('merge', 'Merge files', 'Combine several PDFs into one', mergeFiles),
@@ -1400,7 +1418,13 @@ buildStatus();
 activate(null);
 
 // Expose for debugging and tests
-window.pdfStudio = { state, app, viewer, sidebar, openBytes, save, actions, tools };
+window.pdfStudio = { state, app, viewer, sidebar, openBytes, save, actions, tools, newFromTemplate };
+
+// Links to one template: ?new=<id>
+{
+  const id = new URLSearchParams(location.search).get('new');
+  if (TEMPLATES.some(x => x.id === id)) newFromTemplate(id);
+}
 
 // The window itself never scrolls; focus moves into off-screen helpers must not shift the app.
 document.addEventListener('scroll', e => {

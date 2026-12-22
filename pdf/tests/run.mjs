@@ -86,6 +86,39 @@ await step('page numbers with accented text show every letter', async () => veri
 
 await step('filled and flattened form shows every letter', async () => verify(await runOp('form.pdf', 'fillForm', [{ name: TEXT }, { flatten: true }])));
 
+const TEMPLATE_IDS = await page.evaluate(async () => (await import('./js/templates.js')).TEMPLATES.map(x => x.id));
+
+await step('every template opens on a page of its own and can be saved', async () => {
+  const bad = await page.evaluate(async ids => {
+    const { makeTemplate } = await import('./js/templates.js');
+    const { PDFDocument } = await (await import('./js/lib.js')).pdfLib();
+    const out = [];
+    for (const id of ids) for (const size of ['a4', 'letter']) {
+      const doc = await PDFDocument.load(await makeTemplate(id, { size, year: 2027, month: 4 })), p = doc.getPage(0), fields = doc.getForm().getFields();
+      if (doc.getPageCount() !== 1 || Math.round(Math.min(p.getWidth(), p.getHeight())) !== (size === 'a4' ? 595 : 612)) out.push(`${id} ${size}: page`);
+      // Fields stay on the page
+      for (const f of fields) for (const w of f.acroField.getWidgets()) { const r = w.getRectangle(); if (r.x < 0 || r.y < 20 || r.width < 5 || r.height < 5 || r.x + r.width > p.getWidth() || r.y + r.height > p.getHeight()) out.push(`${id} ${size}: field ${f.getName()}`); }
+    }
+    return out;
+  }, TEMPLATE_IDS);
+  assert(TEMPLATE_IDS.length === 14 && !bad.length, bad.slice(0, 5).join('; '));
+  return { templates: TEMPLATE_IDS.length };
+});
+
+await step('template gallery: pick a form, fill it in on the page, save it', async () => {
+  await page.evaluate(() => void window.pdfStudio.newFromTemplate());
+  await page.click('.pt-card[data-template="feedback"]');
+  await page.click('.pt-dialog .dlg-footer .primary');
+  await page.waitForSelector('.annotationLayer input[type=radio]');
+  await page.locator('.annotationLayer input[type=text]').first().fill('Łucja Příhodová');
+  await page.locator('.annotationLayer textarea').first().fill('Zażółć gęślą jaźń');
+  await page.locator('.annotationLayer input[type=radio]').nth(1).check();
+  const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 30000 }), page.keyboard.press('ControlOrMeta+s')]);
+  const file = path.join(OUT, 'template.pdf');
+  await dl.saveAs(file);
+  return verify(file, '--fields', 'Name (optional)=Łucja Příhodová', 'What did you like most?=Zażółć gęślą jaźń', 'Overall impression=/1');
+});
+
 await step('no console errors', async () => assert(!errors.length, errors.join('\n')));
 
 await browser.close();

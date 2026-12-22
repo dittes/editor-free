@@ -9,7 +9,7 @@ const CORE = [
   'css/app.css', 'css/pdf-layers.css',
   'js/app.js', 'js/doc.js', 'js/viewer.js', 'js/sidebar.js', 'js/inspector.js', 'js/objects.js',
   'js/tools.js', 'js/signature.js', 'js/ui.js', 'js/store.js', 'js/icons.js', 'js/i18n.js', 'js/i18n-de.js', 'js/i18n-fr.js', 'js/i18n-es.js', 'js/i18n-cs.js', 'js/i18n-pl.js', 'js/content.js',
-  'js/recent.js', 'js/lib.js', 'js/ops.js', 'js/extra.js', 'js/tools2.js',
+  'js/recent.js', 'js/lib.js', 'js/ops.js', 'js/extra.js', 'js/tools2.js', 'js/templates.js', 'js/template-dialog.js',
   'vendor/pdfjs/pdf.min.mjs', 'vendor/pdfjs/pdf.worker.min.mjs',
   'vendor/pdf-lib/pdf-lib.esm.min.js', 'vendor/fflate/fflate.js',
 ];

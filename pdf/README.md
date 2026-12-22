@@ -27,6 +27,7 @@ To put it on a website, upload the whole folder to any static host. No server co
   - Other: notes, stamps, images and whiteout. Everything supports undo and redo.
 - **Sign:** draw, type or upload a signature, and save it in the browser for next time.
 - **Forms:** fill in form fields, then optionally flatten them. Create your own text fields, checkboxes and signature fields (Insert → Form field).
+- **Templates** (File → New from template): fillable forms, planners, a calendar for any month, checklists and writing paper, in A4 or US Letter and in the language of the app. They are drawn in `js/templates.js`. A link like `/pdf/?new=week` opens one directly.
 - **Links:** drag a box and link it to a web address or a page in the document.
 - **Pages:** reorder by drag and drop, rotate, delete, duplicate, insert blank pages or pages from other files, extract pages, and a full-window page organiser.
 - **Tools:**
