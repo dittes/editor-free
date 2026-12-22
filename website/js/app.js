@@ -1183,7 +1183,7 @@ async function renderStart() {
         el('button.btn.lg', { onclick: openDialog }, t('Open HTML file…'))),
       el('div.sd-keys', `${keyLabel('Mod+Alt+N')} · ${keyLabel('Mod+O')}`)),
     el('div.start-grid',
-      card('template', 'New Landing Page', 'SaaS, portfolio, link-in-bio and coming-soon starters', () => runTool('newSite'), 'new'),
+      card('template', 'New Landing Page', 'Restaurant, event, club, portfolio, wedding and more', () => runTool('newSite'), 'new'),
       card('editText', 'Open & Edit HTML File', 'Change any .html page visually, right in the preview', openDialog, 'open'),
       card('email', 'HTML Email Template', 'Table-safe layouts with one-click CSS inliner', () => runTool('newEmail'), 'email'),
       card('splitView', 'Split Visual + Code Editor', 'Click on the page or type HTML and CSS: both stay in sync', splitTask, 'split'),
@@ -1353,3 +1353,5 @@ registerEntry({
   noFile: ['new'],
   tasks: { open: openFiles, new: () => runTool('newSite') },
 });
+// Links to one template: ?new=<id>
+tools.newSiteFrom(new URLSearchParams(location.search).get('new'));

@@ -2,12 +2,12 @@
 // show up at once) and fall back to the cache when offline. Libraries are
 // cached the first time they are used. Only this app's own caches are touched.
 
-const CACHE = 'websitestudio-v7';
+const CACHE = 'websitestudio-v8';
 const CORE = [
   '../shared/app.css', '../shared/ui.js', '../shared/i18n.js', '../shared/theme.js', '../shared/recent.js', '../shared/suite.js', '../shared/suite.css', '../shared/export.js', '../shared/stats.js', '../shared/entry.js',
   './', 'index.html', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
   'css/app.css', 'css/website.css',
-  'js/app.js', 'js/doc.js', 'js/viewer.js', 'js/code.js', 'js/sidebar.js', 'js/inspector.js', 'js/blocks.js',
+  'js/app.js', 'js/doc.js', 'js/viewer.js', 'js/code.js', 'js/sidebar.js', 'js/inspector.js', 'js/blocks.js', 'js/site-templates.js', 'js/site-art.js',
   'js/tools.js', 'js/ops.js', 'js/widgets.js',
   'js/ui.js', 'js/store.js', 'js/icons.js', 'js/i18n.js', 'js/i18n-de.js', 'js/i18n-fr.js', 'js/i18n-es.js', 'js/i18n-cs.js', 'js/i18n-pl.js',
   'js/recent.js', 'js/lib.js',
