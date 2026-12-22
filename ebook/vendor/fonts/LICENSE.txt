@@ -1,0 +1,10 @@
+All fonts in this folder are licensed under the SIL Open Font License 1.1 (https://openfontlicense.org).
+The licence allows embedding them in e-books, documents and pictures.
+
+Source Serif 4: © Adobe
+IBM Plex Sans: © IBM Corp.
+Abril Fatface: © TypeTogether
+Bebas Neue: © The Bebas Neue Project Authors
+DM Serif Display: © Colophon Foundry
+Poppins: © Indian Type Foundry
+Great Vibes: © TypeSETit
