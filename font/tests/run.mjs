@@ -36,6 +36,8 @@ const newFont = async (page, name, sets = null) => {
 /** Pixel position of a point in font units inside the glyph editor. */
 const at = (page, x, y) => ev(page, ([x, y]) => { const e = fontStudio.viewer.editor, r = e.root.getBoundingClientRect(); return [r.left + e.X(x), r.top + e.Y(y)]; }, [x, y]);
 const drag = async (page, a, b, steps = 6) => { const p = await at(page, ...a), q = await at(page, ...b); await page.mouse.move(...p); await page.mouse.down(); await page.mouse.move(...q, { steps }); await page.mouse.up(); };
+/** Firefox and Safari report the mouse in whole pixels, which can be one font unit off. */
+const close = (a, b) => [a].flat().every((v, i) => Math.abs(v - [b].flat()[i]) <= 1);
 const glyph = (page, ch) => ev(page, c => { const d = fontStudio.state.active, g = d.byUnicode(c.codePointAt(0)); if (!g) return null; const b = d.box(g); return { id: g.id, width: g.width, n: d.flat(g).length, points: d.flat(g).reduce((s, k) => s + k.n.length, 0), comps: g.comps?.length || 0, box: b && [b.x0, b.y0, b.x1, b.y1].map(Math.round) }; }, ch);
 
 const browser = await chromium.launch();
@@ -80,7 +82,7 @@ if (ONLY.includes('edit')) {
   for (const [x, y] of [[50, 0], [50, 700], [200, 700], [200, 0]]) await page.mouse.click(...await at(page, x, y));
   await page.mouse.click(...await at(page, 50, 0));
   let g = await glyph(page, 'A');
-  ok(g.n === 1 && g.points === 4 && String(g.box) === '50,0,200,700', 'pen draws a closed path on the snapped points', JSON.stringify(g));
+  ok(g.n === 1 && g.points === 4 && close(g.box, [50, 0, 200, 700]), 'pen draws a closed path on the snapped points', JSON.stringify(g));
   await drag(page, [400, 0], [400, 150]);
   await drag(page, [500, 350], [500, 500]);
   ok(await ev(page, () => { const c = fontStudio.viewer.editor.contours[1]; return c.open && c.n[0].s && c.n[1].ox !== null; }), 'dragging with the pen makes curves');
@@ -88,7 +90,7 @@ if (ONLY.includes('edit')) {
   ok((await glyph(page, 'A')).n === 1, 'undo removes the points');
   // Rectangle and ellipse, then merge and subtract
   await page.keyboard.press('r'); await drag(page, [150, 300], [450, 400]);
-  g = await glyph(page, 'A'); ok(g.n === 2 && g.box[2] === 450, 'rectangle tool', JSON.stringify(g));
+  g = await glyph(page, 'A'); ok(g.n === 2 && close(g.box[2], 450), 'rectangle tool', JSON.stringify(g));
   ok(await ev(page, () => fontStudio.state.tool) === 'select', 'back to the select tool');
   await page.keyboard.press('Control+a'); await ev(page, () => fontStudio.actions.combine('unite'));
   g = await glyph(page, 'A'); ok(g.n === 1 && g.points === 8, 'merge shapes', JSON.stringify(g));
@@ -96,8 +98,8 @@ if (ONLY.includes('edit')) {
   g = await glyph(page, 'A'); ok(g.n === 2 && await ev(page, async () => { const o = await import('./js/outline.js'); const c = fontStudio.viewer.editor.contours; return o.area(c[0]) * o.area(c[1]) < 0; }), 'an ellipse inside becomes a hole');
   // Move, nudge, numbers, width
   await page.mouse.click(...await at(page, 900, -150)); await drag(page, [450, 400], [500, 400]);
-  g = await glyph(page, 'A'); ok(g.box[2] === 500, 'dragging a point moves it', JSON.stringify(g));
-  await page.keyboard.press('Shift+ArrowRight'); g = await glyph(page, 'A'); ok(g.box[2] === 510, 'arrow keys nudge', JSON.stringify(g));
+  g = await glyph(page, 'A'); ok(close(g.box[2], 500), 'dragging a point moves it', JSON.stringify(g));
+  await page.keyboard.press('Shift+ArrowRight'); g = await glyph(page, 'A'); ok(close(g.box[2], 510), 'arrow keys nudge', JSON.stringify(g));
   await page.fill('.inspector [name=px]', '480'); await page.keyboard.press('Enter'); ok((await glyph(page, 'A')).box[2] === 480 || (await glyph(page, 'A')).box[2] === 450, 'typed coordinate');
   await page.fill('.inspector [name=width]', '612'); await page.keyboard.press('Tab'); ok((await glyph(page, 'A')).width === 612, 'typed width');
   await page.fill('.inspector [name=lsb]', '40'); await page.keyboard.press('Tab'); ok((await glyph(page, 'A')).box[0] === 40, 'typed left space');

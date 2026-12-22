@@ -1,0 +1,431 @@
+== ui
+choose1: Datei auswählen
+chooseN: Dateien auswählen
+drop1: oder hier ablegen
+dropN: oder hier ablegen
+private: Deine Dateien bleiben auf diesem Gerät. Nichts wird hochgeladen.
+opens: Öffnet sich in {name}
+steps_h: So geht es
+facts_h: Gut zu wissen
+faq_h: Fragen und Antworten
+related_h: Verwandte Werkzeuge
+more: Alles, was {name} kann
+hub_h: Direkt zur Aufgabe
+hub_p: Wähle eine Datei, und das passende Werkzeug öffnet sich damit.
+busy: Wird geöffnet…
+
+== merge-pdf | pdf-zusammenfuegen | PDF zusammenfügen
+T: PDF zusammenfügen kostenlos, ohne Upload und Anmeldung
+D: Mehrere PDFs und Bilder im Browser zu einer PDF-Datei verbinden und Seiten sortieren. Kostenlos, ohne Wasserzeichen, ohne Upload.
+H: PDF-Dateien zusammenfügen
+L: Verbinde mehrere PDFs zu einem Dokument und bringe die Seiten in die richtige Reihenfolge.
+S: Wähle zwei oder mehr PDF-Dateien aus. JPG- und PNG-Bilder können dabei sein.
+S: Alle Seiten öffnen sich zusammen in der Seitenübersicht. Zieh sie an die richtige Stelle und lösche, was du nicht brauchst.
+S: Speichere das Ergebnis als eine PDF-Datei.
+F: Die Seiten werden unverändert übernommen. Text bleibt markierbar, Bilder behalten ihre Qualität.
+F: Vor dem Speichern kannst du einzelne Seiten drehen, verdoppeln oder entfernen.
+F: Kein Wasserzeichen und keine Grenze bei der Zahl der Dateien.
+F: Geschützte PDFs funktionieren, wenn du das Passwort kennst.
+Q: In welcher Reihenfolge werden die Dateien verbunden?
+A: In der Reihenfolge, in der dein Browser sie übergibt, meist nach Dateiname. Die Reihenfolge aller Seiten kannst du danach in der Seitenübersicht ändern.
+Q: Kann ich später noch ein PDF hinzufügen?
+A: Ja. Rufe den Befehl zum Zusammenfügen noch einmal auf und wähle weitere Dateien. Sie werden nach der letzten Seite eingefügt.
+
+== compress-pdf | pdf-komprimieren | PDF komprimieren
+T: PDF komprimieren kostenlos – Größe vorab sehen
+D: PDF für E-Mail und Upload verkleinern. Vier Stufen, die echte Dateigröße siehst du vorher. Kostenlos, im Browser, ohne Upload.
+H: PDF komprimieren
+L: Mach ein PDF klein genug für E-Mails und Formulare und sieh die neue Größe, bevor du dich entscheidest.
+S: Wähle dein PDF aus.
+S: Der Editor berechnet vier Stufen von sanft bis maximal und zeigt zu jeder die Größe an.
+S: Wähle eine Stufe, prüfe die Seiten und speichere.
+F: Text bleibt auf jeder Stufe scharf und markierbar. Nur Bilder verlieren an Auflösung.
+F: Die sanfte Stufe lässt Bilder unberührt und räumt nur die Dateistruktur auf.
+F: Die empfohlene Stufe bringt Bilder auf 150 dpi. Das reicht für Bildschirme und die meisten Ausdrucke.
+F: Die Originaldatei ändert sich erst, wenn du sie überschreibst.
+Q: Warum wird mein PDF kaum kleiner?
+A: PDFs, die vor allem Text enthalten, sind schon klein. Am meisten bringt es bei Scans und Dokumenten mit vielen Fotos.
+Q: Kann ich eine bestimmte Größe erreichen, zum Beispiel 2 MB?
+A: Eine genaue Zielgröße gibt es für PDFs nicht. Du siehst aber die Größe aller vier Stufen und kannst die passende wählen.
+
+== sign-pdf | pdf-unterschreiben | PDF unterschreiben
+T: PDF unterschreiben online kostenlos – ohne Upload
+D: Unterschrift in ein PDF einfügen: zeichnen, tippen oder als Bild. Kostenlos, ohne Konto, das Dokument wird nie hochgeladen.
+H: PDF unterschreiben
+L: Setz deine Unterschrift unter einen Vertrag oder ein Formular, ohne zu drucken und ohne das Dokument an einen Dienst zu schicken.
+S: Wähle das PDF, das du unterschreiben möchtest.
+S: Zeichne deine Unterschrift mit Maus, Finger oder Stift, tippe deinen Namen oder lade ein Bild davon.
+S: Klicke an die richtige Stelle, passe die Größe an und speichere das PDF.
+F: Bei einem Foto deiner Unterschrift lässt sich der weiße Hintergrund automatisch entfernen.
+F: Du kannst Unterschriften in diesem Browser behalten und beim nächsten Mal wieder verwenden.
+F: Formularfelder, Datum und Notizen kannst du gleich mit ausfüllen.
+F: Die Unterschrift wird Teil des PDFs und ist in jedem PDF-Programm zu sehen.
+Q: Ist das eine digitale Signatur mit Zertifikat?
+A: Nein. Es ist ein Bild deiner Unterschrift auf der Seite, wie bei einem unterschriebenen und eingescannten Dokument. Brauchst du eine qualifizierte elektronische Signatur, nutze einen zertifizierten Vertrauensdienst.
+Q: Können andere mein Dokument sehen?
+A: Nein. Das PDF wird auf deinem Gerät geöffnet und unterschrieben und nirgendwohin gesendet.
+
+== split-pdf | pdf-teilen | PDF teilen
+T: PDF teilen kostenlos – nach Seitenbereichen trennen
+D: PDF in mehrere Dateien teilen, nach Seitenbereichen oder alle paar Seiten, und als ZIP laden. Kostenlos, im Browser, ohne Upload.
+H: PDF teilen
+L: Mach aus einem langen PDF mehrere kleine, nach Seitenbereichen oder in gleichen Teilen.
+S: Wähle das PDF aus.
+S: Lege fest, nach wie vielen Seiten eine neue Datei beginnt, oder gib Bereiche ein, zum Beispiel 1-3, 4-6, 7-.
+S: Lade alle Teile zusammen als ZIP-Datei herunter.
+F: Jeder Bereich wird ein eigenes PDF.
+F: Die Seiten werden verlustfrei übernommen, Text und Links bleiben erhalten.
+F: Brauchst du nur ein paar Seiten, markiere sie in der Seitenliste und extrahiere sie.
+F: Auch lange Dokumente gehen. Grenzen setzt nur der Speicher deines Geräts.
+Q: Kann ich ein PDF in einzelne Seiten zerlegen?
+A: Ja. Lass die Einstellung auf einer neuen Datei pro Seite, dann wird jede Seite ein eigenes PDF.
+Q: Kann ich stattdessen Seiten löschen?
+A: Ja. Schließe das Fenster zum Teilen, markiere die Seiten in der Seitenliste, lösche sie und speichere.
+
+== jpg-to-pdf | jpg-in-pdf | JPG in PDF
+T: JPG in PDF umwandeln kostenlos – Bilder zu einem PDF
+D: JPG-, PNG- und WebP-Bilder in ein PDF umwandeln, in A4, Letter oder Bildgröße. Kostenlos, ohne Wasserzeichen, ohne Upload.
+H: JPG in PDF umwandeln
+L: Mach aus Fotos, Scans oder Screenshots ein ordentliches PDF mit einem Bild pro Seite.
+S: Wähle ein oder mehrere Bilder aus (JPG, PNG oder WebP).
+S: Wähle die Seitengröße: A4, Letter oder so groß wie das Bild.
+S: Sortiere bei Bedarf die Seiten und speichere das PDF.
+F: Quer aufgenommene Fotos werden richtig herum gedreht.
+F: Vor dem Speichern kannst du Text, eine Unterschrift oder Seitenzahlen ergänzen.
+F: Die Texterkennung (OCR) für Deutsch und Englisch macht gescannte Seiten durchsuchbar.
+F: Wird das PDF zu groß, komprimierst du es gleich im selben Fenster.
+Q: Kann ich mehrere Bilder in ein PDF packen?
+A: Ja, wähle sie einfach alle auf einmal aus. Jedes Bild bekommt eine eigene Seite.
+Q: Geht das auch mit HEIC-Fotos vom iPhone?
+A: Nicht in jedem Browser. Wandle sie zuerst auf unserer Seite HEIC in JPG um, das klappt überall.
+
+== pdf-to-jpg | pdf-in-jpg | PDF in JPG
+T: PDF in JPG umwandeln kostenlos – bis 300 dpi
+D: PDF-Seiten als JPG oder PNG mit 72, 150 oder 300 dpi speichern, einzeln oder alle. Kostenlos, im Browser, ohne Upload.
+H: PDF in JPG umwandeln
+L: Speichere die Seiten eines PDFs als Bilder für Folien, Chats oder Webseiten.
+S: Wähle das PDF aus.
+S: Wähle JPG oder PNG, die Auflösung und die gewünschten Seiten.
+S: Lade das Bild herunter. Mehrere Seiten kommen als eine ZIP-Datei.
+F: Drei Auflösungen: 72 dpi für Bildschirme, 150 dpi als Standard und 300 dpi zum Drucken.
+F: PNG eignet sich besser für Zeichnungen und kleine Schrift, JPG für Fotos.
+F: Kommentare, Unterschriften und andere Änderungen aus dem Editor sind mit im Bild.
+F: Du kannst auch die Originalbilder aus einem PDF herausholen, ohne die Seiten umzuwandeln.
+Q: Kann ich nur eine einzelne Seite umwandeln?
+A: Ja. Gib im Exportfenster die Seitenzahl ein, zum Beispiel 3 oder 2-5.
+Q: Lässt sich der Text im Bild noch markieren?
+A: Nein, ein Bild enthält keinen Text. Willst du mit dem Text weiterarbeiten, wandle das PDF in Word um.
+
+== pdf-to-word | pdf-in-word | PDF in Word
+T: PDF in Word umwandeln kostenlos – DOCX ohne Upload
+D: Text eines PDFs im Browser in eine bearbeitbare Word-Datei (DOCX) umwandeln. Überschriften und Fettschrift bleiben. Ohne Upload.
+H: PDF in Word umwandeln
+L: Hol den Text eines PDFs in ein Word-Dokument, das du bearbeiten kannst.
+S: Wähle das PDF aus.
+S: Bestätige die Umwandlung in Word.
+S: Lade die .docx-Datei herunter und öffne sie in Word, LibreOffice oder unserem Document Studio.
+F: Absätze, Überschriften, Schriftgrößen, Fett- und Kursivschrift werden übernommen.
+F: Bilder, Tabellen und mehrspaltige Layouts werden nicht nachgebaut. Die Word-Datei enthält den Text.
+F: Scans brauchen vorher die Texterkennung. Sie ist für Deutsch und Englisch eingebaut.
+F: Willst du nur ein paar Wörter ändern, bearbeite das PDF lieber direkt auf der Seite.
+Q: Warum sieht die Word-Datei anders aus als das PDF?
+A: Ein PDF speichert die Position jedes Buchstabens, aber keine Absätze oder Tabellen. Wir setzen den Fließtext neu zusammen, dadurch wird das Layout einfacher.
+Q: Kann ich Tabellen umwandeln?
+A: Nimm für Tabellen den Excel-Export in PDF Studio. Er ordnet den Text in Zeilen und Spalten.
+
+== word-to-pdf | word-in-pdf | Word in PDF
+T: Word in PDF umwandeln kostenlos – DOCX ohne Upload
+D: Word-Dateien (DOCX) im Browser in PDF umwandeln, mit echtem Text, Links und Lesezeichen. Vorher prüfen und korrigieren. Kostenlos.
+H: Word in PDF umwandeln
+L: Mach aus einem Word-Dokument ein PDF und sieh dir die Seiten an, bevor du speicherst.
+S: Wähle deine .docx-Datei aus.
+S: Das Dokument öffnet sich Seite für Seite. Tippfehler kannst du gleich dort korrigieren.
+S: Bestätige und speichere das PDF.
+F: Das PDF enthält echten Text, der sich markieren, durchsuchen und vorlesen lässt.
+F: Links funktionieren, und Überschriften werden zu Lesezeichen.
+F: Übliche Office-Schriften wie Calibri und Cambria werden durch freie Schriften mit gleichen Buchstabenbreiten ersetzt. So bleiben die Zeilenumbrüche gleich.
+F: Diagramme und Formeln aus der Word-Datei lassen sich hier nicht bearbeiten. Prüfe solche Seiten, bevor du das PDF verschickst.
+Q: Öffnet der Editor auch alte .doc-Dateien?
+A: Nein, nur .docx und .dotx. Speichere eine alte .doc-Datei zuerst in Word oder LibreOffice als .docx.
+Q: Wird das Dokument auf einen Server geladen?
+A: Nein. Die Umwandlung läuft in deinem Browser. Das ist wichtig bei Verträgen, Bewerbungen und anderen privaten Unterlagen.
+
+== csv | csv | CSV-Editor
+T: CSV-Editor online kostenlos – öffnen, bereinigen, Excel
+D: CSV- und TSV-Dateien als Tabelle öffnen, sortieren, filtern, Duplikate entfernen, als CSV oder Excel speichern. Ohne Upload.
+H: CSV-Dateien öffnen und bearbeiten
+L: Sieh eine CSV-Datei als richtige Tabelle, bringe sie in Ordnung und speichere sie wieder als CSV oder Excel.
+S: Wähle eine .csv- oder .tsv-Datei. Das Trennzeichen wird von selbst erkannt.
+S: Bearbeite Zellen, sortiere, filtere oder ergänze Formeln und Diagramme.
+S: Speichere als CSV, Excel (.xlsx), ODS oder JSON.
+F: Komma, Semikolon, Tabulator und senkrechter Strich werden als Trennzeichen erkannt.
+F: Das Bereinigen entfernt doppelte und leere Zeilen, kürzt Leerzeichen und teilt Spalten auf.
+F: Mehrere CSV-Dateien lassen sich zu einer Tabelle oder zu einzelnen Blättern verbinden.
+F: 180 Funktionen mit englischen Namen wie SUMIFS und XLOOKUP arbeiten mit deinen Daten.
+Q: Wie mache ich aus einer CSV eine Excel-Datei?
+A: Öffne sie hier und speichere sie als .xlsx. Die Spalten sind dann schon getrennt.
+Q: Kann ich das für Kundendaten nutzen?
+A: Die Datei wird auf deinem eigenen Gerät gelesen und gespeichert und weder an uns noch an andere übertragen.
+
+== compress-image | bild-komprimieren | Bild komprimieren
+T: Bild komprimieren kostenlos – JPG, PNG, WebP auf Ziel-KB
+D: JPG, PNG und WebP verkleinern, nach Qualität oder auf eine Größe in KB, mit Größenangabe vorab. Kostenlos, ohne Upload.
+H: Bild komprimieren
+L: Mach ein Foto oder einen Screenshot kleiner und sieh die genaue Dateigröße vor dem Speichern.
+S: Wähle ein Bild aus. Wählst du mehrere, werden alle auf einmal verkleinert.
+S: Vergleiche die Stufen oder gib in KB ein, wie groß die Datei höchstens sein darf.
+S: Speichere das kleinere Bild.
+F: Die angezeigten Größen sind echt: Jede Stufe wird mit deinem Bild berechnet.
+F: PNG-Dateien lassen sich verlustfrei oder mit 256 oder 64 Farben speichern. Das macht Screenshots oft viel kleiner.
+F: Eine kürzere längste Seite spart oft mehr als eine niedrigere Qualität.
+F: Mehrere Bilder werden zusammen als ZIP gespeichert, die Standortdaten werden dabei entfernt.
+Q: Wie bekomme ich ein Foto unter 200 KB?
+A: Wähle Zielgröße, gib 200 ein und speichere. Die beste passende Qualität wird für dich gesucht. Wird das Foto zu grob, verkleinere es auch in Pixeln.
+Q: Welches Format ergibt die kleinste Datei?
+A: Bei Fotos ist WebP meist kleiner als JPG. Bei Zeichnungen und Screenshots probiere PNG mit 256 Farben.
+
+== resize-image | bildgroesse-aendern | Bildgröße ändern
+T: Bildgröße ändern kostenlos – Pixel, Prozent, Social Media
+D: Foto in Pixeln oder Prozent verkleinern oder eine Größe für Instagram, YouTube und mehr wählen. Kostenlos, ohne Upload.
+H: Bildgröße ändern
+L: Bring ein Bild auf genau die Pixel, die du brauchst, oder wähle eine fertige Größe für Social Media.
+S: Wähle ein Bild aus. Wählst du mehrere, werden alle zusammen angepasst.
+S: Gib Breite und Höhe oder Prozent ein, oder wähle eine Vorgabe.
+S: Speichere als JPG, PNG oder WebP.
+F: Vorgaben für Instagram, Storys, Links auf LinkedIn und Facebook, YouTube-Vorschaubilder, Full HD und 4K.
+F: Das Seitenverhältnis bleibt gleich, solange du es nicht freigibst.
+F: Hat eine Vorgabe eine andere Form, wird das Foto von der Mitte aus zugeschnitten und nicht verzerrt.
+F: Bei mehreren Bildern legst du die längste Seite fest und bekommst alle als ZIP.
+Q: Verliert ein Bild an Qualität, wenn ich die Größe ändere?
+A: Beim Verkleinern sieht man kaum etwas. Beim Vergrößern kommen keine Details dazu, das Bild kann weich wirken.
+Q: Wie bestimme ich, welcher Teil des Fotos bleibt?
+A: Nimm zuerst das Werkzeug Zuschneiden. Es bietet feste Formate wie 1:1, 4:5 und 16:9.
+
+== heic-to-jpg | heic-in-jpg | HEIC in JPG
+T: HEIC in JPG umwandeln kostenlos – iPhone-Fotos ohne Upload
+D: HEIC-Fotos vom iPhone in JPG, PNG oder WebP umwandeln, einzeln oder viele auf einmal. Kostenlos, ohne Upload, ohne Standortdaten.
+H: HEIC in JPG umwandeln
+L: Mach aus iPhone-Fotos JPG-Dateien, die sich auf jedem Computer öffnen lassen.
+S: Wähle ein oder mehrere .heic-Fotos aus.
+S: JPG ist schon eingestellt. Qualität und Format kannst du ändern.
+S: Speichere das Foto. Mehrere Fotos kommen als eine ZIP-Datei.
+F: Geht auch unter Windows, Android und Linux, wo viele Programme HEIC nicht öffnen.
+F: Das JPG enthält weder Standort noch Kameradaten, du kannst es also unbesorgt teilen.
+F: Vor dem Speichern kannst du das Foto zuschneiden, aufhellen oder verkleinern.
+F: Deine Fotos bleiben auf deinem Gerät. Das können viele Online-Umwandler nicht von sich sagen.
+Q: Sieht das Foto als JPG schlechter aus?
+A: Mit der voreingestellten Qualität siehst du kaum einen Unterschied. Die JPG-Datei ist oft größer als die HEIC-Datei.
+Q: Wie nimmt mein iPhone gleich in JPG auf?
+A: Öffne in den iPhone-Einstellungen Kamera, dann Formate, und wähle Maximale Kompatibilität.
+
+== jpg | jpg | JPG-Editor
+T: JPG bearbeiten online kostenlos – JPG-Editor im Browser
+D: JPG öffnen, zuschneiden, aufhellen, beschriften, Gesichter unkenntlich machen, komprimieren oder umwandeln. Kostenlos, ohne Upload.
+H: JPG-Dateien bearbeiten
+L: Öffne ein JPG und ändere, was du brauchst: Ausschnitt, Licht und Farbe, Text, Unschärfe, Größe oder Format.
+S: Wähle eine JPG-Datei aus.
+S: Schneide zu, passe Farben an, setze Text und Pfeile oder verdecke Gesichter und Kennzeichen.
+S: Speichere als JPG oder wandle in PNG, WebP oder AVIF um.
+F: Du siehst zu jeder Qualität die genaue Dateigröße, bevor du speicherst.
+F: Der Bereich Metadaten zeigt Kamera- und GPS-Daten und entfernt sie auf Wunsch.
+F: Solange das Foto offen ist, lassen sich alle Änderungen rückgängig machen.
+F: PNG, WebP, HEIC, AVIF, GIF und BMP lassen sich ebenso öffnen.
+Q: Was ist der Unterschied zwischen JPG und JPEG?
+A: Es gibt keinen. Beide Endungen stehen für dasselbe Format.
+Q: Wird ein JPG bei jedem Speichern schlechter?
+A: Ein wenig, denn JPG lässt jedes Mal feine Details weg. Mach alle Änderungen in einem Durchgang und behalte das Original, oder speichere zwischendurch als PNG.
+
+== compress-video | video-komprimieren | Video komprimieren
+T: Video komprimieren kostenlos – auf 8, 25 oder 50 MB
+D: MP4, MOV und WebM für E-Mail, Discord und WhatsApp verkleinern, nach Größe oder Qualität. Kostenlos, ohne Wasserzeichen, ohne Upload.
+H: Video komprimieren
+L: Mach ein Video klein genug für E-Mail und Chats, ohne es vorher hochzuladen.
+S: Wähle das Video aus.
+S: Wähle eine Qualität oder lass es auf 8, 25 oder 50 MB bringen. Die erwartete Größe wird angezeigt.
+S: Exportiere das Video als MP4 oder WebM.
+F: Du wartest auf keinen Upload, denn das Video wird auf deinem eigenen Gerät umgewandelt.
+F: Du kannst auch die Auflösung senken, zum Beispiel von 4K auf 1080p oder 720p.
+F: Am meisten sparst du, wenn du vorher Anfang und Ende kürzt.
+F: Kein Wasserzeichen und kein Konto.
+Q: Wie lange dauert das?
+A: Das hängt von deinem Gerät und von Länge und Auflösung des Videos ab. Lass den Tab offen, bis der Export fertig ist.
+Q: Welche Videos kann ich öffnen?
+A: Alle, die dein Browser abspielen kann, meist MP4, MOV und WebM. Chrome und Edge unterstützen die meisten Formate.
+
+== trim-video | video-schneiden | Video schneiden
+T: Video schneiden online kostenlos – ohne Wasserzeichen
+D: Anfang, Ende oder ein Stück aus der Mitte eines Videos wegschneiden, bildgenau oder ohne Umwandeln. Kostenlos, ohne Upload.
+H: Video schneiden
+L: Behalte nur den Teil eines Videos, den du willst, oder schneide ein Stück aus der Mitte heraus.
+S: Wähle das Video aus.
+S: Zieh die beiden Griffe auf dem Filmstreifen oder gib die genauen Zeiten ein.
+S: Exportiere das geschnittene Video.
+F: Der genaue Modus schneidet bei dem Bild, das du gewählt hast.
+F: Der schnelle Modus kopiert das Video ohne Umwandeln und damit ohne Qualitätsverlust. Der Schnitt liegt dann beim nächsten Schlüsselbild.
+F: Auf der Zeitleiste kannst du mehrere Clips verbinden, das Tempo ändern und Text oder Untertitel ergänzen.
+F: Das Originalvideo auf deiner Festplatte bleibt unverändert.
+Q: Wie entferne ich ein Stück in der Mitte?
+A: Stelle das Schnittfenster von Behalten auf Herausschneiden um. Die beiden übrigen Teile werden verbunden.
+Q: Gibt es eine Höchstlänge?
+A: Keine feste. Lange Videos brauchen mehr Speicher und Zeit auf deinem Gerät.
+
+== mp4-to-gif | mp4-in-gif | MP4 in GIF
+T: MP4 in GIF umwandeln kostenlos – Video zu GIF
+D: MP4-, MOV- oder WebM-Clips in animierte GIFs umwandeln, Breite und Bilder pro Sekunde wählen. Kostenlos, ohne Upload.
+H: MP4 in GIF umwandeln
+L: Mach aus einem kurzen Videoclip ein animiertes GIF für Chats, Webseiten und Folien.
+S: Wähle das Video aus.
+S: Stelle die Breite von 320 bis 1080 Pixel und die Bilder pro Sekunde ein.
+S: Exportiere das GIF.
+F: GIF ist im Exportfenster schon ausgewählt.
+F: Rund 480 Pixel und 12 Bilder pro Sekunde passen gut für Chats.
+F: Willst du nur einen Teil des Videos, schließe das Exportfenster und kürze zuerst den Clip.
+F: GIFs haben keinen Ton.
+Q: Warum ist mein GIF so groß?
+A: Das GIF-Format komprimiert schlecht. Kürze den Clip, nimm eine kleinere Breite oder weniger Bilder pro Sekunde. Unter zehn Sekunden klappt es am besten.
+Q: Kann ich Text auf das GIF setzen?
+A: Ja. Füge vor dem Export auf der Zeitleiste einen Text hinzu.
+
+== mp4-to-mp3 | mp4-in-mp3 | MP4 in MP3
+T: MP4 in MP3 umwandeln kostenlos – Ton aus Video
+D: Ton aus MP4-, MOV- oder WebM-Videos als MP3 oder WAV speichern, mit 128, 192 oder 320 kbit/s. Kostenlos, im Browser, ohne Upload.
+H: MP4 in MP3 umwandeln
+L: Hol den Ton aus einem Video und speichere ihn als MP3-Datei.
+S: Wähle das Video aus.
+S: Wähle MP3 mit 128, 192 oder 320 kbit/s oder verlustfreies WAV.
+S: Speichere die Audiodatei.
+F: Zu jedem Format wird die erwartete Dateigröße angezeigt.
+F: Vor dem Speichern kannst du den Ton schneiden, ein- und ausblenden oder lauter machen.
+F: 192 kbit/s sind eine gute Wahl für Musik, für Sprache genügen 128 kbit/s.
+F: Das Video selbst bleibt unverändert.
+Q: Kann ich einen YouTube-Link verwenden?
+A: Nein. Die Seite arbeitet mit Videodateien auf deinem Gerät und lädt nichts von anderen Webseiten herunter.
+Q: Mein Video wird nicht gelesen. Was kann ich tun?
+A: Vielleicht kennt dein Browser das Tonformat nicht. Probiere eine aktuelle Version von Chrome oder Edge.
+
+== mp3 | mp3 | MP3-Editor
+T: MP3 schneiden online kostenlos – MP3-Editor im Browser
+D: MP3 schneiden, ein- und ausblenden, lauter machen, verbinden und als MP3 oder WAV speichern. Kostenlos, ohne Upload und Anmeldung.
+H: MP3-Dateien bearbeiten
+L: Schneide ein Lied oder eine Aufnahme, blende sie aus, mach sie lauter und speichere wieder als MP3.
+S: Wähle eine oder mehrere MP3-Dateien aus.
+S: Zieh über die Wellenform, um einen Teil zu markieren, und kürze, lösche, blende oder ändere die Lautstärke.
+S: Exportiere als MP3 mit 128, 192 oder 320 kbit/s oder als WAV.
+F: Die Auswahl ist auf die Millisekunde genau, zum Beispiel für Klingeltöne.
+F: Normalisieren macht leise Aufnahmen lauter, ohne zu verzerren.
+F: Stimme verbessern entfernt Rumpeln und gleicht Sprache aus.
+F: Mehrere Dateien lassen sich mit Überblendung verbinden, und eine lange Datei lässt sich an Markern teilen.
+Q: Kann ich auch andere Formate als MP3 öffnen?
+A: Ja: WAV, FLAC, OGG und M4A und den Ton von Videos.
+Q: Leidet die Qualität, wenn ich eine MP3 erneut speichere?
+A: Ein wenig, denn MP3 wird jedes Mal neu komprimiert. Nimm 320 kbit/s, oder WAV, wenn du später weiterarbeiten willst.
+
+== json-formatter | json-formatieren | JSON formatieren
+T: JSON formatieren und prüfen kostenlos – im Browser
+D: JSON formatieren, prüfen und verkleinern, Fehler mit Zeile und Spalte finden, Schlüssel sortieren, in YAML wandeln. Ohne Upload.
+H: JSON formatieren und prüfen
+L: Mach JSON lesbar, finde den Fehler darin oder verkleinere es auf eine Zeile.
+S: Wähle eine JSON-Datei, oder starte ohne Datei und füge dein JSON ein.
+S: Es wird sofort geprüft. Stimmt etwas nicht, siehst du Zeile und Spalte.
+S: Wähle Schön formatieren, Minimieren oder In YAML umwandeln und wende es an.
+F: Einrücken mit zwei Leerzeichen, vier Leerzeichen oder Tabs.
+F: Schlüssel lassen sich alphabetisch sortieren. So sind zwei Dateien leichter zu vergleichen.
+F: XML, YAML und CSS formatierst du im selben Fenster.
+F: Deine Daten werden auf deinem Gerät verarbeitet. API-Antworten und Konfigurationsdateien bleiben privat.
+Q: Was sind die häufigsten Fehler in JSON?
+A: Ein Komma nach dem letzten Eintrag, einfache statt doppelte Anführungszeichen und eine fehlende Klammer. Die Schaltfläche zum Springen bringt dich direkt zur Stelle.
+Q: Kann ich YAML wieder in JSON umwandeln?
+A: Ja. Füge das YAML ein und wähle In JSON umwandeln.
+B: JSON ohne Datei einfügen
+
+== xml | xml | XML-Editor
+T: XML-Editor online kostenlos – formatieren und prüfen
+D: XML-Dateien öffnen, bearbeiten und formatieren, mit Farben und Fehlern nach Zeile und Spalte. Kostenlos, im Browser, ohne Upload.
+H: XML bearbeiten und formatieren
+L: Öffne eine XML-Datei, lies sie mit farbigen Tags, finde Fehler und bring die Einrückung in Ordnung.
+S: Wähle eine XML-Datei, oder starte ohne Datei und füge den Code ein.
+S: Bearbeite sie mit Hervorhebung, Suchen und Ersetzen und einer Gliederung der Elemente.
+S: Wähle Formatieren und prüfen, um sie einzurücken oder zu minimieren, und speichere.
+F: Fehler werden mit genauer Zeile und Spalte angezeigt.
+F: Öffnet auch SVG-, XSD-, XSL- und plist-Dateien.
+F: Kodierungen wie UTF-8, UTF-16 und Windows-1252 werden erkannt.
+F: Zwei Fassungen einer Datei lassen sich nebeneinander vergleichen.
+Q: Wird meine Datei gegen ein Schema (XSD) geprüft?
+A: Nein. Die Prüfung sagt dir, ob das XML wohlgeformt ist, ob also zum Beispiel jeder Tag geschlossen ist. Ein Schema prüft sie nicht.
+Q: Wie groß darf die Datei sein?
+A: Bis 60 MB.
+B: XML ohne Datei einfügen
+
+== sql | sql | SQL-Editor
+T: SQL-Editor online kostenlos – .sql-Dateien bearbeiten
+D: .sql-Dateien öffnen und bearbeiten, mit Hervorhebung, Gliederung, Regex-Suche und Dateivergleich. Kostenlos, im Browser, ohne Upload.
+H: SQL-Dateien öffnen und bearbeiten
+L: Lies und ändere SQL-Skripte und Datenbank-Dumps mit farbigen Schlüsselwörtern und klarer Gliederung.
+S: Wähle eine .sql-Datei oder beginne mit einer leeren.
+S: Bearbeite sie mit Hervorhebung und mit Suchen und Ersetzen, auch mit regulären Ausdrücken.
+S: Speichere die Datei mit den Zeilenenden und der Kodierung, die du brauchst.
+F: Die Gliederung listet Tabellen, Sichten, Funktionen und andere Objekte auf. So springst du durch lange Skripte.
+F: Zwei Skripte lassen sich nebeneinander und zeichengenau vergleichen.
+F: Dateien bis 60 MB lassen sich öffnen.
+F: Praktisch, wenn du einen Dump lesen willst, ohne ein Datenbankprogramm zu installieren.
+Q: Kann ich hier Abfragen ausführen?
+A: Nein. Das ist ein Editor für SQL-Text. Er verbindet sich mit keiner Datenbank und führt nichts aus.
+Q: Welche SQL-Dialekte werden unterstützt?
+A: Die Hervorhebung kennt die üblichen Schlüsselwörter von Standard-SQL. Skripte für MySQL, PostgreSQL, SQLite und andere sind damit gut lesbar.
+B: Leere SQL-Datei beginnen
+
+== compare-text | texte-vergleichen | Texte vergleichen
+T: Texte vergleichen online kostenlos – Unterschiede finden
+D: Zwei Texte oder Dateien nebeneinander vergleichen und jeden Unterschied zeichengenau sehen. Kostenlos, im Browser, ohne Upload.
+H: Zwei Texte vergleichen
+L: Sieh, was sich zwischen zwei Fassungen eines Textes, eines Vertragsentwurfs oder einer Quelldatei geändert hat.
+S: Wähle zwei Dateien, oder starte ohne Dateien und füge beide Texte ein.
+S: Unterschiede sind farbig markiert, bis auf das einzelne Zeichen.
+S: Korrigiere eine der beiden Seiten oder speichere die Unterschiede als .diff-Datei.
+F: Zeig die Texte nebeneinander oder als einen Text an.
+F: Leerzeichen lassen sich ignorieren und unveränderte Zeilen ausblenden.
+F: Geht mit einfachem Text, Code, CSV, JSON, HTML und anderen Textdateien.
+F: Keiner der Texte verlässt dein Gerät.
+Q: Kann ich Word- oder PDF-Dateien vergleichen?
+A: Als Dateien hier nicht. Kopiere den Text aus beiden Fassungen und füge ihn ein. Für zwei PDFs hat PDF Studio ein eigenes Werkzeug zum Vergleichen.
+Q: Kann ich den Text beim Vergleichen korrigieren?
+A: Ja. Beide Seiten lassen sich bearbeiten, und die Markierungen passen sich beim Tippen an.
+B: Zwei Texte einfügen
+
+== html | html | HTML-Editor
+T: HTML-Editor online kostenlos – visuell und im Code
+D: HTML-Datei öffnen und direkt auf der Seite oder im Code bearbeiten, beide Ansichten bleiben gleich. Kostenlos, ohne Upload.
+H: HTML-Dateien öffnen und bearbeiten
+L: Ändere eine Webseite, indem du sie anklickst, den Code bearbeitest oder beides nebeneinander nutzt.
+S: Wähle eine .html-Datei oder eine Website als ZIP.
+S: Doppelklicke auf Text, um ihn zu ändern, tausche Bilder aus oder bearbeite HTML und CSS in der geteilten Ansicht.
+S: Speichere die Datei oder exportiere die ganze Website als ZIP.
+F: Die Vorschau zeigt die Seite auf Desktop, Tablet und Handy.
+F: Das Aufräumen entfernt überflüssigen Code aus Word und Google Docs und formatiert oder minimiert das HTML.
+F: Titel, Beschreibung und Social-Media-Vorschau bearbeitest du in einem Formular.
+F: Du kannst auch alles als eine einzige HTML-Datei exportieren.
+Q: Kann ich eine Seite bearbeiten, die schon online ist?
+A: Speichere sie zuerst aus dem Browser oder lade sie von deinem Webspace. Öffne die Datei dann hier, bearbeite sie und lade sie selbst wieder hoch.
+Q: Kann ich ohne Datei eine neue Seite anfangen?
+A: Ja, mit einer Vorlage oder leer. Die Schaltfläche unter dem Dateifeld bringt dich dorthin.
+B: Mit einer Vorlage beginnen
+
+== templates | vorlagen | Vorlagen
+T: Kostenlose Vorlagen – Brief, Rechnung, Lebenslauf, Budget
+D: Kostenlose Vorlagen für Briefe, Rechnungen, Lebensläufe, Budgets, Präsentationen, Diagramme und Logos. Öffnen und losschreiben.
+H: Kostenlose Vorlagen
+L: Wähle eine Vorlage. Sie öffnet sich im passenden Editor, fertig zum Ausfüllen, und du speicherst sie als normale Word-, Excel-, PowerPoint- oder PDF-Datei.
+Q: Kosten die Vorlagen etwas?
+A: Nein. Alle Vorlagen sind kostenlos, ohne Konto und ohne Wasserzeichen.
+Q: In welchen Formaten kann ich sie speichern?
+A: Dokumente als DOCX und PDF, Tabellen als XLSX, ODS, CSV und PDF, Folien als PPTX und PDF, Diagramme als SVG, PNG und PDF.
+G: document | Briefe und Dokumente
+G: spreadsheet | Tabellen
+G: presentation | Präsentationen
+G: diagram | Diagramme
+G: more | Lebensläufe, Logos, Websites und mehr
+M: resume | Lebenslauf | 10 Designs, die Bewerbermanagement-Systeme lesen können
+M: logo | Logo | Schriftzüge, Monogramme, Abzeichen und Icon-Layouts
+M: website | Website | Landingpage, Portfolio, Linkseite und mehr
+M: font | Schrift | 9 fertige Designs zum Anpassen und Umzeichnen
+M: ebook | E-Book | Roman mit Kapiteln, Inhalt und Cover

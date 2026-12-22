@@ -1,0 +1,36 @@
+# Testing in Firefox and in Safari's engine
+
+`engine.mjs` runs any app's `tests/run.mjs` in Firefox or WebKit without changing the test:
+
+    python3 -m http.server 8140 &                      (in the repository root)
+    BROWSER=webkit SECTIONS=edit node --import ./shared/tests/engine.mjs \
+      drawing/tests/run.mjs http://localhost:8140/drawing/ /tmp/out
+
+`BROWSER` is `webkit` or `firefox`. `PLAYWRIGHT` is the path to Playwright's `index.mjs` if it is not the default one, `MAC=1` makes the page believe it runs on a Mac (⌘ instead of Ctrl).
+
+- Run one section per process in Firefox. With several windows in one browser, its mouse and keyboard events get mixed up.
+- Firefox needs a sound output for the playback tests of Audio and MIDI Studio, a silent PulseAudio null sink is enough. The first start of the sound device can take two seconds.
+- Photo and Resume Studio have Python tests: change `p.chromium` to `p.webkit` or `p.firefox` in a copy.
+- Presentation Studio's tests load files from their own folder, so serve the copy they run in.
+
+## What this does not cover
+
+WebKit is the engine inside Safari, not Safari itself. These still need a real Mac or iPhone:
+
+- Recording from the microphone and Drawing Studio's time-lapse (this WebKit build has no `MediaRecorder`).
+- Apple's own video and sound encoders, which Video Studio uses in Safari.
+- Printing, the on-screen keyboard, Apple Pencil and pressure.
+- Files on iCloud, installing to the Dock or the Home Screen.
+
+## Differences found so far
+
+| Where | What happens | What the apps do |
+| --- | --- | --- |
+| WebKit | `execCommand` sends `beforeinput` itself | E-book Studio ignores events from its own commands |
+| WebKit | Event listeners from outside stay silent in a sandboxed frame without `allow-scripts` | Website Studio allows scripts there only in WebKit and blocks them with a content security policy |
+| WebKit | A tap on plain text in a frame sends no `click` | Website Studio also accepts the tap itself |
+| Safari | Canvas can't write WebP and returns PNG | `canWebp()` in `shared/ui.js` hides the option |
+| WebKit | Sound packets of one batch all carry the same time | Video Studio counts them |
+| Firefox | H.264 frames arrive out of order, and the header has doubled bytes | Video Studio uses the Baseline profile and repairs the header |
+| Firefox | `OfflineAudioContext` has no `suspend` | MIDI Studio schedules the whole song at once |
+| Both | Canvas rounds the colours of half-transparent pixels | Drawing Studio writes its own PNG (`drawing/js/png.js`) |

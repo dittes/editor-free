@@ -3,7 +3,7 @@
 // brand kit, new document, template gallery, Monogram Maker and Curved Text Emblem.
 
 import { state, prefs } from './store.js';
-import { el, dialog, segmented, slider, checkboxEl, colorRow, field, selectEl, formatBytes, toast, progress } from './ui.js';
+import { el, dialog, segmented, slider, checkboxEl, colorRow, field, selectEl, formatBytes, toast, progress, canWebp } from './ui.js';
 import { icon } from './icons.js';
 import { t } from './i18n.js';
 import * as ops from './ops.js';
@@ -34,6 +34,7 @@ export async function exportTool(preset = {}) {
   await ops.prepare(doc);
   const saved = prefs('export') || {};
   const o = { format: preset.format || saved.format || 'png', size: saved.size || 1024, custom: saved.custom || 1600, padding: saved.padding ?? 0, transparent: saved.transparent ?? true, variant: 'color', outline: saved.outline ?? true };
+  if (o.format === 'webp' && !canWebp()) o.format = 'png';
   if (preset.size) o.size = preset.size;
   const hasBg = doc.artboard.bgType && doc.artboard.bgType !== 'transparent';
   const img = el('img.exp-img', { alt: '' });
@@ -58,7 +59,7 @@ export async function exportTool(preset = {}) {
   const svgOpts = el('div.stack.tight', outlineBox, el('p.field-hint', t('Outlined text looks the same everywhere. Keep live text only if the fonts are installed where the SVG is used.')));
   const body = el('div.exp-dlg',
     el('div.stack',
-      field('Format', segmented([['png', 'PNG'], ['jpeg', 'JPG'], ['webp', 'WebP'], ['svg', 'SVG']], o.format, v => { o.format = v; update(); })),
+      field('Format', segmented([['png', 'PNG'], ['jpeg', 'JPG'], ...(canWebp() ? [['webp', 'WebP']] : []), ['svg', 'SVG']], o.format, v => { o.format = v; update(); })),
       rasterOpts, svgOpts,
       field('Colours', segmented([['color', 'Full colour'], ['black', 'Black'], ['white', 'White']], o.variant, v => { o.variant = v; update(); }))),
     el('div.stack', preview, info));

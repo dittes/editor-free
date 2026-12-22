@@ -6,6 +6,7 @@ Writes into the editor-free folder (the parent of _src):
   index.html + de/ fr/ es/ cs/ pl/   landing pages (with hreflang)
   assets/                           landing CSS, JS, suite icon, Open Graph images
   sitemap.xml robots.txt CNAME 404.html favicon.svg .nojekyll
+  <name>/ + <lang>/<name>/          entry pages for common searches (entry_pages.py, entries/<lang>.txt)
   <app>/index.html                  SEO block between <!-- seo:start --> and <!-- seo:end -->
 Safe to run again: everything it writes is regenerated.
 """
@@ -17,6 +18,7 @@ SRC = Path(__file__).resolve().parent
 ROOT = SRC.parent
 sys.path.insert(0, str(SRC))
 from content import SITE, LANGS, LANG_NAMES, OG_LOCALE, APPS, T, IMPRINT  # noqa: E402
+from entry_pages import Entries  # noqa: E402
 
 TODAY = date.today().isoformat()
 e = lambda s: html.escape(str(s), quote=True)
@@ -68,6 +70,9 @@ SUITE_ICON = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
 """
 
 
+ENTRY = Entries(SITE, LANGS, LANG_NAMES, OG_LOCALE, APPS, T, [a["id"] for a in APPS])
+
+
 # ─── Landing page ───────────────────────────────────────────────────────────
 def alternates_html(current):
     out = []
@@ -103,6 +108,42 @@ def app_ld(a, lang="en"):
             "featureList": t["feats"], "inLanguage": LANGS, "isAccessibleForFree": True,
             "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"},
             "publisher": {"@id": SITE + "/#org"}}
+
+
+def shell(lang, lang_menu, home=""):
+    """Header and footer shared by the landing pages and the entry pages. home = prefix of the in-page links."""
+    t = T[lang]
+    foot_apps = "".join(f'<li><a href="/{a["id"]}/">{e(a["name"])} · {e(t["apps"][a["id"]]["h"])}</a></li>' for a in APPS)
+    foot_langs = "".join(f'<li><a href="{lang_path(l)}" hreflang="{l}" lang="{l}">{e(LANG_NAMES[l])}</a></li>' for l in LANGS)
+    top = f"""<header class="top">
+    <a class="brand" href="{lang_path(lang)}" aria-label="editor-free.com">
+      <img src="/favicon.svg" alt="" width="26" height="26"><span>editor-free<span class="tld">.com</span></span>
+    </a>
+    <nav class="top-nav" aria-label="Main">
+      <a href="{home}#apps">{e(t['nav_apps'])}</a>
+      <a href="{home}#why">{e(t['nav_why'])}</a>
+      <a href="{home}#faq">{e(t['nav_faq'])}</a>
+    </nav>
+    <div class="top-right">
+      <details class="lang">
+        <summary aria-label="{e(t['lang_label'])}">{icon('globe', 16)}<span>{lang.upper()}</span></summary>
+        <div class="lang-menu">{lang_menu}</div>
+      </details>
+      <button class="icon-btn" id="themeBtn" type="button" aria-label="{e(t['theme'])}" title="{e(t['theme'])}">{icon('moon', 17)}{icon('sun', 17)}</button>
+    </div>
+  </header>"""
+    foot = f"""<footer class="foot">
+    <div class="foot-cols">
+      <div>
+        <a class="brand" href="{lang_path(lang)}"><img src="/favicon.svg" alt="" width="22" height="22"><span>editor-free<span class="tld">.com</span></span></a>
+        <p>{e(t['footer'])}</p>
+      </div>
+      <nav aria-label="{e(t['foot_apps'])}"><h3>{e(t['foot_apps'])}</h3><ul>{foot_apps}</ul></nav>
+      <nav aria-label="{e(t['foot_langs'])}"><h3>{e(t['foot_langs'])}</h3><ul>{foot_langs}</ul></nav>
+    </div>
+    <p class="copy">© {date.today().year} editor-free.com · <a href="/privacy/">{e(t['privacy'])}</a> · <a href="/imprint/">{e(t['imprint'])}</a></p>
+  </footer>"""
+    return top, foot
 
 
 def landing(lang):
@@ -142,8 +183,7 @@ def landing(lang):
     lang_menu = "".join(
         f'<a href="{lang_path(l)}" hreflang="{l}" lang="{l}"{cur if l == lang else ""}>{e(LANG_NAMES[l])}</a>'
         for l in LANGS)
-    foot_apps = "".join(f'<li><a href="/{a["id"]}/">{e(a["name"])} · {e(t["apps"][a["id"]]["h"])}</a></li>' for a in APPS)
-    foot_langs = "".join(f'<li><a href="{lang_path(l)}" hreflang="{l}" lang="{l}">{e(LANG_NAMES[l])}</a></li>' for l in LANGS)
+    top, foot = shell(lang, lang_menu)
     og_alt = "".join(f'\n  <meta property="og:locale:alternate" content="{OG_LOCALE[l]}">' for l in LANGS if l != lang)
 
     return f"""<!DOCTYPE html>
@@ -176,23 +216,7 @@ def landing(lang):
   </script>
 </head>
 <body>
-  <header class="top">
-    <a class="brand" href="{lang_path(lang)}" aria-label="editor-free.com">
-      <img src="/favicon.svg" alt="" width="26" height="26"><span>editor-free<span class="tld">.com</span></span>
-    </a>
-    <nav class="top-nav" aria-label="Main">
-      <a href="#apps">{e(t['nav_apps'])}</a>
-      <a href="#why">{e(t['nav_why'])}</a>
-      <a href="#faq">{e(t['nav_faq'])}</a>
-    </nav>
-    <div class="top-right">
-      <details class="lang">
-        <summary aria-label="{e(t['lang_label'])}">{icon('globe', 16)}<span>{lang.upper()}</span></summary>
-        <div class="lang-menu">{lang_menu}</div>
-      </details>
-      <button class="icon-btn" id="themeBtn" type="button" aria-label="{e(t['theme'])}" title="{e(t['theme'])}">{icon('moon', 17)}{icon('sun', 17)}</button>
-    </div>
-  </header>
+  {top}
 
   <main>
     <section class="hero">
@@ -206,7 +230,7 @@ def landing(lang):
 
     <div class="sections">{''.join(sections)}
     </div>
-
+{ENTRY.links(lang)}
     <section class="why" id="why">
       <h2>{e(t['why_h'])}</h2>
       <div class="why-grid">{why}</div>
@@ -218,17 +242,7 @@ def landing(lang):
     </section>
   </main>
 
-  <footer class="foot">
-    <div class="foot-cols">
-      <div>
-        <a class="brand" href="{lang_path(lang)}"><img src="/favicon.svg" alt="" width="22" height="22"><span>editor-free<span class="tld">.com</span></span></a>
-        <p>{e(t['footer'])}</p>
-      </div>
-      <nav aria-label="{e(t['foot_apps'])}"><h3>{e(t['foot_apps'])}</h3><ul>{foot_apps}</ul></nav>
-      <nav aria-label="{e(t['foot_langs'])}"><h3>{e(t['foot_langs'])}</h3><ul>{foot_langs}</ul></nav>
-    </div>
-    <p class="copy">© {date.today().year} editor-free.com · <a href="/privacy/">{e(t['privacy'])}</a> · <a href="/imprint/">{e(t['imprint'])}</a></p>
-  </footer>
+  {foot}
   <script src="/assets/site.js" defer></script>
   <script type="module">import {{ pageview }} from '/shared/stats.js'; pageview();</script>
 </body>
@@ -407,6 +421,7 @@ def statics(app_ids):
     alt += f'\n    <xhtml:link rel="alternate" hreflang="x-default" href="{SITE}/"/>'
     urls = [f"  <url>\n    <loc>{SITE}{lang_path(l)}</loc>\n    <lastmod>{TODAY}</lastmod>{alt}\n  </url>" for l in LANGS]
     urls += [f"  <url>\n    <loc>{SITE}/{i}/</loc>\n    <lastmod>{TODAY}</lastmod>\n  </url>" for i in app_ids]
+    urls += ENTRY.sitemap(TODAY)
     (ROOT / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n'
@@ -494,7 +509,7 @@ def privacy():
     <h2>5. Reichweitenmessung mit GoatCounter</h2>
     <p>Wir zählen Seitenaufrufe und die Nutzung einzelner Werkzeuge mit GoatCounter (Martin Tournoij, Irland; Server bei Hetzner in Deutschland und Finnland), um zu sehen, welche Editoren genutzt werden. Übermittelt werden die aufgerufene Seite oder der Name des Werkzeugs, die verweisende Seite, die Bildschirmbreite sowie technisch bedingt Ihre IP-Adresse und Browserangaben. GoatCounter setzt keine Cookies, speichert keine Kennungen auf Ihrem Gerät und erstellt keine Profile; die IP-Adresse wird nur kurzzeitig im Arbeitsspeicher genutzt, um das Land abzuleiten und wiederholte Aufrufe innerhalb weniger Stunden nicht doppelt zu zählen, und nicht gespeichert. Dateinamen oder Inhalte Ihrer Dateien werden nie übermittelt. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO; unser berechtigtes Interesse ist die Verbesserung des Angebots. Sie können die Zählung abschalten, indem Sie in der Browserkonsole <code>localStorage.setItem('editorfree.nostats', '1')</code> ausführen. Weitere Informationen: <a href="https://www.goatcounter.com/help/privacy">Datenschutz bei GoatCounter</a>.</p>
     <h2>6. Speicherung in Ihrem Browser</h2>
-    <p>Die Editoren speichern Einstellungen (zum Beispiel Sprache und Farbschema) im lokalen Speicher Ihres Browsers und zuletzt geöffnete Dateien in der IndexedDB Ihres Browsers, damit Sie sie schnell wieder öffnen können. Außerdem werden die Programmdateien für die Offline-Nutzung zwischengespeichert. Diese Daten verlassen Ihr Gerät nicht. Sie können sie jederzeit in den Einstellungen Ihres Browsers löschen. Rechtsgrundlage ist § 25 Abs. 2 Nr. 2 TDDDG, da die Speicherung für die von Ihnen gewünschte Funktion erforderlich ist.</p>
+    <p>Die Editoren speichern Einstellungen (zum Beispiel Sprache und Farbschema) im lokalen Speicher Ihres Browsers und zuletzt geöffnete Dateien sowie Ihre Aufnahmen aus Screen Recorder in der IndexedDB Ihres Browsers, damit Sie sie schnell wieder öffnen können. Wählen Sie eine Datei auf einer unserer Seiten für einzelne Aufgaben (zum Beispiel „PDF zusammenfügen“), wird sie dort ebenfalls kurz abgelegt, bis der Editor sie öffnet, und danach gelöscht, spätestens bei einem späteren Besuch. Außerdem werden die Programmdateien für die Offline-Nutzung zwischengespeichert. Diese Daten verlassen Ihr Gerät nicht. Sie können sie jederzeit in den Einstellungen Ihres Browsers löschen. Rechtsgrundlage ist § 25 Abs. 2 Nr. 2 TDDDG, da die Speicherung für die von Ihnen gewünschte Funktion erforderlich ist.</p>
     <h2>7. Kontakt per E-Mail</h2>
     <p>Wenn Sie uns per E-Mail schreiben, verarbeiten wir Ihre Angaben, um Ihre Anfrage zu beantworten (Art. 6 Abs. 1 lit. b oder f DSGVO), und löschen sie, wenn sie nicht mehr benötigt werden.</p>
     <h2>8. Ihre Rechte</h2>
@@ -512,7 +527,7 @@ def privacy():
     <h2>5. Usage statistics with GoatCounter</h2>
     <p>We count page views and the use of individual tools with GoatCounter (Martin Tournoij, Ireland; servers at Hetzner in Germany and Finland) to see which editors are used. The page or tool name, the referring page, the screen width and, for technical reasons, your IP address and browser details are sent. GoatCounter sets no cookies, stores no identifiers on your device and builds no profiles; the IP address is only held briefly in memory to derive the country and to avoid counting repeat visits within a few hours twice, and is not stored. File names or file contents are never sent. The legal basis is Art. 6(1)(f) GDPR; our legitimate interest is improving the service. You can switch counting off by running <code>localStorage.setItem('editorfree.nostats', '1')</code> in your browser console. More information: <a href="https://www.goatcounter.com/help/privacy">GoatCounter privacy</a>.</p>
     <h2>6. Storage in your browser</h2>
-    <p>The editors keep settings (such as language and theme) in your browser's local storage and recently opened files in your browser's IndexedDB so you can reopen them quickly. The program files are also cached for offline use. This data never leaves your device, and you can delete it at any time in your browser settings. The legal basis is § 25(2) no. 2 TDDDG, because the storage is needed for the function you asked for.</p>
+    <p>The editors keep settings (such as language and theme) in your browser's local storage and recently opened files and your Screen Recorder recordings in your browser's IndexedDB so you can reopen them quickly. If you choose a file on one of our pages for single tasks (such as “Merge PDF”), it is also kept there briefly until the editor opens it and then deleted, at the latest on a later visit. The program files are also cached for offline use. This data never leaves your device, and you can delete it at any time in your browser settings. The legal basis is § 25(2) no. 2 TDDDG, because the storage is needed for the function you asked for.</p>
     <h2>7. Contact by email</h2>
     <p>If you email us, we process your details to answer your request (Art. 6(1)(b) or (f) GDPR) and delete them when they are no longer needed.</p>
     <h2>8. Your rights</h2>
@@ -556,17 +571,19 @@ def main():
     (ROOT / "assets").mkdir(exist_ok=True)
     shutil.copy(SRC / "site.css", ROOT / "assets" / "site.css")
     shutil.copy(SRC / "site.js", ROOT / "assets" / "site.js")
+    shutil.copy(SRC / "entry.js", ROOT / "assets" / "entry.js")
     for lang in LANGS:
         out = ROOT / lang_path(lang).strip("/") / "index.html" if lang != "en" else ROOT / "index.html"
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(landing(lang), encoding="utf-8")
+    entries = ENTRY.build(lambda lang, menu: shell(lang, menu, lang_path(lang)), icon)
     for a in live:
         patch_app(a)
     statics([a["id"] for a in live])
     imprint()
     privacy()
     images()
-    print("Built", len(LANGS), "landing pages,", len(live), "apps patched, sitemap, robots, CNAME, workflow, images.")
+    print("Built", len(LANGS), "landing pages,", entries, "entry pages,", len(live), "apps patched, sitemap, robots, CNAME, workflow, images.")
 
 
 if __name__ == "__main__":

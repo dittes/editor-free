@@ -8,6 +8,7 @@ import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
 import { registerExport, pdfPrintItems } from '../../shared/export.js';
 import { getTheme, setTheme, onThemeChange } from '../../shared/theme.js';
+import { registerEntry } from '../../shared/entry.js';
 import { SiteDoc, uid, VIEWPORTS } from './doc.js';
 import { Viewer, describeEl } from './viewer.js';
 import { Sidebar, ELEMENTS } from './sidebar.js';
@@ -1130,7 +1131,8 @@ async function openRecent(r) {
 /** A small picture of the page: its HTML and CSS drawn through an SVG <foreignObject>. */
 function pageThumb(d) {
   const W = 1280, H = 960;
-  const div = document.createElement('div');
+  // In a document without a window: there, handlers in an opened page (ontoggle, onerror …) never run.
+  const div = document.implementation.createHTMLDocument('').createElement('div');
   div.className = 'ws-root';
   const css = d.css.replace(/(^|[\s,}])(:root|html|body)(?=[\s,{.:[#>])/g, '$1.ws-root');
   div.innerHTML = `<style>${css.replace(/</g, '\\3c ')} .ws-root{width:${W}px;min-height:${H}px;overflow:hidden}</style>${d.page.bodyHtml}`;
@@ -1343,4 +1345,11 @@ registerExport({
     // Printed by the browser itself; shared/export.js strips scripts and event handlers first.
     return { name: doc.page.filename || doc.name, html };
   },
+});
+
+// ─── Entry pages: ?task=<name>, with files chosen there (see shared/entry.js) ───
+registerEntry({
+  active: () => state.active,
+  noFile: ['new'],
+  tasks: { open: openFiles, new: () => runTool('newSite') },
 });

@@ -3,7 +3,7 @@
 // text, line-art clean-up, pen settings and the time-lapse video.
 
 import { state, emit, prefs } from './store.js';
-import { el, dialog, field, segmented, selectEl, checkboxEl, slider, toast, progress, formatBytes } from './ui.js';
+import { el, dialog, field, segmented, selectEl, checkboxEl, slider, toast, progress, formatBytes, canWebp } from './ui.js';
 import { icon } from './icons.js';
 import { t } from './i18n.js';
 import { DrawDoc, MAX_SIDE, MAX_PIXELS, maxLayers, defaultGuides } from './doc.js';
@@ -72,7 +72,7 @@ export async function newDialog(preset = {}) {
 const FORMATS = [
   ['png', 'PNG', 'Lossless, can be transparent. Best for most uses.'],
   ['jpg', 'JPEG', 'Small files for sharing, without transparency.'],
-  ['webp', 'WebP', 'Smallest files for websites.'],
+  ...(canWebp() ? [['webp', 'WebP', 'Smallest files for websites.']] : []),
   ['psd', 'Photoshop (PSD)', 'All layers with names, opacity and blend modes.'],
   ['ora', 'OpenRaster (ORA)', 'All layers, for Krita, GIMP and MyPaint.'],
   ['zip', 'Layers as PNG (ZIP)', 'Every layer as its own transparent picture.'],

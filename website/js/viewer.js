@@ -16,11 +16,17 @@ import { MISSING_IMG, isLocalRef } from './widgets.js';
 
 let INERT_DOC = null;
 
+// Safari runs none of the editor's own event listeners in a frame whose sandbox forbids scripts, so nothing
+// could be clicked there. It gets a sandbox that allows them, and a policy that blocks the page's scripts instead.
+const WEBKIT = /AppleWebKit/.test(navigator.userAgent) && !/Chrome\//.test(navigator.userAgent);
+const SANDBOX = WEBKIT ? 'allow-same-origin allow-scripts' : 'allow-same-origin';
+const POLICY = WEBKIT ? `<meta http-equiv="Content-Security-Policy" content="script-src 'none'; object-src 'none'; frame-src 'none'">` : '';
+
 
 const EDITOR_CSS = `
 html.ws-edit a, html.ws-edit summary, html.ws-edit button, html.ws-edit label, html.ws-edit input[type=submit] { cursor: default; }
 html.ws-edit img, html.ws-edit a { -webkit-user-drag: none; user-drag: none; }
-html.ws-edit [data-ws-edit] { outline: 2px solid #ea580c !important; outline-offset: 3px; cursor: text !important; -webkit-user-modify: read-write; user-select: text; }
+html.ws-edit [data-ws-edit] { outline: 2px solid #ea580c !important; outline-offset: 3px; cursor: text !important; -webkit-user-modify: read-write; -webkit-user-select: text; user-select: text; }
 html.ws-outlines body * { outline: 1px dashed rgba(234, 88, 12, .38); outline-offset: -1px; }
 html.ws-outlines body [data-ws-edit] { outline: 2px solid #ea580c !important; }
 html { scrollbar-width: thin; }
@@ -53,7 +59,7 @@ export class Viewer {
     this.shownPage = null;
     this.codeTab = 'html';
 
-    this.frame = el('iframe.vw-frame', { title: t('Page preview'), sandbox: 'allow-same-origin', tabindex: '-1' });
+    this.frame = el('iframe.vw-frame', { title: t('Page preview'), sandbox: SANDBOX, tabindex: '-1' });
     this.device = el('div.vw-device', this.frame);
     this.stage = el('div.vw-stage', this.device);
     this.hoverBox = el('div.vw-hover');
@@ -113,8 +119,10 @@ export class Viewer {
     this.ready = false;
     const p = d.page;
     const ext = (p.headExtra || []).filter(h => /^<link\b[^>]*rel=["']?stylesheet/i.test(h) && /href=["']?https?:/i.test(h)).join('');
-    const attrs = Object.entries(p.bodyAttrs || {}).map(([k, v]) => ` ${k}="${String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;')}"`).join('');
-    this.frame.srcdoc = `<!DOCTYPE html><html lang="${d.lang || 'en'}" class="ws-edit"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">${ext}<style id="ws-site"></style><style id="ws-editor">${EDITOR_CSS}</style></head><body${attrs}></body></html>`;
+    const quote = v => String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+    const attrs = Object.entries(p.bodyAttrs || {}).map(([k, v]) => ` ${k}="${quote(v)}"`).join('');
+    // Nothing from the opened file may get in front of POLICY unquoted: it would run before scripts are blocked.
+    this.frame.srcdoc = `<!DOCTYPE html><html lang="${quote(d.lang || 'en')}" class="ws-edit"><head><meta charset="utf-8">${POLICY}<meta name="viewport" content="width=device-width, initial-scale=1">${ext}<style id="ws-site"></style><style id="ws-editor">${EDITOR_CSS}</style></head><body${attrs}></body></html>`;
     this.shownPage = p.id;
   }
 
@@ -282,7 +290,20 @@ export class Viewer {
       if (n !== this.hover) { this.hover = n === fd.body ? null : n; this.updateOverlay(); }
     });
     fd.addEventListener('pointerleave', () => { this.hover = null; this.updateOverlay(); });
-    fd.addEventListener('click', e => {
+    // Safari on iPhone and iPad sends no click for a tap on plain text or a section: then the tap itself counts
+    let touch = null, tapTimer = 0, touched = false;
+    fd.addEventListener('pointerdown', e => { touched = e.pointerType === 'touch'; touch = touched && e.isPrimary ? { x: e.clientX, y: e.clientY, at: e.timeStamp } : null; }, true);
+    fd.addEventListener('pointercancel', () => { touch = null; }, true);
+    fd.addEventListener('pointerup', e => {
+      const from = touch;
+      touch = null;
+      if (!from || Math.hypot(e.clientX - from.x, e.clientY - from.y) > 10 || e.timeStamp - from.at > 500) return;
+      const tap = { target: e.target, clientX: e.clientX, clientY: e.clientY, preventDefault() {} };
+      clearTimeout(tapTimer);
+      tapTimer = setTimeout(() => click(tap), 150);
+    }, true);
+    fd.addEventListener('click', e => { clearTimeout(tapTimer); click(e); }, true);
+    const click = e => {
       const n = target(e);
       if (state.tool === 'preview') return this.previewClick(e, n);
       if (state.editing && state.editing.contains(n)) return;
@@ -290,9 +311,9 @@ export class Viewer {
       if (state.editing) this.finishEditing();
       if (!n || n === fd.body) { select(null); return; }
       // a second tap on a selected text element starts editing (handy on touch screens)
-      if (n === state.selection && e.pointerType === 'touch' && this.canEditText(n)) { this.startEditing(n, e); return; }
+      if (n === state.selection && touched && this.canEditText(n)) { this.startEditing(n, e); return; }
       select(n);
-    }, true);
+    };
     fd.addEventListener('dblclick', e => {
       if (state.tool !== 'select') return;
       const n = target(e);

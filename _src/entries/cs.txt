@@ -1,0 +1,431 @@
+== ui
+choose1: Vybrat soubor
+chooseN: Vybrat soubory
+drop1: nebo ho přetáhněte sem
+dropN: nebo je přetáhněte sem
+private: Soubory zůstávají v tomto zařízení. Nic se nenahrává.
+opens: Otevře se v aplikaci {name}
+steps_h: Jak na to
+facts_h: Dobré vědět
+faq_h: Otázky a odpovědi
+related_h: Související nástroje
+more: Vše, co umí {name}
+hub_h: Rovnou k úkolu
+hub_p: Vyberte soubor a otevře se s ním správný nástroj.
+busy: Otevírá se…
+
+== merge-pdf | sloucit-pdf | Sloučit PDF
+T: Sloučit PDF zdarma, bez nahrávání a registrace
+D: Spojte více PDF a obrázků do jednoho PDF v prohlížeči a seřaďte stránky. Zdarma, bez vodoznaku, bez nahrávání.
+H: Sloučit soubory PDF
+L: Spojte několik PDF do jednoho dokumentu a seřaďte stránky tak, jak potřebujete.
+S: Vyberte dva nebo více souborů PDF. Přidat můžete i obrázky JPG a PNG.
+S: Všechny stránky se otevřou společně v organizéru stránek. Přetáhněte je na správné místo a smažte ty, které nepotřebujete.
+S: Uložte výsledek jako jedno PDF.
+F: Stránky se kopírují beze změny. Text jde dál označit a obrázky si zachovají kvalitu.
+F: Před uložením můžete jednotlivé stránky otočit, zdvojit nebo odebrat.
+F: Bez vodoznaku a bez omezení počtu souborů.
+F: Chráněná PDF fungují, pokud znáte heslo.
+Q: V jakém pořadí se soubory sloučí?
+A: V pořadí, v jakém je předá prohlížeč, obvykle podle názvu. Pořadí všech stránek pak můžete změnit v organizéru stránek.
+Q: Mohu později přidat další PDF?
+A: Ano. Použijte znovu příkaz ke sloučení a vyberte další soubory. Přidají se za poslední stránku.
+
+== compress-pdf | zmensit-pdf | Zmenšit PDF
+T: Zmenšit PDF zdarma – velikost uvidíte předem
+D: Zmenšete PDF pro e-mail nebo formulář. Čtyři úrovně se skutečnou velikostí předem. Zdarma, v prohlížeči, bez nahrávání.
+H: Zmenšit PDF
+L: Zmenšete PDF tak, aby se vešlo do e-mailu či formuláře, a podívejte se na novou velikost, než se rozhodnete.
+S: Vyberte své PDF.
+S: Editor spočítá čtyři úrovně od mírné po maximální a u každé ukáže velikost.
+S: Vyberte úroveň, zkontrolujte stránky a uložte.
+F: Text zůstává ostrý a označitelný na všech úrovních. Rozlišení ztrácejí jen obrázky.
+F: Mírná úroveň nechává obrázky beze změny a jen uklidí strukturu souboru.
+F: Doporučená úroveň převede obrázky na 150 dpi, což stačí pro obrazovku i většinu tisku.
+F: Původní soubor se nezmění, dokud ho nepřepíšete.
+Q: Proč se moje PDF skoro nezmenší?
+A: PDF, která obsahují hlavně text, už malá jsou. Nejvíc získáte u skenů a dokumentů plných fotek.
+Q: Lze dosáhnout určité velikosti, například 2 MB?
+A: Přesnou cílovou velikost u PDF zadat nejde, ale vidíte velikost všech čtyř úrovní a můžete vybrat tu, která vyhovuje.
+
+== sign-pdf | podepsat-pdf | Podepsat PDF
+T: Podepsat PDF online zdarma – bez nahrávání
+D: Vložte podpis do PDF: nakreslete ho, napište nebo použijte obrázek. Zdarma, bez účtu, dokument se nikam nenahrává.
+H: Podepsat PDF
+L: Podepište smlouvu nebo formulář, aniž byste je tiskli nebo posílali podpisové službě.
+S: Vyberte PDF, které chcete podepsat.
+S: Nakreslete podpis myší, prstem nebo perem, napište své jméno nebo použijte obrázek podpisu.
+S: Klikněte na správné místo, upravte velikost a uložte PDF.
+F: U fotky podpisu lze automaticky odstranit bílé pozadí.
+F: Podpisy si můžete v tomto prohlížeči uložit a příště je znovu použít.
+F: Zároveň můžete vyplnit pole formuláře, datum a poznámky.
+F: Podpis se stane součástí PDF a zobrazí se v každé čtečce PDF.
+Q: Je to digitální podpis s certifikátem?
+A: Ne. Je to obrázek vašeho podpisu na stránce, jako u podepsaného a naskenovaného dokumentu. Pokud potřebujete kvalifikovaný elektronický podpis, použijte certifikovanou službu.
+Q: Uvidí můj dokument někdo jiný?
+A: Ne. PDF se otevře a podepíše ve vašem zařízení a nikam se neodesílá.
+
+== split-pdf | rozdelit-pdf | Rozdělit PDF
+T: Rozdělit PDF zdarma – podle rozsahů stránek
+D: Rozdělte PDF na více souborů podle rozsahů nebo po několika stránkách a stáhněte je jako ZIP. Zdarma, bez nahrávání.
+H: Rozdělit PDF
+L: Udělejte z jednoho dlouhého PDF několik menších, podle rozsahů stránek nebo po stejných částech.
+S: Vyberte PDF.
+S: Zvolte, po kolika stránkách začne nový soubor, nebo zadejte rozsahy, například 1-3, 4-6, 7-.
+S: Stáhněte všechny části najednou jako soubor ZIP.
+F: Z každého rozsahu vznikne samostatné PDF.
+F: Stránky se kopírují beze ztrát, text i odkazy zůstávají.
+F: Pokud chcete jen pár stránek, označte je v seznamu stránek a extrahujte je.
+F: Zvládne i dlouhé dokumenty. Omezuje vás jen paměť zařízení.
+Q: Mohu PDF rozdělit na jednotlivé stránky?
+A: Ano. Nechte nastavení na novém souboru po 1 stránce a z každé stránky bude samostatné PDF.
+Q: Mohu stránky místo toho smazat?
+A: Ano. Zavřete okno pro rozdělení, označte stránky v seznamu, smažte je a uložte.
+
+== jpg-to-pdf | jpg-do-pdf | JPG do PDF
+T: JPG do PDF zdarma – více fotek v jednom PDF
+D: Převeďte obrázky JPG, PNG a WebP do jednoho PDF ve formátu A4, Letter nebo podle obrázku. Zdarma, bez nahrávání.
+H: Převést JPG do PDF
+L: Udělejte z fotek, skenů nebo snímků obrazovky přehledné PDF s jedním obrázkem na stránku.
+S: Vyberte jeden nebo více obrázků (JPG, PNG nebo WebP).
+S: Zvolte velikost stránky: A4, Letter nebo stejnou jako obrázek.
+S: Podle potřeby seřaďte stránky a uložte PDF.
+F: Fotky pořízené na bok se otočí správně.
+F: Před uložením můžete přidat text, podpis nebo čísla stránek.
+F: Díky rozpoznání textu (OCR) pro angličtinu a němčinu lze v naskenovaných stránkách hledat.
+F: Když je PDF moc velké, zmenšíte ho ve stejném okně.
+Q: Mohu dát do jednoho PDF více obrázků?
+A: Ano, vyberte je všechny najednou. Každý obrázek dostane vlastní stránku.
+Q: Funguje to s fotkami HEIC z iPhonu?
+A: Ne v každém prohlížeči. Nejdřív je převeďte na naší stránce HEIC do JPG, která funguje všude.
+
+== pdf-to-jpg | pdf-do-jpg | PDF do JPG
+T: PDF do JPG zdarma – stránky jako obrázky až 300 dpi
+D: Uložte stránky PDF jako JPG nebo PNG v 72, 150 nebo 300 dpi, jednu nebo všechny. Zdarma, v prohlížeči, bez nahrávání.
+H: Převést PDF do JPG
+L: Uložte stránky PDF jako obrázky do prezentací, chatů nebo na web.
+S: Vyberte PDF.
+S: Zvolte JPG nebo PNG, rozlišení a stránky, které potřebujete.
+S: Stáhněte obrázek. Více stránek dostanete v jednom souboru ZIP.
+F: Tři rozlišení: 72 dpi pro obrazovku, 150 dpi jako standard a 300 dpi pro tisk.
+F: PNG se lépe hodí na kresby a drobné písmo, JPG na fotky.
+F: V obrázku jsou i komentáře, podpisy a další změny provedené v editoru.
+F: Z PDF můžete vytáhnout také původní obrázky, aniž byste převáděli stránky.
+Q: Mohu převést jen jednu stránku?
+A: Ano. V okně exportu zadejte její číslo, například 3 nebo 2-5.
+Q: Lze text v obrázku označit?
+A: Ne, obrázek text neobsahuje. Pokud chcete s textem dál pracovat, převeďte PDF do Wordu.
+
+== pdf-to-word | pdf-do-wordu | PDF do Wordu
+T: PDF do Wordu zdarma – upravitelný DOCX
+D: Převeďte text PDF do upravitelného souboru Word (DOCX). Nadpisy, tučné písmo a kurzíva zůstanou. Zdarma, bez nahrávání.
+H: Převést PDF do Wordu
+L: Dostaňte text z PDF do dokumentu Word, který můžete upravovat.
+S: Vyberte PDF.
+S: Potvrďte převod do Wordu.
+S: Stáhněte soubor .docx a otevřete ho ve Wordu, LibreOffice nebo v našem Document Studiu.
+F: Převedou se odstavce, nadpisy, velikosti písma, tučné písmo a kurzíva.
+F: Obrázky, tabulky a sazba do více sloupců se nepřenášejí. Soubor Word obsahuje text.
+F: Skeny nejdřív potřebují rozpoznání textu. Je vestavěné pro angličtinu a němčinu.
+F: Pokud chcete změnit jen pár slov, upravte raději PDF přímo na stránce.
+Q: Proč vypadá soubor Word jinak než PDF?
+A: PDF ukládá polohu každého písmene, ne odstavce a tabulky. Souvislý text skládáme znovu, a rozvržení je proto jednodušší.
+Q: Mohu převést tabulky?
+A: Na tabulky použijte export do Excelu v PDF Studiu. Srovná text do řádků a sloupců.
+
+== word-to-pdf | word-do-pdf | Word do PDF
+T: Word do PDF zdarma – převod DOCX bez nahrávání
+D: Převeďte soubory Word (DOCX) do PDF se skutečným textem, odkazy a záložkami. Stránky si předem zkontrolujte. Zdarma.
+H: Převést Word do PDF
+L: Udělejte z dokumentu Word PDF a prohlédněte si stránky ještě před uložením.
+S: Vyberte soubor .docx.
+S: Dokument se otevře stránku po stránce. Překlepy můžete rovnou opravit.
+S: Potvrďte a uložte PDF.
+F: PDF obsahuje skutečný text, který lze označit, prohledávat a nechat předčítat.
+F: Odkazy fungují a z nadpisů se stanou záložky.
+F: Běžná písma Office, například Calibri a Cambria, nahrazují volná písma se stejnou šířkou znaků, takže se řádky lámou na stejných místech.
+F: Grafy a vzorce ze souboru Word tu nelze upravovat. Takové stránky před odesláním PDF zkontrolujte.
+Q: Otevře editor i staré soubory .doc?
+A: Ne, jen .docx a .dotx. Starý soubor .doc nejdřív uložte ve Wordu nebo LibreOffice jako .docx.
+Q: Nahrává se dokument na server?
+A: Ne. Převod probíhá ve vašem prohlížeči, což je důležité u smluv, žádostí a dalších soukromých dokumentů.
+
+== csv | csv | Editor CSV
+T: Editor CSV online zdarma – otevřít, vyčistit, Excel
+D: Otevřete soubory CSV a TSV jako tabulku, řaďte, filtrujte, odstraňte duplicity a uložte jako CSV nebo Excel. Bez nahrávání.
+H: Otevřít a upravit soubory CSV
+L: Zobrazte soubor CSV jako skutečnou tabulku, opravte ho a uložte zpět jako CSV nebo Excel.
+S: Vyberte soubor .csv nebo .tsv. Oddělovač se rozpozná sám.
+S: Upravujte buňky, řaďte, filtrujte nebo přidejte vzorce a grafy.
+S: Uložte jako CSV, Excel (.xlsx), ODS nebo JSON.
+F: Jako oddělovač se rozpozná čárka, středník, tabulátor a svislá čára.
+F: Čištění odstraní duplicitní a prázdné řádky, ořízne mezery a rozdělí sloupce.
+F: Více souborů CSV lze spojit do jedné tabulky nebo do samostatných listů.
+F: S vašimi daty pracuje 180 funkcí s anglickými názvy, například SUMIFS a XLOOKUP.
+Q: Jak udělám z CSV soubor Excel?
+A: Otevřete ho zde a uložte jako .xlsx. Sloupce už budou oddělené.
+Q: Mohu to použít pro data zákazníků?
+A: Soubor se čte a ukládá ve vašem vlastním zařízení a nepřenáší se k nám ani k nikomu jinému.
+
+== compress-image | zmensit-obrazek | Zmenšit soubor obrázku
+T: Komprimovat obrázek zdarma – JPG, PNG, WebP na kB
+D: Zmenšete obrázky JPG, PNG a WebP podle kvality nebo na velikost v kB a výsledek uvidíte předem. Zdarma, bez nahrávání.
+H: Zmenšit soubor obrázku
+L: Zmenšete fotku nebo snímek obrazovky a ještě před uložením uvidíte přesnou velikost souboru.
+S: Vyberte obrázek. Když jich vyberete víc, zmenší se všechny najednou.
+S: Porovnejte úrovně nebo zadejte velikost v kB, kterou soubor nesmí překročit.
+S: Uložte menší obrázek.
+F: Zobrazené velikosti jsou skutečné: každá úroveň se počítá z vašeho obrázku.
+F: PNG lze uložit beze ztrát nebo s 256 či 64 barvami, což snímky obrazovky často výrazně zmenší.
+F: Omezení delší strany často ušetří víc než nižší kvalita.
+F: Více obrázků se uloží společně do ZIPu a údaje o poloze se přitom odstraní.
+Q: Jak dostanu fotku pod 200 kB?
+A: Zvolte Cílová velikost, zadejte 200 a uložte. Najde se nejlepší kvalita, která se vejde. Pokud je fotka příliš hrubá, zmenšete i její rozměry v pixelech.
+Q: Který formát dá nejmenší soubor?
+A: U fotek bývá WebP menší než JPG. U kreseb a snímků obrazovky zkuste PNG s 256 barvami.
+
+== resize-image | zmenit-velikost-obrazku | Změnit velikost obrázku
+T: Změnit velikost obrázku zdarma – pixely i procenta
+D: Změňte rozměry fotky v pixelech nebo procentech, nebo zvolte velikost pro Instagram, YouTube a další. Zdarma, bez nahrávání.
+H: Změnit velikost obrázku
+L: Nastavte obrázku přesné rozměry v pixelech nebo vyberte hotovou velikost pro sociální sítě.
+S: Vyberte obrázek. Když jich vyberete víc, upraví se všechny společně.
+S: Zadejte šířku a výšku, procenta, nebo vyberte předvolbu.
+S: Uložte jako JPG, PNG nebo WebP.
+F: Předvolby pro Instagram, stories, odkazy na LinkedInu a Facebooku, náhledy na YouTube, Full HD a 4K.
+F: Poměr stran zůstává stejný, dokud ho neodemknete.
+F: Když má předvolba jiný tvar, fotka se ořízne od středu a nezdeformuje se.
+F: U více obrázků nastavíte delší stranu a všechny dostanete v ZIPu.
+Q: Ztratí obrázek změnou velikosti kvalitu?
+A: Při zmenšení to skoro nepoznáte. Při zvětšení nové detaily nevzniknou a obrázek může být neostrý.
+Q: Jak určím, která část fotky zůstane?
+A: Použijte nejdřív nástroj Oříznout. Nabízí pevné poměry jako 1:1, 4:5 a 16:9.
+
+== heic-to-jpg | heic-do-jpg | HEIC do JPG
+T: HEIC do JPG zdarma – fotky z iPhonu bez nahrávání
+D: Převeďte fotky HEIC z iPhonu do JPG, PNG nebo WebP, jednu i mnoho najednou. Zdarma, bez nahrávání, bez údajů o poloze.
+H: Převést HEIC do JPG
+L: Udělejte z fotek z iPhonu soubory JPG, které se otevřou na každém počítači.
+S: Vyberte jednu nebo více fotek .heic.
+S: Formát JPG je už nastavený. Kvalitu i formát můžete změnit.
+S: Uložte fotku. Více fotek dostanete v jednom souboru ZIP.
+F: Funguje i ve Windows, Androidu a Linuxu, kde řada programů HEIC neotevře.
+F: JPG neobsahuje polohu ani údaje fotoaparátu, takže ho můžete bez obav sdílet.
+F: Před uložením můžete fotku oříznout, zesvětlit nebo zmenšit.
+F: Fotky zůstávají ve vašem zařízení, což o sobě mnoho online převodníků říct nemůže.
+Q: Bude fotka v JPG vypadat hůř?
+A: Při přednastavené kvalitě rozdíl skoro neuvidíte. Soubor JPG bývá větší než HEIC.
+Q: Jak nastavím iPhone, aby fotil do JPG?
+A: V nastavení iPhonu otevřete Fotoaparát, pak Formáty a zvolte Nejkompatibilnější.
+
+== jpg | jpg | Editor JPG
+T: Upravit JPG online zdarma – editor JPG v prohlížeči
+D: Otevřete JPG a ořízněte ho, zesvětlete, přidejte text, rozmažte obličeje, zmenšete nebo převeďte. Zdarma, bez nahrávání.
+H: Upravit soubory JPG
+L: Otevřete JPG a změňte, co potřebujete: výřez, světlo a barvy, text, rozmazání, velikost nebo formát.
+S: Vyberte soubor JPG.
+S: Ořízněte ho, upravte barvy, přidejte text a šipky nebo zakryjte obličeje a značky aut.
+S: Uložte jako JPG nebo převeďte do PNG, WebP či AVIF.
+F: U každé kvality vidíte přesnou velikost souboru ještě před uložením.
+F: Panel metadat ukáže údaje fotoaparátu a GPS a na přání je odstraní.
+F: Dokud je fotka otevřená, lze všechny změny vrátit zpět.
+F: Otevře i PNG, WebP, HEIC, AVIF, GIF a BMP.
+Q: Jaký je rozdíl mezi JPG a JPEG?
+A: Žádný. Obě přípony označují stejný formát.
+Q: Zhoršuje se JPG při každém uložení?
+A: Trochu, protože JPG pokaždé ztratí jemné detaily. Udělejte všechny změny najednou a nechte si originál, nebo mezitím ukládejte do PNG.
+
+== compress-video | zmensit-video | Zmenšit video
+T: Zmenšit video zdarma – na 8, 25 nebo 50 MB
+D: Zmenšete videa MP4, MOV a WebM pro e-mail, Discord a WhatsApp podle velikosti nebo kvality. Zdarma, bez vodoznaku a nahrávání.
+H: Zmenšit video
+L: Zmenšete video tak, aby se vešlo do e-mailu a chatu, aniž byste ho nejdřív nahrávali.
+S: Vyberte video.
+S: Zvolte kvalitu nebo ho nechte vejít do 8, 25 či 50 MB. Uvidíte očekávanou velikost.
+S: Exportujte video jako MP4 nebo WebM.
+F: Nečekáte na nahrávání, protože se video převádí ve vašem zařízení.
+F: Můžete snížit i rozlišení, například ze 4K na 1080p nebo 720p.
+F: Nejvíc ušetříte, když nejdřív zkrátíte začátek a konec.
+F: Bez vodoznaku a bez účtu.
+Q: Jak dlouho to trvá?
+A: Záleží na vašem zařízení a na délce a rozlišení videa. Nechte kartu otevřenou, dokud export neskončí.
+Q: Která videa mohu otevřít?
+A: Ta, která umí přehrát váš prohlížeč, obvykle MP4, MOV a WebM. Nejvíc formátů podporují Chrome a Edge.
+
+== trim-video | zkratit-video | Zkrátit video
+T: Zkrátit a střihat video online zdarma, bez vodoznaku
+D: Odstřihněte začátek, konec nebo část uprostřed videa, na snímek přesně nebo bez převodu. Zdarma, bez nahrávání.
+H: Zkrátit video
+L: Nechte si jen tu část videa, kterou chcete, nebo vystřihněte kus uprostřed.
+S: Vyberte video.
+S: Přetáhněte dva úchyty na filmovém pásu nebo zadejte přesné časy.
+S: Exportujte zkrácené video.
+F: Přesný režim stříhá na snímku, který jste vybrali.
+F: Rychlý režim video zkopíruje bez převodu, takže neztratí kvalitu. Střih pak padne na nejbližší klíčový snímek.
+F: Na časové ose můžete spojit více klipů, změnit rychlost a přidat text nebo titulky.
+F: Původní video na disku se nezmění.
+Q: Jak odstraním část uprostřed?
+A: V okně střihu přepněte z ponechání výběru na jeho vystřižení. Zbylé dvě části se spojí.
+Q: Je délka videa omezená?
+A: Pevný limit není. Dlouhá videa potřebují víc paměti a času ve vašem zařízení.
+
+== mp4-to-gif | mp4-do-gif | MP4 do GIF
+T: MP4 do GIF zdarma – z videa animovaný GIF
+D: Převeďte klipy MP4, MOV nebo WebM na animovaný GIF. Nastavte šířku a snímky za sekundu. Zdarma, bez nahrávání.
+H: Převést MP4 do GIF
+L: Udělejte z krátkého videa animovaný GIF do chatů, na web a do prezentací.
+S: Vyberte video.
+S: Nastavte šířku od 320 do 1080 pixelů a počet snímků za sekundu.
+S: Exportujte GIF.
+F: V okně exportu je už vybraný formát GIF.
+F: Pro chaty se hodí asi 480 pixelů a 12 snímků za sekundu.
+F: Chcete-li jen část videa, zavřete okno exportu a nejdřív klip zkraťte.
+F: GIF nemá zvuk.
+Q: Proč je můj GIF tak velký?
+A: Formát GIF se špatně komprimuje. Zkraťte klip, zvolte menší šířku nebo méně snímků za sekundu. Nejlepší je délka do deseti sekund.
+Q: Mohu do GIFu přidat text?
+A: Ano. Před exportem přidejte text na časovou osu.
+
+== mp4-to-mp3 | mp4-do-mp3 | MP4 do MP3
+T: MP4 do MP3 zdarma – zvuk z videa bez nahrávání
+D: Uložte zvuk z videa MP4, MOV nebo WebM jako MP3 nebo WAV, 128, 192 nebo 320 kbit/s. Zdarma, v prohlížeči, bez nahrávání.
+H: Převést MP4 do MP3
+L: Vytáhněte z videa zvuk a uložte ho jako soubor MP3.
+S: Vyberte video.
+S: Zvolte MP3 s 128, 192 nebo 320 kbit/s, nebo bezeztrátový WAV.
+S: Uložte zvukový soubor.
+F: U každého formátu vidíte očekávanou velikost souboru.
+F: Před uložením můžete zvuk sestříhat, přidat náběh a doznění nebo ho zesílit.
+F: Pro hudbu je dobrá volba 192 kbit/s, pro řeč stačí 128 kbit/s.
+F: Samotné video se nezmění.
+Q: Mohu použít odkaz na YouTube?
+A: Ne. Stránka pracuje s videi ve vašem zařízení a z jiných webů nic nestahuje.
+Q: Moje video nejde načíst. Co s tím?
+A: Prohlížeč možná nezná jeho formát zvuku. Zkuste aktuální Chrome nebo Edge.
+
+== mp3 | mp3 | Editor MP3
+T: Střihat MP3 online zdarma – editor MP3 v prohlížeči
+D: Stříhejte MP3, přidejte náběh a doznění, zesilte, spojte a uložte jako MP3 nebo WAV. Zdarma, bez nahrávání a registrace.
+H: Upravit soubory MP3
+L: Sestříhejte písničku nebo nahrávku, přidejte doznění, zesilte ji a uložte znovu jako MP3.
+S: Vyberte jeden nebo více souborů MP3.
+S: Tažením po zvukové vlně označte část a pak ji ořízněte, smažte, prolněte nebo změňte hlasitost.
+S: Exportujte jako MP3 s 128, 192 nebo 320 kbit/s nebo jako WAV.
+F: Výběr je přesný na milisekundu, třeba pro vyzvánění.
+F: Normalizace zesílí tiché nahrávky bez zkreslení.
+F: Vyčištění hlasu odstraní dunění a vyrovná řeč.
+F: Více souborů lze spojit s prolnutím a jeden dlouhý rozdělit u značek.
+Q: Mohu otevřít i jiné formáty než MP3?
+A: Ano: WAV, FLAC, OGG a M4A a také zvuk z videí.
+Q: Zhorší se kvalita, když MP3 uložím znovu?
+A: Trochu, protože se MP3 pokaždé znovu komprimuje. Použijte 320 kbit/s, nebo WAV, pokud chcete později pokračovat.
+
+== json-formatter | formatovat-json | Formátovat JSON
+T: Formátovat a ověřit JSON zdarma – v prohlížeči
+D: Formátujte, ověřte a minifikujte JSON, najděte chyby podle řádku a sloupce, seřaďte klíče, převeďte na YAML. Bez nahrávání.
+H: Formátovat a ověřit JSON
+L: Udělejte JSON čitelný, najděte v něm chybu nebo ho zmenšete na jeden řádek.
+S: Vyberte soubor JSON, nebo začněte bez souboru a JSON vložte.
+S: Hned se zkontroluje. Pokud je v něm chyba, uvidíte řádek a sloupec.
+S: Zvolte Zformátovat přehledně, Minifikovat nebo Převést na YAML a použijte.
+F: Odsazení dvěma mezerami, čtyřmi mezerami nebo tabulátory.
+F: Klíče lze seřadit podle abecedy, takže se dva soubory snáz porovnají.
+F: Ve stejném okně naformátujete i XML, YAML a CSS.
+F: Data se zpracují ve vašem zařízení. Odpovědi API i konfigurační soubory zůstanou soukromé.
+Q: Jaké chyby jsou v JSON nejčastější?
+A: Čárka za poslední položkou, jednoduché uvozovky místo dvojitých a chybějící závorka. Tlačítko vás přenese přímo na dané místo.
+Q: Mohu převést YAML zpět na JSON?
+A: Ano. Vložte YAML a zvolte Převést na JSON.
+B: Vložit JSON bez souboru
+
+== xml | xml | Editor XML
+T: Editor XML online zdarma – formátovat a ověřit
+D: Otevřete, upravte a naformátujte soubory XML s barvami a chybami podle řádku a sloupce. Zdarma, bez nahrávání.
+H: Upravit a formátovat XML
+L: Otevřete soubor XML, čtěte ho s barevnými značkami, najděte chyby a srovnejte odsazení.
+S: Vyberte soubor XML, nebo začněte bez souboru a vložte kód.
+S: Upravujte ho se zvýrazněním, hledáním a nahrazováním a osnovou prvků.
+S: Zvolte Formátovat a ověřit, odsaďte ho nebo minifikujte a uložte.
+F: Chyby se ukážou s přesným řádkem a sloupcem.
+F: Otevře také soubory SVG, XSD, XSL a plist.
+F: Rozpozná kódování jako UTF-8, UTF-16 a Windows-1252.
+F: Dvě verze souboru lze porovnat vedle sebe.
+Q: Kontroluje se soubor podle schématu (XSD)?
+A: Ne. Kontrola řekne, zda je XML správně utvořené, například zda je každá značka uzavřená. Schéma nekontroluje.
+Q: Jak velký může soubor být?
+A: Až 60 MB.
+B: Vložit XML bez souboru
+
+== sql | sql | Editor SQL
+T: Editor SQL online zdarma – otevřít soubory .sql
+D: Otevřete a upravte soubory .sql se zvýrazněním, osnovou, hledáním regex a porovnáním. Zdarma, v prohlížeči, bez nahrávání.
+H: Otevřít a upravit soubory SQL
+L: Čtěte a měňte skripty SQL a zálohy databází s barevnými klíčovými slovy a přehlednou osnovou.
+S: Vyberte soubor .sql, nebo začněte s prázdným.
+S: Upravujte ho se zvýrazněním a s hledáním a nahrazováním, i pomocí regulárních výrazů.
+S: Uložte soubor s konci řádků a kódováním, které potřebujete.
+F: Osnova vypíše tabulky, pohledy, funkce a další objekty, takže se v dlouhých skriptech snadno pohybujete.
+F: Dva skripty lze porovnat vedle sebe na znak přesně.
+F: Otevře soubory do 60 MB.
+F: Hodí se, když si chcete přečíst zálohu databáze bez instalace databázového programu.
+Q: Mohu zde spouštět dotazy?
+A: Ne. Je to editor textu SQL. Nepřipojuje se k žádné databázi a nic nespouští.
+Q: Které dialekty SQL podporuje?
+A: Zvýraznění pokrývá běžná klíčová slova standardního SQL, takže se skripty pro MySQL, PostgreSQL, SQLite a další dobře čtou.
+B: Začít prázdný soubor SQL
+
+== compare-text | porovnat-texty | Porovnat texty
+T: Porovnat dva texty nebo soubory online zdarma
+D: Porovnejte dva texty nebo soubory vedle sebe a uvidíte každý rozdíl na znak přesně. Zdarma, v prohlížeči, bez nahrávání.
+H: Porovnat dva texty
+L: Podívejte se, co se změnilo mezi dvěma verzemi textu, návrhu smlouvy nebo zdrojového kódu.
+S: Vyberte dva soubory, nebo začněte bez souborů a vložte oba texty.
+S: Rozdíly jsou barevně označené až na jednotlivé znaky.
+S: Opravte kteroukoli stranu, nebo uložte rozdíly jako soubor .diff.
+F: Zobrazte texty vedle sebe nebo jako jeden text.
+F: Mezery lze ignorovat a nezměněné řádky skrýt.
+F: Funguje s prostým textem, kódem, CSV, JSON, HTML a dalšími textovými soubory.
+F: Žádný z textů neopustí vaše zařízení.
+Q: Mohu porovnat soubory Word nebo PDF?
+A: Jako soubory zde ne. Zkopírujte text z obou verzí a vložte ho. Pro dvě PDF má PDF Studio vlastní nástroj na porovnání.
+Q: Mohu text při porovnávání opravovat?
+A: Ano. Obě strany lze upravovat a označení se mění, jak píšete.
+B: Vložit dva texty
+
+== html | html | Editor HTML
+T: Editor HTML online zdarma – vizuálně i v kódu
+D: Otevřete soubor HTML a upravte ho přímo na stránce nebo v kódu, obě zobrazení zůstávají stejná. Zdarma, bez nahrávání.
+H: Otevřít a upravit soubory HTML
+L: Změňte webovou stránku kliknutím, úpravou kódu nebo obojím vedle sebe.
+S: Vyberte soubor .html nebo web jako ZIP.
+S: Dvojklikem na text ho změníte, vyměňte obrázky nebo upravte HTML a CSS v rozděleném zobrazení.
+S: Uložte soubor nebo exportujte celý web jako ZIP.
+F: Náhled ukazuje stránku na počítači, tabletu a telefonu.
+F: Čištění odstraní zbytečný kód z Wordu a Google Docs a umí HTML naformátovat nebo minifikovat.
+F: Titulek, popis a náhled pro sociální sítě upravíte ve formuláři.
+F: Vše můžete exportovat i jako jediný soubor HTML.
+Q: Mohu upravit stránku, která už je na internetu?
+A: Nejdřív ji uložte z prohlížeče nebo stáhněte z hostingu. Pak soubor otevřete zde, upravte ho a sami ho nahrajte zpět.
+Q: Mohu začít novou stránku bez souboru?
+A: Ano, se šablonou nebo od nuly. Dostanete se tam tlačítkem pod polem pro soubor.
+B: Začít se šablonou
+
+== templates | sablony | Šablony
+T: Šablony zdarma – dopis, faktura, životopis, rozpočet
+D: Šablony dopisů, faktur, životopisů, rozpočtů, prezentací, diagramů a log zdarma. Otevřete a pište, bez registrace.
+H: Šablony zdarma
+L: Vyberte šablonu. Otevře se ve správném editoru připravená k vyplnění a uložíte ji jako běžný soubor Word, Excel, PowerPoint nebo PDF.
+Q: Stojí šablony něco?
+A: Ne. Všechny šablony jsou zdarma, bez účtu a bez vodoznaku.
+Q: V jakých formátech je mohu uložit?
+A: Dokumenty jako DOCX a PDF, tabulky jako XLSX, ODS, CSV a PDF, prezentace jako PPTX a PDF, diagramy jako SVG, PNG a PDF.
+G: document | Dopisy a dokumenty
+G: spreadsheet | Tabulky
+G: presentation | Prezentace
+G: diagram | Diagramy
+G: more | Životopisy, loga, weby a další
+M: resume | Životopis | 10 designů, které přečtou náborové systémy
+M: logo | Logo | Nápisy, monogramy, odznaky a rozvržení s ikonou
+M: website | Web | Vstupní stránka, portfolio, stránka s odkazy a další
+M: font | Písmo | 9 hotových designů k úpravě a překreslení
+M: ebook | E-kniha | Román s kapitolami, obsahem a obálkou

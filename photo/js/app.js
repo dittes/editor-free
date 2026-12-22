@@ -18,6 +18,7 @@ import * as recent from './recent.js';
 import { fflate } from './lib.js';
 import { registerExport, pdfPrintItems } from '../../shared/export.js';
 import { getTheme, setTheme, onThemeChange } from '../../shared/theme.js';
+import { registerEntry } from '../../shared/entry.js';
 
 // ─── Boot ─────────────────────────────────────────────────────────────────────
 
@@ -1261,3 +1262,17 @@ registerExport({
     return { name: doc.name, images: [{ blob: new Blob([out.bytes], { type: out.mime }) }] };
   },
 });
+
+// ─── Entry pages: ?task=<name>, with files chosen there (see shared/entry.js) ───
+{
+  // Several photos at once go to the batch tool, which saves them as one ZIP.
+  const each = name => async files => {
+    if (files.length > 1) return tools.batchTool(files);
+    await openFiles(files);
+    return runTool(name);
+  };
+  registerEntry({
+    active: () => state.active,
+    tasks: { open: openFiles, compress: each('compress'), resize: each('resize'), convert: each('convert') },
+  });
+}
