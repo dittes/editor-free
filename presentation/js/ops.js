@@ -11,7 +11,7 @@ import { chartSVG, chartColors, slideHTML, slideSVG, slidePNG, fontFaceCSS, PX }
 import { svgToPng } from './charts.js';
 import { addMedia, getMedia, mediaExt, probeVideo, blankPoster, videoRect, cropFromShares, VIDEO_MIME } from './media.js';
 import { videoTiming, embedVideos } from './pptx-video.js';
-import { createPlayer, playerOptions, PLAYER_CSS } from './player.js';
+import { createPlayer, playerOptions, isPlayerKey, PLAYER_CSS } from './player.js';
 import { t } from './i18n.js';
 
 export const OPEN_ACCEPT = '.pptx,.ppsx,.potx,.odp,.json,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/vnd.oasis.opendocument.presentation';
@@ -1222,6 +1222,7 @@ export async function writeHtml(deck) {
   const mediaTags = await Promise.all(Object.keys(mimes).map(async id => `<script type="text/plain" id="${id}">${await base64Of(getMedia(id).blob)}</script>\n`));
   const videoScript = `var O=${js(opts)},M=${js(mimes)},U={},L=${js(labels)};
 ${createPlayer.toString()}
+${isPlayerKey.toString()}
 Object.keys(M).forEach(function(id){var b=atob(document.getElementById(id).textContent),a=new Uint8Array(b.length);for(var k=0;k<b.length;k++)a[k]=b.charCodeAt(k);U[id]=URL.createObjectURL(new Blob([a],{type:M[id]}));});
 S.forEach(function(s,k){s.querySelectorAll('.sobj-video').forEach(function(b){var o=O[b.dataset.id];if(!o)return;var p=createPlayer(b,o,U[o.media],L);p.slide=k;V.push(p);});});`;
   const body = slides.map((s, i) => `<section class="s${i ? '' : ' on'}" data-tr="${s.transition || 'none'}">${slideHTML(s, deck)}</section>`).join('\n');
@@ -1250,7 +1251,7 @@ function fit(){var k=Math.min(innerWidth/W,innerHeight/H);S.forEach(function(s){
 function go(n){n=Math.max(0,Math.min(S.length-1,n));S.forEach(function(s,k){s.classList.toggle('on',k===n);s.classList.toggle('prev',k<n);});i=n;document.getElementById('bar').style.width=((n+1)/S.length*100)+'%';document.getElementById('nav').textContent=(n+1)+' / '+S.length;V.forEach(function(v){if(v.slide!==n){if(v.started)v.reset();}else if(v.auto&&!v.started)v.play();});}
 function next(){var w=V.filter(function(v){return v.slide===i&&!v.auto&&!v.started;})[0];if(w)w.play();else go(i+1);}
 ${vids.length ? videoScript : ''}
-addEventListener('keydown',function(e){if(['ArrowRight','ArrowDown','PageDown',' ','Enter'].indexOf(e.key)>=0){e.preventDefault();next();}else if(['ArrowLeft','ArrowUp','PageUp','Backspace'].indexOf(e.key)>=0){e.preventDefault();go(i-1);}else if(e.key==='Home')go(0);else if(e.key==='End')go(S.length-1);else if(e.key==='f'&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen();});
+addEventListener('keydown',function(e){${vids.length ? 'if(isPlayerKey(e))return;' : ''}if(['ArrowRight','ArrowDown','PageDown',' ','Enter'].indexOf(e.key)>=0){e.preventDefault();next();}else if(['ArrowLeft','ArrowUp','PageUp','Backspace'].indexOf(e.key)>=0){e.preventDefault();go(i-1);}else if(e.key==='Home')go(0);else if(e.key==='End')go(S.length-1);else if(e.key==='f'&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen();});
 addEventListener('click',function(e){if(e.target.closest('.vp'))return;if(e.clientX<innerWidth/4)go(i-1);else next();});
 var sx=null;addEventListener('touchstart',function(e){sx=e.target.closest('.vp-bar')?null:e.touches[0].clientX;},{passive:true});addEventListener('touchend',function(e){if(sx===null)return;var d=e.changedTouches[0].clientX-sx;if(Math.abs(d)>40)go(d<0?i+1:i-1);sx=null;});
 addEventListener('resize',fit);fit();go(0);})();

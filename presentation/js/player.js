@@ -107,8 +107,17 @@ export function createPlayer(box, o, url, labels) {
     api.started = true;
     draw();
   });
+  // After a mouse click the keys go back to the slideshow; only Tab keeps them on a control
+  bar.addEventListener('click', e => { if (e.detail) e.target.closest('button, input')?.blur(); });
   icons(); draw();
   return api;
+}
+
+/** Does this key belong to a player control reached with Tab? Then the slideshow must leave it alone. Also copied into the HTML file. */
+export function isPlayerKey(e) {
+  const n = e.target;
+  if (!n.closest || !n.closest('.vp-bar')) return false;
+  return (n.tagName === 'INPUT' ? ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown'] : [' ', 'Enter']).includes(e.key);
 }
 
 /** What the player needs to know about a video object. */

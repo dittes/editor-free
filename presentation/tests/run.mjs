@@ -580,6 +580,19 @@ if (SECTIONS.includes('video')) {
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 3);
     s = await waitShow(s => s.videos[1].playing, 'a click on the video continues it');
     eq(s.index, 1, 'without leaving the slide');
+    // Controls reached with Tab keep their own keys; after a mouse click the keys belong to the slideshow
+    const bar = page.locator('.pr-main .sobj[data-id="second"] .vp-bar');
+    await bar.locator('button').last().focus();
+    const quiet = (await show()).videos[1].muted;
+    await page.keyboard.press('Space'); await page.waitForTimeout(150);
+    s = await show();
+    eq([s.index, s.videos[1].muted].join(), `1,${!quiet}`, 'Space on the sound button');
+    await bar.locator('input').focus();
+    await page.keyboard.press('Home'); await page.waitForTimeout(150);
+    s = await show();
+    assert(s.index === 1 && s.videos[1].time < 1, `Home on the seek bar: ${JSON.stringify(s)}`);
+    await bar.locator('input').click();
+    eq(await page.evaluate(() => !!document.activeElement.closest('.vp-bar')), false, 'focus after a mouse click');
     await page.keyboard.press('ArrowRight');
     s = await waitShow(s => s.index === 2, 'next slide');
     eq(s.videos.length, 0, 'no videos left running');
@@ -650,6 +663,10 @@ if (SECTIONS.includes('video')) {
     eq(await p2.evaluate(() => document.querySelector('.s.on video').paused), true, 'waits');
     await p2.keyboard.press('ArrowRight');
     await p2.waitForFunction(() => document.querySelector('.s.on video').currentTime > 0.2);
+    await p2.focus('.s.on .vp-bar button');
+    await p2.keyboard.press('Enter');
+    await p2.waitForFunction(() => document.querySelector('.s.on video').paused);
+    await p2.evaluate(() => document.activeElement.blur());
     await p2.keyboard.press('ArrowRight');
     await p2.waitForFunction(() => { const v = document.querySelectorAll('.s')[1].querySelector('video'); return !v.paused && v.currentTime > 0.2; });
     eq(await p2.evaluate(() => document.querySelectorAll('.s')[0].querySelector('video').paused), true, 'first video stopped');

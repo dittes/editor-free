@@ -8,7 +8,7 @@ import { icon } from './icons.js';
 import { t } from './i18n.js';
 import { slideElement } from './render.js';
 import { mediaUrl } from './media.js';
-import { createPlayer, playerOptions, PLAYER_CSS } from './player.js';
+import { createPlayer, playerOptions, isPlayerKey, PLAYER_CSS } from './player.js';
 
 let current = null;
 
@@ -156,6 +156,7 @@ export function present(doc, { from = 0, presenterView = false } = {}) {
   let typed = '';
   function onKey(e) {
     const k = e.key;
+    if (isPlayerKey(e)) return;
     if (/^\d$/.test(k)) { typed += k; return; }
     if (k === 'Enter' && typed) { go(+typed - 1); typed = ''; e.preventDefault(); return; }
     typed = '';
