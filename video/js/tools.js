@@ -504,10 +504,11 @@ export async function subtitlesDialog() {
   app.showSidebar('subs');
   if (doc.subtitleTrack() && doc.clipsOn(doc.subtitleTrack().id).length) return;
   const res = await dialog({
-    title: 'Add subtitles', width: 480,
-    body: el('div.stack', el('p.dlg-text', t('Import an SRT or WebVTT file, or type the lines yourself in the Subtitles panel. Subtitles are burned into the exported video and can also be saved as a separate file.'))),
-    buttons: [{ label: 'Cancel', value: null }, { spacer: true }, { label: 'Type them myself', value: 'type' }, { label: 'Import SRT or VTT…', value: 'import', primary: true }],
+    title: 'Add subtitles', width: 580,
+    body: el('div.stack', el('p.dlg-text', t('Let them be written from the speech in the video, import an SRT or WebVTT file, or type them yourself. Subtitles are burned into the exported video and can also be saved as a separate file.'))),
+    buttons: [{ label: 'Cancel', value: null }, { spacer: true }, { label: 'Type them myself', value: 'type' }, { label: 'Import SRT or VTT…', value: 'import' }, { label: 'Create automatically…', value: 'auto', primary: true }],
   });
+  if (res === 'auto') return app.actions.autoSubtitles();
   if (res === 'import') return app.actions.importSubtitles();
   if (res === 'type') return app.actions.addCue();
 }

@@ -6,6 +6,9 @@ import { state, emit, on, select, prefs } from './store.js';
 import { el, showMenu, formatBytes } from './ui.js';
 import { icon } from './icons.js';
 import { t } from './i18n.js';
+import { GROUPS, TEMPLATES, LOWER_THIRDS } from './templates.js';
+import { templateCard } from './gallery.js';
+import { renderTransitions } from './transition-panel.js';
 import { timecode, parseTime, clipEnd } from './doc.js';
 
 export const TEXT_PRESETS = [
@@ -39,7 +42,9 @@ export class Sidebar {
     this.doc = null;
     const tabs = [
       ['media', 'film', 'Media'],
+      ['templates', 'template', 'Templates'],
       ['text', 'title', 'Text'],
+      ['trans', 'transition', 'Transitions'],
       ['subs', 'subtitles', 'Subtitles'],
       ['export', 'export', 'Export presets'],
     ];
@@ -48,16 +53,18 @@ export class Sidebar {
       b.addEventListener('click', () => this.show(id === this.tab && !document.body.classList.contains('side-collapsed') ? null : id));
       rail.append(b);
     }
-    this.views = { media: el('div.side-view.media-view'), text: el('div.side-view.text-view'), subs: el('div.side-view.subs-view'), export: el('div.side-view.export-view') };
+    this.views = { media: el('div.side-view.media-view'), templates: el('div.side-view.tpl-view'), text: el('div.side-view.text-view'), trans: el('div.side-view.trans-view'), subs: el('div.side-view.subs-view'), export: el('div.side-view.export-view') };
     this.headers = {
       media: this.header('Media', [['plus', 'Import media', () => this.actions.importDialog()]]),
+      templates: this.header('Templates'),
       text: this.header('Text'),
+      trans: this.header('Transitions'),
       subs: this.header('Subtitles', [['open', 'Import SRT or VTT', () => this.actions.importSubtitles()], ['more', 'More', ev => this.subsMenu(ev.currentTarget)]]),
       export: this.header('Export presets'),
     };
     for (const id of Object.keys(this.views)) panel.append(el('div.side-pane', { dataset: { pane: id } }, this.headers[id], this.views[id]));
     on('time', () => this.markCue());
-    on('selection', () => { if (this.tab === 'subs') this.markCue(); });
+    on('selection', () => { if (this.tab === 'subs') this.markCue(); if (this.tab === 'trans') this.render(); });
     this.show(this.tab);
   }
 
@@ -82,7 +89,9 @@ export class Sidebar {
   render() {
     if (!this.doc) return;
     if (this.tab === 'media') this.renderMedia();
+    if (this.tab === 'templates') this.renderTemplates();
     if (this.tab === 'text') this.renderText();
+    if (this.tab === 'trans') renderTransitions(this.views.trans, this);
     if (this.tab === 'subs') this.renderSubs();
     if (this.tab === 'export') this.renderExport();
   }
@@ -129,6 +138,16 @@ export class Sidebar {
     ], x, y);
   }
 
+  // ─── Templates ─────────────────────────────────────────────────────────────
+
+  renderTemplates() {
+    if (this.views.templates.childElementCount) return;    // the same for every project
+    this.views.templates.replaceChildren(...GROUPS.filter(([g]) => g !== 'lower').flatMap(([g, label]) => [
+      el('h3.side-h', t(label)),
+      el(`div.tpl-grid.small${g === 'reel' ? '.tall' : ''}`, ...TEMPLATES.filter(x => x.group === g).map(x => templateCard(x, v => this.actions.useTemplate(v)))),
+    ]));
+  }
+
   // ─── Text presets ──────────────────────────────────────────────────────────
 
   renderText() {
@@ -144,7 +163,10 @@ export class Sidebar {
       const card = el('button.text-card', { onclick: () => this.actions.addText({ preset: p }), 'data-tip': 'Add at playhead' }, preview, el('span', t(p.label)));
       return card;
     });
+    if (this.views.text.childElementCount) return;
     this.views.text.replaceChildren(el('div.text-grid', ...cards),
+      el('h3.side-h', t('Lower thirds')),
+      el('div.tpl-grid.small', ...LOWER_THIRDS.map(x => templateCard(x, v => this.actions.addText({ preset: v })))),
       el('p.side-hint', t('Tip: press T and click on the video to type text right there. Double-click text to edit it.')));
   }
 
@@ -159,6 +181,7 @@ export class Sidebar {
     const r = anchor.getBoundingClientRect();
     const has = this.cues().length > 0;
     showMenu([
+      { label: 'Create automatically…', icon: 'speech', action: () => this.actions.autoSubtitles() },
       { label: 'Add subtitle at playhead', icon: 'plus', action: () => this.actions.addCue() },
       { label: 'Import SRT or VTT…', icon: 'open', action: () => this.actions.importSubtitles() },
       '-',
@@ -198,13 +221,14 @@ export class Sidebar {
       row.addEventListener('pointerdown', e => { if (!e.target.closest('input, textarea, button')) { select(c.id); this.player.seek(c.timelineStart + 0.01); } });
       return row;
     });
-    this.views.subs.replaceChildren(
+    this.views.subs.replaceChildren(...[
+      el('div.subs-actions.auto', el('button.btn.primary', { onclick: () => this.actions.autoSubtitles() }, el('span', { html: icon('speech', 15) }), t('Create automatically…'))),
       el('div.subs-actions',
         el('button.btn.sm', { onclick: () => this.actions.addCue() }, el('span', { html: icon('plus', 14) }), t('Add at playhead')),
         el('button.btn.sm', { onclick: () => this.actions.importSubtitles() }, el('span', { html: icon('open', 14) }), t('Import…'))),
-      cues.length ? el('div.cues', ...rows) : el('div.empty-note', el('div', { html: icon('subtitles', 30) }), el('p', t('No subtitles yet.')), el('p.muted', t('Import an SRT or VTT file, or add lines at the playhead. They are burned into the exported video.'))),
+      cues.length ? el('div.cues', ...rows) : el('div.empty-note', el('div', { html: icon('subtitles', 30) }), el('p', t('No subtitles yet.')), el('p.muted', t('Let them be written from the speech in the video, import an SRT or VTT file, or type them. They are burned into the exported video.'))),
       cues.length ? el('div.subs-actions', el('button.btn.sm', { onclick: () => this.actions.exportSubtitles('srt') }, t('Export SRT')), el('button.btn.sm', { onclick: () => this.actions.exportSubtitles('vtt') }, t('Export VTT'))) : null,
-    );
+    ].filter(Boolean));
     this.markCue();
   }
 

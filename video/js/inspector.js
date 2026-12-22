@@ -7,7 +7,11 @@ import { state, emit, on, select } from './store.js';
 import { el, colorRow, slider, selectEl, segmented, checkboxEl } from './ui.js';
 import { icon } from './icons.js';
 import { t } from './i18n.js';
-import { clipDur, clipEnd, timecode, parseTime, ASPECTS, DEFAULT_COLOR, trimClipStart, trimClipEnd } from './doc.js';
+import { clipDur, clipEnd, timecode, parseTime, ASPECTS, DEFAULT_COLOR, trimClipStart, trimClipEnd, isPicture } from './doc.js';
+import { MOTIONS } from './render.js';
+import { BACKDROPS } from './backdrops.js';
+import { LOOK_OPTIONS, ANIMS, DESIGN_ANIM } from './titles.js';
+import { TRANSITIONS } from './transitions.js';
 
 const TOOL_NAMES = { select: 'Select', razor: 'Razor', crop: 'Crop', text: 'Add text' };
 const TOOL_HELP = {
@@ -65,13 +69,15 @@ export class Inspector {
     if (!doc) { this.root.replaceChildren(); return; }
     const c = state.selection && doc.clip(state.selection);
     if (!c) return this.renderProject();
-    const title = { video: 'Video clip', image: 'Image', audio: 'Audio clip', text: doc.track(c.trackId)?.role === 'subs' ? 'Subtitle' : 'Text' }[c.kind];
-    const ic = { video: 'video', image: 'image', audio: 'music', text: 'title' }[c.kind];
+    const title = { video: 'Video clip', image: 'Image', color: c.slot ? 'Empty slot' : 'Background', audio: 'Audio clip', text: doc.track(c.trackId)?.role === 'subs' ? 'Subtitle' : 'Text' }[c.kind];
+    const ic = { video: 'video', image: 'image', color: 'palette', audio: 'music', text: 'title' }[c.kind];
     const secs = [];
-    if (c.kind === 'text') secs.push(this.textSection(c));
+    if (c.kind === 'text') secs.push(this.textSection(c), this.animSection(c));
+    if (c.kind === 'color') secs.push(this.backdropSection(c));
     secs.push(this.timingSection(c));
     if (c.kind === 'video' || c.kind === 'audio') secs.push(this.speedSection(c));
     if (c.kind === 'video' || c.kind === 'audio') secs.push(this.audioSection(c));
+    if (isPicture(c)) secs.push(this.transitionSection(c));
     if (c.kind === 'video' || c.kind === 'image') secs.push(this.transformSection(c), this.cropSection(c), this.colorSection(c));
     if (c.kind === 'text') secs.push(this.textPosSection(c));
     if (c.kind !== 'audio' && c.kind !== 'video') secs.push(this.fadeSection(c));
@@ -152,6 +158,24 @@ export class Inspector {
       c.kind === 'video' ? el('p.insp-note', t('Video fades also fade the picture to the background colour.')) : null);
   }
 
+  /** An empty slot asks for the visitor's own file; any other backdrop can be recoloured. */
+  backdropSection(c) {
+    const pick = el('button.btn' + (c.slot ? '.primary' : ''), { onclick: () => this.actions.chooseMedia(c.id) }, el('span', { html: icon('image', 14) }), t('Choose a picture or video…'));
+    return this.sec(c.slot ? 'Your picture or video' : 'Background',
+      c.slot ? el('p.insp-note', t('Drop a file on this clip, or choose one here. Until then a coloured background is shown.')) : null,
+      c.slot ? pick : null,
+      this.prop('Pattern', selectEl(BACKDROPS.map(b => [b.id, b.label]), c.look, v => this.change('Background', () => { c.look = v; }))),
+      ...c.colors.slice(0, c.look === 'plain' ? 1 : 2).map((col, i) => this.prop(i ? 'Second colour' : 'Colour', colorRow(col, v => this.change('Background colour', () => { c.colors[i] = v || col; })))),
+      c.slot ? null : pick);
+  }
+
+  transitionSection(c) {
+    const doc = this.doc, into = doc.transitionInto(c), prev = doc.clipBefore(c), next = doc.clipAfter(c);
+    if (!prev && !(next && isPicture(next))) return null;
+    return this.sec('Transition', el('button.btn.sm', { onclick: () => this.actions.editCut(prev ? c.id : next.id), dataset: { act: 'transition' } }, el('span', { html: icon('transition', 14) }),
+      into ? `${t(TRANSITIONS.find(x => x.id === into.type)?.label || 'Transition')} · ${into.dur.toFixed(1)} s` : t(prev ? 'Add before this clip…' : 'Add after this clip…')));
+  }
+
   transformSection(c) {
     const doc = this.doc;
     const tr = c.transform;
@@ -162,6 +186,7 @@ export class Inspector {
     const scale = Math.round(Math.max(tr.w, tr.h) * 100);
     return this.sec('Position & size',
       fit,
+      this.prop('Movement', selectEl(MOTIONS, c.motion || '', v => this.change('Movement', () => { c.motion = v || null; }))),
       checkboxEl('Blurred background', !!c.blurBg, v => this.change('Blurred background', () => { c.blurBg = v; })),
       this.prop('Scale', slider(5, 300, 1, scale, this.live('Resize', v => {
         const f = (v / 100) / Math.max(tr.w, tr.h);
@@ -205,7 +230,7 @@ export class Inspector {
 
   textSection(c) {
     const doc = this.doc;
-    const st = c.style;
+    const st = c.style, subs = doc.track(c.trackId)?.role === 'subs';
     const ta = el('textarea.input.text-input', { rows: 3, 'aria-label': t('Text'), spellcheck: true });
     ta.value = c.text;
     let before = null;
@@ -218,12 +243,35 @@ export class Inspector {
     return this.sec('Text', ta,
       el('div.row', selectEl(FONT_OPTIONS, st.font, v => this.change('Font', () => { st.font = v; })),
         el('div.tog-group', tog('bold', 'bold', 'Bold'), tog('italic', 'italic', 'Italic'))),
-      this.prop('Size', slider(0.02, 0.3, 0.005, st.size, this.live('Text size', v => { st.size = v; }), v => `${Math.round(v * 1000) / 10} %`)),
+      subs ? null : this.prop('Design', selectEl(LOOK_OPTIONS, st.look || '', v => this.change('Design', () => this.setLook(c, v)))),
+      st.look ? el('p.insp-note', t('The first line is the headline, the lines below it are the small print.')) : null,
+      this.prop('Size', slider(0.02, 0.6, 0.005, st.size, this.live('Text size', v => { st.size = v; }), v => `${Math.round(v * 1000) / 10} %`)),
       this.prop('Colour', colorRow(st.color, v => this.change('Text colour', () => { st.color = v || '#ffffff'; }))),
-      this.prop('Background', colorRow(st.bg, v => this.change('Text background', () => { st.bg = v; }), { allowNone: true })),
+      st.look ? this.prop('Accent colour', colorRow(st.accent, v => this.change('Accent colour', () => { st.accent = v || '#7c3aed'; }))) : null,
+      !st.look || ['pill', 'card', 'slant', 'news', 'bubble'].includes(st.look) ? this.prop('Background', colorRow(st.bg, v => this.change('Text background', () => { st.bg = v; }), { allowNone: true })) : null,
       el('div.row.spread',
         segmented([['left', 'Align left', 'alignLeft'], ['center', 'Center', 'alignCenter'], ['right', 'Align right', 'alignRight']], st.align, v => this.change('Align', () => { st.align = v; })),
-        checkboxEl('Outline', !!st.outline, v => this.change('Outline', () => { st.outline = v; }))));
+        st.look ? null : checkboxEl('Outline', !!st.outline, v => this.change('Outline', () => { st.outline = v; }))));
+  }
+
+  animSection(c) {
+    const a = c.anim || {}, list = c.style.look ? [ANIMS[0], DESIGN_ANIM, ...ANIMS.slice(1).filter(x => x[0] !== 'type' && x[0] !== 'words')] : ANIMS;
+    const set = patch => this.change('Animation', () => { c.anim = { in: 'none', out: 'none', dur: 0.6, ...a, ...patch }; });
+    return this.sec('Animation',
+      el('div.geo2', this.prop('Appears', selectEl(list, a.in || 'none', v => set({ in: v }))),
+        this.prop('Disappears', selectEl(list, a.out || 'none', v => set({ out: v })))),
+      (a.in && a.in !== 'none') || (a.out && a.out !== 'none') ? this.prop('Duration', slider(0.1, 3, 0.1, a.dur ?? 0.7, this.live('Animation', v => { c.anim.dur = v; }), v => `${v.toFixed(1)} s`)) : null);
+  }
+
+  /** Changing the design brings its own colours and animation along. */
+  setLook(c, look) {
+    const st = c.style;
+    if (!look) { delete st.look; if (c.anim?.in === 'design') c.anim.in = 'fade'; if (c.anim?.out === 'design') c.anim.out = 'fade'; return; }
+    if (!st.look) c.anim = { in: 'design', out: 'design', dur: 0.8 };
+    st.look = look;
+    st.accent ||= '#7c3aed';
+    if ((look === 'card' || look === 'pill' || look === 'news') && !st.bg) st.bg = '#ffffff';
+    st.outline = false;
   }
 
   textPosSection(c) {
@@ -243,8 +291,10 @@ export class Inspector {
   }
 
   actionsSection(c) {
+    const media = c.kind === 'video' || c.kind === 'image';
     return el('div.insp-sec', el('div.quick',
       el('button.quick-btn', { onclick: () => this.actions.split(), 'data-tip': 'Split at playhead', 'data-key': 'S' }, el('span', { html: icon('scissors', 16) }), t('Split')),
+      media ? el('button.quick-btn', { onclick: () => this.actions.chooseMedia(c.id), 'data-tip': 'Use another file here, keep length and position' }, el('span', { html: icon('image', 16) }), t('Replace')) : null,
       el('button.quick-btn', { onclick: () => this.actions.duplicateClip(c) }, el('span', { html: icon('duplicate', 16) }), t('Duplicate')),
       el('button.quick-btn', { onclick: () => this.actions.deleteSelected(false) }, el('span', { html: icon('trash', 16) }), t('Delete')),
       el('button.quick-btn', { onclick: () => this.actions.deleteSelected(true), 'data-tip': 'Delete and close the gap' }, el('span', { html: icon('rippleDelete', 16) }), t('Ripple delete'))));
