@@ -193,6 +193,30 @@ if (ONLY.includes('files')) {
       await save(page, () => ev(page, () => { fontStudio.tools.quickExport('ttf'); }), `instance-${path.basename(f)}`); ok(true, `static bold from ${path.basename(f)}`);
     }
   }
+  // Monospaced: automatic spacing keeps the width. Ligatures and deleted parts are checked by verify.py.
+  await newFont(page, 'Mono');
+  const mono = await ev(page, async () => {
+    const O = await import('./js/outline.js'), F = fontStudio, d = F.state.active, w = d.byUnicode(65).width;
+    d.metrics = { ...d.metrics, mono: true };
+    d.setGlyph(d.byUnicode(65).id, { contours: [O.reverse(O.rectContour(0, 0, 100, 700))] });
+    F.ops.autoSpace(d, [d.byUnicode(65).id], 50);
+    const g = d.byUnicode(65), b = d.box(g); return [g.width === w, Math.abs(b.x0 - (w - b.x1)) <= 1];
+  });
+  ok(mono[0] && mono[1], 'monospaced letters keep their width and sit in the middle', JSON.stringify(mono));
+  await newFont(page, 'Liga');
+  await ev(page, async () => {
+    const O = await import('./js/outline.js'), F = fontStudio, d = F.state.active;
+    F.ops.addCharacters(d, [0xfb00, 0xfb01, 0xfb02, 0xfb03, 0xfb04]);
+    for (const c of 'fil\ufb00\ufb01\ufb02\ufb03\ufb04') d.setGlyph(d.byUnicode(c.codePointAt(0)).id, { contours: [O.reverse(O.rectContour(50, 0, 200, 700))], width: 250 });
+  });
+  await save(page, () => ev(page, () => { fontStudio.tools.quickExport('ttf'); }), 'liga.ttf');
+  // Deleting a base letter must not damage accented letters that were never shown
+  const parts = process.env.PARTS;
+  if (parts) {
+    await ev(page, async b => { await fontStudio.openFile(new File([Uint8Array.from(atob(b), c => c.charCodeAt(0))], 'parts.ttf')); }, fs.readFileSync(parts).toString('base64'));
+    const res = await ev(page, () => { const d = fontStudio.state.active, g = d.byUnicode(0x1cd); g.contours = g.comps = null; /* as in fonts over 12,000 glyphs, which are not decoded in advance */ const was = g.comps; d.change('Delete characters', x => x.deleteGlyphs([d.byUnicode(65).id])); return [was, d.flat(d.byUnicode(0x1cd)).length]; });
+    ok(res[0] === null && res[1] >= 3, 'deleting A keeps the unseen \u01cd whole', JSON.stringify(res));
+  }
   await ev(page, async () => { await fontStudio.openFile(new File(['not a font'], 'x.ttf')); }); ok(await page.$('.toast.error') !== null, 'a broken file gives a clear message');
   ok(errors.length === 0, 'files: no console errors', errors.join('\n'));
   await ctx.close();

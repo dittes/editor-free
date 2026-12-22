@@ -75,6 +75,9 @@ for path in sorted(glob.glob(os.path.join(out, '*'))):
             ok(adv[0] == f['hmtx'][names[0]][0] - 25, f'{name}: kerning from the spacing view', adv)
             ok(shape(f, 'BÄ')[0][0] == adv[0], f'{name}: accents share the kerning')
             ok(shape(f, 'a\u0308')[1] in (['adieresis'], ['uni00E4']), f'{name}: a + mark becomes ä', shape(f, 'a\u0308')[1])
+        if name == 'liga.ttf':
+            got = [len(shape(f, w)[1]) for w in ('ff', 'fi', 'fl', 'ffi', 'ffl')]
+            ok(got == [1] * 5, 'liga.ttf: f-ligatures replace the letters', got)
         if name.startswith('instance'):
             ok('fvar' not in f and 'gvar' not in f and f['OS/2'].usWeightClass == 700, f'{name}: static bold', f['OS/2'].usWeightClass)
         if name == 'subset.woff2':

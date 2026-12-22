@@ -28,7 +28,7 @@ A font made here is saved as TTF with a private `EFsd` table that holds the exac
 
 ```
 python3 -m http.server 8140                                   # in the repo root
-node font/tests/run.mjs http://localhost:8140/font/ /tmp/out  # FONTS=a.ttf,b.otf adds real fonts, SECTIONS=desktop,edit,files,dark,phone
+node font/tests/run.mjs http://localhost:8140/font/ /tmp/out  # FONTS=a.ttf,b.otf adds real fonts, PARTS=x.ttf one whose Ǎ is a composite, SECTIONS=desktop,edit,files,dark,phone
 python3 -I font/tests/verify.py /tmp/out                      # fontTools and HarfBuzz check the exported files
 node font/tests/i18n.mjs http://localhost:8140/font/          # no missing translations
 ```

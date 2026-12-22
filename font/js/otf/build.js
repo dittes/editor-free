@@ -523,8 +523,8 @@ export function injectKern(old, pairs) {
   return w.done();
 }
 
-const LIG = { fi: ['f', 'i'], fl: ['f', 'l'] };
-/** Standard ligatures for glyphs named f_i, f_f_i … (and the classic fi, fl). */
+const LIG = { fi: ['f', 'i'], fl: ['f', 'l'], uniFB00: ['f', 'f'], uniFB01: ['f', 'i'], uniFB02: ['f', 'l'], uniFB03: ['f', 'f', 'i'], uniFB04: ['f', 'f', 'l'] };
+/** Standard ligatures for glyphs named f_i, f_f_i … and for the Unicode ones (fi, uniFB00 …). */
 export function buildLigatures(order) {
   const byName = new Map(order.map((g, i) => [g.name, i])), ligs = new Map();
   order.forEach((g, i) => {

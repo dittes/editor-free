@@ -3,7 +3,8 @@
 // treated as immutable values that edits replace, so an undo step is just the old references
 // and a font with 60,000 glyphs costs no more to undo than one with 26.
 
-import { decodeOutline } from './otf/parse.js';
+import { decodeOutline, rawGlyph } from './otf/parse.js';
+import { componentsOf } from './otf/glyf.js';
 import { cloneContours, transform, trace, bounds } from './outline.js';
 
 let counter = 0;
@@ -167,7 +168,9 @@ export class FontDoc extends EventTarget {
     const gone = new Set(ids);
     for (const g of this.glyphs) if (gone.has(g.id) && g.name === '.notdef') gone.delete(g.id);
     // whoever used a deleted glyph as a part keeps the shape
-    for (const g of this.glyphs) if (!gone.has(g.id) && g.comps?.some(c => gone.has(c.id))) this.decompose(g.id);
+    // (glyphs of an opened font that were never shown are not decoded yet, so look into the file)
+    const parts = g => (g.comps ? g.comps.map(c => c.id) : this.source?.kind === 'glyf' && g.src !== null ? componentsOf(rawGlyph(this.source, g.src)) : NONE);
+    for (const g of this.glyphs) if (!gone.has(g.id) && parts(g).some(id => gone.has(id))) this.decompose(g.id);
     this.glyphs = this.glyphs.filter(g => !gone.has(g.id));
     if ([...this.kern.keys()].some(k => k.split(',').some(v => gone.has(+v)))) this.kern = new Map([...this.kern].filter(([k]) => !k.split(',').some(v => gone.has(+v))));
     return gone.size;

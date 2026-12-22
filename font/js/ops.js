@@ -177,7 +177,12 @@ export function autoSpace(doc, ids, target, optical = true) {
     if (!g || !spaced(g) || doc.isEmpty(g)) continue;
     if (g.comps?.length) continue;                     // follows its parts, updated below
     const [l, r] = optical ? opticalBearings(doc, g, target) : [target, target];
-    doc.setBearings(id, l, r); n++;
+    if (doc.metrics.mono) {
+      // The width stays as it is; the spare room is shared around the letter.
+      const b = doc.box(g);
+      doc.shift(id, Math.round((g.width - (b.x1 - b.x0) + l - r) / 2 - b.x0));
+    } else doc.setBearings(id, l, r);
+    n++;
   }
   refreshCompounds(doc);
   return n;
