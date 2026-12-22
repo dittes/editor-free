@@ -1,6 +1,6 @@
 # editor-free.com: free online editors that run in your browser
 
-editor-free.com is a 100% free suite of online editors and installable desktop-class web apps (PWA) for editing PDFs, Word documents, photos, drawings, videos, audio, MIDI music, resumes, spreadsheets, presentations, websites, text, code, logos, fonts, diagrams, binary (hex) files, QR codes and EPUB e-books. Every editor runs locally in the browser (offline and private): files never leave the user's device. There is no sign-up, no payment, no watermark and no usage limit, on Windows, macOS, Linux (for example Ubuntu), Android and iOS. The interface is available in six languages: English, Deutsch, Français, Español, Čeština and Polski.
+editor-free.com is a 100% free suite of online editors and installable desktop-class web apps (PWA) for editing PDFs, Word documents, photos, drawings, memes, videos, audio, MIDI music, resumes, spreadsheets, presentations, websites, text, code, logos, fonts, diagrams, binary (hex) files, QR codes and EPUB e-books. Every editor runs locally in the browser (offline and private): files never leave the user's device. There is no sign-up, no payment, no watermark and no usage limit, on Windows, macOS, Linux (for example Ubuntu), Android and iOS. The interface is available in six languages: English, Deutsch, Français, Español, Čeština and Polski.
 
 ## Why editor-free.com
 
@@ -34,6 +34,17 @@ A free online drawing app for sketching, inking and painting with a pen, mouse o
 - Start tasks: trace a photo, turn a scanned sketch into clean lines on a transparent layer, colour in line art, draw a mandala, draw in perspective, make pixel art.
 - Files: saves OpenRaster (.ora), which Krita, GIMP and MyPaint open; opens and writes Photoshop PSD with layers (effects and groups are simplified); exports PNG, JPEG, WebP, every layer as a PNG in a ZIP and a time-lapse video of the drawing.
 - Unsaved drawings are kept in the browser and offered again after a crash. Save as PDF at print size and Print.
+
+### [Meme Studio: free meme generator without watermark](https://editor-free.com/meme/)
+A free meme maker for your own pictures, GIFs and videos, without a watermark, an account or an upload.
+- Start from a picture, an animated GIF, a part of a video (up to 15 seconds; the sound is not used), one of 29 original drawings, or a blank format: top and bottom text, caption above, before and after, four-panel comic, starter pack, motivational poster and alignment chart. The drawings were made for Meme Studio and are free to use, also commercially. Well-known photo templates are not included; open your own copy instead.
+- Captions are typed on the picture or in a list and shrink to fit their box. Ten styles (classic white with black outline, modern, label, highlight, subtitle, comic, speech, marker, pixel, poster) with font, colours, outline, shadow, alignment and opacity.
+- 50 stickers (sunglasses, laser eyes, hats, arrows, speech bubbles, characters), emoji, own pictures on top, drawing by hand, and pixelate, blur or censor bars to hide something.
+- Layouts from one to nine pictures, white space above or below, any shape, rounded corners.
+- Effects: deep fried, nuked, reposted 500 times, old photo, black and white, pixelated, with sliders for each part.
+- Movement: shake, slow zoom or bounce turns a still picture into a GIF; captions can appear at a chosen time.
+- Many memes from a list: one line per meme, saved as a ZIP of pictures.
+- Copy the finished meme to the clipboard, share it on phones, or export PNG, JPG, WebP, GIF, animated PNG and, in browsers that can write it, animated WebP. Save as a .meme file to edit it again, or as your own template in the browser.
 
 ### [Video Studio: free online video editor, no watermark](https://editor-free.com/video/)
 A free online video editor for Windows, Mac and Linux, with no watermark and no account.
