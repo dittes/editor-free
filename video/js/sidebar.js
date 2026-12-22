@@ -8,6 +8,7 @@ import { icon } from './icons.js';
 import { t } from './i18n.js';
 import { GROUPS, TEMPLATES, LOWER_THIRDS } from './templates.js';
 import { templateCard } from './gallery.js';
+import { FONTS } from './titles.js';
 import { renderTransitions } from './transition-panel.js';
 import { timecode, parseTime, clipEnd } from './doc.js';
 
@@ -154,7 +155,7 @@ export class Sidebar {
     const cards = TEXT_PRESETS.map(p => {
       const preview = el('div.tp-prev', el('span', {
         style: {
-          fontFamily: { sans: 'Arial, sans-serif', serif: 'Georgia, serif', impact: 'Impact, "Arial Black", sans-serif', rounded: '"Arial Rounded MT Bold", "Trebuchet MS", sans-serif' }[p.style.font] || 'inherit',
+          fontFamily: FONTS[p.style.font] || 'inherit',
           fontWeight: p.style.bold ? 700 : 400, fontStyle: p.style.italic ? 'italic' : 'normal', color: p.style.color,
           background: p.style.bg || 'transparent', padding: p.style.bg ? '1px 6px' : 0, borderRadius: '3px',
           WebkitTextStroke: p.style.outline ? '0.6px #000' : null, fontSize: `${Math.max(11, Math.min(22, p.style.size * 200))}px`,

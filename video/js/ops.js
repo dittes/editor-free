@@ -8,7 +8,7 @@
 
 import { mediabunny, mp3Encoder, aacEncoder, mp4Muxer, webmMuxer, runFfmpeg } from './lib.js';
 import { clipEnd } from './doc.js';
-import { drawFrame } from './render.js';
+import { drawFrame, loadFonts } from './render.js';
 import { decodeAudio, stillBitmap } from './media.js';
 
 const abortErr = () => Object.assign(new Error('Cancelled'), { name: 'AbortError' });
@@ -285,6 +285,7 @@ function repairAvcConfig(desc) {
  * opts: {format: 'mp4'|'webm', width, height, fps, bitrate, audio, start, end}
  */
 export async function renderVideo(doc, opts, onProgress = () => {}, signal) {
+  await loadFonts();
   try { return await encodeVideo(doc, opts, onProgress, signal); } catch (err) {
     // Firefox hands H.264 frames over out of order (B-frames), which would leave gaps in the
     // file. The Baseline profile has no such frames.
@@ -407,6 +408,7 @@ async function encodeVideo(doc, opts, onProgress, signal) {
 // ─── Fallback and GIF (ffmpeg.wasm) ─────────────────────────────────────────
 
 async function renderJpegFrames(doc, { width, height, fps, start, end, quality = 0.9 }, onProgress, signal) {
+  await loadFonts();
   const total = Math.max(1, Math.round((end - start) * fps));
   const times = Array.from({ length: total }, (_, i) => start + i / fps);
   const frames = await frameProvider(doc, times, width, height);

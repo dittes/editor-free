@@ -11,6 +11,7 @@ import { getTheme, setTheme, onThemeChange } from '../../shared/theme.js';
 import { registerEntry } from '../../shared/entry.js';
 import { handoffId, takeHandoff } from '../../shared/handoff.js';
 import { VideoDoc, uid, clipEnd, clipDur, timecode, aspectOf, ASPECTS, isPicture, isStill } from './doc.js';
+import { loadFonts } from './titles.js';
 import { Viewer } from './viewer.js';
 import { Sidebar, EXPORT_PRESETS, TEXT_PRESETS } from './sidebar.js';
 import { Inspector } from './inspector.js';
@@ -402,8 +403,9 @@ Object.assign(actions, {
       const doc = state.active, at = where === 'start' ? 0 : doc.duration;
       doc.change('Insert template', () => { insertProject(doc, project, at); });
       prepareSources(doc);
-      player.seek(at);
     }
+    // Most templates fade in from black: show a moment with something on it
+    player.seek((where === 'end' ? state.active.duration - project.duration : 0) + Math.min(1.5, project.duration * 0.3));
     if (project.clips.some(c => c.slot)) sidebar.show('media');
     requestAnimationFrame(() => viewer.timeline.fit());
   },
@@ -1518,6 +1520,8 @@ if (handedOver) receiveHandoff(handedOver);
 recent.list().then(l => { recentCache = l; });
 
 // Expose for tests and debugging
+void loadFonts().then(() => viewer.refresh());
+
 window.videoStudio = { state, app, viewer, player, sidebar, actions, tools, ops, TEMPLATES, LOWER_THIRDS, buildTemplate, createSubtitles, openFiles, saveProject, newProject, undo, redo, runTool };
 
 document.addEventListener('scroll', () => {

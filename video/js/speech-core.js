@@ -299,7 +299,7 @@ export class Recognizer {
  * Cut transcript segments into subtitles that can be read in time: at most maxChars
  * long, split at sentence ends, commas or spaces. Cuts land in the nearest pause.
  */
-export function toCues(segments, { maxChars = 84, samples = null, minDur = 0.7 } = {}) {
+export function toCues(segments, { maxChars = 84, samples = null, minDur = 0.7, maxDur = 6 } = {}) {
   const loud = samples && loudness(samples);
   const pauseNear = (tt, lo, hi) => {
     if (!loud) return tt;
@@ -310,13 +310,23 @@ export function toCues(segments, { maxChars = 84, samples = null, minDur = 0.7 }
     }
     return best;
   };
+  /** The moment when share (0…1) of the speech between a and b has been said; pauses do not count. */
+  const spoken = (a, b, share) => {
+    const from = Math.floor(a * 50), part = loud ? loud.slice(from, Math.ceil(b * 50)) : [];
+    const level = [...part].sort((x, y) => x - y)[Math.floor(part.length * 0.9)] * 0.12, voiced = part.reduce((n, v) => n + (v > level), 0);
+    if (!voiced) return a + (b - a) * share;
+    let n = 0;
+    for (let i = 0; i < part.length; i++) if (part[i] > level && ++n >= voiced * share) return (from + i) / 50;
+    return b;
+  };
   const cues = [];
   for (const s of segments) {
     let { start } = s, text = s.text.replace(/\s+/g, ' ').trim();
     while (text) {
       const rest = s.end - start;
-      if (text.length <= maxChars || rest < minDur * 2) { cues.push({ start, end: s.end, text }); break; }
-      const parts = Math.ceil(text.length / maxChars), ideal = text.length / parts;
+      const parts = Math.max(Math.ceil(text.length / maxChars), Math.ceil(rest / maxDur));
+      if (parts < 2 || rest < minDur * 2 || !/[ \u3040-\u30ff\u4e00-\u9fff]/.test(text) && text.length <= maxChars) { cues.push({ start, end: s.end, text }); break; }
+      const ideal = text.length / parts;
       let cut = 0, best = -Infinity;
       for (let i = 1; i < Math.min(text.length, maxChars + 1); i++) {
         const cjk = /[\u3040-\u30ff\u4e00-\u9fff]/.test(text[i]);
@@ -326,7 +336,7 @@ export function toCues(segments, { maxChars = 84, samples = null, minDur = 0.7 }
         if (v > best) { best = v; cut = i; }
       }
       cut ||= maxChars;
-      const guess = start + rest * cut / text.length;
+      const guess = spoken(start, s.end, cut / text.length);
       const at = Math.min(s.end - minDur, Math.max(start + minDur, pauseNear(guess, start + minDur, s.end - minDur)));
       cues.push({ start, end: at, text: text.slice(0, cut).trim() });
       start = at; text = text.slice(cut).trim();

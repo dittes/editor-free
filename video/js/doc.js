@@ -179,7 +179,7 @@ export class VideoDoc extends EventTarget {
     const tr = this.transitionInto(c);
     if (tr && tt < c.timelineStart + tr.dur) {
       const tail = this.soundTail(tr.prev);
-      if (tail > 0) return f * Math.min(1, (tt - c.timelineStart) / tail);
+      if (tail > 0) return f * Math.max(0, Math.min(1, (tt - c.timelineStart) / tail));
     }
     return f;
   }

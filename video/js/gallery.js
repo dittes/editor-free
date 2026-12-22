@@ -11,7 +11,7 @@ import { stillBitmap, makeThumbs } from './media.js';
 import { GROUPS, TEMPLATES, LOWER_THIRDS, buildTemplate } from './templates.js';
 
 /** Like field(), but not a <label>: a click beside the buttons must not press the first one. */
-const plainField = (label, control, hint) => el('div.field', el('span.field-label', t(label)), control, hint ? el('span.field-hint', t(hint)) : null);
+const plainField = (label, control, hint) => el('div.field', el('span.field-label', t(label)), control, hint ? el('span.field-hint', hint) : null);   // the hint comes translated
 
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -143,7 +143,7 @@ export async function setUpTemplate(tpl, host) {
     return plainField(tpl.slotName || 'Your pictures and videos', el('div.stack',
       items.length ? el('div.tpl-items', ...items) : null,
       left > 0 ? el('button.btn.tpl-add', { onclick: async () => add((await pickFiles({ accept: 'image/*,video/*', multiple: max > 1 })).slice(0, left)) }, el('span', { html: icon('plus', 14) }), t('Choose files…')) : null),
-    fixed ? (max > 1 ? t('Room for {n}. You can also add them later on the timeline.', { n: max }) : 'You can also add it later on the timeline.') : 'As many as you like. You can also add them later.');
+    fixed ? (max > 1 ? t('Room for {n}. You can also add them later on the timeline.', { n: max }) : t('You can also add it later on the timeline.')) : t('As many as you like. You can also add them later.'));
   };
   const render = () => {
     const long = Array.isArray(tpl.slots) && tpl.pace;

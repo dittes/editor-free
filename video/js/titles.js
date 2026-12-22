@@ -10,10 +10,22 @@ export const FONTS = {
   sans: 'Arial, "Helvetica Neue", Helvetica, sans-serif',
   serif: 'Georgia, "Times New Roman", serif',
   mono: '"Courier New", Courier, monospace',
-  impact: 'Impact, "Arial Black", "Helvetica Neue", sans-serif',
+  impact: 'Impact, Anton, "Arial Black", "Helvetica Neue", sans-serif',   // phones have no Impact: Anton comes with the app
   rounded: '"Arial Rounded MT Bold", "Trebuchet MS", Verdana, sans-serif',
   hand: '"Comic Sans MS", "Marker Felt", "Segoe Print", cursive',
 };
+
+// Anton in two files, so that most languages load only the first one
+const ANTON = {
+  latin: 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD',
+  'latin-ext': 'U+0100-0130,U+0132-0151,U+0154-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113',
+};
+for (const [set, unicodeRange] of Object.entries(ANTON)) {
+  document.fonts.add(new FontFace('Anton', `url(${new URL(`../vendor/fonts/Anton-${set}.woff2`, import.meta.url).href}) format("woff2")`, { unicodeRange, weight: '100 900' }));
+}
+let fonts = null;
+/** Resolves when the font that comes with the app can be drawn. Never rejects. */
+export const loadFonts = () => (fonts ||= document.fonts.load('40px Anton', 'Aa žłš').catch(() => null));
 
 // px: padding (left, top, right, bottom) in headline sizes; sub: size of the small print;
 // gap: space between headline and small print.
@@ -60,8 +72,14 @@ const tracking = (ctx, px) => { if ('letterSpacing' in ctx) ctx.letterSpacing = 
 
 /** Text layout in frame pixels: {font, px, lines, widths, rows, lineH, width, height, pad, maxW}. */
 export function layoutText(ctx, c, W, H) {
+  const px = Math.max(4, (c.style?.size || 0.07) * H), L = layoutAt(ctx, c, W, H, px);
+  // In designs and templates a word that is wider than the box makes the text smaller
+  const wide = L.look || c.style?.fit ? Math.max(0, ...L.rows.map(r => r.w / r.room)) : 0;
+  return wide > 1.005 ? layoutAt(ctx, c, W, H, Math.max(4, px / wide * 0.995)) : L;
+}
+
+function layoutAt(ctx, c, W, H, px) {
   const st = c.style || {}, look = LOOKS[st.look];
-  const px = Math.max(4, (st.size || 0.07) * H);
   const fontOf = size => `${st.italic ? 'italic ' : ''}${st.bold ? '700' : '400'} ${size}px ${FONTS[st.font] || FONTS.sans}`;
   const font = fontOf(px);
   const maxW = Math.max(px, (c.transform?.w ?? 0.86) * W);
@@ -75,9 +93,10 @@ export function layoutText(ctx, c, W, H) {
     const f = ctx.font;
     tracking(ctx, track);
     if (look && i === 1) y += look.gap * px;
-    for (const text of wrap(ctx, look?.track && !small ? para.toUpperCase() : para, Math.max(px, maxW - padX))) {
+    const room = Math.max(px, maxW - padX);
+    for (const text of wrap(ctx, look?.track && !small ? para.toUpperCase() : para, room)) {
       const h = size * 1.22;
-      rows.push({ text, font: f, px: size, w: Math.max(0, ctx.measureText(text).width - track), y, h, small, track });
+      rows.push({ text, font: f, px: size, w: Math.max(0, ctx.measureText(text).width - track), y, h, small, track, room });
       y += h;
     }
   });
@@ -123,8 +142,10 @@ export function drawText(ctx, c, W, H, alpha, t) {
     else if (type === 'rise') { ctx.translate(0, (1 - e) * L.px * 0.9); alpha *= e; }
     else if (type === 'slide') { ctx.translate(-(1 - e) * W * 0.25, 0); alpha *= clamp(e * 1.3); }
     else if (type === 'wipe') {
-      const m = L.pad + L.px * 0.7, w = L.maxW + m * 2;
-      ctx.beginPath(); ctx.rect(-w / 2, -L.height / 2 - m, w * e, L.height + m * 2); ctx.clip();
+      // Uncover the text itself, not the empty rest of its box
+      const m = L.pad + L.px * 0.7, look = L.look && LOOKS[L.look].pad, w = L.width + (look ? (look[0] + look[2]) * L.px : 0) + m * 2;
+      const x = st.align === 'left' ? -L.maxW / 2 - m : st.align === 'right' ? L.maxW / 2 + m - w : -w / 2;
+      ctx.beginPath(); ctx.rect(x, -L.height / 2 - m, w * e, L.height + m * 2); ctx.clip();
     } else alpha *= e;
   }
   ctx.globalAlpha = alpha;

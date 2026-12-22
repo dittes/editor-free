@@ -9,7 +9,7 @@ import { drawText, roundRect } from './titles.js';
 import { drawBackdrop } from './backdrops.js';
 import { compose, makeLayer } from './transitions.js';
 
-export { FONTS, layoutText, textBox } from './titles.js';
+export { FONTS, layoutText, textBox, loadFonts } from './titles.js';
 export { fadeFactor };
 
 /** Slow movement inside a picture or video ("Ken Burns"). */
@@ -86,7 +86,9 @@ function drawPicture(ctx, doc, c, t, W, H, getFrame, hints) {
 
 /** A picture sign on an empty template slot. Only the preview shows it, exports do not. */
 function drawSlotHint(ctx, c, W, H, alpha) {
-  const tr = c.transform, s = Math.min(tr.w * W, tr.h * H) * 0.17, x = (tr.x + tr.w / 2) * W, y = (tr.y + tr.h / 2) * H;
+  // In the corner, where no template puts its texts; small slots (a logo) have it in the middle
+  const tr = c.transform, side = Math.min(tr.w * W, tr.h * H), big = side > Math.min(W, H) * 0.5, s = side * (big ? 0.065 : 0.17);
+  const x = big ? (tr.x + tr.w) * W - s * 2 : (tr.x + tr.w / 2) * W, y = big ? tr.y * H + s * 1.9 : (tr.y + tr.h / 2) * H;
   ctx.save();
   ctx.globalAlpha = alpha * 0.55;
   ctx.translate(x, y);

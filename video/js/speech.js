@@ -41,11 +41,18 @@ export async function autoSubtitlesDialog(doc) {
   const st = { language: '', track: tracks.length > 1 ? tracks[0].id : '', length: tall ? 'short' : 'full' };
   const has = doc.subtitleTrack() && doc.clipsOn(doc.subtitleTrack().id).length;
   const ready = await modelReady();
+  /** A menu whose first entry is ours; the others are names that must not be translated. */
+  const menu = (first, list, value, key) => {
+    const sel = selectEl([['', first]], '', v => { st[key] = v; });
+    sel.append(...list.map(([id, name]) => el('option', { value: id }, name)));
+    sel.value = value;
+    return sel;
+  };
   const body = el('div.stack',
     el('p.dlg-text', t('The speech is recognised on this device. Your video is not uploaded.')),
     el('div.row',
-      field('Spoken language', selectEl([['', 'Recognise automatically'], ...langs], '', v => { st.language = v; })),
-      tracks.length > 1 ? field('Listen to', selectEl([['', 'All sound'], ...tracks.map(tr => [tr.id, tr.name])], st.track, v => { st.track = v; })) : null),
+      field('Spoken language', menu('Recognise automatically', langs, '', 'language')),
+      tracks.length > 1 ? field('Listen to', menu('All sound', tracks.map(tr => [tr.id, t(tr.name)]), st.track, 'track')) : null),
     field('Length', segmented([['full', 'Whole sentences'], ['short', 'A few words at a time']], st.length, v => { st.length = v; }), 'A few words at a time suits Reels and Shorts.'),
     ready ? null : el('div.speech-note', el('span', { html: icon('download', 18) }), el('span', t('The first time, the speech model is downloaded from this website ({size}). It then stays in this browser and also works offline.', { size: `${Math.round(TOTAL / 1e6)} MB` }))),
     el('p.dlg-hint', t('This takes roughly half as long as the video, longer on phones. Names and dialects may need correcting.')),

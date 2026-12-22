@@ -5,6 +5,7 @@
 // clips that are replaced as soon as a picture or video is dropped on them.
 
 import { VideoDoc, uid, clipDur } from './doc.js';
+import { textBox } from './titles.js';
 import { t } from './i18n.js';
 
 export const GROUPS = [
@@ -194,6 +195,7 @@ export const LOWER_THIRDS = [
   y: look === 'news' ? 0.87 : 0.8, x: 0.5, w: 0.88, dur: 5, anim: { in: 'design', out: 'design', dur: 0.8 },
 }));
 
+let ruler = null;   // for measuring texts
 const join = (a, b) => [a, b].filter(Boolean).join('\n');
 /** A slightly lighter neighbour of a dark colour (for patterns). */
 function mixTo(hex) { const n = parseInt(hex.slice(1), 16); return `#${[n >> 16, (n >> 8) & 255, n & 255].map(v => Math.min(255, Math.round(v + (255 - v) * 0.13)).toString(16).padStart(2, '0')).join('')}`; }
@@ -255,12 +257,15 @@ export function buildTemplate(tpl, { size, aspect = tpl.aspect, fps = 30, texts 
       const c = doc.makeText(value, {
         font: o.font || 'sans', size: o.size * base, color: o.color || '#ffffff', bg: o.bg ?? (look === 'card' || look === 'pill' ? '#ffffff' : null),
         bold: o.bold ?? true, italic: !!o.italic, align: o.align || (look ? 'left' : 'center'), outline: !!o.outline, ...(look ? { look, accent: o.accent || colors[0] } : {}),
-        ...(o.plain || o.flat ? { noShadow: true } : {}),
+        fit: true, ...(o.plain || o.flat ? { noShadow: true } : {}),
       }, { start, dur, trackId: layer('text', o.layer || 0), y: o.y ?? 0.5 });
       c.transform.w = o.w ?? 0.86;
       if (o.x !== undefined) c.transform.x = o.x;
       const [i, out, d] = o.anim || ['design', 'design', 0.9];
       c.anim = { in: i, out, dur: d };
+      // Longer texts than the sample may need more lines: keep them inside the picture
+      const box = textBox(ruler ||= new OffscreenCanvas(8, 8).getContext('2d'), c, W, H), edge = Math.min(W, H) * 0.035;
+      c.transform.y += (Math.max(0, edge - box.y) - Math.max(0, box.y + box.h - (H - edge))) / H;
       doc.clips.push(c);
       return c;
     },
