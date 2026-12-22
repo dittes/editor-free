@@ -337,6 +337,42 @@ export async function readDrawio(text) {
   return pages.map(p => ({ name: p.name, ...modelToData(p.model) }));
 }
 
+/**
+ * draw.io's waypoints say where a connector passes, ours are its corners. Adds the corners in between, and
+ * settles which side of a shape the connector uses where the file leaves that open.
+ */
+function waypointsToBends(way, e, A, B) {
+  const near = (a, b) => Math.abs(a - b) <= 1.5;
+  const pts = way.map(p => [...p]);
+  // k is the coordinate a bend shares with its end: 0 when the connector leaves up or down, 1 when sideways
+  const tie = (end, n, p, next) => {
+    if (!n) return { at: [end.x, end.y], k: next ? (near(p[1], next[1]) ? 0 : 1) : near(p[0], end.x) ? 0 : 1 };
+    const at = [n.x + n.w / 2, n.y + n.h / 2];
+    if (end.p) return { at, k: 'ns'.includes(end.p) ? 0 : 1 };
+    const above = p[0] >= n.x && p[0] <= n.x + n.w && (p[1] < n.y || p[1] > n.y + n.h), beside = p[1] >= n.y && p[1] <= n.y + n.h;
+    end.p = above ? (p[1] < at[1] ? 'n' : 's') : p[0] < at[0] ? 'w' : 'e';
+    const k = above ? 0 : 1;
+    if (above || beside) p[k] = at[k]; // it left the shape beside the middle of that side: move it there
+    return { at, k };
+  };
+  const S = tie(e.a, A, pts[0], pts[1]), E = tie(e.b, B, pts.at(-1), pts.at(-2));
+  const corner = (p, k, at) => (k ? [p[0], at[1]] : [at[0], p[1]]);
+  const out = [];
+  if (!near(pts[0][S.k], S.at[S.k])) out.push(corner(pts[0], S.k, S.at));
+  let sideways = out.length ? !S.k : !!S.k; // direction in which the connector reaches the current point
+  for (const [i, p] of pts.entries()) {
+    const last = i ? pts[i - 1] : null;
+    if (last && !near(last[0], p[0]) && !near(last[1], p[1])) {
+      const from = out.at(-2) || S.at, c = sideways ? 0 : 1; // go on straight, unless that would lead back
+      if ((last[c] - from[c]) * (p[c] - last[c]) < 0) sideways = !sideways;
+      out.push(sideways ? [p[0], last[1]] : [last[0], p[1]]); sideways = !sideways;
+    } else if (last) sideways = near(last[1], p[1]);
+    out.push(p);
+  }
+  if (!near(pts.at(-1)[E.k], E.at[E.k])) out.push(corner(pts.at(-1), E.k, E.at));
+  return out;
+}
+
 function modelToData(model) {
   const data = { ...emptyData(), assets: {} };
   const cells = new Map(), map = new Map();
@@ -398,7 +434,8 @@ function modelToData(model) {
     const e = { id: uid('e'), a, b, route: s.curved === '1' ? 'curve' : /orthogonal|elbow|entityRelation/i.test(s.edgeStyle || '') ? 'ortho' : 'straight', start: mark(s.startArrow, s.startFill, 'none'), end: mark(s.endArrow, s.endFill, 'arrow'), stroke: hex(s.strokeColor) && hex(s.strokeColor) !== 'none' ? hex(s.strokeColor) : '#1f2933', ...(label ? { text: label, size: +s.fontSize || 11 } : {}) };
     if (+s.strokeWidth) e.sw = +s.strokeWidth;
     if (s.dashed === '1') e.dash = 'dash';
-    if (e.route === 'straight' && q.g?.querySelector('Array[as="points"] mxPoint')) e.route = 'ortho';
+    const way = [...q.g?.querySelectorAll('Array[as="points"] > mxPoint') || []].map(p => [px + (+p.getAttribute('x') || 0), py + (+p.getAttribute('y') || 0)]);
+    if (way.length && e.route !== 'curve' && !(A && A === B)) { e.route = 'ortho'; e.pts = waypointsToBends(way, e, A, B); }
     data.edges.push(e);
   }
   return { data: sanitize(data), skipped, simplified };

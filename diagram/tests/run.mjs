@@ -334,12 +334,52 @@ if (only.includes('more')) {
   d = await doc(page);
   check('drag a bend by hand', d.edges[0].pts?.length >= 2, JSON.stringify(d.edges[0].pts));
   await page.screenshot({ path: `${out}/14-bend.png` });
+  const bent = d.edges[0].pts, bentXml = await page.evaluate(() => window.diagramStudio.formats.writeDrawio(window.diagramStudio.state.active));
   const lb = await page.locator('.overlay .label-box').boundingBox();
   await drag(page, [lb.x + lb.width / 2, lb.y + lb.height / 2 - 6], [lb.x + lb.width / 2 + 30, lb.y + 60]);
   check('drag a label along the line', (await doc(page)).edges[0].lt !== undefined, (await doc(page)).edges[0].lt);
   await page.keyboard.press(`${mod}+z`); await page.keyboard.press(`${mod}+z`);
   d = await doc(page);
   check('both undone', d.edges[0].lt === undefined && !d.edges[0].pts);
+  // draw.io files keep bends: our own come back the same, waypoints of others become right-angled corners
+  const way = await page.evaluate(async bentXml => {
+    const { formats, state } = window.diagramStudio;
+    const own = (await formats.readDrawio(bentXml))[0].data;
+    const cell = (id, x, y, p = 1) => `<mxCell id="${id}" value="${id}" vertex="1" parent="${p}"><mxGeometry x="${x}" y="${y}" width="100" height="40" as="geometry"/></mxCell>`;
+    const edge = (id, style, pts, ends = 'source="A" target="B"', more = '', p = 1) => `<mxCell id="${id}" style="edgeStyle=orthogonalEdgeStyle;${style}" edge="1" parent="${p}" ${ends}><mxGeometry relative="1" as="geometry">${more}<Array as="points">${pts.map(([x, y]) => `<mxPoint x="${x}" y="${y}"/>`).join('')}</Array></mxGeometry></mxCell>`;
+    const xml = `<mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/>${cell('A', 0, 0)}${cell('B', 400, 200)}<mxCell id="G" value="" style="swimlane" vertex="1" parent="1"><mxGeometry x="1000" y="500" width="600" height="400" as="geometry"/></mxCell>${cell('C', 20, 60, 'G')}${cell('D', 420, 300, 'G')}`
+      + edge('e1', 'exitX=1;exitY=0.5;entryX=0;entryY=0.5;', [[250, 120]]) + edge('e2', '', [[50, 300], [450, 300]]) + edge('e3', '', [[200, -60], [600, 100]])
+      + edge('e4', '', [[300, 200]], 'source="C" target="D"', '', 'G') + edge('e5', '', [[50, 700], [300, 800]], '', '<mxPoint x="0" y="650" as="sourcePoint"/><mxPoint x="400" y="900" as="targetPoint"/>') + '</root></mxGraphModel>';
+    await window.diagramStudio.openText(xml, 'way.drawio');
+    const r = window.diagramStudio.viewer.scene.routes, runs = state.active.edges.map(e => r.get(e.id).pts);
+    const through = [[[250, 120]], [[50, 300], [450, 300]], [[200, -60], [600, 100]], [[1300, 700]], [[50, 700], [300, 800]]];
+    const on = (p, l) => l.slice(1).some((b, i) => { const a = l[i]; return Math.min(a[0], b[0]) - 1 <= p[0] && p[0] <= Math.max(a[0], b[0]) + 1 && Math.min(a[1], b[1]) - 1 <= p[1] && p[1] <= Math.max(a[1], b[1]) + 1; });
+    return { own: own.edges[0].pts, straight: runs.map(l => l.slice(1).every((b, i) => Math.abs(b[0] - l[i][0]) < 0.6 || Math.abs(b[1] - l[i][1]) < 0.6)), on: runs.map((l, i) => through[i].every(p => on(p, l))), runs };
+  }, bentXml);
+  const near = (a, b) => a?.length === b?.length && a.every((p, i) => Math.hypot(p[0] - b[i][0], p[1] - b[i][1]) < 1.5);
+  check('draw.io round trip keeps bends', near(way.own, bent), JSON.stringify([way.own, bent]));
+  check('draw.io waypoints are followed at right angles', [...way.straight, ...way.on].every(Boolean), JSON.stringify(way));
+  await page.screenshot({ path: `${out}/14-waypoints.png` });
+  // an edit made while the file is being written is still unsaved afterwards
+  const race = await page.evaluate(async () => {
+    const { state, save } = window.diagramStudio, dd = state.active; let text = '';
+    const w = { write: async b => { text = new TextDecoder().decode(b); dd.change('x', () => { dd.nodes[0].text = 'typed while saving'; }); }, close: async () => {} };
+    dd.fileHandle = { name: 'way.svg', createWritable: async () => w };
+    await save(); const first = dd.dirty, had = text.includes('typed while saving');
+    w.write = async b => { text = new TextDecoder().decode(b); };
+    await save(); return { first, had, second: dd.dirty, has: text.includes('typed while saving') };
+  });
+  check('edits made during saving stay unsaved', race.first && !race.had && !race.second && race.has, JSON.stringify(race));
+  // a manipulated file can neither run code nor leave markup behind
+  const evil = await page.evaluate(async () => {
+    const X = '"><img src=x onerror="window.__pwn=1">', { formats, state } = window.diagramStudio;
+    const data = { app: 'diagramstudio', theme: X, nodes: [{ id: X, shape: 'round', text: 'a', x: 0, y: 0 }, { id: 'q1', shape: '__proto__', look: X, dash: X, align: X, valign: X, fill: X, img: X, text: X, x: 0, y: 0, w: 100, h: 50 }, { id: 'q2', shape: 'pill', text: 'b', x: 200, y: 0, tree: { layout: X, look: X, line: X, gap: X } }], edges: [{ id: X, a: { id: 'q1' }, b: { id: 'q2' }, route: X, start: X, end: X, dash: X, text: X }], assets: { [X]: 'data:image/png;base64,' + X } };
+    await window.diagramStudio.openText(`<svg xmlns="http://www.w3.org/2000/svg"><metadata id="diagramstudio">${JSON.stringify(data).replace(/&/g, '&amp;').replace(/</g, '&lt;')}</metadata></svg>`, 'evil.svg');
+    await new Promise(r => setTimeout(r, 300));
+    const svg = new DOMParser().parseFromString(await formats.writeNative(state.active), 'image/svg+xml');
+    return { pwn: window.__pwn, n: state.active.nodes.length, on: document.querySelectorAll('[onerror]').length, out: svg.querySelectorAll('[onerror], img, parsererror').length };
+  });
+  check('manipulated file is harmless', !evil.pwn && evil.n === 2 && !evil.on && !evil.out, JSON.stringify(evil));
   // containers carry what is inside them
   await page.evaluate(() => window.diagramStudio.actions.useTemplate(window.diagramStudio.TEMPLATES.find(t => t.id === 'swot'), { newTab: true }));
   d = await doc(page);

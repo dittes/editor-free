@@ -225,7 +225,8 @@ async function openDialog() {
 
 async function buildOutput(doc) {
   viewer.finishEditing();
-  return new TextEncoder().encode(await formats.writeNative(doc));
+  const snap = doc.snapshot();
+  return { snap, bytes: new TextEncoder().encode(await formats.writeNative(doc)) };
 }
 const svgName = name => `${tools.stem(name)}.svg`;
 
@@ -234,10 +235,10 @@ async function save() {
   if (!doc) return false;
   if (doc.fileHandle?.createWritable) {
     try {
-      const bytes = await buildOutput(doc);
+      const { bytes, snap } = await buildOutput(doc);
       const w = await doc.fileHandle.createWritable();
       await w.write(bytes); await w.close();
-      doc.markSaved();
+      doc.markSaved(snap);
       toast(t('Saved'), { kind: 'success', timeout: 1600 });
       return true;
     } catch (err) {
@@ -251,13 +252,13 @@ async function save() {
 async function saveAs() {
   const doc = state.active;
   if (!doc) return false;
-  let bytes;
-  try { bytes = await buildOutput(doc); } catch (err) { console.error(err); toast(t('The diagram could not be saved: {msg}', { msg: err.message }), { kind: 'error', timeout: 8000 }); return false; }
+  let bytes, snap;
+  try { ({ bytes, snap } = await buildOutput(doc)); } catch (err) { console.error(err); toast(t('The diagram could not be saved: {msg}', { msg: err.message }), { kind: 'error', timeout: 8000 }); return false; }
   const handle = await saveFile(bytes, svgName(doc.name), 'image/svg+xml', { quiet: true });
   if (handle === false) return false;
   if (handle) doc.fileHandle = handle;
   doc.name = handle?.name || svgName(doc.name);
-  doc.markSaved();
+  doc.markSaved(snap);
   if (!prefs('savedHint')) { prefs('savedHint', true); toast(t('Saved as an SVG picture. Open it here again to keep editing.'), { kind: 'success', timeout: 6000 }); }
   recent.remember({ id: doc.recentId || uid('r'), name: doc.name, size: bytes.length, handle: handle || null, bytes: handle ? null : bytes }).then(id => { doc.recentId = id; scheduleRecentThumb(doc, 300); });
   return true;

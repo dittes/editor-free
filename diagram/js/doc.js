@@ -76,8 +76,9 @@ export class DiagramDoc extends EventTarget {
   undo() { return this.step(this.undoStack, this.redoStack); }
   redo() { return this.step(this.redoStack, this.undoStack); }
 
-  markSaved() {
-    this.saved = this.snapshot();
+  /** `snap` is the state that was written: edits made while the file was being saved stay unsaved. */
+  markSaved(snap = this.snapshot()) {
+    this.saved = snap;
     this.dispatchEvent(new CustomEvent('saved'));
   }
 
