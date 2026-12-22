@@ -37,7 +37,7 @@ async function run(sfnt, opts, extra) {
     flags &= ~(F.glyphNames | F.passthrough | F.legacyNames | F.keepRanges);
     const ids = hb.hb_subset_input_set(input, SET_NAME_ID);
     hb.hb_set_clear(ids);
-    for (const id of [0, 1, 2, 3, 4, 5, 6, 13, 14, 16, 17, 25]) hb.hb_set_add(ids, id);
+    for (const id of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 13, 14, 16, 17, 25]) hb.hb_set_add(ids, id);
   }
   hb.hb_subset_input_set_flags(input, flags);
   if (opts.unicodes || opts.gids) {

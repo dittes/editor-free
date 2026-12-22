@@ -475,7 +475,7 @@ export async function importDrawing(files = null) {
   };
   let timer; const again = () => { clearTimeout(timer); timer = setTimeout(load, 120); };
   const body = el('div.dlg-stack', view, info,
-    field('Height', el('div.row', segmented([['cap', 'Capitals'], ['asc', 'Tall letters'], ['x', 'Small letters']], zone, v => { height = { cap: doc.metrics.capHeight, asc: Math.round(doc.metrics.capHeight * 1.04), x: doc.metrics.xHeight }[v]; hIn.value = height; draw(); }), hIn)),
+    field('Height', el('div.row.im-height', segmented([['cap', 'Capitals'], ['asc', 'Tall letters'], ['x', 'Small letters']], zone, v => { height = { cap: doc.metrics.capHeight, asc: Math.round(doc.metrics.capHeight * 1.04), x: doc.metrics.xHeight }[v]; hIn.value = height; draw(); }), hIn)),
     svg ? null : field('Dark enough to be ink', slider(0.1, 0.9, 0.05, threshold, v => { threshold = v; again(); }, v => `${Math.round(v * 100)} %`)),
     svg ? null : field('Detail', slider(0, 1, 0.1, detail, v => { detail = v; again(); }, v => `${Math.round(v * 100)} %`)),
     svg ? null : checkboxEl('Light drawing on a dark background', false, v => { invert = v; load(); }));

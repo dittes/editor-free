@@ -131,8 +131,8 @@ export class GlyphEditor {
     const u = g.unicodes[0];
     if (options.template.on && u !== undefined && u > 32 && !doc.source && (doc.isEmpty(g) || state.tool === 'pen' || state.tool === 'brush')) {
       const face = { sans: 'Arial, Helvetica, sans-serif', serif: 'Georgia, "Times New Roman", serif', mono: 'Menlo, Consolas, "Courier New", monospace', cursive: '"Segoe Print", "Bradley Hand", "Comic Sans MS", cursive' }[options.template.font], ch = String.fromCodePoint(u);
-      ctx.font = `100px ${face}`; const cap = ctx.measureText('H').actualBoundingBoxAscent || 72, size = m.capHeight * s * 100 / cap;
-      ctx.font = `${size}px ${face}`; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = C.ghost;
+      ctx.textBaseline = 'alphabetic'; ctx.font = `100px ${face}`; const cap = ctx.measureText('H').actualBoundingBoxAscent || 72, size = m.capHeight * s * 100 / cap;
+      ctx.font = `${size}px ${face}`; ctx.fillStyle = C.ghost;
       const tw = ctx.measureText(ch).width;
       ctx.fillText(MARK.test(ch) ? ` ${ch}` : ch, this.X(g.width / 2) - tw / 2, this.Y(0));
     }

@@ -134,7 +134,7 @@ async function newFromTemplate(id) {
   const doc = await tools.fromTemplate(id);
   if (!doc) return null;
   addDoc(doc);
-  toast(t('Your font is ready. Double-click a letter to redraw it, or export it right away.'), { kind: 'success', timeout: 5000 });
+  toast(t('Your font is ready. Open any letter to redraw it, or export it right away.'), { kind: 'success', timeout: 5000 });
   return doc;
 }
 
@@ -794,6 +794,7 @@ document.addEventListener('keydown', e => {
   const fn = { F4: toggleSidebar, F6: toggleInspector, F11: toggleFullscreen }[e.key];
   if (fn) { e.preventDefault(); fn(); return; }
   if (e.altKey && !mod && state.active && /^Digit[1-4]$/.test(e.code)) { e.preventDefault(); viewer.setMode(MODES[+e.code.at(-1) - 1][0]); return; }
+  if (state.active && state.mode === 'edit' && (e.key === 'PageDown' || e.key === 'PageUp')) { e.preventDefault(); if (typing) e.target.blur(); viewer.step(e.key === 'PageDown' ? 1 : -1); return; }
   if (typing) return;
   if (e.key === '?') { showShortcuts(); return; }
   if (!state.active || e.altKey || mod) return;
@@ -803,7 +804,6 @@ document.addEventListener('keydown', e => {
   if (inEdit) {
     const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
     if (d) { e.preventDefault(); const n = e.shiftKey ? 10 : 1; if (!ed.nudge(d[0] * n, d[1] * n) && !d[1]) viewer.step(d[0]); return; }
-    if (e.key === 'PageDown' || e.key === 'PageUp') { e.preventDefault(); viewer.step(e.key === 'PageDown' ? 1 : -1); return; }
     if (e.key === 'Escape') { if (ed.pen) ed.finishPen(); else if (ed.sel.size || ed.comp >= 0) ed.selectNone(); else if (state.tool !== 'select') setTool('select'); else viewer.setMode('glyphs'); return; }
     if (e.key === 'Enter') { ed.finishPen(); return; }
   }

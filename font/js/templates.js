@@ -230,7 +230,7 @@ export async function templateFont(tpl, family, o, onStep = () => {}) {
     glyphs.push({ id: id++, name: nameForUnicode(u), unicodes: [u], width: Math.round(marks.has(u) ? 0 : u === 0x20 || u === 0xa0 ? (px ? cell * 4 : 240 + o.weight * 0.3) : rows ? (rows[0].length + 1) * cell : b ? b.x1 : 600), contours: cs, comps: [], src: null });
   }
   const doc = new FontDoc(`${family} ${style}.ttf`, { info: { ...defaultInfo(family, style) }, metrics, glyphs, source: null, format: 'ttf' });
-  if (px) for (const u of [0x60, 0xb4, 0xa8, 0x2c6, 0x2dc, 0x2da, 0x2c7, 0x2d9, 0xb8, 0x2db]) { const g = doc.byUnicode(u), b = g && doc.box(g); if (b) doc.setGlyph(g.id, { width: Math.round(b.x1 + cell) }); }
+  if (px) for (const u of [0x60, 0xb4, 0xa8, 0xaf, 0x2c6, 0x2dc, 0x2da, 0x2d8, 0x2dd, 0x2c7, 0x2d9, 0xb8, 0x2db]) { const g = doc.byUnicode(u), b = g && doc.box(g); if (b) doc.setGlyph(g.id, { width: Math.round(b.x1 + cell) }); }
   else {
     autoSpace(doc, doc.glyphs.map(g => g.id), tpl.side * (0.75 + 0.25 * o.width / 100), true);
     const nums = [...'0123456789'].map(c => doc.byUnicode(c.charCodeAt(0))), w = Math.max(...nums.map(g => g.width));

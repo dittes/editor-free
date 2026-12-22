@@ -146,6 +146,7 @@
 .file-list.over { border-color: var(--accent); background: var(--accent-soft); }
 .file-row { display: flex; align-items: center; gap: 10px; padding: 3px 6px; }
 .file-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.im-height { flex-wrap: wrap; } .im-height .segmented { flex-wrap: nowrap; flex: none; } .im-height input { width: 90px; flex: none; }
 .tr-view, .im-view, .tpl-view { background: var(--surface-2); border: 1px solid var(--border-soft); border-radius: 10px; overflow: hidden; flex: none; }
 .tr-view { height: 130px; } .im-view { height: 240px; } .tpl-view { height: 96px; }
 .tr-view canvas, .im-view canvas, .tpl-view canvas, .tpl-pic canvas { display: block; }

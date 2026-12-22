@@ -35,7 +35,11 @@ export class Strip {
     const doc = state.active, box = this.canvas.parentElement;
     if (!doc || !box.clientWidth) return;
     const w = box.clientWidth, h = box.clientHeight, ctx = fitCanvas(this.canvas, w, h), m = doc.metrics;
-    const line = doc.layout(options.text || 'Aa'), size = Math.min(h * 0.86 * m.upm / (m.ascender - m.descender), (w - 24) * m.upm / Math.max(1, line.width));
+    let line = doc.layout(options.text || 'Aa');
+    // Nothing of the sample text is drawn yet: show the letter being worked on instead.
+    const cur = doc.byId(state.glyph);
+    if (cur?.unicodes.length && line.items.every(i => !i.g || doc.isEmpty(i.g))) line = doc.layout(String.fromCodePoint(cur.unicodes[0]).repeat(3));
+    const size = Math.min(h * 0.86 * m.upm / (m.ascender - m.descender), (w - 24) * m.upm / Math.max(1, line.width));
     this.s = size / m.upm; this.x = 12; this.line = line;
     drawLine(ctx, doc, line.items, 12, h / 2 + (m.ascender + m.descender) / 2 * this.s, size, cssVar('--text'), state.glyph, cssVar('--accent'));
   }

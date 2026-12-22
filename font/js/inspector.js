@@ -16,7 +16,9 @@ const ON_BY_DEFAULT = new Set(['kern', 'liga', 'calt']);
 
 const num = (value, onSet, { step = 1, disabled = false, name = '', placeholder = '' } = {}) => {
   const n = el('input.input', { type: 'number', step, value: value === null ? '' : Math.round(value * 10) / 10, disabled, name, placeholder });
-  n.addEventListener('change', () => { const v = parseFloat(n.value); if (Number.isFinite(v)) onSet(v); });
+  n.dataset.v = n.value;
+  n.addEventListener('change', () => { const v = parseFloat(n.value); n.dataset.v = n.value; if (Number.isFinite(v)) onSet(v); });
+  n.addEventListener('keydown', e => { if (e.key === 'Escape') { n.value = n.dataset.v; n.blur(); e.stopPropagation(); } });
   return n;
 };
 const sec = (title, ...kids) => el('div.insp-sec', title ? el('h3', t(title)) : null, ...kids);
@@ -60,11 +62,16 @@ export class Inspector {
       : picked.length === 1 ? ['Character', 'textT', this.forCharacter(picked[0])]
       : picked.length > 1 ? ['Selection', 'grid', this.forMany(picked)]
       : ['Font', 'textT', this.forFont()];
-    const keep = root.querySelector('.insp-scroll')?.scrollTop || 0, active = root.contains(document.activeElement) ? document.activeElement.name : '';
+    const keep = root.querySelector('.insp-scroll')?.scrollTop || 0, was = root.contains(document.activeElement) ? document.activeElement : null, active = was?.name;
     const scroll = el('div.insp-scroll', ...body.filter(Boolean));
     root.replaceChildren(el('div.insp-title', el('span', { html: icon(ic, 16) }), el('span', t(title))), scroll);
     scroll.scrollTop = keep;
-    if (active) root.querySelector(`[name="${active}"]`)?.focus();
+    const next = active && root.querySelector(`[name="${active}"]`);
+    if (next) {
+      next.focus();
+      // Keep half-typed text; a field just reached with Tab stays selected, so typing replaces it.
+      if (was.dataset.v !== undefined && was.value !== was.dataset.v) next.value = was.value; else next.select?.();
+    }
   }
 
   // ─── Font ──────────────────────────────────────────────────────────────────
