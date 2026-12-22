@@ -507,4 +507,8 @@ export default {
   "{n} files added to the media bin": "Do médií přidáno souborů: {n}",
   "{n} subtitles imported": "Importováno titulků: {n}",
   "“Less, but better.”": "„Méně, ale lépe.“",
+  "Record screen, camera or voice…": "Nahrát obrazovku, kameru nebo hlas…",
+  "The recording did not arrive. Go back to Screen Recorder and try again.": "Nahrávka nedorazila. Vraťte se do Screen Recorderu a zkuste to znovu.",
+  "The recording could not be opened: {msg}": "Nahrávku se nepodařilo otevřít: {msg}",
+  "Round corners": "Zaoblené rohy",
 };

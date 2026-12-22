@@ -164,10 +164,11 @@ export function styleXml(s, raw, normal) {
   if (s.xml && !s.mod) return s.xml;
   let keep = '';
   if (s.xml) { const n = parseXml(`<x ${NS_ATTR}>${s.xml}</x>`).documentElement; keep = [...n.firstElementChild.children].filter(c => STYLE_KEEP.includes(c.localName)).map(c => [STYLE_KEEP.indexOf(c.localName), xmlOf(c)]); }
-  const before = keep ? keep.filter(k => k[0] < 11).map(k => k[1]).join('') : /^(Heading|Title|Subtitle|Quote|Normal)/.test(s.id) ? '<w:uiPriority w:val="9"/>' : '<w:uiPriority w:val="99"/><w:unhideWhenUsed/>';
-  const after = keep ? keep.filter(k => k[0] >= 11).map(k => k[1]).join('') : '';
+  // <w:qFormat> has a fixed place in the schema: after unhideWhenUsed, before locked
+  const before = keep ? keep.filter(k => k[0] < 6).map(k => k[1]).join('') : /^(Heading|Title|Subtitle|Quote|Normal)/.test(s.id) ? '<w:uiPriority w:val="9"/>' : '<w:uiPriority w:val="99"/><w:unhideWhenUsed/>';
+  const after = keep ? keep.filter(k => k[0] >= 11).map(k => k[1]).join('') : '', middle = keep ? keep.filter(k => k[0] >= 6 && k[0] < 11).map(k => k[1]).join('') : '';
   const ppr = writePPr(s.pp, { raw }), rpr = writeRPr(s.rp, raw);
-  return `<w:style w:type="${s.type}"${s.id === normal ? ' w:default="1"' : ''}${s.custom ? ' w:customStyle="1"' : ''} w:styleId="${esc(s.id)}"><w:name w:val="${esc(s.name)}"/>${s.base ? `<w:basedOn w:val="${esc(s.base)}"/>` : ''}${s.next ? `<w:next w:val="${esc(s.next)}"/>` : ''}${s.link ? `<w:link w:val="${esc(s.link)}"/>` : ''}${before}${s.q ? '<w:qFormat/>' : ''}${ppr ? `<w:pPr>${ppr}</w:pPr>` : ''}${rpr ? `<w:rPr>${rpr}</w:rPr>` : ''}${after}</w:style>`;
+  return `<w:style w:type="${s.type}"${s.id === normal ? ' w:default="1"' : ''}${s.custom ? ' w:customStyle="1"' : ''} w:styleId="${esc(s.id)}"><w:name w:val="${esc(s.name)}"/>${s.base ? `<w:basedOn w:val="${esc(s.base)}"/>` : ''}${s.next ? `<w:next w:val="${esc(s.next)}"/>` : ''}${s.link ? `<w:link w:val="${esc(s.link)}"/>` : ''}${before}${s.q ? '<w:qFormat/>' : ''}${middle}${ppr ? `<w:pPr>${ppr}</w:pPr>` : ''}${rpr ? `<w:rPr>${rpr}</w:rPr>` : ''}${after}</w:style>`;
 }
 
 /** Display names of the built-in styles in the user's language. */

@@ -99,7 +99,7 @@
 .code-head .btn span:first-child { display: grid; }
 .code-head .btn { gap: 5px; }
 .code-editor { flex: 1; display: flex; min-height: 0; position: relative; font: 12.5px/19px var(--mono); }
-.code-gutter { flex: none; width: 46px; padding: 10px 8px 40px 0; text-align: right; color: var(--text-3); white-space: pre; overflow: hidden; user-select: none; border-right: 1px solid var(--border-soft); background: var(--code-bg); font: inherit; }
+.code-gutter { flex: none; width: 46px; padding: 10px 8px 40px 0; text-align: right; color: var(--text-3); white-space: pre; overflow: hidden; -webkit-user-select: none; user-select: none; border-right: 1px solid var(--border-soft); background: var(--code-bg); font: inherit; }
 .code-scroll { position: relative; flex: 1; min-width: 0; overflow: hidden; }
 .code-hl, .code-input { margin: 0; padding: 10px 14px 40px; font: inherit; tab-size: 2; white-space: pre; letter-spacing: 0; }
 .code-hl { position: absolute; left: 0; top: 0; min-width: 100%; color: var(--c-val); pointer-events: none; }

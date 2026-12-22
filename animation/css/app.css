@@ -1,0 +1,15 @@
+/* Animation Studio: accent colours over the shared design system (../../shared/app.css). */
+:root {
+  --accent: #a16207;
+  --accent-hover: #854d0e;
+  --accent-soft: rgba(202, 138, 4, .15);
+  --accent-text: #854d0e;
+  --sel-line: #2563eb;
+}
+[data-theme="dark"] {
+  --accent: #b57708;
+  --accent-hover: #ca8a04;
+  --accent-soft: rgba(234, 179, 8, .18);
+  --accent-text: #fde047;
+  --sel-line: #60a5fa;
+}

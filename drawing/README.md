@@ -17,6 +17,7 @@ Or run `python3 -m http.server 8140` in the editor-free folder and open http://l
   events, pinch, two-finger undo, palm rejection, selections, transform, guides and symmetry.
 - `js/formats.js`: OpenRaster (native format), PSD (ag-psd), PNG/JPEG/WebP with dpi, layer ZIP.
   Guides and the time-lapse are stored in the .ora as extra files that other apps ignore.
+  `js/png.js` writes and reads the layers without the rounding that Firefox and Safari add to half-transparent pixels.
 - `js/autosave.js` keeps unsaved drawings in IndexedDB and offers them again on the start screen.
 - `js/timelapse.js` keeps a small picture after each change and records them with MediaRecorder.
 - `js/pixels.js` flood fill, colour adjustments, line-art clean-up · `js/shapes.js` shape recognition ·

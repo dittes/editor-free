@@ -1,0 +1,13 @@
+/* Screen Recorder: accent colours over the shared design system (../../shared/app.css). */
+:root {
+  --accent: #db2777;
+  --accent-hover: #be185d;
+  --accent-soft: rgba(219, 39, 119, .11);
+  --accent-text: #be185d;
+}
+[data-theme="dark"] {
+  --accent: #ec4899;
+  --accent-hover: #f472b6;
+  --accent-soft: rgba(236, 72, 153, .18);
+  --accent-text: #f9a8d4;
+}

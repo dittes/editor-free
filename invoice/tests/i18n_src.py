@@ -1,0 +1,409 @@
+#!/usr/bin/env python3
+"""Source of Invoice Studio's translation tables. Run it to regenerate js/i18n-<lang>.js.
+
+  python3 tests/i18n_src.py
+
+One line per text: English | de | fr | es | cs | pl. German uses the informal "du".
+The words printed on documents are in js/labels.js, as they follow the document's language.
+"""
+from pathlib import Path
+import json
+
+LANGS = ["de", "fr", "es", "cs", "pl"]
+TABLE = r"""
+# Documents
+Invoice|Rechnung|Facture|Factura|Faktura|Faktura
+Quote|Angebot|Devis|Presupuesto|Nabídka|Oferta
+Credit note|Rechnungs­korrektur|Avoir|Factura rectificativa|Dobropis|Faktura korygująca
+New invoice…|Neue Rechnung…|Nouvelle facture…|Nueva factura…|Nová faktura…|Nowa faktura…
+New quote…|Neues Angebot…|Nouveau devis…|Nuevo presupuesto…|Nová nabídka…|Nowa oferta…
+New credit note…|Neue Rechnungskorrektur…|Nouvel avoir…|Nueva factura rectificativa…|Nový dobropis…|Nowa faktura korygująca…
+Invoice created|Rechnung erstellt|Facture créée|Factura creada|Faktura vytvořena|Utworzono fakturę
+Quote created|Angebot erstellt|Devis créé|Presupuesto creado|Nabídka vytvořena|Utworzono ofertę
+Credit note created|Rechnungskorrektur erstellt|Avoir créé|Factura rectificativa creada|Dobropis vytvořen|Utworzono fakturę korygującą
+Create invoice from this quote|Rechnung aus diesem Angebot erstellen|Créer une facture à partir de ce devis|Crear factura a partir de este presupuesto|Vytvořit fakturu z této nabídky|Utwórz fakturę z tej oferty
+Create credit note for this invoice|Rechnungskorrektur zu dieser Rechnung erstellen|Créer un avoir pour cette facture|Crear factura rectificativa de esta factura|Vytvořit dobropis k této faktuře|Utwórz korektę tej faktury
+Duplicate with a new number|Mit neuer Nummer duplizieren|Dupliquer avec un nouveau numéro|Duplicar con un número nuevo|Duplikovat s novým číslem|Duplikuj z nowym numerem
+Document language|Sprache des Dokuments|Langue du document|Idioma del documento|Jazyk dokumentu|Język dokumentu
+Change language|Sprache ändern|Changer la langue|Cambiar idioma|Změnit jazyk|Zmień język
+Invoices (PDF, XML, JSON)|Rechnungen (PDF, XML, JSON)|Factures (PDF, XML, JSON)|Facturas (PDF, XML, JSON)|Faktury (PDF, XML, JSON)|Faktury (PDF, XML, JSON)
+Open or create a document first.|Öffne oder erstelle zuerst ein Dokument.|Ouvrez ou créez d’abord un document.|Abre o crea primero un documento.|Nejprve otevřete nebo vytvořte dokument.|Najpierw otwórz lub utwórz dokument.
+Drop an invoice to open it, or a picture to use as your logo.|Lege eine Rechnung ab, um sie zu öffnen, oder ein Bild, um es als Logo zu verwenden.|Déposez une facture pour l’ouvrir, ou une image pour en faire votre logo.|Suelta una factura para abrirla o una imagen para usarla como logo.|Přetáhněte sem fakturu k otevření nebo obrázek, který chcete použít jako logo.|Upuść fakturę, aby ją otworzyć, lub obraz, aby użyć go jako logo.
+# Start screen
+Write invoices and quotes with your logo and send them as PDF or e-invoice. Everything happens on your computer; nothing is uploaded.|Schreibe Rechnungen und Angebote mit deinem Logo und verschicke sie als PDF oder E-Rechnung. Alles passiert auf deinem Computer, nichts wird hochgeladen.|Rédigez des factures et des devis avec votre logo et envoyez-les en PDF ou en facture électronique. Tout se passe sur votre ordinateur, rien n’est envoyé en ligne.|Escribe facturas y presupuestos con tu logo y envíalos como PDF o factura electrónica. Todo ocurre en tu equipo; no se sube nada.|Pište faktury a nabídky se svým logem a posílejte je jako PDF nebo elektronickou fakturu. Vše probíhá ve vašem počítači, nic se nenahrává.|Twórz faktury i oferty ze swoim logo i wysyłaj je jako PDF lub e-fakturę. Wszystko dzieje się na Twoim komputerze, nic nie jest wysyłane.
+Drop an invoice here (PDF, XML or JSON)|Rechnung hier ablegen (PDF, XML oder JSON)|Déposez une facture ici (PDF, XML ou JSON)|Suelta aquí una factura (PDF, XML o JSON)|Přetáhněte sem fakturu (PDF, XML nebo JSON)|Upuść tutaj fakturę (PDF, XML lub JSON)
+With VAT, your logo and a QR code for payment|Mit Umsatzsteuer, deinem Logo und QR-Code zum Bezahlen|Avec TVA, votre logo et un code QR de paiement|Con IVA, tu logo y un código QR para pagar|S DPH, vaším logem a QR kódem pro platbu|Z VAT, Twoim logo i kodem QR do płatności
+Becomes an invoice with one click|Wird mit einem Klick zur Rechnung|Devient une facture en un clic|Se convierte en factura con un clic|Jedním kliknutím se změní na fakturu|Jednym kliknięciem staje się fakturą
+Correct or cancel an invoice|Eine Rechnung berichtigen oder stornieren|Corriger ou annuler une facture|Corregir o anular una factura|Opravit nebo stornovat fakturu|Popraw lub anuluj fakturę
+Read an e-invoice|E-Rechnung lesen|Lire une facture électronique|Leer una factura electrónica|Přečíst elektronickou fakturu|Odczytaj e-fakturę
+Show XRechnung and ZUGFeRD files as a page|XRechnung- und ZUGFeRD-Dateien als Seite anzeigen|Afficher les fichiers XRechnung et ZUGFeRD sous forme de page|Mostrar archivos XRechnung y ZUGFeRD como página|Zobrazit soubory XRechnung a ZUGFeRD jako stránku|Pokaż pliki XRechnung i ZUGFeRD jako stronę
+PDF with the e-invoice inside, for companies|PDF mit eingebetteter E-Rechnung, für Firmen|PDF contenant la facture électronique, pour les entreprises|PDF con la factura electrónica dentro, para empresas|PDF s vloženou elektronickou fakturou, pro firmy|PDF z e-fakturą w środku, dla firm
+For public authorities in Germany|Für Behörden in Deutschland|Pour les administrations en Allemagne|Para organismos públicos en Alemania|Pro úřady v Německu|Dla urzędów w Niemczech
+Example invoice|Beispielrechnung|Exemple de facture|Factura de ejemplo|Ukázková faktura|Przykładowa faktura
+See what a finished invoice looks like|Sieh dir eine fertige Rechnung an|Voir à quoi ressemble une facture terminée|Mira cómo queda una factura terminada|Podívejte se, jak vypadá hotová faktura|Zobacz, jak wygląda gotowa faktura
+About e-invoices|Über E-Rechnungen|À propos des factures électroniques|Acerca de las facturas electrónicas|O elektronických fakturách|O e-fakturach
+What they are and who has to send them|Was sie sind und wer sie verschicken muss|Ce que c’est et qui doit en envoyer|Qué son y quién debe enviarlas|Co to je a kdo je musí posílat|Czym są i kto musi je wysyłać
+Offline · private: your invoices never leave this computer. No account, no upload.|Offline · privat: Deine Rechnungen verlassen diesen Computer nie. Kein Konto, kein Upload.|Hors ligne · privé : vos factures ne quittent jamais cet ordinateur. Sans compte ni envoi.|Sin conexión · privado: tus facturas nunca salen de este equipo. Sin cuenta ni subidas.|Offline · soukromé: vaše faktury nikdy neopustí tento počítač. Bez účtu, bez nahrávání.|Offline · prywatnie: Twoje faktury nigdy nie opuszczają tego komputera. Bez konta, bez wysyłania.
+or|oder|ou|o|nebo|lub
+# Templates
+Bold|Kräftig|Audacieux|Llamativa|Výrazná|Wyrazisty
+Classic|Klassisch|Classique|Clásica|Klasická|Klasyczny
+Stripe|Streifen|Bande|Franja|Pruh|Pasek
+Business letter, logo on the right|Geschäftsbrief, Logo rechts|Lettre commerciale, logo à droite|Carta comercial, logo a la derecha|Obchodní dopis, logo vpravo|List handlowy, logo po prawej
+Accent strip and filled table header|Farbstreifen und gefüllter Tabellenkopf|Bandeau de couleur et en-tête de tableau plein|Banda de color y cabecera de tabla rellena|Barevný pruh a vyplněné záhlaví tabulky|Kolorowy pasek i wypełniony nagłówek tabeli
+Large title in a coloured header|Großer Titel in farbigem Kopf|Grand titre dans un en-tête coloré|Título grande en una cabecera de color|Velký nadpis v barevném záhlaví|Duży tytuł w kolorowym nagłówku
+Serif type, centred logo, fine lines|Serifenschrift, Logo in der Mitte, feine Linien|Police à empattements, logo centré, lignes fines|Letra con serifa, logo centrado, líneas finas|Patkové písmo, logo uprostřed, jemné linky|Pismo szeryfowe, logo na środku, cienkie linie
+Plenty of white, almost no lines|Viel Weiß, fast keine Linien|Beaucoup de blanc, presque aucune ligne|Mucho blanco, casi sin líneas|Hodně bílé, téměř žádné linky|Dużo bieli, prawie bez linii
+Coloured edge and striped rows|Farbiger Rand und gestreifte Zeilen|Bord coloré et lignes alternées|Borde de color y filas alternas|Barevný okraj a pruhované řádky|Kolorowa krawędź i wiersze w paski
+Small type for many items|Kleine Schrift für viele Positionen|Petits caractères pour de nombreuses lignes|Letra pequeña para muchos conceptos|Malé písmo pro mnoho položek|Małe pismo dla wielu pozycji
+# Items
+Item|Position|Ligne|Concepto|Položka|Pozycja
+Items|Positionen|Lignes|Conceptos|Položky|Pozycje
+Item {n}|Position {n}|Ligne {n}|Concepto {n}|Položka {n}|Pozycja {n}
+Add item|Position hinzufügen|Ajouter une ligne|Añadir concepto|Přidat položku|Dodaj pozycję
+Add item below|Position darunter hinzufügen|Ajouter une ligne en dessous|Añadir concepto debajo|Přidat položku pod|Dodaj pozycję poniżej
+Duplicate item|Position duplizieren|Dupliquer la ligne|Duplicar concepto|Duplikovat položku|Duplikuj pozycję
+Delete item|Position löschen|Supprimer la ligne|Eliminar concepto|Smazat položku|Usuń pozycję
+Move item|Position verschieben|Déplacer la ligne|Mover concepto|Přesunout položku|Przenieś pozycję
+Item deleted|Position gelöscht|Ligne supprimée|Concepto eliminado|Položka smazána|Usunięto pozycję
+Item or service|Artikel oder Leistung|Article ou prestation|Artículo o servicio|Zboží nebo služba|Towar lub usługa
+Details (optional)|Details (optional)|Détails (facultatif)|Detalles (opcional)|Podrobnosti (nepovinné)|Szczegóły (opcjonalnie)
+Article number|Artikelnummer|Référence de l’article|Referencia del artículo|Číslo zboží|Numer artykułu
+Unit|Einheit|Unité|Unidad|Jednotka|Jednostka
+Unit price|Einzelpreis|Prix unitaire|Precio unitario|Cena za jednotku|Cena jednostkowa
+Discount in %|Rabatt in %|Remise en %|Descuento en %|Sleva v %|Rabat w %
+Edit field|Feld bearbeiten|Modifier le champ|Editar campo|Upravit pole|Edytuj pole
+# Panel
+Type|Art|Type|Tipo|Typ|Typ
+Number|Nummer|Numéro|Número|Číslo|Numer
+Name|Name|Nom|Nombre|Název|Nazwa
+Your company|Deine Firma|Votre entreprise|Tu empresa|Vaše firma|Twoja firma
+Payment|Zahlung|Paiement|Pago|Platba|Płatność
+VAT, discount, shipping|Umsatzsteuer, Rabatt, Versand|TVA, remise, livraison|IVA, descuento, envío|DPH, sleva, doprava|VAT, rabat, wysyłka
+Due date|Fällig am|Échéance|Vencimiento|Datum splatnosti|Termin płatności
+Valid until|Gültig bis|Valable jusqu’au|Válido hasta|Platí do|Ważna do
+Date of supply|Leistungsdatum|Date de prestation|Fecha de prestación|Datum plnění|Data dostawy lub usługi
+On one day|An einem Tag|En un jour|En un día|V jeden den|W jednym dniu
+Over a period|In einem Zeitraum|Sur une période|Durante un período|V průběhu období|W pewnym okresie
+Not stated|Keine Angabe|Non indiquée|Sin indicar|Neuvedeno|Nie podano
+Order number|Bestellnummer|Numéro de commande|Número de pedido|Číslo objednávky|Numer zamówienia
+Contract number|Vertragsnummer|Numéro de contrat|Número de contrato|Číslo smlouvy|Numer umowy
+Leitweg-ID or customer’s reference|Leitweg-ID oder Referenz des Kunden|Leitweg-ID ou référence du client|Leitweg-ID o referencia del cliente|Leitweg-ID nebo reference zákazníka|Leitweg-ID lub numer referencyjny klienta
+German public authorities give you a Leitweg-ID, for example 04011000-12345-03.|Behörden nennen dir eine Leitweg-ID, zum Beispiel 04011000-12345-03.|Les administrations allemandes vous donnent une Leitweg-ID, par exemple 04011000-12345-03.|Los organismos públicos alemanes te dan una Leitweg-ID, por ejemplo 04011000-12345-03.|Německé úřady vám sdělí Leitweg-ID, například 04011000-12345-03.|Niemieckie urzędy podają Leitweg-ID, na przykład 04011000-12345-03.
+Corrects invoice|Berichtigt Rechnung|Corrige la facture|Rectifica la factura|Opravuje fakturu|Koryguje fakturę
+Dated|Vom|Du|Con fecha|Ze dne|Z dnia
+Currency|Währung|Devise|Moneda|Měna|Waluta
+Change currency|Währung ändern|Changer la devise|Cambiar moneda|Změnit měnu|Zmień walutę
+Terms|Bedingungen|Conditions|Condiciones|Podmínky|Warunki
+Closing text|Schlusstext|Texte de fin|Texto final|Závěrečný text|Tekst końcowy
+Choose customer|Kunden wählen|Choisir un client|Elegir cliente|Vybrat zákazníka|Wybierz klienta
+Choose customer…|Kunden wählen…|Choisir un client…|Elegir cliente…|Vybrat zákazníka…|Wybierz klienta…
+Save customer|Kunden speichern|Enregistrer le client|Guardar cliente|Uložit zákazníka|Zapisz klienta
+Customer saved|Kunde gespeichert|Client enregistré|Cliente guardado|Zákazník uložen|Zapisano klienta
+Customer updated|Kunde aktualisiert|Client mis à jour|Cliente actualizado|Zákazník aktualizován|Zaktualizowano klienta
+Save product|Produkt speichern|Enregistrer le produit|Guardar producto|Uložit produkt|Zapisz produkt
+Product saved|Produkt gespeichert|Produit enregistré|Producto guardado|Produkt uložen|Zapisano produkt
+Product updated|Produkt aktualisiert|Produit mis à jour|Producto actualizado|Produkt aktualizován|Zaktualizowano produkt
+Enter a name first.|Gib zuerst einen Namen ein.|Saisissez d’abord un nom.|Escribe primero un nombre.|Nejprve zadejte název.|Najpierw wpisz nazwę.
+No saved customers yet|Noch keine Kunden gespeichert|Aucun client enregistré|Aún no hay clientes guardados|Zatím žádní uložení zákazníci|Brak zapisanych klientów
+Customer number|Kundennummer|Numéro de client|Número de cliente|Číslo zákazníka|Numer klienta
+Street and number|Straße und Hausnummer|Rue et numéro|Calle y número|Ulice a číslo|Ulica i numer
+Address line 2|Adresszusatz|Complément d’adresse|Dirección, línea 2|Druhý řádek adresy|Druga linia adresu
+Postcode|PLZ|Code postal|Código postal|PSČ|Kod pocztowy
+City|Ort|Ville|Ciudad|Město|Miasto
+Country|Land|Pays|País|Země|Kraj
+VAT ID|USt-IdNr.|N° de TVA|NIF-IVA|DIČ (VAT ID)|NIP UE
+Tax number|Steuernummer|Numéro fiscal|Número fiscal|Daňové číslo|Numer podatkowy
+Register court|Registergericht|Tribunal du registre|Registro mercantil|Rejstříkový soud|Sąd rejestrowy
+Register number|Registernummer|Numéro de registre|Número de registro|Číslo v rejstříku|Numer w rejestrze
+Management|Geschäftsführung|Direction|Dirección de la empresa|Vedení firmy|Zarząd
+e.g. HRB 12345|z. B. HRB 12345|p. ex. HRB 12345|p. ej. HRB 12345|např. HRB 12345|np. HRB 12345
+Your details are remembered in this browser for the next document.|Deine Angaben merkt sich dieser Browser für das nächste Dokument.|Vos données sont mémorisées dans ce navigateur pour le prochain document.|Tus datos se guardan en este navegador para el próximo documento.|Vaše údaje si tento prohlížeč zapamatuje pro další dokument.|Twoje dane zostaną zapamiętane w tej przeglądarce na potrzeby kolejnego dokumentu.
+VAT|Umsatzsteuer|TVA|IVA|DPH|VAT
+VAT in %|USt. in %|TVA en %|IVA en %|DPH v %|VAT w %
+Change VAT|Steuersatz ändern|Changer la TVA|Cambiar IVA|Změnit DPH|Zmień VAT
+Normal VAT|Normale Umsatzsteuer|TVA normale|IVA normal|Běžné DPH|Zwykły VAT
+Small business (§ 19 UStG)|Kleinunternehmer (§ 19 UStG)|Petite entreprise (§ 19 UStG)|Pequeña empresa (§ 19 UStG)|Malý podnik (§ 19 UStG)|Mały przedsiębiorca (§ 19 UStG)
+Reverse charge|Reverse Charge (Steuerschuld beim Kunden)|Autoliquidation|Inversión del sujeto pasivo|Přenesená daňová povinnost|Odwrotne obciążenie
+Supply within the EU|Lieferung innerhalb der EU|Livraison dans l’UE|Entrega dentro de la UE|Dodání v rámci EU|Dostawa wewnątrz UE
+Export outside the EU|Ausfuhr aus der EU|Exportation hors de l’UE|Exportación fuera de la UE|Vývoz mimo EU|Eksport poza UE
+Exempt for another reason|Aus anderem Grund steuerfrei|Exonéré pour une autre raison|Exento por otro motivo|Osvobozeno z jiného důvodu|Zwolnienie z innego powodu
+Reason|Grund|Motif|Motivo|Důvod|Powód
+Reason printed on the document|Hinweis auf dem Dokument|Mention sur le document|Motivo indicado en el documento|Důvod uvedený na dokumentu|Powód podany na dokumencie
+VAT for all items|Steuersatz für alle Positionen|TVA pour toutes les lignes|IVA para todos los conceptos|DPH pro všechny položky|VAT dla wszystkich pozycji
+Discount on the total|Rabatt auf die Summe|Remise sur le total|Descuento sobre el total|Sleva z celkové částky|Rabat od sumy
+Shipping|Versand|Livraison|Envío|Doprava|Wysyłka
+VAT on shipping|USt. auf Versand|TVA sur la livraison|IVA del envío|DPH z dopravy|VAT od wysyłki
+Already paid|Bereits gezahlt|Déjà payé|Ya pagado|Již uhrazeno|Już zapłacono
+Other rate|Anderer Satz|Autre taux|Otro tipo|Jiná sazba|Inna stawka
+Other rate…|Anderer Satz…|Autre taux…|Otro tipo…|Jiná sazba…|Inna stawka…
+No VAT…|Keine Umsatzsteuer…|Pas de TVA…|Sin IVA…|Bez DPH…|Bez VAT…
+Payment by|Zahlung per|Paiement par|Pago por|Způsob platby|Sposób płatności
+Bank transfer|Überweisung|Virement|Transferencia|Bankovní převod|Przelew
+Cash|Bar|Espèces|Efectivo|Hotovost|Gotówka
+Online payment service|Online-Bezahldienst|Service de paiement en ligne|Servicio de pago en línea|Online platební služba|Serwis płatności online
+Bank|Bank|Banque|Banco|Banka|Bank
+Account holder|Kontoinhaber|Titulaire du compte|Titular de la cuenta|Majitel účtu|Właściciel konta
+Valid IBAN|Gültige IBAN|IBAN valide|IBAN válido|Platný IBAN|Prawidłowy IBAN
+QR code for banking apps|QR-Code für Banking-Apps|Code QR pour les applis bancaires|Código QR para apps bancarias|QR kód pro bankovní aplikace|Kod QR dla aplikacji bankowych
+Shown on euro invoices with a valid IBAN.|Erscheint auf Rechnungen in Euro mit gültiger IBAN.|Affiché sur les factures en euros avec un IBAN valide.|Aparece en facturas en euros con un IBAN válido.|Zobrazí se na fakturách v eurech s platným IBAN.|Widoczny na fakturach w euro z prawidłowym IBAN.
+Early payment discount in %|Skonto in %|Escompte en %|Descuento por pronto pago en %|Skonto v %|Skonto w %
+Within days|Innerhalb von Tagen|Délai en jours|Plazo en días|Do kolika dnů|W ciągu ilu dni
+Change design|Design ändern|Modifier le design|Cambiar diseño|Změnit vzhled|Zmień wygląd
+Logo…|Logo…|Logo…|Logo…|Logo…|Logo…
+Replace logo…|Logo ersetzen…|Remplacer le logo…|Reemplazar logo…|Nahradit logo…|Zamień logo…
+Number the items|Positionen nummerieren|Numéroter les lignes|Numerar los conceptos|Číslovat položky|Numeruj pozycje
+Company details at the bottom of the page|Firmenangaben am Seitenende|Coordonnées de l’entreprise en bas de page|Datos de la empresa al pie de página|Údaje o firmě v zápatí|Dane firmy na dole strony
+Fold marks|Falzmarken|Repères de pliage|Marcas de plegado|Značky pro přeložení|Znaczniki składania
+Line for the customer’s signature|Linie für die Unterschrift des Kunden|Ligne pour la signature du client|Línea para la firma del cliente|Řádek pro podpis zákazníka|Linia na podpis klienta
+Back to the document|Zurück zum Dokument|Retour au document|Volver al documento|Zpět na dokument|Wróć do dokumentu
+Total {sum}|Summe {sum}|Total {sum}|Total {sum}|Celkem {sum}|Razem {sum}
+Payment terms|Zahlungsbedingungen|Conditions de paiement|Condiciones de pago|Platební podmínky|Warunki płatności
+Invoice number|Rechnungsnummer|Numéro de facture|Número de factura|Číslo faktury|Numer faktury
+Period|Zeitraum|Période|Período|Období|Okres
+# Contacts
+Customers|Kunden|Clients|Clientes|Zákazníci|Klienci
+Products and services|Produkte und Leistungen|Produits et prestations|Productos y servicios|Produkty a služby|Produkty i usługi
+Customers and products|Kunden und Produkte|Clients et produits|Clientes y productos|Zákazníci a produkty|Klienci i produkty
+Customers and products loaded|Kunden und Produkte geladen|Clients et produits chargés|Clientes y productos cargados|Zákazníci a produkty načteny|Wczytano klientów i produkty
+Save a customer in the panel on the right to use them again.|Speichere einen Kunden im rechten Bereich, um ihn wieder zu verwenden.|Enregistrez un client dans le panneau de droite pour le réutiliser.|Guarda un cliente en el panel derecho para volver a usarlo.|Uložte zákazníka v panelu vpravo a použijte ho znovu.|Zapisz klienta w panelu po prawej, aby użyć go ponownie.
+Select an item and save it to use it again.|Wähle eine Position und speichere sie, um sie wieder zu verwenden.|Sélectionnez une ligne et enregistrez-la pour la réutiliser.|Selecciona un concepto y guárdalo para volver a usarlo.|Vyberte položku a uložte ji pro další použití.|Zaznacz pozycję i zapisz ją, aby użyć jej ponownie.
+Use in this document|In diesem Dokument verwenden|Utiliser dans ce document|Usar en este documento|Použít v tomto dokumentu|Użyj w tym dokumencie
+Add to this document|Zu diesem Dokument hinzufügen|Ajouter à ce document|Añadir a este documento|Přidat do tohoto dokumentu|Dodaj do tego dokumentu
+Save backup…|Sicherung speichern…|Enregistrer une sauvegarde…|Guardar copia…|Uložit zálohu…|Zapisz kopię…
+Load backup…|Sicherung laden…|Charger une sauvegarde…|Cargar copia…|Načíst zálohu…|Wczytaj kopię…
+Saved only in this browser. Clearing its data deletes the lists, so keep a backup.|Nur in diesem Browser gespeichert. Wenn du seine Daten löschst, sind die Listen weg. Speichere daher eine Sicherung.|Enregistré uniquement dans ce navigateur. Effacer ses données supprime les listes : gardez une sauvegarde.|Guardado solo en este navegador. Si borras sus datos se pierden las listas, así que guarda una copia.|Uloženo pouze v tomto prohlížeči. Vymazáním jeho dat se seznamy smažou, proto si uložte zálohu.|Zapisane tylko w tej przeglądarce. Usunięcie jej danych kasuje listy, dlatego zachowaj kopię.
+# Export
+Export e-invoice|E-Rechnung exportieren|Exporter une facture électronique|Exportar factura electrónica|Exportovat elektronickou fakturu|Eksportuj e-fakturę
+ZUGFeRD (PDF with e-invoice)…|ZUGFeRD (PDF mit E-Rechnung)…|ZUGFeRD (PDF avec facture électronique)…|ZUGFeRD (PDF con factura electrónica)…|ZUGFeRD (PDF s elektronickou fakturou)…|ZUGFeRD (PDF z e-fakturą)…
+XRechnung (XML)…|XRechnung (XML)…|XRechnung (XML)…|XRechnung (XML)…|XRechnung (XML)…|XRechnung (XML)…
+PDF with the e-invoice inside. Readable for everyone, fits most companies.|PDF mit eingebetteter E-Rechnung. Für alle lesbar, passt für die meisten Firmen.|PDF contenant la facture électronique. Lisible par tous, convient à la plupart des entreprises.|PDF con la factura electrónica dentro. Lo puede leer cualquiera y sirve para la mayoría de las empresas.|PDF s vloženou elektronickou fakturou. Přečte ho každý, hodí se pro většinu firem.|PDF z e-fakturą w środku. Czytelny dla każdego, pasuje większości firm.
+XML file without a page to look at. For public authorities in Germany.|XML-Datei ohne sichtbare Seite. Für Behörden in Deutschland.|Fichier XML sans page à regarder. Pour les administrations en Allemagne.|Archivo XML sin página visible. Para organismos públicos en Alemania.|Soubor XML bez viditelné stránky. Pro úřady v Německu.|Plik XML bez widocznej strony. Dla urzędów w Niemczech.
+Only the page, no e-invoice.|Nur die Seite, keine E-Rechnung.|La page seule, sans facture électronique.|Solo la página, sin factura electrónica.|Pouze stránka, bez elektronické faktury.|Tylko strona, bez e-faktury.
+Syntax|Syntax|Syntaxe|Sintaxis|Syntaxe|Składnia
+Lets you open the PDF here again and keep editing. Leave it out if the recipient should not have it.|Damit kannst du das PDF hier wieder öffnen und weiterbearbeiten. Lass es weg, wenn der Empfänger die Daten nicht bekommen soll.|Permet de rouvrir le PDF ici et de continuer à le modifier. Décochez si le destinataire ne doit pas recevoir ces données.|Permite volver a abrir el PDF aquí y seguir editando. Desactívalo si el destinatario no debe recibir estos datos.|Umožní PDF zde znovu otevřít a dál upravovat. Vynechte, pokud příjemce data nemá dostat.|Pozwala ponownie otworzyć PDF tutaj i dalej go edytować. Wyłącz, jeśli odbiorca nie powinien dostać tych danych.
+This format needs a few more details:|Für dieses Format fehlen noch Angaben:|Ce format nécessite encore quelques informations :|Este formato necesita algunos datos más:|Tento formát vyžaduje ještě několik údajů:|Ten format wymaga jeszcze kilku danych:
+You can export now. Please check:|Du kannst exportieren. Bitte prüfe noch:|Vous pouvez exporter. Veuillez vérifier :|Ya puedes exportar. Comprueba lo siguiente:|Můžete exportovat. Zkontrolujte prosím:|Możesz eksportować. Sprawdź jeszcze:
+Everything needed is there.|Alles Nötige ist da.|Tout le nécessaire est présent.|Está todo lo necesario.|Vše potřebné je vyplněno.|Wszystko, co potrzebne, jest na miejscu.
+The file could not be created: {msg}|Die Datei konnte nicht erstellt werden: {msg}|Impossible de créer le fichier : {msg}|No se pudo crear el archivo: {msg}|Soubor nelze vytvořit: {msg}|Nie można utworzyć pliku: {msg}
+# Check
+Nothing is missing.|Es fehlt nichts.|Rien ne manque.|No falta nada.|Nic nechybí.|Niczego nie brakuje.
+Complete|Vollständig|Complet|Completo|Kompletní|Kompletne
+Ready to export|Bereit zum Export|Prêt à exporter|Listo para exportar|Připraveno k exportu|Gotowe do eksportu
+To complete|Noch zu ergänzen|À compléter|Por completar|K doplnění|Do uzupełnienia
+1 detail missing|1 Angabe fehlt|1 information manquante|Falta 1 dato|Chybí 1 údaj|Brakuje 1 informacji
+{n} details missing|{n} Angaben fehlen|{n} informations manquantes|Faltan {n} datos|Chybějící údaje: {n}|Brakujące informacje: {n}
+Needed on every invoice|Pflicht auf jeder Rechnung|Obligatoire sur toute facture|Obligatorio en toda factura|Povinné na každé faktuře|Wymagane na każdej fakturze
+For e-invoices|Für E-Rechnungen|Pour les factures électroniques|Para facturas electrónicas|Pro elektronické faktury|Dla e-faktur
+Only for XRechnung|Nur für XRechnung|Uniquement pour XRechnung|Solo para XRechnung|Pouze pro XRechnung|Tylko dla XRechnung
+Public authorities in Germany ask for XRechnung. For companies, ZUGFeRD is enough.|Behörden verlangen XRechnung. Für Firmen reicht ZUGFeRD.|Les administrations allemandes demandent XRechnung. Pour les entreprises, ZUGFeRD suffit.|Los organismos públicos alemanes piden XRechnung. Para empresas basta ZUGFeRD.|Německé úřady vyžadují XRechnung. Pro firmy stačí ZUGFeRD.|Niemieckie urzędy wymagają XRechnung. Dla firm wystarczy ZUGFeRD.
+This check covers the rules most invoices meet. It is no tax advice.|Diese Prüfung deckt die Regeln für die meisten Rechnungen ab. Sie ist keine Steuerberatung.|Cette vérification couvre les règles de la plupart des factures. Elle ne remplace pas un conseil fiscal.|Esta comprobación cubre las reglas de la mayoría de las facturas. No es asesoramiento fiscal.|Tato kontrola pokrývá pravidla pro většinu faktur. Není to daňové poradenství.|Ta kontrola obejmuje zasady dla większości faktur. Nie jest poradą podatkową.
+Your company name is missing.|Der Name deiner Firma fehlt.|Le nom de votre entreprise manque.|Falta el nombre de tu empresa.|Chybí název vaší firmy.|Brakuje nazwy Twojej firmy.
+Your address is incomplete.|Deine Adresse ist unvollständig.|Votre adresse est incomplète.|Tu dirección está incompleta.|Vaše adresa není úplná.|Twój adres jest niekompletny.
+The customer’s name is missing.|Der Name des Kunden fehlt.|Le nom du client manque.|Falta el nombre del cliente.|Chybí název zákazníka.|Brakuje nazwy klienta.
+The customer’s address is incomplete.|Die Adresse des Kunden ist unvollständig.|L’adresse du client est incomplète.|La dirección del cliente está incompleta.|Adresa zákazníka není úplná.|Adres klienta jest niekompletny.
+The number is missing.|Die Nummer fehlt.|Le numéro manque.|Falta el número.|Chybí číslo.|Brakuje numeru.
+You have already used this number for another document.|Du hast diese Nummer schon für ein anderes Dokument verwendet.|Vous avez déjà utilisé ce numéro pour un autre document.|Ya has usado este número en otro documento.|Toto číslo jste už použili pro jiný dokument.|Ten numer był już użyty w innym dokumencie.
+The date is missing.|Das Datum fehlt.|La date manque.|Falta la fecha.|Chybí datum.|Brakuje daty.
+There are no items yet.|Es gibt noch keine Positionen.|Il n’y a pas encore de lignes.|Aún no hay conceptos.|Zatím tu nejsou žádné položky.|Nie ma jeszcze żadnych pozycji.
+Item {n} has no description.|Position {n} hat keine Beschreibung.|La ligne {n} n’a pas de description.|El concepto {n} no tiene descripción.|Položka {n} nemá popis.|Pozycja {n} nie ma opisu.
+The quantity of item {n} is zero.|Die Menge von Position {n} ist null.|La quantité de la ligne {n} est nulle.|La cantidad del concepto {n} es cero.|Množství u položky {n} je nula.|Ilość w pozycji {n} wynosi zero.
+The price of item {n} is zero.|Der Preis von Position {n} ist null.|Le prix de la ligne {n} est nul.|El precio del concepto {n} es cero.|Cena položky {n} je nula.|Cena w pozycji {n} wynosi zero.
+The discount is higher than the total.|Der Rabatt ist höher als die Summe.|La remise dépasse le total.|El descuento supera el total.|Sleva je vyšší než celková částka.|Rabat jest wyższy niż suma.
+These letters cannot be printed: {list}|Diese Zeichen können nicht gedruckt werden: {list}|Ces caractères ne peuvent pas être imprimés : {list}|Estos caracteres no se pueden imprimir: {list}|Tyto znaky nelze vytisknout: {list}|Tych znaków nie można wydrukować: {list}
+Your tax number or VAT ID is missing.|Deine Steuernummer oder USt-IdNr. fehlt.|Votre numéro fiscal ou de TVA manque.|Falta tu número fiscal o NIF-IVA.|Chybí vaše daňové číslo nebo DIČ.|Brakuje Twojego numeru podatkowego lub NIP UE.
+Your VAT ID does not look right.|Deine USt-IdNr. sieht nicht richtig aus.|Votre numéro de TVA semble incorrect.|Tu NIF-IVA no parece correcto.|Vaše DIČ nevypadá správně.|Twój NIP UE wygląda na nieprawidłowy.
+The customer’s VAT ID does not look right.|Die USt-IdNr. des Kunden sieht nicht richtig aus.|Le numéro de TVA du client semble incorrect.|El NIF-IVA del cliente no parece correcto.|DIČ zákazníka nevypadá správně.|NIP UE klienta wygląda na nieprawidłowy.
+The date of supply is missing.|Das Leistungsdatum fehlt.|La date de prestation manque.|Falta la fecha de prestación.|Chybí datum plnění.|Brakuje daty dostawy lub usługi.
+The service period ends before it starts.|Der Leistungszeitraum endet, bevor er beginnt.|La période de prestation se termine avant de commencer.|El período de prestación termina antes de empezar.|Období plnění končí dříve, než začíná.|Okres świadczenia kończy się przed rozpoczęciem.
+This kind of sale needs your VAT ID.|Diese Art von Umsatz braucht deine USt-IdNr.|Ce type de vente exige votre numéro de TVA.|Este tipo de venta requiere tu NIF-IVA.|Tento typ prodeje vyžaduje vaše DIČ.|Ten rodzaj sprzedaży wymaga Twojego NIP UE.
+This kind of sale needs the customer’s VAT ID.|Diese Art von Umsatz braucht die USt-IdNr. des Kunden.|Ce type de vente exige le numéro de TVA du client.|Este tipo de venta requiere el NIF-IVA del cliente.|Tento typ prodeje vyžaduje DIČ zákazníka.|Ten rodzaj sprzedaży wymaga NIP UE klienta.
+A supply within the EU needs a customer in another EU country.|Eine Lieferung innerhalb der EU braucht einen Kunden in einem anderen EU-Land.|Une livraison dans l’UE exige un client dans un autre pays de l’UE.|Una entrega dentro de la UE requiere un cliente en otro país de la UE.|Dodání v rámci EU vyžaduje zákazníka v jiné zemi EU.|Dostawa wewnątrz UE wymaga klienta w innym kraju UE.
+An export needs a customer outside the EU.|Eine Ausfuhr braucht einen Kunden außerhalb der EU.|Une exportation exige un client hors de l’UE.|Una exportación requiere un cliente fuera de la UE.|Vývoz vyžaduje zákazníka mimo EU.|Eksport wymaga klienta spoza UE.
+Say why no VAT is charged.|Gib an, warum keine Umsatzsteuer berechnet wird.|Indiquez pourquoi la TVA n’est pas facturée.|Indica por qué no se cobra IVA.|Uveďte, proč se neúčtuje DPH.|Podaj, dlaczego nie naliczono VAT.
+An item has 0 % VAT. If the sale is exempt, choose the reason under “VAT”.|Eine Position hat 0 % Umsatzsteuer. Ist der Umsatz steuerfrei, wähle den Grund unter „Umsatzsteuer“.|Une ligne a 0 % de TVA. Si la vente est exonérée, choisissez le motif sous « TVA ».|Un concepto tiene 0 % de IVA. Si la venta está exenta, elige el motivo en «IVA».|Položka má 0 % DPH. Pokud je prodej osvobozený, vyberte důvod v části „DPH“.|Pozycja ma 0% VAT. Jeśli sprzedaż jest zwolniona, wybierz powód w sekcji „VAT”.
+Name the invoice this document corrects.|Nenne die Rechnung, die dieses Dokument berichtigt.|Indiquez la facture que ce document corrige.|Indica la factura que rectifica este documento.|Uveďte fakturu, kterou tento dokument opravuje.|Podaj fakturę, którą koryguje ten dokument.
+There is no due date.|Es fehlt ein Fälligkeitsdatum.|Il n’y a pas d’échéance.|No hay fecha de vencimiento.|Chybí datum splatnosti.|Brakuje terminu płatności.
+The due date is before the invoice date.|Das Fälligkeitsdatum liegt vor dem Rechnungsdatum.|L’échéance précède la date de facture.|El vencimiento es anterior a la fecha de la factura.|Datum splatnosti je před datem faktury.|Termin płatności jest wcześniejszy niż data faktury.
+More has been paid than the total.|Es wurde mehr gezahlt als die Gesamtsumme.|Le montant payé dépasse le total.|Se ha pagado más que el total.|Bylo zaplaceno více, než je celková částka.|Zapłacono więcej, niż wynosi suma.
+There is no IBAN to pay to.|Es fehlt eine IBAN für die Zahlung.|Il manque un IBAN pour le paiement.|Falta un IBAN para el pago.|Chybí IBAN pro platbu.|Brakuje IBAN do płatności.
+The IBAN is not valid.|Die IBAN ist ungültig.|L’IBAN n’est pas valide.|El IBAN no es válido.|IBAN není platný.|IBAN jest nieprawidłowy.
+The BIC is not valid.|Der BIC ist ungültig.|Le BIC n’est pas valide.|El BIC no es válido.|BIC není platný.|BIC jest nieprawidłowy.
+XRechnung needs an IBAN for bank transfers.|XRechnung braucht eine IBAN für Überweisungen.|XRechnung exige un IBAN pour les virements.|XRechnung requiere un IBAN para transferencias.|XRechnung vyžaduje IBAN pro bankovní převody.|XRechnung wymaga IBAN do przelewów.
+XRechnung needs a contact person at your company.|XRechnung braucht eine Ansprechperson in deiner Firma.|XRechnung exige un interlocuteur dans votre entreprise.|XRechnung requiere una persona de contacto en tu empresa.|XRechnung vyžaduje kontaktní osobu ve vaší firmě.|XRechnung wymaga osoby kontaktowej w Twojej firmie.
+XRechnung needs your phone number.|XRechnung braucht deine Telefonnummer.|XRechnung exige votre numéro de téléphone.|XRechnung requiere tu número de teléfono.|XRechnung vyžaduje vaše telefonní číslo.|XRechnung wymaga Twojego numeru telefonu.
+XRechnung needs your e-mail address.|XRechnung braucht deine E-Mail-Adresse.|XRechnung exige votre adresse e-mail.|XRechnung requiere tu correo electrónico.|XRechnung vyžaduje vaši e-mailovou adresu.|XRechnung wymaga Twojego adresu e-mail.
+XRechnung needs the customer’s postcode and city.|XRechnung braucht PLZ und Ort des Kunden.|XRechnung exige le code postal et la ville du client.|XRechnung requiere el código postal y la ciudad del cliente.|XRechnung vyžaduje PSČ a město zákazníka.|XRechnung wymaga kodu pocztowego i miasta klienta.
+XRechnung needs a reference: the Leitweg-ID for public authorities, otherwise an order or customer number.|XRechnung braucht eine Referenz: bei Behörden die Leitweg-ID, sonst eine Bestell- oder Kundennummer.|XRechnung exige une référence : la Leitweg-ID pour les administrations, sinon un numéro de commande ou de client.|XRechnung requiere una referencia: la Leitweg-ID para organismos públicos; si no, un número de pedido o de cliente.|XRechnung vyžaduje referenci: u úřadů Leitweg-ID, jinak číslo objednávky nebo zákazníka.|XRechnung wymaga numeru referencyjnego: dla urzędów Leitweg-ID, w innych przypadkach numeru zamówienia lub klienta.
+The check digits of the Leitweg-ID are wrong.|Die Prüfziffern der Leitweg-ID stimmen nicht.|Les chiffres de contrôle de la Leitweg-ID sont incorrects.|Los dígitos de control de la Leitweg-ID son incorrectos.|Kontrolní číslice Leitweg-ID nesouhlasí.|Cyfry kontrolne Leitweg-ID są nieprawidłowe.
+XRechnung needs the customer’s e-mail address.|XRechnung braucht die E-Mail-Adresse des Kunden.|XRechnung exige l’adresse e-mail du client.|XRechnung requiere el correo electrónico del cliente.|XRechnung vyžaduje e-mailovou adresu zákazníka.|XRechnung wymaga adresu e-mail klienta.
+# Opening
+Opened with changes|Mit Änderungen geöffnet|Ouvert avec des modifications|Abierto con cambios|Otevřeno se změnami|Otwarto ze zmianami
+“{name}” was made with another program. A few things are different here:|„{name}“ wurde mit einem anderen Programm erstellt. Einiges ist hier anders:|« {name} » a été créé avec un autre programme. Quelques points diffèrent ici :|«{name}» se creó con otro programa. Algunas cosas son distintas aquí:|„{name}“ byl vytvořen v jiném programu. Něco je zde jinak:|„{name}” utworzono w innym programie. Kilka rzeczy wygląda tu inaczej:
+Attached files are not taken over: {list}|Angehängte Dateien werden nicht übernommen: {list}|Les pièces jointes ne sont pas reprises : {list}|Los archivos adjuntos no se conservan: {list}|Přiložené soubory se nepřevezmou: {list}|Załączone pliki nie zostaną przeniesione: {list}
+Several surcharges were added up: {list}|Mehrere Zuschläge wurden zusammengezählt: {list}|Plusieurs suppléments ont été additionnés : {list}|Se han sumado varios recargos: {list}|Několik příplatků bylo sečteno: {list}|Zsumowano kilka dopłat: {list}
+The amounts differ from the file: it says {a}, the items add up to {b}.|Die Beträge weichen von der Datei ab: Dort steht {a}, die Positionen ergeben {b}.|Les montants diffèrent du fichier : il indique {a}, les lignes donnent {b}.|Los importes difieren del archivo: indica {a}, los conceptos suman {b}.|Částky se liší od souboru: uvádí {a}, položky dávají {b}.|Kwoty różnią się od pliku: podano {a}, a pozycje dają {b}.
+The file contains totals only, no items.|Die Datei enthält nur Summen, keine Positionen.|Le fichier ne contient que des totaux, aucune ligne.|El archivo solo contiene totales, sin conceptos.|Soubor obsahuje jen součty, žádné položky.|Plik zawiera tylko sumy, bez pozycji.
+The invoice mixes taxed and tax-free items; the reason for the exemption is only kept as text.|Die Rechnung mischt steuerpflichtige und steuerfreie Positionen. Der Grund für die Befreiung bleibt nur als Text erhalten.|La facture mélange des lignes taxées et exonérées ; le motif d’exonération n’est conservé que sous forme de texte.|La factura mezcla conceptos con y sin impuestos; el motivo de la exención solo se conserva como texto.|Faktura kombinuje zdaněné a osvobozené položky; důvod osvobození zůstává jen jako text.|Faktura łączy pozycje opodatkowane i zwolnione; powód zwolnienia pozostaje tylko jako tekst.
+The price of item {n} was worked out from its amount.|Der Preis von Position {n} wurde aus dem Betrag berechnet.|Le prix de la ligne {n} a été calculé à partir de son montant.|El precio del concepto {n} se ha calculado a partir de su importe.|Cena položky {n} byla vypočtena z její částky.|Cenę pozycji {n} obliczono na podstawie kwoty.
+Units without a name are shown as their code: {list}|Einheiten ohne Namen erscheinen als Code: {list}|Les unités sans nom sont affichées par leur code : {list}|Las unidades sin nombre se muestran con su código: {list}|Jednotky bez názvu se zobrazují jako kód: {list}|Jednostki bez nazwy są pokazane jako kod: {list}
+This PDF contains no e-invoice. Only PDFs from Invoice Studio and ZUGFeRD or Factur-X PDFs can be opened.|Dieses PDF enthält keine E-Rechnung. Es lassen sich nur PDFs aus Invoice Studio sowie ZUGFeRD- und Factur-X-PDFs öffnen.|Ce PDF ne contient pas de facture électronique. Seuls les PDF d’Invoice Studio et les PDF ZUGFeRD ou Factur-X peuvent être ouverts.|Este PDF no contiene ninguna factura electrónica. Solo se pueden abrir los PDF de Invoice Studio y los PDF ZUGFeRD o Factur-X.|Toto PDF neobsahuje elektronickou fakturu. Otevřít lze jen PDF z Invoice Studia a PDF ve formátu ZUGFeRD nebo Factur-X.|Ten PDF nie zawiera e-faktury. Można otworzyć tylko pliki PDF z Invoice Studio oraz PDF w formacie ZUGFeRD lub Factur-X.
+This PDF is protected with a password.|Dieses PDF ist mit einem Passwort geschützt.|Ce PDF est protégé par un mot de passe.|Este PDF está protegido con contraseña.|Toto PDF je chráněno heslem.|Ten PDF jest chroniony hasłem.
+This file is damaged.|Diese Datei ist beschädigt.|Ce fichier est endommagé.|Este archivo está dañado.|Tento soubor je poškozený.|Ten plik jest uszkodzony.
+This is not an invoice.|Das ist keine Rechnung.|Ce n’est pas une facture.|Esto no es una factura.|Toto není faktura.|To nie jest faktura.
+This is not an e-invoice after EN 16931.|Das ist keine E-Rechnung nach EN 16931.|Ce n’est pas une facture électronique selon EN 16931.|Esto no es una factura electrónica según EN 16931.|Toto není elektronická faktura podle EN 16931.|To nie jest e-faktura zgodna z EN 16931.
+This is an invoice in the old ZUGFeRD 1.0 format, which cannot be opened.|Das ist eine Rechnung im alten Format ZUGFeRD 1.0, das sich nicht öffnen lässt.|C’est une facture à l’ancien format ZUGFeRD 1.0, qui ne peut pas être ouvert.|Es una factura en el antiguo formato ZUGFeRD 1.0, que no se puede abrir.|Toto je faktura ve starém formátu ZUGFeRD 1.0, který nelze otevřít.|To faktura w starym formacie ZUGFeRD 1.0, którego nie można otworzyć.
+# Help
+Keyboard shortcuts|Tastenkürzel|Raccourcis clavier|Atajos de teclado|Klávesové zkratky|Skróty klawiaturowe
+An e-invoice carries its details as data, so the recipient’s software can read them. A plain PDF does not count as one.|Eine E-Rechnung enthält ihre Angaben als Daten, die das Programm des Empfängers lesen kann. Ein einfaches PDF zählt nicht dazu.|Une facture électronique contient ses informations sous forme de données que le logiciel du destinataire peut lire. Un simple PDF n’en est pas une.|Una factura electrónica lleva sus datos en un formato que el programa del destinatario puede leer. Un PDF normal no lo es.|Elektronická faktura obsahuje údaje jako data, která přečte program příjemce. Obyčejné PDF se za ni nepovažuje.|E-faktura zawiera swoje informacje jako dane, które odczyta program odbiorcy. Zwykły PDF nią nie jest.
+A PDF with the data attached. It looks like any invoice and suits business customers. Factur-X is the French name of the same format.|Ein PDF mit angehängten Daten. Es sieht aus wie jede Rechnung und passt für Geschäftskunden. Factur-X ist der französische Name desselben Formats.|Un PDF auquel les données sont jointes. Il ressemble à toute autre facture et convient aux clients professionnels. Factur-X est le nom français du même format.|Un PDF con los datos adjuntos. Se ve como cualquier factura y sirve para clientes profesionales. Factur-X es el nombre francés del mismo formato.|PDF s připojenými daty. Vypadá jako každá jiná faktura a hodí se pro firemní zákazníky. Factur-X je francouzský název téhož formátu.|PDF z dołączonymi danymi. Wygląda jak każda faktura i pasuje dla klientów biznesowych. Factur-X to francuska nazwa tego samego formatu.
+A data file without a page. Public authorities in Germany ask for it, together with their Leitweg-ID.|Eine reine Datendatei ohne Seite. Behörden verlangen sie zusammen mit ihrer Leitweg-ID.|Un fichier de données sans page. Les administrations allemandes le demandent, avec leur Leitweg-ID.|Un archivo de datos sin página. Lo piden los organismos públicos alemanes, junto con su Leitweg-ID.|Datový soubor bez stránky. Vyžadují ho německé úřady spolu se svým Leitweg-ID.|Plik z danymi bez strony. Wymagają go niemieckie urzędy razem ze swoim Leitweg-ID.
+Who has to send them|Wer sie verschicken muss|Qui doit en envoyer|Quién debe enviarlas|Kdo je musí posílat|Kto musi je wysyłać
+In Germany, businesses with more than 800,000 euros of turnover in 2026 send e-invoices to other German businesses for sales from 1 January 2027, all others from 1 January 2028.|In Deutschland verschicken Unternehmen mit mehr als 800.000 Euro Umsatz im Jahr 2026 für Umsätze ab dem 1. Januar 2027 E-Rechnungen an andere deutsche Unternehmen, alle übrigen ab dem 1. Januar 2028.|En Allemagne, les entreprises dont le chiffre d’affaires 2026 dépasse 800 000 euros envoient des factures électroniques aux autres entreprises allemandes pour les ventes à partir du 1er janvier 2027, toutes les autres à partir du 1er janvier 2028.|En Alemania, las empresas con más de 800.000 euros de facturación en 2026 envían facturas electrónicas a otras empresas alemanas por las ventas a partir del 1 de enero de 2027; todas las demás, a partir del 1 de enero de 2028.|V Německu posílají firmy s obratem nad 800 000 eur v roce 2026 elektronické faktury jiným německým firmám za prodeje od 1. ledna 2027, všechny ostatní od 1. ledna 2028.|W Niemczech firmy z obrotem powyżej 800 000 euro w 2026 roku wysyłają e-faktury innym niemieckim firmom za sprzedaż od 1 stycznia 2027 r., wszystkie pozostałe od 1 stycznia 2028 r.
+Exceptions include invoices to private customers, invoices up to 250 euros and invoices from small businesses under § 19 UStG. Every business has to be able to receive e-invoices since 2025.|Ausgenommen sind unter anderem Rechnungen an Privatpersonen, Rechnungen bis 250 Euro und Rechnungen von Kleinunternehmern nach § 19 UStG. Empfangen können muss E-Rechnungen seit 2025 jedes Unternehmen.|Les exceptions comprennent les factures aux particuliers, les factures jusqu’à 250 euros et celles des petites entreprises selon le § 19 UStG. Depuis 2025, toute entreprise doit pouvoir recevoir des factures électroniques.|Entre las excepciones están las facturas a particulares, las de hasta 250 euros y las de pequeñas empresas según el § 19 UStG. Desde 2025, todas las empresas deben poder recibir facturas electrónicas.|Výjimkou jsou mimo jiné faktury soukromým osobám, faktury do 250 eur a faktury malých podniků podle § 19 UStG. Přijímat elektronické faktury musí od roku 2025 umět každá firma.|Wyjątki obejmują między innymi faktury dla osób prywatnych, faktury do 250 euro oraz faktury małych przedsiębiorców według § 19 UStG. Od 2025 roku każda firma musi móc odbierać e-faktury.
+As of December 2026, without guarantee. Ask your tax adviser if in doubt.|Stand Dezember 2026, ohne Gewähr. Frag im Zweifel deine Steuerberatung.|État en décembre 2026, sans garantie. En cas de doute, demandez à votre conseiller fiscal.|Información de diciembre de 2026, sin garantía. En caso de duda, consulta a tu asesor fiscal.|Stav k prosinci 2026, bez záruky. V případě pochybností se zeptejte daňového poradce.|Stan na grudzień 2026, bez gwarancji. W razie wątpliwości zapytaj doradcę podatkowego.
+About Invoice Studio|Über Invoice Studio|À propos d’Invoice Studio|Acerca de Invoice Studio|O aplikaci Invoice Studio|O programie Invoice Studio
+Invoices, quotes and credit notes as PDF, ZUGFeRD and XRechnung. Everything runs in your browser; nothing is uploaded.|Rechnungen, Angebote und Rechnungskorrekturen als PDF, ZUGFeRD und XRechnung. Alles läuft in deinem Browser, nichts wird hochgeladen.|Factures, devis et avoirs en PDF, ZUGFeRD et XRechnung. Tout fonctionne dans votre navigateur, rien n’est envoyé en ligne.|Facturas, presupuestos y facturas rectificativas en PDF, ZUGFeRD y XRechnung. Todo funciona en tu navegador; no se sube nada.|Faktury, nabídky a dobropisy jako PDF, ZUGFeRD a XRechnung. Vše běží ve vašem prohlížeči, nic se nenahrává.|Faktury, oferty i korekty jako PDF, ZUGFeRD i XRechnung. Wszystko działa w Twojej przeglądarce, nic nie jest wysyłane.
+Built with pdf-lib, fontkit and qrcodegen. Fonts: Inter, Source Serif 4, IBM Plex Sans and DejaVu Sans (open licences). Works offline once loaded.|Gebaut mit pdf-lib, fontkit und qrcodegen. Schriften: Inter, Source Serif 4, IBM Plex Sans und DejaVu Sans (offene Lizenzen). Funktioniert nach dem Laden auch offline.|Réalisé avec pdf-lib, fontkit et qrcodegen. Polices : Inter, Source Serif 4, IBM Plex Sans et DejaVu Sans (licences libres). Fonctionne hors ligne une fois chargé.|Creado con pdf-lib, fontkit y qrcodegen. Fuentes: Inter, Source Serif 4, IBM Plex Sans y DejaVu Sans (licencias abiertas). Funciona sin conexión una vez cargado.|Vytvořeno s pdf-lib, fontkit a qrcodegen. Písma: Inter, Source Serif 4, IBM Plex Sans a DejaVu Sans (otevřené licence). Po načtení funguje i offline.|Zbudowano z pdf-lib, fontkit i qrcodegen. Czcionki: Inter, Source Serif 4, IBM Plex Sans i DejaVu Sans (otwarte licencje). Po załadowaniu działa offline.
+# Shared by all editors
+Don't save|Nicht speichern|Ne pas enregistrer|No guardar|Neukládat|Nie zapisuj
+Del|Entf|Suppr|Supr|Del|Del
+"{name}" could not be opened: {msg}|„{name}“ konnte nicht geöffnet werden: {msg}|Impossible d’ouvrir « {name} » : {msg}|No se pudo abrir «{name}»: {msg}|„{name}“ nelze otevřít: {msg}|Nie można otworzyć „{name}”: {msg}
+1 page|1 Seite|1 page|1 página|1 stránka|1 strona
+Accent colour|Akzentfarbe|Couleur d’accent|Color de acento|Barva zvýraznění|Kolor akcentu
+Actual size|Originalgröße|Taille réelle|Tamaño real|Skutečná velikost|Rzeczywisty rozmiar
+Add logo|Logo hinzufügen|Ajouter un logo|Añadir logo|Přidat logo|Dodaj logo
+Add logo…|Logo hinzufügen…|Ajouter un logo…|Añadir logo…|Přidat logo…|Dodaj logo…
+Amount|Betrag|Montant|Importe|Částka|Kwota
+Cancel|Abbrechen|Annuler|Cancelar|Zrušit|Anuluj
+Change colour|Farbe ändern|Changer la couleur|Cambiar color|Změnit barvu|Zmień kolor
+Change font|Schrift ändern|Changer la police|Cambiar fuente|Změnit písmo|Zmień czcionkę
+Change page size|Seitengröße ändern|Changer le format de page|Cambiar tamaño de página|Změnit velikost stránky|Zmień rozmiar strony
+Change template|Vorlage ändern|Changer de modèle|Cambiar plantilla|Změnit šablonu|Zmień szablon
+Change type|Typ ändern|Modifier le type|Cambiar tipo|Změnit typ|Zmień typ
+Check|Prüfen|Vérifier|Comprobar|Ověřit|Sprawdź
+Clear list|Liste leeren|Vider la liste|Vaciar la lista|Vymazat seznam|Wyczyść listę
+Click|Klick|Clic|Clic|Kliknutí|Kliknięcie
+Close|Schließen|Fermer|Cerrar|Zavřít|Zamknij
+Compact|Kompakt|Compact|Compacta|Kompaktní|Kompaktowy
+Contact person|Ansprechperson|Interlocuteur|Persona de contacto|Kontaktní osoba|Osoba kontaktowa
+Create|Erstellen|Créer|Crear|Vytvořit|Utwórz
+Customer|Kunde|Client|Cliente|Zákazník|Klient
+Dark|Dunkel|Sombre|Oscuro|Tmavý|Ciemny
+Dark mode|Dunkler Modus|Mode sombre|Modo oscuro|Tmavý režim|Tryb ciemny
+Date|Datum|Date|Fecha|Datum|Data
+Delete|Löschen|Supprimer|Eliminar|Smazat|Usuń
+Description|Beschreibung|Description|Descripción|Popis|Opis
+Design|Design|Design|Diseño|Vzhled|Wygląd
+Do you want to save the changes to "{name}" before closing?|Möchtest du die Änderungen an „{name}“ vor dem Schließen speichern?|Voulez-vous enregistrer les modifications de « {name} » avant de fermer ?|¿Quieres guardar los cambios en «{name}» antes de cerrar?|Chcete před zavřením uložit změny v „{name}“?|Czy zapisać zmiany w „{name}” przed zamknięciem?
+Document|Dokument|Document|Documento|Dokument|Dokument
+Drag to reorder|Ziehen zum Umsortieren|Glisser pour réordonner|Arrastra para reordenar|Přetažením změníte pořadí|Przeciągnij, aby zmienić kolejność
+Drop to open|Ablegen zum Öffnen|Déposer pour ouvrir|Suelta para abrir|Pusťte pro otevření|Upuść, aby otworzyć
+Duplicate|Duplizieren|Dupliquer|Duplicar|Duplikovat|Duplikuj
+E-mail|E-Mail|E-mail|Correo|E-mail|E-mail
+Edit|Bearbeiten|Édition|Editar|Úpravy|Edycja
+Edit text|Text bearbeiten|Modifier le texte|Editar texto|Upravit text|Edytuj tekst
+Edit text on the page|Text auf der Seite bearbeiten|Modifier le texte sur la page|Editar el texto en la página|Upravit text na stránce|Edytuj tekst na stronie
+Editing|Bearbeiten|Édition|Edición|Úpravy|Edycja
+Elegant|Elegant|Élégant|Elegante|Elegantní|Elegancki
+Empty|Leer|Vide|Vacío|Prázdné|Pusty
+Enter|Eingabe|Entrée|Intro|Enter|Enter
+Escape|Esc|Échap|Esc|Esc|Esc
+Export|Exportieren|Exporter|Exportar|Exportovat|Eksportuj
+File|Datei|Fichier|Archivo|Soubor|Plik
+File name|Dateiname|Nom du fichier|Nombre de archivo|Název souboru|Nazwa pliku
+Finish editing|Bearbeitung beenden|Terminer la modification|Terminar de editar|Dokončit úpravy|Zakończ edycję
+Fit page|Ganze Seite|Page entière|Ajustar página|Celá stránka|Dopasuj stronę
+Fit width|Seitenbreite|Pleine largeur|Ajustar al ancho|Na šířku|Dopasuj szerokość
+Font|Schrift|Police|Fuente|Písmo|Czcionka
+Font size|Schriftgröße|Taille de police|Tamaño de fuente|Velikost písma|Rozmiar czcionki
+Format|Format|Format|Formato|Formát|Format
+From|Von|De|De|Od|Od
+Full screen|Vollbild|Plein écran|Pantalla completa|Celá obrazovka|Pełny ekran
+Help|Hilfe|Aide|Ayuda|Nápověda|Pomoc
+Imprint|Impressum|Mentions légales|Aviso legal|Tiráž|Nota prawna
+Include editable data|Bearbeitbare Daten einbetten|Inclure les données modifiables|Incluir datos editables|Přiložit upravitelná data|Dołącz dane do edycji
+Introduction|Einleitung|Introduction|Introducción|Úvod|Wstęp
+Language|Sprache|Langue|Idioma|Jazyk|Język
+Light|Hell|Clair|Claro|Světlý|Jasny
+Light mode|Heller Modus|Mode clair|Modo claro|Světlý režim|Tryb jasny
+Logo size|Logogröße|Taille du logo|Tamaño del logo|Velikost loga|Rozmiar logo
+Menu|Menü|Menu|Menú|Nabídka|Menu
+Minimal|Minimal|Minimal|Minimalista|Minimalistická|Minimalistyczny
+Modern|Modern|Moderne|Moderna|Moderní|Nowoczesny
+Move down|Nach unten|Descendre|Bajar|Posunout dolů|Przenieś w dół
+Move up|Nach oben|Monter|Subir|Posunout nahoru|Przenieś w górę
+New document|Neues Dokument|Nouveau document|Nuevo documento|Nový dokument|Nowy dokument
+Next field|Nächstes Feld|Champ suivant|Campo siguiente|Další pole|Następne pole
+Next page|Nächste Seite|Page suivante|Página siguiente|Další stránka|Następna strona
+Offline · private|Offline · privat|Hors ligne · privé|Sin conexión · privado|Offline · soukromé|Offline · prywatnie
+Open|Öffnen|Ouvrir|Abrir|Otevřít|Otwórz
+Open a file…|Datei öffnen …|Ouvrir un fichier…|Abrir un archivo…|Otevřít soubor…|Otwórz plik…
+Open recent|Zuletzt geöffnet|Ouvrir un document récent|Abrir reciente|Otevřít nedávné|Otwórz ostatnie
+Open…|Öffnen…|Ouvrir…|Abrir…|Otevřít…|Otwórz…
+Page size|Seitengröße|Taille de page|Tamaño de página|Velikost stránky|Rozmiar strony
+Page {n} of {total}|Seite {n} von {total}|Page {n} sur {total}|Página {n} de {total}|Stránka {n} z {total}|Strona {n} z {total}
+Phone|Telefon|Téléphone|Teléfono|Telefon|Telefon
+Preview|Vorschau|Aperçu|Vista previa|Náhled|Podgląd
+Preview: exactly what the PDF will look like|Vorschau: genau so sieht das PDF aus|Aperçu : exactement l’aspect du PDF|Vista previa: exactamente como se verá el PDF|Náhled: přesně takto bude PDF vypadat|Podgląd: dokładnie tak będzie wyglądał PDF
+Previous field|Vorheriges Feld|Champ précédent|Campo anterior|Předchozí pole|Poprzednie pole
+Previous page|Vorherige Seite|Page précédente|Página anterior|Předchozí stránka|Poprzednia strona
+Print|Drucken|Imprimer|Imprimir|Tisk|Drukuj
+Privacy|Datenschutz|Confidentialité|Privacidad|Ochrana soukromí|Prywatność
+Properties panel|Eigenschaften|Panneau des propriétés|Panel de propiedades|Panel vlastností|Panel właściwości
+Quantity|Menge|Quantité|Cantidad|Množství|Ilość
+Recent documents|Zuletzt verwendet|Documents récents|Documentos recientes|Nedávné dokumenty|Ostatnie dokumenty
+Redo|Wiederholen|Rétablir|Rehacer|Znovu|Ponów
+Redo: {what}|Wiederholt: {what}|Rétabli : {what}|Rehecho: {what}|Znovu: {what}|Ponowiono: {what}
+Remove|Entfernen|Retirer|Quitar|Odebrat|Usuń
+Remove from list|Aus der Liste entfernen|Retirer de la liste|Quitar de la lista|Odebrat ze seznamu|Usuń z listy
+Remove logo|Logo entfernen|Retirer le logo|Quitar logo|Odebrat logo|Usuń logo
+Same as system|Wie das System|Comme le système|Igual que el sistema|Podle systému|Jak w systemie
+Save|Speichern|Enregistrer|Guardar|Uložit|Zapisz
+Save as|Speichern unter|Enregistrer sous|Guardar como|Uložit jako|Zapisz jako
+Save as…|Speichern unter…|Enregistrer sous…|Guardar como…|Uložit jako…|Zapisz jako…
+Save changes?|Änderungen speichern?|Enregistrer les modifications ?|¿Guardar los cambios?|Uložit změny?|Zapisać zmiany?
+Saved|Gespeichert|Enregistré|Guardado|Uloženo|Zapisano
+Saved as {name}|Gespeichert als {name}|Enregistré sous {name}|Guardado como {name}|Uloženo jako {name}|Zapisano jako {name}
+Saving…|Wird gespeichert …|Enregistrement…|Guardando…|Ukládá se…|Zapisywanie…
+Search|Suchen|Rechercher|Buscar|Hledat|Szukaj
+Sidebar|Seitenleiste|Barre latérale|Barra lateral|Postranní panel|Panel boczny
+Template|Vorlage|Modèle|Plantilla|Šablona|Szablon
+Templates|Vorlagen|Modèles|Plantillas|Šablony|Szablony
+Theme|Design|Thème|Tema|Motiv|Motyw
+This file is no longer available. Open it again from your computer.|Diese Datei ist nicht mehr verfügbar. Öffne sie erneut von deinem Computer.|Ce fichier n’est plus disponible. Rouvrez-le depuis votre ordinateur.|Este archivo ya no está disponible. Vuelve a abrirlo desde tu equipo.|Tento soubor už není k dispozici. Otevřete ho znovu z počítače.|Ten plik nie jest już dostępny. Otwórz go ponownie z komputera.
+This picture could not be read.|Dieses Bild konnte nicht gelesen werden.|Impossible de lire cette image.|No se pudo leer esta imagen.|Tento obrázek nelze přečíst.|Nie można odczytać tego obrazu.
+To|Bis|À|A|Do|Do
+US Letter|US Letter|US Letter|Carta (EE. UU.)|US Letter|US Letter
+Undo|Rückgängig|Annuler|Deshacer|Zpět|Cofnij
+Undo: {what}|Rückgängig: {what}|Annulé : {what}|Deshecho: {what}|Zpět: {what}|Cofnięto: {what}
+View|Ansicht|Affichage|Ver|Zobrazení|Widok
+Website|Website|Site web|Sitio web|Web|Strona WWW
+With example content|Mit Beispielinhalt|Avec un exemple de contenu|Con contenido de ejemplo|S ukázkovým obsahem|Z przykładową treścią
+Your files are processed on this computer and are never uploaded.|Deine Dateien werden auf diesem Computer verarbeitet und nie hochgeladen.|Vos fichiers sont traités sur cet ordinateur et ne sont jamais envoyés.|Tus archivos se procesan en este equipo y nunca se suben.|Vaše soubory se zpracovávají v tomto počítači a nikdy se nenahrávají.|Twoje pliki są przetwarzane na tym komputerze i nigdy nie są wysyłane.
+Zoom|Zoom|Zoom|Zoom|Lupa|Powiększenie
+Zoom in|Vergrößern|Zoom avant|Acercar|Přiblížit|Powiększ
+Zoom out|Verkleinern|Zoom arrière|Alejar|Oddálit|Pomniejsz
+{n} pages|{n} Seiten|{n} pages|{n} páginas|Stránky: {n}|Strony: {n}
+Space|Leertaste|Espace|Espacio|Mezerník|Spacja
+Home key|Pos1|Début|Inicio|Home|Home
+End key|Ende|Fin|Fin|End|End
+Ctrl|Strg|Ctrl|Ctrl|Ctrl|Ctrl
+Shift|Umschalt|Maj|Mayús|Shift|Shift
+OK|OK|OK|Aceptar|OK|OK
+"""
+S = {}
+for line in TABLE.strip().splitlines():
+    if line.startswith("# "):
+        continue
+    key, *values = line.split("|")
+    assert len(values) == len(LANGS), line
+    assert key not in S, f"twice: {key}"
+    S[key] = values
+
+ROOT = Path(__file__).resolve().parent.parent
+for i, lang in enumerate(LANGS):
+    lines = [f"// Invoice Studio · {lang} (generated by tests/i18n_src.py)", "export default {"]
+    lines += [f"  {json.dumps(k, ensure_ascii=False)}: {json.dumps(v[i], ensure_ascii=False)}," for k, v in S.items()]
+    (ROOT / "js" / f"i18n-{lang}.js").write_text("\n".join([*lines, "};"]) + "\n", encoding="utf-8")
+print(len(S), "strings x", len(LANGS), "languages")

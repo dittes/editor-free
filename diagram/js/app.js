@@ -1260,3 +1260,9 @@ window.diagramStudio = { state, app, viewer, sidebar, inspector, actions, openTe
 
 // The window itself never scrolls
 document.addEventListener('scroll', () => { for (const n of [document.documentElement, document.body]) if (n.scrollTop || n.scrollLeft) { n.scrollTop = 0; n.scrollLeft = 0; } }, true);
+
+// ─── Links to one template: ?new=<id> ───
+{
+  const tpl = TEMPLATES.find(x => x.id === new URLSearchParams(location.search).get('new'));
+  if (tpl) actions.useTemplate(tpl, { newTab: true });
+}
