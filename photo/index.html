@@ -17,7 +17,9 @@
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "SoftwareApplication", "name": "Photo Studio", "url": "https://editor-free.com/photo/", "applicationCategory": "MultimediaApplication", "operatingSystem": "Web browser (Windows, macOS, Linux, Android, iOS)", "description": "Fix and prepare photos for the web, social media or print. Opens JPG, PNG, WebP, AVIF and iPhone HEIC photos and shows the real file size before you save.", "image": "https://editor-free.com/assets/og/photo.png", "featureList": ["Crop to any ratio, rotate and flip", "Resize and compress to a target size in KB", "Convert to JPG, PNG, WebP, AVIF or ICO", "Adjust colours, filters, text, arrows, blur and watermark", "Remove GPS location and batch-convert many photos"], "inLanguage": ["en", "de", "fr", "es", "cs", "pl"], "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "publisher": {"@type": "Organization", "name": "editor-free.com", "url": "https://editor-free.com/"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "editor-free.com", "item": "https://editor-free.com/"}, {"@type": "ListItem", "position": 2, "name": "Photo Studio", "item": "https://editor-free.com/photo/"}]}]}</script>
-  <script>window.__seoTitle = document.title;</script>
+  <script>window.__seoTitle = document.title;
+  // Light or dark before the first paint; ../shared/theme.js takes over from here.
+  try { const s = localStorage.getItem('editorfree.theme'); document.documentElement.dataset.theme = s === 'dark' || (s !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'; } catch {}</script>
   <meta name="app-id" content="photostudio">
   <link rel="stylesheet" href="../shared/suite.css">
   <script type="module" src="../shared/suite.js"></script>

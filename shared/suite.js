@@ -1,6 +1,7 @@
 // suite.js (shared): the editor-free.com parts of every app's title bar, plus page-view counting.
 //  - The app icon (top left) opens a menu with all editors and the main page.
 //  - A language button switches the interface language for the whole suite.
+// Imprint and privacy are in each app's Help menu and on the main page, not here.
 // Loaded by each app's index.html.
 import { pageview } from './stats.js';
 
@@ -12,12 +13,12 @@ export const APPS = [
 ];
 const LANGS = [['en', 'English'], ['de', 'Deutsch'], ['fr', 'Français'], ['es', 'Español'], ['cs', 'Čeština'], ['pl', 'Polski']];
 const TEXT = {
-  en: { all: 'All editors', home: 'All editors on editor-free.com', privacy: 'Privacy', imprint: 'Imprint', tip: 'Switch editor', lang: 'Language' },
-  de: { all: 'Alle Editoren', home: 'Alle Editoren auf editor-free.com', privacy: 'Datenschutz', imprint: 'Impressum', tip: 'Editor wechseln', lang: 'Sprache' },
-  fr: { all: 'Tous les éditeurs', home: 'Tous les éditeurs sur editor-free.com', privacy: 'Confidentialité', imprint: 'Mentions légales', tip: 'Changer d’éditeur', lang: 'Langue' },
-  es: { all: 'Todos los editores', home: 'Todos los editores en editor-free.com', privacy: 'Privacidad', imprint: 'Aviso legal', tip: 'Cambiar de editor', lang: 'Idioma' },
-  cs: { all: 'Všechny editory', home: 'Všechny editory na editor-free.com', privacy: 'Ochrana soukromí', imprint: 'Tiráž', tip: 'Přepnout editor', lang: 'Jazyk' },
-  pl: { all: 'Wszystkie edytory', home: 'Wszystkie edytory na editor-free.com', privacy: 'Prywatność', imprint: 'Nota prawna', tip: 'Zmień edytor', lang: 'Język' },
+  en: { all: 'All editors', home: 'All editors on editor-free.com', tip: 'Switch editor', lang: 'Language' },
+  de: { all: 'Alle Editoren', home: 'Alle Editoren auf editor-free.com', tip: 'Editor wechseln', lang: 'Sprache' },
+  fr: { all: 'Tous les éditeurs', home: 'Tous les éditeurs sur editor-free.com', tip: 'Changer d’éditeur', lang: 'Langue' },
+  es: { all: 'Todos los editores', home: 'Todos los editores en editor-free.com', tip: 'Cambiar de editor', lang: 'Idioma' },
+  cs: { all: 'Všechny editory', home: 'Všechny editory na editor-free.com', tip: 'Přepnout editor', lang: 'Jazyk' },
+  pl: { all: 'Wszystkie edytory', home: 'Wszystkie edytory na editor-free.com', tip: 'Zmień edytor', lang: 'Język' },
 };
 const LANG_PATH = { en: '', de: 'de/', fr: 'fr/', es: 'es/', cs: 'cs/', pl: 'pl/' };
 
@@ -82,9 +83,7 @@ function build() {
   }).join('');
   popup('suitePop', btn,
     `<a class="suite-home" href="${new URL(LANG_PATH[lang] ?? '', base)}">${HOME}<span>${T.home}</span></a>`
-    + `<div class="suite-h">${T.all}</div><div class="suite-grid">${tiles}</div>`
-    + `<div class="suite-foot"><a href="${new URL('privacy/', base)}" target="_blank" rel="noopener">${T.privacy}</a>`
-    + `<a href="${new URL('imprint/', base)}" target="_blank" rel="noopener">${T.imprint}</a></div>`,
+    + `<div class="suite-h">${T.all}</div><div class="suite-grid">${tiles}</div>`,
     (pop, r) => { pop.style.top = `${r.bottom + 6}px`; pop.style.left = `${Math.max(8, r.left)}px`; pop.style.right = 'auto'; });
 
   // ── Language ──

@@ -17,7 +17,9 @@
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "SoftwareApplication", "name": "Document Studio", "url": "https://editor-free.com/document/", "applicationCategory": "BusinessApplication", "operatingSystem": "Web browser (Windows, macOS, Linux, Android, iOS)", "description": "Edit Word documents or write new ones, page by page as they will print. Letters, reports, invoices and essays start from a template, and every document can be saved as DOCX or exported as PDF.", "image": "https://editor-free.com/assets/og/document.png", "featureList": ["Open and save Word files (DOCX) with styles, tables and pictures", "Comments and tracked changes to accept or reject", "Contents, footnotes, headers, page numbers and columns", "Letter, report, invoice, minutes, essay and more templates", "Word to PDF with real text; also Markdown, HTML and text"], "inLanguage": ["en", "de", "fr", "es", "cs", "pl"], "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "publisher": {"@type": "Organization", "name": "editor-free.com", "url": "https://editor-free.com/"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "editor-free.com", "item": "https://editor-free.com/"}, {"@type": "ListItem", "position": 2, "name": "Document Studio", "item": "https://editor-free.com/document/"}]}]}</script>
-  <script>window.__seoTitle = document.title;</script>
+  <script>window.__seoTitle = document.title;
+  // Light or dark before the first paint; ../shared/theme.js takes over from here.
+  try { const s = localStorage.getItem('editorfree.theme'); document.documentElement.dataset.theme = s === 'dark' || (s !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'; } catch {}</script>
   <meta name="app-id" content="documentstudio">
   <link rel="stylesheet" href="../shared/suite.css">
   <script type="module" src="../shared/suite.js"></script>

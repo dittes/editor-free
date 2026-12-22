@@ -17,7 +17,9 @@
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "SoftwareApplication", "name": "Website Studio", "url": "https://editor-free.com/website/", "applicationCategory": "DesignApplication", "operatingSystem": "Web browser (Windows, macOS, Linux, Android, iOS)", "description": "Start from a template or open any HTML file and edit it right on the page. Arrange sections, style them for desktop, tablet and phone, and export a ready-to-host website.", "image": "https://editor-free.com/assets/og/website.png", "featureList": ["Templates and 15 drag-and-drop blocks", "Visual, split and code view (HTML and CSS)", "Responsive preview for desktop, tablet and phone", "HTML e-mail templates with CSS inliner", "SEO check and export as static ZIP or single file"], "inLanguage": ["en", "de", "fr", "es", "cs", "pl"], "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "publisher": {"@type": "Organization", "name": "editor-free.com", "url": "https://editor-free.com/"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "editor-free.com", "item": "https://editor-free.com/"}, {"@type": "ListItem", "position": 2, "name": "Website Studio", "item": "https://editor-free.com/website/"}]}]}</script>
-  <script>window.__seoTitle = document.title;</script>
+  <script>window.__seoTitle = document.title;
+  // Light or dark before the first paint; ../shared/theme.js takes over from here.
+  try { const s = localStorage.getItem('editorfree.theme'); document.documentElement.dataset.theme = s === 'dark' || (s !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'; } catch {}</script>
   <meta name="app-id" content="websitestudio">
   <link rel="stylesheet" href="../shared/suite.css">
   <script type="module" src="../shared/suite.js"></script>

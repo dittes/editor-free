@@ -169,7 +169,7 @@ def landing(lang):
   <meta property="og:image:height" content="630">
   <meta property="og:locale" content="{OG_LOCALE[lang]}">{og_alt}
   <meta name="twitter:card" content="summary_large_image">
-  <script>try{{var s=localStorage.getItem('editorfree.theme');if(s)document.documentElement.dataset.theme=s}}catch(e){{}}</script>
+  <script>try{{var s=localStorage.getItem('editorfree.theme');if(s==='light'||s==='dark')document.documentElement.dataset.theme=s}}catch(e){{}}</script>
   <link rel="stylesheet" href="/assets/site.css">
   <script type="application/ld+json">
 {landing_jsonld(lang)}
@@ -259,7 +259,9 @@ def app_seo_block(a):
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>
-  <script>window.__seoTitle = document.title;</script>
+  <script>window.__seoTitle = document.title;
+  // Light or dark before the first paint; ../shared/theme.js takes over from here.
+  try {{ const s = localStorage.getItem('editorfree.theme'); document.documentElement.dataset.theme = s === 'dark' || (s !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'; }} catch {{}}</script>
   <meta name="app-id" content="{a.get('appid', a['id'] + 'studio')}">
   <link rel="stylesheet" href="../shared/suite.css">
   <script type="module" src="../shared/suite.js"></script>
@@ -441,7 +443,7 @@ def imprint():
   <meta name="robots" content="noindex, follow">
   <link rel="canonical" href="{SITE}/imprint/">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <script>try{{var s=localStorage.getItem('editorfree.theme');if(s)document.documentElement.dataset.theme=s}}catch(e){{}}</script>
+  <script>try{{var s=localStorage.getItem('editorfree.theme');if(s==='light'||s==='dark')document.documentElement.dataset.theme=s}}catch(e){{}}</script>
   <link rel="stylesheet" href="/assets/site.css">
 </head>
 <body>
@@ -526,7 +528,7 @@ def privacy():
   <meta name="description" content="How editor-free.com handles your data: files never leave your device, cookieless statistics, hosting on GitHub Pages.">
   <link rel="canonical" href="{SITE}/privacy/">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <script>try{{var s=localStorage.getItem('editorfree.theme');if(s)document.documentElement.dataset.theme=s}}catch(e){{}}</script>
+  <script>try{{var s=localStorage.getItem('editorfree.theme');if(s==='light'||s==='dark')document.documentElement.dataset.theme=s}}catch(e){{}}</script>
   <link rel="stylesheet" href="/assets/site.css">
 </head>
 <body>

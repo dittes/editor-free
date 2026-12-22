@@ -17,7 +17,9 @@
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "SoftwareApplication", "name": "Video Studio", "url": "https://editor-free.com/video/", "applicationCategory": "MultimediaApplication", "operatingSystem": "Web browser (Windows, macOS, Linux, Android, iOS)", "description": "Cut and arrange clips on a multitrack timeline, add text and subtitles, and export MP4, WebM or GIF with your device's own video encoder.", "image": "https://editor-free.com/assets/og/video.png", "featureList": ["Trim, split, merge and change speed", "Crop and resize for 16:9, 9:16, 1:1 and more", "Compress to fit 8, 25 or 50 MB", "Text, subtitles (SRT/VTT), fades and colour", "Export MP4, WebM or GIF, extract audio as MP3"], "inLanguage": ["en", "de", "fr", "es", "cs", "pl"], "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "publisher": {"@type": "Organization", "name": "editor-free.com", "url": "https://editor-free.com/"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "editor-free.com", "item": "https://editor-free.com/"}, {"@type": "ListItem", "position": 2, "name": "Video Studio", "item": "https://editor-free.com/video/"}]}]}</script>
-  <script>window.__seoTitle = document.title;</script>
+  <script>window.__seoTitle = document.title;
+  // Light or dark before the first paint; ../shared/theme.js takes over from here.
+  try { const s = localStorage.getItem('editorfree.theme'); document.documentElement.dataset.theme = s === 'dark' || (s !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'; } catch {}</script>
   <meta name="app-id" content="videostudio">
   <link rel="stylesheet" href="../shared/suite.css">
   <script type="module" src="../shared/suite.js"></script>

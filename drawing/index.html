@@ -17,7 +17,9 @@
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "SoftwareApplication", "name": "Drawing Studio", "url": "https://editor-free.com/drawing/", "applicationCategory": "MultimediaApplication", "operatingSystem": "Web browser (Windows, macOS, Linux, Android, iOS)", "description": "A drawing and painting app for pen, mouse and finger. Sketch, ink and colour on layers with brushes that react to pen pressure, trace a photo or clean up a scanned sketch.", "image": "https://editor-free.com/assets/og/drawing.png", "featureList": ["25 brushes from pencil and ink to oil and watercolour", "Pen pressure and tilt, smoothing and perfect shapes", "Layers with blend modes, clipping and selections", "Symmetry, mandala, isometric and perspective guides", "PNG, PSD, OpenRaster, PDF and time-lapse video export"], "inLanguage": ["en", "de", "fr", "es", "cs", "pl"], "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "publisher": {"@type": "Organization", "name": "editor-free.com", "url": "https://editor-free.com/"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "editor-free.com", "item": "https://editor-free.com/"}, {"@type": "ListItem", "position": 2, "name": "Drawing Studio", "item": "https://editor-free.com/drawing/"}]}]}</script>
-  <script>window.__seoTitle = document.title;</script>
+  <script>window.__seoTitle = document.title;
+  // Light or dark before the first paint; ../shared/theme.js takes over from here.
+  try { const s = localStorage.getItem('editorfree.theme'); document.documentElement.dataset.theme = s === 'dark' || (s !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'; } catch {}</script>
   <meta name="app-id" content="drawingstudio">
   <link rel="stylesheet" href="../shared/suite.css">
   <script type="module" src="../shared/suite.js"></script>

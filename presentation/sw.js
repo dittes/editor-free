@@ -1,9 +1,9 @@
 // sw.js — offline support. App files are served network-first (so updates
 // show up at once) and fall back to the cache when offline.
 
-const CACHE = 'slidestudio-v5';
+const CACHE = 'slidestudio-v6';
 const CORE = [
-  '../shared/app.css', '../shared/ui.js', '../shared/i18n.js', '../shared/recent.js', '../shared/suite.js', '../shared/suite.css', '../shared/export.js', '../shared/stats.js',
+  '../shared/app.css', '../shared/ui.js', '../shared/i18n.js', '../shared/theme.js', '../shared/recent.js', '../shared/suite.js', '../shared/suite.css', '../shared/export.js', '../shared/stats.js',
   './', 'index.html', 'manifest.webmanifest', 'icons/icon.svg',
   'css/app.css', 'css/deck.css',
   'js/app.js', 'js/doc.js', 'js/layouts.js', 'js/themes.js', 'js/render.js', 'js/viewer.js', 'js/presenter.js', 'js/sidebar.js', 'js/inspector.js', 'js/tools.js',
