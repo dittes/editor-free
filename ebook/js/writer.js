@@ -245,8 +245,12 @@ export class Writer {
     }
     const inside = list.filter(n => r.intersectsNode(n));
     if (!inside.length) return;
-    if (a) out.setStart(...textEdge(inside[0], true));
-    if (b) out.setEnd(...textEdge(inside.at(-1), false));
+    // pictures and rules before the first or after the last paragraph stay in the selection
+    const other = [...this.body.querySelectorAll('img, svg, hr, video, audio, math')].filter(n => !n.closest(LEAF) && r.intersectsNode(n));
+    const before = other.some(n => n.compareDocumentPosition(inside[0]) & Node.DOCUMENT_POSITION_FOLLOWING);
+    const after = other.some(n => n.compareDocumentPosition(inside.at(-1)) & Node.DOCUMENT_POSITION_PRECEDING);
+    if (a && !before) out.setStart(...textEdge(inside[0], true));
+    if (b && !after) out.setEnd(...textEdge(inside.at(-1), false));
     this.setRange(out);
   }
 

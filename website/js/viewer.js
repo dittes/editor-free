@@ -119,8 +119,10 @@ export class Viewer {
     this.ready = false;
     const p = d.page;
     const ext = (p.headExtra || []).filter(h => /^<link\b[^>]*rel=["']?stylesheet/i.test(h) && /href=["']?https?:/i.test(h)).join('');
-    const attrs = Object.entries(p.bodyAttrs || {}).map(([k, v]) => ` ${k}="${String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;')}"`).join('');
-    this.frame.srcdoc = `<!DOCTYPE html><html lang="${d.lang || 'en'}" class="ws-edit"><head><meta charset="utf-8">${POLICY}<meta name="viewport" content="width=device-width, initial-scale=1">${ext}<style id="ws-site"></style><style id="ws-editor">${EDITOR_CSS}</style></head><body${attrs}></body></html>`;
+    const quote = v => String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+    const attrs = Object.entries(p.bodyAttrs || {}).map(([k, v]) => ` ${k}="${quote(v)}"`).join('');
+    // Nothing from the opened file may get in front of POLICY unquoted: it would run before scripts are blocked.
+    this.frame.srcdoc = `<!DOCTYPE html><html lang="${quote(d.lang || 'en')}" class="ws-edit"><head><meta charset="utf-8">${POLICY}<meta name="viewport" content="width=device-width, initial-scale=1">${ext}<style id="ws-site"></style><style id="ws-editor">${EDITOR_CSS}</style></head><body${attrs}></body></html>`;
     this.shownPage = p.id;
   }
 

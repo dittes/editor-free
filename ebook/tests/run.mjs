@@ -88,10 +88,22 @@ if (sections.includes('desktop')) for (const theme of ['light', 'dark']) {
   c('typing after Select all stays in the paragraph', /Nobody came\. End\.<\/p>\s*$/.test(await S.html()), await S.html());
   await page.keyboard.press('Control+a'); await page.keyboard.type('New');
   c('typing replaces the whole page', /^<(h1|p)>New<\/\1>$/.test((await S.html()).trim()), await S.html());
-  await S.q(h => { const s = window.ebookStudio, { id } = s.viewer.chapter; s.state.active.change('Typing', d => d.setHtml(id, h)); return s.viewer.open(id); }, kept); await S.settle();
+  const put = async html => { await S.q(h => { const s = window.ebookStudio, { id } = s.viewer.chapter; s.state.active.change('Typing', d => d.setHtml(id, h)); return s.viewer.open(id); }, html); await S.settle(); };
+  await put(kept);
   await body.locator('h1').click(); await page.keyboard.press('End'); await page.keyboard.type(': Storm');
   await S.html(); await S.settle();
   c('page name follows heading', (await S.pages()).includes('Chapter 1: Storm'), await S.pages());
+  // Select all also takes pictures at the start and end
+  const storm = await S.html();
+  const pic = '<figure><img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt=""/></figure>';
+  for (const [where, html] of [['first', `${pic}<p>One</p><p>Two</p>`], ['last', `<p>One</p><p>Two</p>${pic}`]]) {
+    await put(html);
+    await body.locator('p').first().click(); await page.keyboard.press('Control+a');
+    c(`Select all includes a picture that comes ${where}`, await S.q(() => { const w = window.ebookStudio.writer, r = w.range(); return !!r.cloneContents().querySelector('img') && r.toString().replace(/\s/g, '') === 'OneTwo'; }));
+    await page.keyboard.type('New');
+    c(`typing over it replaces the picture too (${where})`, !/<img|One|Two/.test(await S.html()) && /New/.test(await S.html()), await S.html());
+  }
+  await put(storm);
 
   // Styles, lists, footnote, table, break
   await body.locator('p').nth(1).click(); await page.keyboard.press('End');

@@ -281,7 +281,7 @@ if (SECTIONS.includes('safety')) {
   const { page } = s;
   await W(page, () => {
     const run = n => `(top.__ran = top.__ran || []).push('${n}')`, tag = 'script';
-    const html = `<!doctype html><html><head><${tag}>${run('head')}</${tag}></head><body onload="${run('body')}"><h1>Hi</h1>
+    const html = `<!doctype html><html lang="en&quot;&gt;&lt;${tag}&gt;${run('lang').replace(/&/g, '&amp;')}&lt;/${tag}&gt;"><head><${tag}>${run('head')}</${tag}></head><body onload="${run('body')}"><h1>Hi</h1>
       <img src="nope.png" onerror="${run('img')}"><video src="nope.mp4" onerror="${run('video')}"></video><svg onload="${run('svg')}"></svg>
       <details open ontoggle="${run('toggle')}">d</details><a href="javascript:${run('link')}">link</a><${tag}>${run('body script')}</${tag}></body></html>`;
     return window.websiteStudio.openBytes(new TextEncoder().encode(html), 'page.html');
