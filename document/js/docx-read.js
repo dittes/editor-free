@@ -152,13 +152,21 @@ class Reader {
       else if (n.localName === 'sdt') {
         const gallery = all(kid(n, 'sdtPr'), 'docPartGallery')[0];
         if (/table of contents/i.test(val(gallery)) || depth.toc) yield this.toc([n], depth.toc || 'TOC \\o "1-3" \\h \\z \\u', true, out);
-        else { this.warn.add('controls'); yield* this.plain(kid(n, 'sdtContent') || n, top); }
+        else { this.warn.add('controls'); yield* top ? this.control(n) : this.plain(kid(n, 'sdtContent') || n, top); }
       } else if (/^(customXml|smartTag|ins|moveTo)$/.test(n.localName)) yield* this.plain(n, top);
       else if (n.localName === 'altChunk') yield out(`<div data-k="${this.addRaw(xmlOf(n))}"></div>`, xmlOf(n));
       else if (/^(oMathPara|oMath)$/.test(n.localName)) yield out(`<p>${this.rawAtom(n, 'formula')}</p>`, '', false);
       else if (/^(bookmarkStart|bookmarkEnd|commentRangeStart|commentRangeEnd)$/.test(n.localName)) { if (n.localName === 'commentRangeStart') this.ctx.cms.add(val(n, 'id')); if (n.localName === 'commentRangeEnd') this.ctx.cms.delete(val(n, 'id')); }
     }
     if (toc) yield* this.plain({ children: toc.nodes }, top, true);
+  }
+  /** A content control around whole paragraphs: its blocks are editable and remember the control they belong to. */
+  *control(n) {
+    const list = [...this.plain(kid(n, 'sdtContent') || n, true)].filter(b => b.sect || b.html);
+    if (!list.length) { yield { html: `<div data-k="${this.addRaw(xmlOf(n))}"></div>` }; return; }
+    if (list.some(b => b.sect)) { yield* list; return; }
+    const sdt = { xml: xmlOf(n), pr: kid(n, 'sdtPr') ? xmlOf(kid(n, 'sdtPr')) : '', end: kid(n, 'sdtEndPr') ? xmlOf(kid(n, 'sdtEndPr')) : '', first: this.originals.length, count: list.length };
+    for (const { html } of list) { this.originals.push({ html, sdt }); yield { html: html.replace(/^<(p|table|div)([^>]*)>/, `<$1$2 data-o="${this.originals.length - 1}">`) }; }
   }
   *plain(root, top, noToc) { void noToc; const b = this.keepOriginals; for (const n of [...root.children]) { if (n.localName === 'p') { const p = this.para(n), s = kid(kid(n, 'pPr'), 'sectPr'); for (const h of p.parts) yield { html: top ? this.canonical(h) : h }; if (s && top) yield { sect: s }; } else if (n.localName === 'tbl') yield { html: top ? this.canonical(this.table(n)) : this.table(n) }; else if (/^(sdt|sdtContent|customXml|ins)$/.test(n.localName)) yield* this.plain(n.localName === 'sdt' ? kid(n, 'sdtContent') || n : n, top); } void b; }
 

@@ -64,11 +64,13 @@ export class View {
 
   changed(detail) {
     if (this.busy) return;
-    const hf = detail.undo && this.hf;
+    const hf = detail.undo && this.hf, at = document.activeElement, note = detail.undo && at?.classList.contains('note') && this.stage.contains(at) ? at.dataset.note : '';
+    if (note) at.blur(); // what has the focus is not drawn again
     if (hf) this.leaveHf(true);
     const restyled = this.sync();
     if (detail.undo) this.restoreView(detail.view);
     this.after(restyled);
+    if (note && this.doc.notes[note]) this.openNote?.(note);
   }
   /** Lay out after a change; new fonts are waited for first. */
   after(restyled = false) {

@@ -65,12 +65,12 @@ class Writer {
     let body = '';
     doc.body.forEach((s, i) => {
       const sec = doc.section(s.sec) || doc.sections.at(-1), sect = this.sectPr(sec), last = i === doc.body.length - 1;
-      const xml = s.blocks.map(b => this.block(b));
+      const xml = this.withControls(s.blocks);
       if (last) {
         if (!/^<p/.test(s.blocks.at(-1) || '')) xml.push('<w:p/>');
         body += xml.join('') + sect;
       } else {
-        if (!/^<p/.test(s.blocks.at(-1) || '')) xml.push('<w:p/>');
+        if (!/^<p/.test(s.blocks.at(-1) || '') || xml.at(-1).startsWith('<w:sdt')) xml.push('<w:p/>');
         xml.push(withSect(xml.pop(), sect));
         body += xml.join('');
       }
@@ -233,9 +233,27 @@ class Writer {
     this.cmAt = 0;
     this.replies = id => Object.entries(this.doc.comments).filter(([k, c]) => c.parent === id && !this.cmLast.has(k)).map(x => x[0]);
   }
+  /** XML of the blocks, with the content controls of the opened file around the blocks that belong to them. */
+  withControls(blocks) {
+    const idx = b => b.match(/^<(?:p|table|div)[^>]* data-o="(\d+)"/)?.[1], ctl = blocks.map(b => this.doc.originals[idx(b)]?.sdt), out = [];
+    for (let i = 0; i < blocks.length; i++) {
+      const sdt = ctl[i];
+      if (!sdt || this.used.has(sdt)) { out.push(this.block(blocks[i])); continue; }
+      let end = ctl.lastIndexOf(sdt);
+      for (let k = i; k <= end; k++) if (ctl[k] && ctl[k] !== sdt) end = k - 1;
+      this.used.add(sdt);
+      const own = blocks.slice(i, end + 1);
+      const same = own.length === sdt.count && own.every((b, k) => { const n = sdt.first + k; return +idx(b) === n && !/&quot;cm&quot;:/.test(b) && b.replace(` data-o="${n}"`, '') === this.doc.originals[n].html; });
+      // Edited text would be replaced by the bound data again when Word opens the file, and is no placeholder any more
+      const pr = sdt.pr.replace(/<(w\d*):(dataBinding|showingPlcHdr)\b[^>]*?(\/>|>[\s\S]*?<\/\1:\2>)/g, '');
+      out.push(same ? sdt.xml : `<w:sdt>${pr}${sdt.end}<w:sdtContent>${own.map(b => this.block(b)).join('')}</w:sdtContent></w:sdt>`);
+      i = end;
+    }
+    return out;
+  }
   block(html) {
     const m = html.match(/^<(?:p|table|div)[^>]* data-o="(\d+)"/);
-    if (m && !/&quot;cm&quot;:/.test(html)) { const o = this.doc.originals[+m[1]]; if (o && !this.used.has(m[1]) && html.replace(` data-o="${m[1]}"`, '') === o.html) { this.used.add(m[1]); return o.xml; } }
+    if (m && !/&quot;cm&quot;:/.test(html)) { const o = this.doc.originals[+m[1]]; if (o?.xml && !this.used.has(m[1]) && html.replace(` data-o="${m[1]}"`, '') === o.html) { this.used.add(m[1]); return o.xml; } }
     return this.content(html);
   }
   content(html) { return [...fromHtml(html).children].map(n => this.node(n)).join(''); }

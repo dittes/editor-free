@@ -9,7 +9,7 @@ import { key, parse } from './ox.js';
 import { rpOf, ppOf } from './props.js';
 import { resolve, findStyle, isHeading } from './styles.js';
 import { addList, restartList, kindOf, isBullet, levelOf } from './lists.js';
-import { isRun, isAtom, isFiller, lenOf, fromHtml, toHtml, hydrate, renderPara, renderAtom, renderImage, newPara, newRun, newAtom, tidy, textLen, paraOf, pointOf, splitAt, childrenIn, paraText, placeOf } from './model.js';
+import { isRun, isAtom, isFiller, lenOf, fromHtml, toHtml, hydrate, renderPara, renderAtom, renderImage, newPara, newRun, newAtom, tidy, textLen, paraOf, pointOf, splitAt, childrenIn, childrenHtml, paraText, placeOf } from './model.js';
 import * as T from './tables.js';
 import { copyData, pasteBlocks } from './clip.js';
 import { newSection, usesLetter } from './doc.js';
@@ -106,7 +106,8 @@ export class Editor extends View {
     this.flush();
     let to, out;
     const view = this.viewState();
-    this.doc.change(label, d => { out = fn(d, this.selection()); if (Array.isArray(out)) to = out; this.read(); }, { view, ...opts });
+    const notes = [...this.stage.querySelectorAll('.note')].map(n => [n, childrenHtml(n)]);
+    this.doc.change(label, d => { out = fn(d, this.selection()); if (Array.isArray(out)) to = out; for (const [n, h] of notes) if (n.isConnected && childrenHtml(n) !== h) n.dataset.dirty = '1'; this.read(); }, { view, ...opts });
     if (to) { this.keep = !!opts.keep; this.select(to[0], to[1] || to[0], { focus: opts.focus !== false }); setTimeout(() => { this.keep = false; }); if (opts.reveal !== false) this.reveal(this.caretRect()); }
     if (this.image && !this.image.isConnected) this.pickImage(null);
     this.frame();

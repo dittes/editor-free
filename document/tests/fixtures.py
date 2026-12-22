@@ -62,6 +62,12 @@ s2 = d.add_section(WD_SECTION.NEW_PAGE); s2.orientation = WD_ORIENT.LANDSCAPE; s
 d.add_heading('Landscape', 1); d.add_paragraph(LOREM * 6)
 d.save(f'{out}/report.docx')
 
+# ── control.docx: content controls around paragraphs ──
+d = Document(); d.add_paragraph('Before'); body = d.element.body
+for tag, pr, texts in (('choice', '<w:dropDownList><w:listItem w:displayText="Red" w:value="r"/><w:listItem w:displayText="Blue" w:value="b"/></w:dropDownList>', ['Red']), ('bound', '<w:dataBinding w:xpath="/a" w:storeItemID="{0}"/><w:text/>', ['Bound one', 'Bound two'])):
+    body.insert(len(body) - 1, parse_xml(f'<w:sdt {nsdecls("w")}><w:sdtPr><w:tag w:val="{tag}"/>{pr}</w:sdtPr><w:sdtContent>' + ''.join(f'<w:p><w:r><w:t>{x}</w:t></w:r></w:p>' for x in texts) + '</w:sdtContent></w:sdt>'))
+d.add_paragraph('After'); d.save(f'{out}/control.docx')
+
 # ── long.docx: only text, for page breaks ──
 d = Document(); s = d.sections[0]; s.page_width, s.page_height = Cm(21), Cm(29.7)
 for i in range(30):

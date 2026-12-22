@@ -6,7 +6,8 @@ Runs entirely in the browser: nothing is uploaded, no account, works offline (se
 ## Features
 - Open, edit and save Word files (.docx, .dotx) on real pages: styles, lists, tables, pictures, links, sections, columns,
   headers and footers, page numbers, footnotes and endnotes, table of contents.
-- Parts that cannot be edited here (charts, formulas, content controls …) are kept and written back unchanged.
+- Parts that cannot be edited here (charts, formulas …) are kept and written back unchanged. Content controls around
+  paragraphs stay around them when their text is edited; a control inside a line goes when that paragraph is edited.
 - Comments with replies; tracked changes to accept or reject; find and replace.
 - Templates (letter, report, invoice, minutes, essay, cancellation, notice), seven designs, own styles.
 - Import Markdown, web pages and text. Export PDF (real text, links, bookmarks, same page breaks), HTML, Markdown, text.

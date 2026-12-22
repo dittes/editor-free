@@ -86,4 +86,7 @@ ok('footnote', 'A new footnote' in X['word/footnotes.xml'] and 'w:footnoteRefere
 d = Document(f'{D}/report-edited.docx'); ok('margin 90 pt', round(d.sections[0].left_margin.pt) == 90); ok('comments through python-docx', len(list(d.comments)) == 3)
 s = Document(f'{D}/sections.docx').sections; ok('portrait and landscape section', len(s) == 2 and s[0].page_width < s[0].page_height and s[1].page_width > s[1].page_height)
 ok('picture description', 'descr="A sun"' in zipfile.ZipFile(f'{D}/picture.docx').read('word/document.xml').decode())
+same, edited = (zipfile.ZipFile(f'{D}/control-{x}.docx').read('word/document.xml').decode() for x in ('same', 'edited'))
+ok('content controls unchanged', same.count('<w:sdt>') == 2 and 'dropDownList' in same and 'dataBinding' in same)
+ok('content controls after editing', edited.count('<w:sdt>') == 2 and 'dropDownList' in edited and 'dataBinding' not in edited and re.search(r'<w:sdtContent>.*Bound one.*Bound two edited.*</w:sdtContent>', edited))
 print(f"\n{'All fine' if not fails else f'{len(fails)} failed: ' + '; '.join(fails)}"); sys.exit(bool(fails))
