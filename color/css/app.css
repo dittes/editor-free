@@ -1,0 +1,13 @@
+/* Color Studio: accent colours over the shared design system (../../shared/app.css). */
+:root {
+  --accent: #be185d;
+  --accent-hover: #9d174d;
+  --accent-soft: rgba(190, 24, 93, .11);
+  --accent-text: #be185d;
+}
+[data-theme="dark"] {
+  --accent: #db2777;
+  --accent-hover: #ec4899;
+  --accent-soft: rgba(236, 72, 153, .18);
+  --accent-text: #f9a8d4;
+}
