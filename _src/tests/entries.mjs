@@ -124,6 +124,21 @@ session(async (page, errors) => {
   } catch (err) { report(false, 'drop and fallback', err.message.split('\n')[0]); }
 });
 
+// Switching the page back to English also switches the editors.
+session(async (page, errors) => {
+  try {
+    await page.goto(`${base}/de/pdf-zusammenfuegen/`);
+    await page.evaluate(() => localStorage.setItem('editorfree.lang', 'de'));
+    await page.click('details.lang summary');
+    await page.click('.lang-menu a[hreflang=en]');
+    await page.waitForURL(u => u.pathname === '/merge-pdf/');
+    await page.goto(`${base}/pdf/`);
+    await page.waitForSelector('.start-card');
+    const got = await page.evaluate(() => document.documentElement.lang);
+    report(got === 'en' && !errors.length, 'language switch', got);
+  } catch (err) { report(false, 'language switch', err.message.split('\n')[0]); }
+});
+
 // Every template link opens a document or a dialog.
 const templates = fs.readFileSync(path.join(root, new URL(url('templates')).pathname, 'index.html'), 'utf8').match(/<section class="[^"]*tpl-sec[\s\S]*<\/section>/)[0];
 for (const [, l] of templates.matchAll(/href="([^"]+\?[^"]+)"/g)) session(async (page, errors) => {

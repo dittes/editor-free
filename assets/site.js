@@ -23,6 +23,11 @@ document.addEventListener('keydown', e => {
 // Opening an editor from a translated page opens it in that language too (the editors share editorfree.lang).
 document.addEventListener('click', e => {
   const a = e.target.closest('a[href]');
+  // Switching the language here is a choice for the editors as well, also back to English.
+  if (a?.hreflang) {
+    try { localStorage.setItem('editorfree.lang', a.hreflang); } catch {}
+    return;
+  }
   if (!a || !/^\/[a-z-]+\/$/.test(new URL(a.href, location.href).pathname) || /^\/(de|fr|es|cs|pl|privacy|imprint)\/$/.test(new URL(a.href, location.href).pathname)) return;
   const lang = root.lang.slice(0, 2);
   if (lang !== 'en') try { localStorage.setItem('editorfree.lang', lang); } catch {}
