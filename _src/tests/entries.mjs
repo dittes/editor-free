@@ -143,6 +143,19 @@ session(async (page, errors) => {
   } catch (err) { report(false, 'drop and fallback', err.message.split('\n')[0]); }
 });
 
+// Text on GIF without a stored file: the picture opened in the editor is used, no second file picker.
+session(async (page, errors) => {
+  try {
+    let pickers = 0;
+    page.on('filechooser', () => { pickers++; });
+    await page.goto(`${base}/meme/?task=gif`);
+    await page.waitForSelector('.start-card');
+    await page.evaluate(b => window.memeStudio.openFile(new File([new Uint8Array(b)], 'x.jpg', { type: 'image/jpeg' })), [...fs.readFileSync(f('x.jpg')[0])]);
+    await page.waitForFunction(() => window.memeStudio.state.active?.motion.kind === 'shake');
+    report(!pickers && !errors.length, 'text on GIF fallback', errors.join(' | '));
+  } catch (err) { report(false, 'text on GIF fallback', err.message.split('\n')[0]); }
+});
+
 // Switching the page back to English also switches the editors.
 session(async (page, errors) => {
   try {
