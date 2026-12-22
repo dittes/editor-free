@@ -20,7 +20,8 @@ const url = id => `${base}${lang === 'en' ? '' : `/${lang}`}/${slug[id]}/`;
 const f = (...n) => n.map(x => path.join(fx, x));
 
 // [entry, files, check run in the editor, dialog expected, download expected after pressing the main button]
-const S = { pdf: 'pdfStudio', photo: 'photoStudio', video: 'videoStudio', audio: 'audioStudio', text: 'textStudio', site: 'websiteStudio', doc: 'documentStudio' };
+const S = { pdf: 'pdfStudio', photo: 'photoStudio', video: 'videoStudio', audio: 'audioStudio', text: 'textStudio', site: 'websiteStudio', doc: 'documentStudio',
+  meme: 'memeStudio', anim: 'animationStudio', rec: 'screenRecorder', arc: 'archiveStudio', inv: 'invoiceStudio', col: 'colorStudio' };
 const CASES = [
   ['merge-pdf', f('a.pdf', 'b.pdf'), `${S.pdf}.state.active.pages.length === 5 && document.body.classList.contains('organize')`],
   ['merge-pdf', f('a.pdf', 'x.jpg'), `${S.pdf}.state.active.pages.length === 4`],
@@ -48,9 +49,24 @@ const CASES = [
   ['sql', f('d.sql'), `${S.text}.state.active.language === 'sql'`],
   ['compare-text', f('t1.txt', 't2.txt'), `${S.text}.state.active.viewMode === 'diff' && ${S.text}.state.active.diffRightText.includes('2')`],
   ['html', f('h.html'), `${S.site}.state.active.pages.length === 1`],
+  ['meme-maker', f('x.jpg'), `${S.meme}.state.active.name === 'x' && ${S.meme}.state.active.assets.size === 1`],
+  ['gif-caption', f('g.gif'), `${S.meme}.timing(${S.meme}.state.active).dur > 0`],
+  ['gif-editor', f('g.gif'), `${S.anim}.state.active.s.layers[0].frames.length === 10`],
+  ['images-to-gif', f('x.jpg', 'y.jpg'), `document.querySelectorAll('.pc-strip > *').length === 2`, 1, null, `${S.anim}.state.active?.s.layers[0].frames.length === 2`],
+  ['compress-gif', f('g.gif'), `document.querySelector('.ex-tabs [aria-checked=true]').dataset.format === 'gif' && !document.querySelector('.export-dlg .primary').disabled`, 1, /g\.gif$/],
+  ['open-zip', f('z.zip'), `${S.arc}.state.active.root.count === 2`],
+  ['create-zip', f('t1.txt', 'x.jpg'), `${S.arc}.state.active.root.count === 2 && ${S.arc}.state.active.dirty`],
+  ['zip-password', f('z.zip'), `!!document.querySelector('.dialog input[type=password]') && ${S.arc}.state.active.root.count === 2`, 1],
+  ['zip-password', f('t1.txt', 't2.txt'), `!!document.querySelector('.dialog input[type=password]') && ${S.arc}.state.active.dirty`, 1],
+  ['open-xrechnung', f('xr.xml'), `!!${S.inv}.state.active && ${S.inv}.state.active.data.items.length > 0`],
+  ['palette-from-image', f('x.jpg'), `${S.col}.state.view === 'image' && ${S.col}.state.active.colors.length === 5`],
 ];
 const BLANK = [['json-formatter', `${S.text}.state.active.language === 'json'`], ['xml', `!!${S.text}.state.active`], ['sql', `${S.text}.state.active.language === 'sql'`],
-  ['compare-text', `${S.text}.state.active.viewMode === 'diff'`], ['html', `!!document.querySelector('.tpl-grid')`]];
+  ['compare-text', `${S.text}.state.active.viewMode === 'diff'`], ['html', `!!document.querySelector('.tpl-grid')`],
+  ['meme-maker', `!!${S.meme}.state.active && ${S.meme}.sidebar.view !== 'layers'`], ['create-invoice', `!!document.querySelector('.gal-dialog')`],
+  ['record-screen', `${S.rec}.state.active.phase === 'setup' && ${S.rec}.state.active.want.screen && ${S.rec}.state.active.want.camera`],
+  ['record-webcam', `${S.rec}.state.active.phase === 'setup' && !${S.rec}.state.active.want.screen && ${S.rec}.state.active.want.camera`],
+  ['contrast-checker', `${S.col}.state.view === 'contrast'`], ['gradient-generator', `${S.col}.state.view === 'gradient'`]];
 
 // A check may throw while the editor is still loading: that means "not yet".
 const soon = c => `(() => { try { return !!(${c}); } catch { return false; } })()`;
@@ -63,6 +79,7 @@ const session = fn => jobs.push(() => run(fn));
 async function run(fn) {
   const ctx = await browser.newContext({ acceptDownloads: true, locale: 'en-US' });
   const page = await ctx.newPage();
+  page.setDefaultTimeout(10000);
   // Playwright cannot answer the native save dialog; without it the editors download the file.
   await page.addInitScript(() => { delete window.showSaveFilePicker; });
   const errors = [];
@@ -84,7 +101,7 @@ for (const [id, files, check, dialog, download, after] of CASES) session(async (
     if (left) throw new Error('the file is still in the hand-over store');
     if (page.url().includes('?')) throw new Error(`address not cleaned: ${page.url()}`);
     if (lang !== await page.evaluate(() => document.documentElement.lang)) throw new Error('editor opened in another language');
-    const untranslated = await page.evaluate(() => window.__missingStrings ? window.__missingStrings().filter(s => !/^[A-Z0-9]+$/.test(s)) : []);
+    const untranslated = await page.evaluate(() => window.__missingStrings ? window.__missingStrings().filter(s => !/^([A-Z0-9]+|Logo|ZUGFeRD|XRechnung|English|Deutsch|Français|Español|Čeština|Polski)$/.test(s)) : []);
     if (lang !== 'en' && untranslated.length) throw new Error(`untranslated: ${untranslated.slice(0, 5).join(' / ')}`);
     if (shots) { await page.waitForTimeout(600); await page.screenshot({ path: path.join(shots, `${lang}-${id}-${files.length}.png`) }); }
     let note = '';
@@ -101,8 +118,10 @@ for (const [id, files, check, dialog, download, after] of CASES) session(async (
 for (const [id, check] of BLANK) session(async (page, errors) => {
   try {
     await page.goto(url(id));
-    await page.click('.drop .blank');
+    await page.click('.drop .blank, .drop.start .btn');
     await page.waitForFunction(soon(check), null, { timeout: 15000 });
+    if (lang !== await page.evaluate(() => document.documentElement.lang)) throw new Error('editor opened in another language');
+    if (shots) { await page.waitForTimeout(800); await page.screenshot({ path: path.join(shots, `${lang}-${id}-0.png`) }); }
     report(!errors.length, `${id} without a file`, errors.join(' | '));
   } catch (err) { report(false, `${id} without a file`, `${err.message.split('\n')[0]} ${errors.join(' | ')}`); }
 });

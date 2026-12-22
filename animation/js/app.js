@@ -7,6 +7,7 @@ import { $, el, showMenu, closeMenus, toast, dialog, promptDialog, progress, dow
 import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
 import { registerExport, pdfPrintItems } from '../../shared/export.js';
+import { registerEntry } from '../../shared/entry.js';
 import { getTheme, setTheme, onThemeChange } from '../../shared/theme.js';
 import { AnimDoc, uid } from './doc.js';
 import { frameStart, frameAt, snapshot, totalOf, isOn } from './render.js';
@@ -958,6 +959,16 @@ registerExport({
   if (size && +size[1] && +size[2]) newDoc({ w: Math.min(4096, +size[1]), h: Math.min(4096, +size[2]) }); else if (q.get('new')) newDoc();
   else if (tpl) { const { TEMPLATES } = await import('./templates.js'), f = TEMPLATES.find(x => x.id === tpl); if (f) actions.useTemplate(f); } else if (q.get('task') === 'draw') actions.drawTask();
 }
+
+// ─── Entry pages: ?task=<name>, with files chosen there (see shared/entry.js) ───
+registerEntry({
+  active: () => state.active,
+  tasks: {
+    open: async files => { for (const f of files) await openFile(f); },
+    pictures: files => (files.length ? tools.picturesTool(files) : null),
+    compress: async files => { if (files.length ? await openFile(files[0]) : state.active) await tools.exportTool('gif'); },
+  },
+});
 
 // Expose for debugging and tests
 window.animationStudio = { state, app, viewer, dock, sidebar, inspector, actions, tools, ops, formats, exporters, autosave, recent, newDoc, openFile, openFiles, save, saveAs, undo, redo, setTool, setBrush, closeDoc, renderStart, snapshot, valueAt, frameStart, totalOf, copyLayers, pasteLayers };

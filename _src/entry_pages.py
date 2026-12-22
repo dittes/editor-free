@@ -13,10 +13,13 @@ e = lambda s: html.escape(str(s), quote=True)
 
 IMG = "image/*,.heic,.heif,.avif,.webp"
 VIDEO = "video/*,.mp4,.mov,.webm,.mkv,.m4v"
+GIF = "image/gif,image/webp,image/png,.apng"
+ZIP = ".zip,.tar,.tgz,.gz,.epub,.docx,.xlsx,.pptx,.jar,.cbz,application/zip"
 AUDIO = "audio/*,.mp3,.wav,.flac,.ogg,.m4a,.opus"
 
 # Order = order in the lists. task = name in the editor's registerEntry() call.
 # blank = address for starting without a file, needs a B line in the texts.
+# start = address of a page that needs no file at all; its B line is the label of the button.
 ENTRIES = [
     {"id": "merge-pdf", "app": "pdf", "task": "merge", "accept": "application/pdf,.pdf,.jpg,.jpeg,.png", "multiple": True, "related": ["split-pdf", "compress-pdf", "jpg-to-pdf", "sign-pdf"]},
     {"id": "compress-pdf", "app": "pdf", "task": "compress", "accept": "application/pdf,.pdf", "related": ["merge-pdf", "split-pdf", "compress-image", "pdf-to-jpg"]},
@@ -30,10 +33,10 @@ ENTRIES = [
     {"id": "compress-image", "app": "photo", "task": "compress", "accept": IMG, "multiple": True, "related": ["resize-image", "heic-to-jpg", "jpg", "compress-pdf"]},
     {"id": "resize-image", "app": "photo", "task": "resize", "accept": IMG, "multiple": True, "related": ["compress-image", "jpg", "heic-to-jpg", "jpg-to-pdf"]},
     {"id": "heic-to-jpg", "app": "photo", "task": "convert", "accept": ".heic,.heif,image/heic,image/heif", "multiple": True, "related": ["compress-image", "resize-image", "jpg-to-pdf", "jpg"]},
-    {"id": "jpg", "app": "photo", "task": "open", "accept": IMG, "related": ["compress-image", "resize-image", "jpg-to-pdf", "heic-to-jpg"]},
+    {"id": "jpg", "app": "photo", "task": "open", "accept": IMG, "related": ["compress-image", "resize-image", "meme-maker", "palette-from-image"]},
     {"id": "compress-video", "app": "video", "task": "compress", "accept": VIDEO, "related": ["trim-video", "mp4-to-gif", "mp4-to-mp3", "compress-image"]},
     {"id": "trim-video", "app": "video", "task": "trim", "accept": VIDEO, "related": ["compress-video", "mp4-to-gif", "mp4-to-mp3", "mp3"]},
-    {"id": "mp4-to-gif", "app": "video", "task": "gif", "accept": VIDEO, "related": ["trim-video", "compress-video", "mp4-to-mp3", "resize-image"]},
+    {"id": "mp4-to-gif", "app": "video", "task": "gif", "accept": VIDEO, "related": ["gif-editor", "compress-gif", "trim-video", "images-to-gif"]},
     {"id": "mp4-to-mp3", "app": "audio", "task": "from-video", "accept": VIDEO, "related": ["mp3", "trim-video", "compress-video", "mp4-to-gif"]},
     {"id": "mp3", "app": "audio", "task": "open", "accept": AUDIO, "multiple": True, "related": ["mp4-to-mp3", "trim-video", "compress-video", "mp4-to-gif"]},
     {"id": "json-formatter", "app": "text", "task": "json", "accept": ".json,.jsonc,.geojson,.yaml,.yml,.txt,application/json", "blank": "/text/?task=json", "related": ["xml", "compare-text", "csv", "sql"]},
@@ -41,7 +44,22 @@ ENTRIES = [
     {"id": "sql", "app": "text", "task": "sql", "accept": ".sql,.psql,.mysql,.txt", "blank": "/text/?task=sql", "related": ["csv", "json-formatter", "compare-text", "xml"]},
     {"id": "compare-text", "app": "text", "task": "compare", "accept": "", "multiple": True, "blank": "/text/?task=compare", "related": ["json-formatter", "xml", "html", "pdf-to-word"]},
     {"id": "html", "app": "website", "task": "open", "accept": ".html,.htm,.zip,text/html", "blank": "/website/?task=new", "related": ["xml", "compare-text", "templates", "json-formatter"]},
-    {"id": "templates", "app": None, "related": ["word-to-pdf", "csv", "sign-pdf", "html"]},
+    {"id": "meme-maker", "app": "meme", "task": "open", "accept": IMG + "," + VIDEO, "blank": "/meme/?task=templates", "related": ["gif-caption", "resize-image", "images-to-gif", "compress-image"]},
+    {"id": "gif-caption", "app": "meme", "task": "gif", "accept": GIF + "," + VIDEO, "related": ["gif-editor", "meme-maker", "compress-gif", "mp4-to-gif"]},
+    {"id": "gif-editor", "app": "animation", "task": "open", "accept": GIF, "related": ["compress-gif", "gif-caption", "images-to-gif", "mp4-to-gif"]},
+    {"id": "images-to-gif", "app": "animation", "task": "pictures", "accept": "image/*", "multiple": True, "related": ["gif-editor", "mp4-to-gif", "compress-gif", "jpg-to-pdf"]},
+    {"id": "compress-gif", "app": "animation", "task": "compress", "accept": GIF, "related": ["gif-editor", "compress-image", "compress-video", "mp4-to-gif"]},
+    {"id": "record-screen", "app": "screen-recorder", "start": "/screen-recorder/#mode=both", "related": ["record-webcam", "trim-video", "compress-video", "mp4-to-gif"]},
+    {"id": "record-webcam", "app": "screen-recorder", "start": "/screen-recorder/#mode=camera", "related": ["record-screen", "trim-video", "compress-video", "mp4-to-mp3"]},
+    {"id": "open-zip", "app": "archive", "task": "open", "accept": ZIP, "multiple": True, "related": ["create-zip", "zip-password", "compress-pdf", "compress-image"]},
+    {"id": "create-zip", "app": "archive", "task": "zip", "accept": "", "multiple": True, "related": ["open-zip", "zip-password", "compress-pdf", "compress-image"]},
+    {"id": "zip-password", "app": "archive", "task": "password", "accept": "", "multiple": True, "related": ["create-zip", "open-zip", "sign-pdf", "merge-pdf"]},
+    {"id": "create-invoice", "app": "invoice", "start": "/invoice/?task=new", "related": ["open-xrechnung", "sign-pdf", "merge-pdf", "templates"]},
+    {"id": "open-xrechnung", "app": "invoice", "task": "open", "accept": ".xml,.pdf,application/pdf,text/xml,application/xml", "multiple": True, "related": ["create-invoice", "xml", "merge-pdf", "csv"]},
+    {"id": "palette-from-image", "app": "color", "task": "picture", "accept": "image/*", "related": ["contrast-checker", "gradient-generator", "jpg", "resize-image"]},
+    {"id": "contrast-checker", "app": "color", "start": "/color/?task=contrast", "related": ["palette-from-image", "gradient-generator", "html", "templates"]},
+    {"id": "gradient-generator", "app": "color", "start": "/color/?task=gradient", "related": ["palette-from-image", "contrast-checker", "html", "resize-image"]},
+    {"id": "templates", "app": None, "related": ["create-invoice", "word-to-pdf", "sign-pdf", "html"]},
 ]
 BY_ID = {x["id"]: x for x in ENTRIES}
 
@@ -123,10 +141,10 @@ class Entries:
             for x in ENTRIES:
                 t = self.t[l][x["id"]]
                 assert shape(t) == shape(ref[x["id"]]), (l, x["id"], shape(t), shape(ref[x["id"]]))
-                assert bool(x.get("blank")) == ("B" in t), (l, x["id"], "blank")
+                assert bool(x.get("blank") or x.get("start")) == ("B" in t), (l, x["id"], "blank")
         # Every task a page names must exist in its editor.
         for x in ENTRIES:
-            if x["app"]:
+            if x.get("task"):
                 js = (ROOT / x["app"] / "js" / "app.js").read_text(encoding="utf-8")
                 js = js[js.index("registerEntry({"):]
                 assert re.search(rf"(^|[\s{{])'?{re.escape(x['task'])}'?:", js), (x["id"], x["task"])
@@ -175,6 +193,14 @@ class Entries:
 
     def picker(self, x, lang, icon):
         t, u, a = self.t[lang][x["id"]], self.ui[lang], self.apps[x["app"]]
+        opens = f'<p class="opens"><img src="/{a['id']}/icons/icon.svg" alt="" width="20" height="20">{e(u['opens'].format(name=a['name']))}</p>'
+        if x.get("start"):
+            return f"""
+      <div class="drop start">
+        <a class="btn primary lg" id="choose" href="{x['start']}">{e(t['B'])}</a>
+        <span class="drop-private">{icon('lock', 15)}{e(u['private'])}</span>
+      </div>
+      {opens}"""
         n = "N" if x.get("multiple") else "1"
         accept = f' accept="{e(x["accept"])}"' if x["accept"] else ""
         blank = f'\n        <a class="blank" href="{x["blank"]}">{e(t["B"])}</a>' if x.get("blank") else ""
@@ -186,7 +212,7 @@ class Entries:
         <span class="drop-hint">{e(u['drop' + n])}</span>{blank}
         <span class="drop-private">{icon('lock', 15)}{e(u['private'])}</span>
       </div>
-      <p class="opens"><img src="/{a['id']}/icons/icon.svg" alt="" width="20" height="20">{e(u['opens'].format(name=a['name']))}</p>"""
+      {opens}"""
 
     def template_groups(self, lang):
         t = self.t[lang]["templates"]
@@ -283,7 +309,7 @@ class Entries:
 
   {foot}
   <script src="/assets/site.js" defer></script>{'''
-  <script src="/assets/entry.js" type="module"></script>''' if a else ''}
+  <script src="/assets/entry.js" type="module"></script>''' if x.get("task") else ''}
   <script type="module">import {{ pageview }} from '/shared/stats.js'; pageview();</script>
 </body>
 </html>
