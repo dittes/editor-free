@@ -3,7 +3,7 @@
 
   verify.py xlsx <file> [Sheet!A1=value | Sheet!A1==formula | sheets=Name,Name ...]
   verify.py csv  <file> [rows=N] [cols=N] [R,C=value ...]
-  verify.py pdf  <file> [pages>=N] [text=...]
+  verify.py pdf  <file> [pages>=N] [text=...]   also renders it: every letter must be drawn
   verify.py json <file> [key.path=value ...]
   verify.py ods  <file> [sheets=N]
 
@@ -11,7 +11,10 @@ Values compare as text (numbers are normalised: 30 == 30.0). A "==" check
 compares the stored formula, e.g. Budget!B8==SUM(B5:B7).
 Prints a JSON summary; exits with 1 and a message on failure.
 """
-import csv, json, sys, zipfile
+import csv, json, os, sys, zipfile
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'shared', 'tests'))
+from pdf_ink import describe, missing_letters
 
 
 def fail(msg):
@@ -123,6 +126,9 @@ def cmd_pdf(path, *checks):
         elif chk.startswith("text="):
             if chk[5:] not in text:
                 fail(f"text {chk[5:]!r} not found in: {text[:300]!r}")
+    out["letters"], missing = missing_letters(path)
+    if missing or not out["letters"]:
+        fail(describe(out["letters"], missing))
     return out
 
 

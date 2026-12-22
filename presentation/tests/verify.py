@@ -2,12 +2,15 @@
 """Independent checks of Presentation Studio's files, printed as JSON.
 
   verify.py pptx <file>        slides, text, tables, charts, pictures, notes, hidden
-  verify.py pdf <file>         page count, sizes, text, embedded fonts
+  verify.py pdf <file>         page count, sizes, text, embedded fonts, letters missing when rendered
   verify.py zip <file>         image files in a zip and their pixel sizes
   verify.py image <file>       one image's size
   verify.py fixture <dir>      writes sample.pptx (python-pptx) and sample.odp
 """
 import json, sys, zipfile, io, os
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'shared', 'tests'))
+from pdf_ink import describe, missing_letters
 
 def pptx_info(path):
     from pptx import Presentation
@@ -36,6 +39,7 @@ def pptx_info(path):
 def pdf_info(path):
     from pypdf import PdfReader
     r = PdfReader(path)
+    checked, missing = missing_letters(path)
     fonts = set()
     for p in r.pages:
         res = p.get('/Resources') or {}
@@ -44,7 +48,8 @@ def pdf_info(path):
             f = fd[k].get_object()
             fonts.add(str(f.get('/BaseFont')))
     return {'pages': len(r.pages), 'sizes': [[round(float(p.mediabox.width)), round(float(p.mediabox.height))] for p in r.pages],
-            'texts': [p.extract_text() or '' for p in r.pages], 'fonts': sorted(fonts)}
+            'texts': [p.extract_text() or '' for p in r.pages], 'fonts': sorted(fonts),
+            'letters': checked, 'missing': describe(checked, missing) if missing else ''}
 
 def zip_info(path):
     from PIL import Image

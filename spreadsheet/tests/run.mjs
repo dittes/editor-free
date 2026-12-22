@@ -312,7 +312,7 @@ if (SECTIONS.includes('desktop')) {
     return { csv: a, json: b, ods: c };
   });
 
-  await step('export print-ready PDF (pypdf)', async () => {
+  await step('export print-ready PDF (text, and every letter drawn)', async () => {
     await S(page, () => { window.sheetStudio.tools.newFromTemplate('invoice'); });
     await page.waitForTimeout(200);
     await page.click('.tb-btn[data-id="pdf"]');
