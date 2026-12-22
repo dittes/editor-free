@@ -7,6 +7,7 @@ import { $, el, showMenu, closeMenus, toast, dialog, confirmDialog, promptDialog
 import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
 import { registerExport, pdfPrintItems, refresh as refreshExport } from '../../shared/export.js';
+import { getTheme, setTheme, onThemeChange } from '../../shared/theme.js';
 import { newHandoffId, handoffUrl, sendHandoff, cancelHandoff } from '../../shared/handoff.js';
 import { RecDoc, clock } from './doc.js';
 import { Session, can, devices, audioContext } from './capture.js';
@@ -35,7 +36,7 @@ const app = {
   trackLabels: () => ({ screen: t('Screen'), camera: t('Camera'), mic: t('Voice'), background: t('Background') }),
 };
 
-applyTheme(prefs('theme') || 'system');
+applyTheme(getTheme());
 initTooltips();
 document.querySelectorAll('[aria-label]').forEach(n => n.setAttribute('aria-label', t(n.getAttribute('aria-label'))));
 document.body.classList.toggle('mac', isMac);
@@ -580,9 +581,9 @@ function menus() {
       { label: 'Properties panel', icon: 'panelRight', key: 'F6', action: toggleInspector, checked: () => !document.body.classList.contains('insp-collapsed') },
       '-',
       { label: 'Theme', icon: 'palette', submenu: [
-        { label: 'Light', checked: () => (prefs('theme') || 'system') === 'light', action: () => applyTheme('light') },
-        { label: 'Dark', checked: () => prefs('theme') === 'dark', action: () => applyTheme('dark') },
-        { label: 'Same as system', checked: () => (prefs('theme') || 'system') === 'system', action: () => applyTheme('system') },
+        { label: 'Light', checked: () => getTheme() === 'light', action: () => applyTheme('light') },
+        { label: 'Dark', checked: () => getTheme() === 'dark', action: () => applyTheme('dark') },
+        { label: 'Same as system', checked: () => getTheme() === 'system', action: () => applyTheme('system') },
       ] },
       { label: 'Full screen', icon: 'fullscreen', key: 'F11', action: toggleFullscreen },
     ]],
@@ -722,7 +723,7 @@ function toggleInspector() {
 function toggleFullscreen() { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.(); }
 
 function applyTheme(theme) {
-  prefs('theme', theme);
+  setTheme(theme);
   const dark = theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   const btn = $('#themeBtn');
@@ -730,7 +731,7 @@ function applyTheme(theme) {
   btn.dataset.tip = dark ? 'Light mode' : 'Dark mode';
   if (viewer.doc?.phase === 'ready') viewer.renderStrip();
 }
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applyTheme(prefs('theme') || 'system'));
+onThemeChange(applyTheme);
 $('#themeBtn').addEventListener('click', () => applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
 
 (() => {

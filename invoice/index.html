@@ -17,7 +17,9 @@
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "SoftwareApplication", "name": "Invoice Studio", "url": "https://editor-free.com/invoice/", "applicationCategory": "BusinessApplication", "operatingSystem": "Web browser (Windows, macOS, Linux, Android, iOS)", "description": "Write invoices, quotes and credit notes right on the page, with your logo and in your colours. Send them as a PDF or as a German e-invoice. A check tells you what is still missing before the document goes out.", "image": "https://editor-free.com/assets/og/invoice.png", "featureList": ["7 templates with your logo, colours and fonts", "ZUGFeRD (Factur-X) PDFs and XRechnung files", "Opens e-invoices and shows them as a readable page", "VAT, reverse charge, discounts and a QR code for payment", "A quote becomes an invoice with one click, numbers count on"], "inLanguage": ["en", "de", "fr", "es", "cs", "pl"], "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "publisher": {"@type": "Organization", "name": "editor-free.com", "url": "https://editor-free.com/"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "editor-free.com", "item": "https://editor-free.com/"}, {"@type": "ListItem", "position": 2, "name": "Invoice Studio", "item": "https://editor-free.com/invoice/"}]}]}</script>
-  <script>window.__seoTitle = document.title;</script>
+  <script>window.__seoTitle = document.title;
+  // Light or dark before the first paint; ../shared/theme.js takes over from here.
+  try { const s = localStorage.getItem('editorfree.theme'); document.documentElement.dataset.theme = s === 'dark' || (s !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'; } catch {}</script>
   <meta name="app-id" content="invoicestudio">
   <link rel="stylesheet" href="../shared/suite.css">
   <script type="module" src="../shared/suite.js"></script>

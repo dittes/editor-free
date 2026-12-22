@@ -17,7 +17,9 @@
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "SoftwareApplication", "name": "Screen Recorder", "url": "https://editor-free.com/screen-recorder/", "applicationCategory": "MultimediaApplication", "operatingSystem": "Web browser (Windows, macOS, Linux, Android, iOS)", "description": "Record a tab, a window or your whole screen together with your camera and voice. Move the camera, change the background and trim after recording, then export or continue in Video Studio.", "image": "https://editor-free.com/assets/og/screen-recorder.png", "featureList": ["Screen, camera and microphone, together or on their own", "Move, resize or hide the camera after recording", "Backgrounds, round corners and 16:9, 9:16 or 1:1", "MP4, WebM, MP3 and WAV, no watermark, no time limit", "Continue in Video Studio with separate tracks"], "inLanguage": ["en", "de", "fr", "es", "cs", "pl"], "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "publisher": {"@type": "Organization", "name": "editor-free.com", "url": "https://editor-free.com/"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "editor-free.com", "item": "https://editor-free.com/"}, {"@type": "ListItem", "position": 2, "name": "Screen Recorder", "item": "https://editor-free.com/screen-recorder/"}]}]}</script>
-  <script>window.__seoTitle = document.title;</script>
+  <script>window.__seoTitle = document.title;
+  // Light or dark before the first paint; ../shared/theme.js takes over from here.
+  try { const s = localStorage.getItem('editorfree.theme'); document.documentElement.dataset.theme = s === 'dark' || (s !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'; } catch {}</script>
   <meta name="app-id" content="screenrecorder">
   <link rel="stylesheet" href="../shared/suite.css">
   <script type="module" src="../shared/suite.js"></script>

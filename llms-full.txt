@@ -290,7 +290,7 @@ Each page takes a file and opens the right editor and tool with it. The file sta
 Yes. Every editor is free to use, with unlimited exports, no watermarks, no account and no payment.
 
 **Are my files uploaded to a server?**
-No. All 19 editors process files on the user's device inside the browser. PDFs, resumes, spreadsheets and photos never leave the computer or phone.
+No. All 24 editors process files on the user's device inside the browser. PDFs, resumes, spreadsheets and photos never leave the computer or phone.
 
 **Does it work on Windows, Mac, Linux and phones?**
 Yes. It runs in current versions of Chrome, Edge, Firefox and Safari on Windows 10/11, macOS, Linux (for example Ubuntu), Android and iOS, and each editor can be installed as an offline app without an installer.

@@ -2,9 +2,9 @@
 // show up at once) and fall back to the cache when offline. Libraries
 // are cached the first time they are used.
 
-const CACHE = 'archivestudio-v1';
+const CACHE = 'archivestudio-v2';
 const CORE = [
-  '../shared/app.css', '../shared/ui.js', '../shared/i18n.js', '../shared/recent.js', '../shared/suite.js', '../shared/suite.css', '../shared/export.js', '../shared/stats.js',
+  '../shared/app.css', '../shared/ui.js', '../shared/i18n.js', '../shared/theme.js', '../shared/recent.js', '../shared/suite.js', '../shared/suite.css', '../shared/export.js', '../shared/stats.js',
   './', 'index.html', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
   'css/app.css', 'css/archive.css',
   'js/app.js', 'js/doc.js', 'js/ops.js', 'js/zip.js', 'js/tar.js', 'js/codepages.js', 'js/crypto.js', 'js/codec.js', 'js/codec-worker.js', 'js/types.js',

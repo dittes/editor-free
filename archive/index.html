@@ -17,7 +17,9 @@
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "SoftwareApplication", "name": "Archive Studio", "url": "https://editor-free.com/archive/", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Web browser (Windows, macOS, Linux, Android, iOS)", "description": "Look into a ZIP without unpacking it, take out only the files you need, or change the archive directly. Protect it with a password, clean out hidden system files or split it for e-mail.", "image": "https://editor-free.com/assets/og/archive.png", "featureList": ["Preview files in a ZIP and extract all or only some", "Add, rename, move, replace and delete without unpacking", "AES-256 passwords; remove one that you know", "Find damaged files, unsafe paths and __MACOSX leftovers", "Also TAR, TAR.GZ, EPUB, DOCX and JAR; large files over 4 GB"], "inLanguage": ["en", "de", "fr", "es", "cs", "pl"], "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "publisher": {"@type": "Organization", "name": "editor-free.com", "url": "https://editor-free.com/"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "editor-free.com", "item": "https://editor-free.com/"}, {"@type": "ListItem", "position": 2, "name": "Archive Studio", "item": "https://editor-free.com/archive/"}]}]}</script>
-  <script>window.__seoTitle = document.title;</script>
+  <script>window.__seoTitle = document.title;
+  // Light or dark before the first paint; ../shared/theme.js takes over from here.
+  try { const s = localStorage.getItem('editorfree.theme'); document.documentElement.dataset.theme = s === 'dark' || (s !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'; } catch {}</script>
   <meta name="app-id" content="archivestudio">
   <link rel="stylesheet" href="../shared/suite.css">
   <script type="module" src="../shared/suite.js"></script>

@@ -256,7 +256,7 @@ class Entries:
   <meta property="og:image:height" content="630">
   <meta property="og:locale" content="{self.og[lang]}">{og_alt}
   <meta name="twitter:card" content="summary_large_image">
-  <script>try{{var s=localStorage.getItem('editorfree.theme');if(s)document.documentElement.dataset.theme=s}}catch(e){{}}</script>
+  <script>try{{var s=localStorage.getItem('editorfree.theme');if(s==='light'||s==='dark')document.documentElement.dataset.theme=s}}catch(e){{}}</script>
   <link rel="stylesheet" href="/assets/site.css">
   <script type="application/ld+json">{self.jsonld(id_, lang)}</script>
 </head>

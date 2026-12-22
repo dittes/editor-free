@@ -17,7 +17,9 @@
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "SoftwareApplication", "name": "Animation Studio", "url": "https://editor-free.com/animation/", "applicationCategory": "MultimediaApplication", "operatingSystem": "Web browser (Windows, macOS, Linux, Android, iOS)", "description": "Make a GIF from a video or pictures, edit an existing one, animate text and shapes on a timeline, or draw frame by frame. The export shows the real file and its size before you save.", "image": "https://editor-free.com/assets/og/animation.png", "featureList": ["Edit GIFs: cut, crop, speed, reverse, add text", "Turn a part of a video or a set of pictures into a GIF", "Ready-made movements, keyframes and 12 templates", "Stickers in the right size for WhatsApp, Telegram and Discord", "Export GIF, WebP, APNG, MP4, WebM or sprite sheets"], "inLanguage": ["en", "de", "fr", "es", "cs", "pl"], "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "publisher": {"@type": "Organization", "name": "editor-free.com", "url": "https://editor-free.com/"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "editor-free.com", "item": "https://editor-free.com/"}, {"@type": "ListItem", "position": 2, "name": "Animation Studio", "item": "https://editor-free.com/animation/"}]}]}</script>
-  <script>window.__seoTitle = document.title;</script>
+  <script>window.__seoTitle = document.title;
+  // Light or dark before the first paint; ../shared/theme.js takes over from here.
+  try { const s = localStorage.getItem('editorfree.theme'); document.documentElement.dataset.theme = s === 'dark' || (s !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'; } catch {}</script>
   <meta name="app-id" content="animationstudio">
   <link rel="stylesheet" href="../shared/suite.css">
   <script type="module" src="../shared/suite.js"></script>

@@ -17,7 +17,9 @@
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "SoftwareApplication", "name": "Color Studio", "url": "https://editor-free.com/color/", "applicationCategory": "DesignApplication", "operatingSystem": "Web browser (Windows, macOS, Linux, Android, iOS)", "description": "Turn the color wheel, enter a single hex code or drop in a picture, and get colors that go together. Then check whether text stays readable, build shades and gradients, and see the palette on a website, an app and a poster.", "image": "https://editor-free.com/assets/og/color.png", "featureList": ["Complementary, analogous, triadic and four more harmonies", "14 palettes from one color, 48 samples to begin with", "Colors from a picture: main colors, or any spot you click", "Contrast checker with WCAG levels and color blindness view", "Export as CSS, Tailwind, SVG, PNG, PDF, Photoshop and GIMP swatches"], "inLanguage": ["en", "de", "fr", "es", "cs", "pl"], "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "publisher": {"@type": "Organization", "name": "editor-free.com", "url": "https://editor-free.com/"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "editor-free.com", "item": "https://editor-free.com/"}, {"@type": "ListItem", "position": 2, "name": "Color Studio", "item": "https://editor-free.com/color/"}]}]}</script>
-  <script>window.__seoTitle = document.title;</script>
+  <script>window.__seoTitle = document.title;
+  // Light or dark before the first paint; ../shared/theme.js takes over from here.
+  try { const s = localStorage.getItem('editorfree.theme'); document.documentElement.dataset.theme = s === 'dark' || (s !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'; } catch {}</script>
   <meta name="app-id" content="colorstudio">
   <link rel="stylesheet" href="../shared/suite.css">
   <script type="module" src="../shared/suite.js"></script>
