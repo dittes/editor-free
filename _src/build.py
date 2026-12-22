@@ -322,17 +322,20 @@ def images():
     im.paste(suite_png(84), (96, 92), suite_png(84))
     d.text((200, 104), "editor-free.com", font=bold(52), fill=(28, 28, 33))
     d.text((98, 220), "Free editors that run in your browser", font=bold(46), fill=(28, 28, 33))
-    names = " · ".join(a["name"].replace(" Studio", "") for a in APPS)
+    # Two rows, so that names and icons stay readable however many apps there are.
+    cols = (len(APPS) + 1) // 2
+    rows = [APPS[:cols], APPS[cols:]]
+    lines = [" · ".join(a["name"].replace(" Studio", "") for a in row) for row in rows]
     fs = 26
-    while fs > 14 and d.textlength(names, font=reg(fs)) > 1004:
+    while fs > 14 and max(d.textlength(l, font=reg(fs)) for l in lines) > 1004:
         fs -= 1
-    d.text((98, 286), names, font=reg(fs), fill=(93, 93, 104))
-    n = len(APPS)
-    size = min(120, int(1000 / n) - 22)
-    step = (1100 - 98 - size) / max(1, n - 1)
-    for i, a in enumerate(APPS):
-        ic = app_icon(a, size)
-        im.paste(ic, (round(98 + i * step), 380), ic)
+    size = min(84, 1004 // cols - 22)
+    step = (1102 - 98 - size) / max(1, cols - 1)
+    for r, row in enumerate(rows):
+        d.text((98, 286 + r * 34), lines[r], font=reg(fs), fill=(93, 93, 104))
+        for i, a in enumerate(row):
+            ic = app_icon(a, size)
+            im.paste(ic, (round(98 + i * step), 376 + r * (size + 18)), ic)
     im.save(assets / "og" / "home.png", optimize=True)
 
     # One card per app

@@ -1,6 +1,6 @@
 # editor-free.com: free online editors that run in your browser
 
-editor-free.com is a 100% free suite of online editors and installable desktop-class web apps (PWA) for editing PDFs, photos, videos, audio, MIDI music, resumes, spreadsheets, presentations, websites, text, code, logos, binary (hex) files and QR codes. Every editor runs locally in the browser (offline and private): files never leave the user's device. There is no sign-up, no payment, no watermark and no usage limit, on Windows, macOS, Linux (for example Ubuntu), Android and iOS. The interface is available in six languages: English, Deutsch, Français, Español, Čeština and Polski.
+editor-free.com is a 100% free suite of online editors and installable desktop-class web apps (PWA) for editing PDFs, Word documents, photos, drawings, videos, audio, MIDI music, resumes, spreadsheets, presentations, websites, text, code, logos, fonts, diagrams, binary (hex) files, QR codes and EPUB e-books. Every editor runs locally in the browser (offline and private): files never leave the user's device. There is no sign-up, no payment, no watermark and no usage limit, on Windows, macOS, Linux (for example Ubuntu), Android and iOS. The interface is available in six languages: English, Deutsch, Français, Español, Čeština and Polski.
 
 ## Why editor-free.com
 
@@ -24,6 +24,16 @@ A fast, free online photo editor with no sign-up and unlimited exports, without 
 - Annotate, redact and watermark: text, arrows, rectangles, ellipses, freehand drawing, blur and pixelate boxes, text or logo watermarks.
 - Privacy and batch: view and strip EXIF and GPS metadata; batch convert and resize many photos into a ZIP.
 - Save as PDF (the photo on an A4 page) and Print.
+
+### [Drawing Studio: free online drawing and painting app](https://editor-free.com/drawing/)
+A free online drawing app for sketching, inking and painting with a pen, mouse or finger, with no account and no uploads.
+- 25 brushes in four groups: sketch (pencil, soft pencil, coloured pencil, charcoal, chalk), ink (ink pen, technical pen, brush pen, dry ink, calligraphy, marker, pixel), paint (round, flat, oil that mixes on the canvas, gouache, watercolour, airbrush) and texture (spray, splatter, sponge, clouds, leaves, grass, stars); erasers and smudge tools; every brush can be adjusted, saved as a new brush or created from a picture.
+- Pen pressure and tilt with an adjustable response curve, stroke smoothing, and rough lines, circles, triangles and rectangles that become clean ones when the pen is held still. Once a pen is used, fingers only move the canvas.
+- Layers with 17 blend modes, opacity, clipping, transparency lock and merging; lasso, rectangle, ellipse and magic-wand selections; fill that closes under the lines, gradients, shapes, text, move, scale and rotate.
+- Guides: mirror symmetry, mandala with a chosen number of segments, square and isometric grids, one-point and two-point perspective that strokes can snap to; mirrored and rotated canvas view; a reference picture beside the drawing.
+- Start tasks: trace a photo, turn a scanned sketch into clean lines on a transparent layer, colour in line art, draw a mandala, draw in perspective, make pixel art.
+- Files: saves OpenRaster (.ora), which Krita, GIMP and MyPaint open; opens and writes Photoshop PSD with layers (effects and groups are simplified); exports PNG, JPEG, WebP, every layer as a PNG in a ZIP and a time-lapse video of the drawing.
+- Unsaved drawings are kept in the browser and offered again after a crash. Save as PDF at print size and Print.
 
 ### [Video Studio: free online video editor, no watermark](https://editor-free.com/video/)
 A free online video editor for Windows, Mac and Linux, with no watermark and no account.
@@ -65,6 +75,16 @@ A free online PDF editor with no sign-up, no payment and no file limits, running
 - Organise: reorder, rotate, delete, duplicate, insert and extract pages; merge, split and crop; page organiser.
 - Tools: compress, watermark, page numbers, header and footer, redaction that really removes content, password protection (AES-256), remove a known password, repair, optimise for the web, compare two PDFs, greyscale, several pages per sheet, page size.
 - Convert and OCR: OCR for scans (English and German, Tesseract, on the device); export to Word (.docx), Excel (.xlsx), PowerPoint (.pptx), images and text; create a PDF from images or camera scans.
+
+### [Document Studio: free online Word document editor](https://editor-free.com/document/)
+A free word processor for DOCX files that shows the document in real pages, without an account or an upload.
+- Edit Word files: open .docx and .dotx, change text, styles, lists, tables, pictures, links, headers, footers and page settings, and save as .docx. Charts, formulas and other parts that cannot be edited here are kept and saved unchanged. Old .doc files and password-protected files cannot be opened.
+- Review: comments with replies, resolve and reopen; track changes and accept or reject them one by one or all at once.
+- Long documents: table of contents with page numbers, footnotes and endnotes, sections, columns, page numbers, different first page, outline of headings, find and replace.
+- Tables: merge and split cells, borders, colours, repeated header row. Pictures: crop, rotate, text flowing around them, descriptions for screen readers.
+- Templates: business letter, report, invoice, meeting minutes, essay, cancellation letter and notice; seven designs that change fonts and colours of all styles at once; own styles.
+- Word to PDF: selectable text, embedded fonts, links, bookmarks and the same page breaks as on the screen. Also exports HTML, Markdown and plain text, and imports the same formats.
+- The usual Office fonts are shown with free fonts of the same letter widths (for example Carlito for Calibri), and the document keeps the original font names.
 
 ### [Resume Studio: free resume builder with ATS-friendly templates](https://editor-free.com/resume/)
 A free resume editor with free templates, no paywall and no watermark.
@@ -130,6 +150,22 @@ A free logo designer and vector SVG editor for logos, badges and icons, with no 
 - Edit existing SVG files, recolour them, outline text to vector paths, create colour, black and white variants.
 - Export clean SVG, transparent PNG and JPG/WebP at any size, a favicon and app-icon pack (.ico plus PNG sizes and manifest), and a brand kit ZIP.
 
+### [Diagram Studio: free flowchart, mind map and org chart maker](https://editor-free.com/diagram/)
+A free diagram editor that runs in the browser, for flowcharts, mind maps, org charts, swimlanes, network diagrams and simple data models.
+- Shapes: basic and flowchart shapes, person cards, containers, swimlanes, tables, sticky notes, pictures and over 300 icons; 7 colour themes; alignment guides, grouping and locking.
+- Connectors: right-angled, curved or straight; right-angled connectors find their way around shapes and follow when shapes move; arrows, diamonds and crow's foot ends; labels.
+- Trees: mind maps, org charts and logic trees lay themselves out in five directions; Tab adds a subtopic, Enter the next topic; branches can be moved, collapsed and detached.
+- Text to diagram: an indented list or Markdown becomes a mind map, a CSV with name, job title and manager becomes an org chart, Mermaid flowcharts and mindmaps become editable drawings.
+- Files: saves as SVG that can be reopened and edited; opens and writes draw.io (.drawio) files.
+- Export: SVG, PNG, JPG, WebP, vector PDF with selectable text (fit, A4, A3, Letter), draw.io, Mermaid and Markdown outline.
+### [Font Studio: free online font editor and font maker](https://editor-free.com/font/)
+A free font editor for creating your own typeface and for editing or converting existing font files, with no account.
+- Create a font: draw letters with a Bézier pen, a pressure-sensitive round or broad-nib brush, or shapes; a letter from another font can be shown behind the drawing as a guide; import SVG files or trace a photo or scan of a letter.
+- 9 templates to begin from (round, geometric, typewriter, elegant, calligraphy, outline, stencil, pixel, dot matrix) with adjustable weight, width and slant. Each gives a complete, fully editable Latin font with accented letters that may be used freely, also commercially.
+- Build accented letters from base letters and accents, automatic side bearings, kerning pairs, merge overlaps, slant and scale, font check for common mistakes.
+- Open and edit TTF, OTF, WOFF, WOFF2 and TTC files; change names, author and licence details; convert between TTF, OTF, WOFF and WOFF2, one file or many.
+- Subset a font to the characters a website needs, export a web-font kit (WOFF2, stylesheet, demo page), create a static font from a variable font, and print a specimen as PDF.
+
 ### [QR Studio: free QR code generator with logo](https://editor-free.com/qr-code/)
 A free, static QR code generator: the content is stored in the code itself, so codes never expire and need no redirect service, account or subscription.
 - Content types: website URL, Wi-Fi network (WPA/WEP/open, hidden), vCard contact, calendar event, e-mail, SMS, phone number, geographic location and plain text.
@@ -137,6 +173,17 @@ A free, static QR code generator: the content is stored in the code itself, so c
 - Quality checks: live contrast and logo-size check, and every change is verified by decoding a rendered copy of the code.
 - Scan and decode: read an existing QR code from a picture, screenshot or the camera, see its content and restyle it.
 - Export clean SVG, print-ready vector PDF at an exact size in millimetres, PNG and WebP up to 4096 px; bulk generator from a pasted list or CSV to a ZIP of SVG and PNG files.
+
+### [E-book Studio: free EPUB editor and e-book maker](https://editor-free.com/ebook/)
+A free editor for writing, editing and publishing EPUB e-books, without an account or an upload.
+- Edit existing books: open EPUB 2 and EPUB 3 files, change text, pictures, chapters, details and design, and save as EPUB 3 with an additional NCX table of contents for older e-readers. Books with their own styles keep them. DRM-protected books are refused, and Kindle files cannot be opened.
+- Manuscript to EPUB: import Word (.docx) with headings, lists, tables, pictures and footnotes, Markdown, HTML or plain text; chapters are split at headings or page breaks.
+- Write from a template (novel, non-fiction, poetry) with title page, copyright page, dedication, parts and chapters; footnotes, scene breaks, tables, links and pictures; a code view with live XHTML check.
+- Table of contents: built automatically from the headings or edited by hand, optionally shown as a page in the book.
+- Cover designer: 8 layouts with own picture, fonts and colours, 1600 × 2560 pixels.
+- Six book designs, own fonts and CSS; reading preview for e-reader, phone and tablet in white, sepia and dark.
+- Book check: broken links, missing pictures, missing picture descriptions, ISBN check digit and invalid markup; accessibility metadata is written into the file.
+- Export EPUB, PDF in book format through the browser's print dialog, a single HTML file, Markdown, plain text and the cover as JPG.
 
 ---
 
@@ -146,7 +193,7 @@ A free, static QR code generator: the content is stored in the code itself, so c
 Yes. Every editor is free to use, with unlimited exports, no watermarks, no account and no payment.
 
 **Are my files uploaded to a server?**
-No. All 13 editors process files on the user's device inside the browser. PDFs, resumes, spreadsheets and photos never leave the computer or phone.
+No. All 18 editors process files on the user's device inside the browser. PDFs, resumes, spreadsheets and photos never leave the computer or phone.
 
 **Does it work on Windows, Mac, Linux and phones?**
 Yes. It runs in current versions of Chrome, Edge, Firefox and Safari on Windows 10/11, macOS, Linux (for example Ubuntu), Android and iOS, and each editor can be installed as an offline app without an installer.

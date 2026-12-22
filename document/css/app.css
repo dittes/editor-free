@@ -1,0 +1,13 @@
+/* Document Studio: accent colours over the shared design system (../../shared/app.css). */
+:root {
+  --accent: #1d4ed8;
+  --accent-hover: #1e40af;
+  --accent-soft: rgba(29, 78, 216, .11);
+  --accent-text: #1d4ed8;
+}
+[data-theme="dark"] {
+  --accent: #3b6fe8;
+  --accent-hover: #5583ee;
+  --accent-soft: rgba(96, 145, 255, .20);
+  --accent-text: #9dbcff;
+}

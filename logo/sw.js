@@ -2,7 +2,7 @@
 // show up at once) and fall back to the cache when offline. Libraries, fonts
 // and the symbol library are cached the first time they are used.
 
-const CACHE = 'logostudio-v4';
+const CACHE = 'logostudio-v5';
 const CORE = [
   '../shared/app.css', '../shared/ui.js', '../shared/i18n.js', '../shared/recent.js', '../shared/suite.js', '../shared/suite.css', '../shared/export.js', '../shared/stats.js',
   './', 'index.html', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',

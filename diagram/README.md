@@ -1,0 +1,26 @@
+# Diagram Studio
+
+Flowcharts, mind maps and org charts, entirely in the browser: https://editor-free.com/diagram/
+
+No build step. Serve the repository root (`python3 -m http.server 8765`) and open `/diagram/`.
+
+## How it is built
+
+- **Data** (`js/doc.js`): `{ theme, nodes, edges }`. Every edit goes through `doc.change(label, fn)`; undo keeps snapshots. Pictures are in `doc.assets`, outside the snapshots.
+- **Trees** (`js/tree.js`): a root node has `tree: { layout, look, line, gap, hang }`, topics have `parent`. `normalize()` measures the text and lays trees out after every change, so positions of topics are never edited by hand.
+- **Connectors** (`js/route.js`): `{ a: { id, p } | { x, y }, b, route, pts? }`. Right-angled ones are routed around shapes with A*; `pts` holds bends set by hand.
+- **Drawing** (`js/scene.js`): `buildScene()` turns the data into a flat list of primitives. The canvas, SVG, PNG and PDF all draw that same list.
+- **Formats** (`js/formats.js`): the native file is the exported SVG with the data in `<metadata id="diagramstudio">`. Also draw.io, Mermaid, CSV and outlines. `sanitize()` is the gate for everything that comes from a file: add new fields there.
+- **Editor**: `viewer.js` (canvas and pointer), `sidebar.js`, `inspector.js`, `tools.js` (dialogs, export), `app.js` (menus, actions, keyboard, files).
+
+`vendor/symbols/phosphor.js` holds 338 Phosphor icons (fill weight, MIT), `vendor/fonts` the Inter font (OFL).
+
+## Tests
+
+```
+node tests/run.mjs http://localhost:8765/diagram/ /tmp/diagram-out   # SECTIONS=desktop,more,dark,phone
+python3 tests/verify.py /tmp/diagram-out                             # exported files, needs poppler-utils and Pillow
+node tests/i18n.mjs http://localhost:8765/diagram/                   # no missing strings in de, fr, es, cs, pl
+```
+
+New interface strings go into `tests/i18n_src.py`; run it to regenerate the tables in `js/`.

@@ -1,0 +1,527 @@
+en	de	fr	es	cs	pl
+"{name}" could not be opened: {msg}	„{name}“ konnte nicht geöffnet werden: {msg}	Impossible d’ouvrir « {name} » : {msg}	No se pudo abrir «{name}»: {msg}	„{name}“ nelze otevřít: {msg}	Nie udało się otworzyć „{name}”: {msg}
+"{name}" is not a drawing or a picture.	„{name}“ ist keine Zeichnung und kein Bild.	« {name} » n'est ni un dessin ni une image.	«{name}» no es un dibujo ni una imagen.	„{name}“ není kresba ani obrázek.	„{name}” nie jest rysunkiem ani obrazem.
+1-point perspective	1-Punkt-Perspektive	Perspective à 1 point	Perspectiva de 1 punto	Jednobodová perspektiva	Perspektywa 1-punktowa
+2-point perspective	2-Punkt-Perspektive	Perspective à 2 points	Perspectiva de 2 puntos	Dvoubodová perspektiva	Perspektywa 2-punktowa
+4K	4K	4K	4K	4K	4K
+A rough line, circle, triangle or rectangle becomes a clean one.	Aus einer groben Linie, einem Kreis, Dreieck oder Rechteck wird eine saubere Form.	Une ligne, un cercle, un triangle ou un rectangle approximatif devient net.	Una línea, círculo, triángulo o rectángulo aproximado se vuelve perfecto.	Z přibližné čáry, kruhu, trojúhelníku nebo obdélníku se stane přesný tvar.	Niedokładna linia, koło, trójkąt lub prostokąt zmienia się w równy kształt.
+A sketching and painting app that runs entirely in your browser. Your drawings stay on this computer and are never uploaded anywhere.	Eine App zum Skizzieren und Malen, die komplett in deinem Browser läuft. Deine Zeichnungen bleiben auf diesem Computer und werden nirgendwo hochgeladen.	Une application de croquis et de peinture qui fonctionne entièrement dans votre navigateur. Vos dessins restent sur cet ordinateur et ne sont jamais envoyés.	Una aplicación para bocetar y pintar que funciona por completo en tu navegador. Tus dibujos se quedan en este ordenador y nunca se suben.	Aplikace na skicování a malování, která běží celá ve vašem prohlížeči. Kresby zůstávají v tomto počítači a nikam se nenahrávají.	Aplikacja do szkicowania i malowania działająca w całości w przeglądarce. Twoje rysunki pozostają na tym komputerze i nigdzie nie są wysyłane.
+A3	A3	A3	A3	A3	A3
+A4	A4	A4	A4	A4	A4
+A4, screen, social media or your own	A4, Bildschirm, Social Media oder eigenes Maß	A4, écran, réseaux sociaux ou sur mesure	A4, pantalla, redes sociales o a medida	A4, obrazovka, sociální sítě nebo vlastní	A4, ekran, media społecznościowe lub własny
+A5	A5	A5	A5	A5	A5
+About Drawing Studio	Über Drawing Studio	À propos de Drawing Studio	Acerca de Drawing Studio	O aplikaci Drawing Studio	O aplikacji Drawing Studio
+Actual size	Originalgröße	Taille réelle	Tamaño real	Skutečná velikost	Rzeczywisty rozmiar
+Add	Hinzufügen	Ajouter	Añadir	Přidat	Dodaj
+Add (glow)	Addieren (Leuchten)	Addition (lueur)	Sumar (brillo)	Sčítání (záře)	Dodawanie (blask)
+Add picture	Bild hinzufügen	Ajouter une image	Añadir imagen	Přidat obrázek	Dodaj obraz
+Add text	Text hinzufügen	Ajouter du texte	Añadir texto	Přidat text	Dodaj tekst
+Add the current colour	Aktuelle Farbe hinzufügen	Ajouter la couleur actuelle	Añadir el color actual	Přidat aktuální barvu	Dodaj bieżący kolor
+Add the current colour to my palette	Aktuelle Farbe zu meiner Palette hinzufügen	Ajouter la couleur actuelle à ma palette	Añadir el color actual a mi paleta	Přidat aktuální barvu do mé palety	Dodaj bieżący kolor do mojej palety
+Add to selection (Shift)	Zur Auswahl hinzufügen (Umschalt)	Ajouter à la sélection (Maj)	Añadir a la selección (Mayús)	Přidat k výběru (Shift)	Dodaj do zaznaczenia (Shift)
+Adds or removes room around the drawing. The drawing itself keeps its size.	Fügt Platz um die Zeichnung hinzu oder entfernt ihn. Die Zeichnung selbst behält ihre Größe.	Ajoute ou retire de l'espace autour du dessin. Le dessin garde sa taille.	Añade o quita espacio alrededor del dibujo. El dibujo conserva su tamaño.	Přidá nebo ubere místo kolem kresby. Samotná kresba si zachová velikost.	Dodaje lub usuwa miejsce wokół rysunku. Sam rysunek zachowuje rozmiar.
+Align centre	Zentrieren	Centrer	Centrar	Zarovnat na střed	Wyśrodkuj
+Align left	Linksbündig	Aligner à gauche	Alinear a la izquierda	Zarovnat doleva	Wyrównaj do lewej
+Align right	Rechtsbündig	Aligner à droite	Alinear a la derecha	Zarovnat doprava	Wyrównaj do prawej
+All layers	Alle Ebenen	Tous les calques	Todas las capas	Všechny vrstvy	Wszystkie warstwy
+All layers with names, opacity and blend modes.	Alle Ebenen mit Namen, Deckkraft und Mischmodus.	Tous les calques avec noms, opacité et modes de fusion.	Todas las capas con nombre, opacidad y modo de fusión.	Všechny vrstvy s názvy, krytím a režimy prolnutí.	Wszystkie warstwy z nazwami, kryciem i trybami mieszania.
+All layers, for Krita, GIMP and MyPaint.	Alle Ebenen, für Krita, GIMP und MyPaint.	Tous les calques, pour Krita, GIMP et MyPaint.	Todas las capas, para Krita, GIMP y MyPaint.	Všechny vrstvy, pro Krita, GIMP a MyPaint.	Wszystkie warstwy, dla programów Krita, GIMP i MyPaint.
+Alt	Alt	Alt	Alt	Alt	Alt
+Always draws	Zeichnet immer	Dessine toujours	Siempre dibuja	Vždy kreslí	Zawsze rysuje
+Always moves the canvas	Verschiebt immer die Leinwand	Déplace toujours la toile	Siempre mueve el lienzo	Vždy posouvá plátno	Zawsze przesuwa płótno
+Angle	Winkel	Angle	Ángulo	Úhel	Kąt
+Apply	Anwenden	Appliquer	Aplicar	Použít	Zastosuj
+Background	Hintergrund	Arrière-plan	Fondo	Pozadí	Tło
+Background colour	Hintergrundfarbe	Couleur d'arrière-plan	Color de fondo	Barva pozadí	Kolor tła
+Backspace	Rücktaste	Retour arrière	Retroceso	Backspace	Backspace
+Basics	Grundfarben	Couleurs de base	Básicos	Základní	Podstawowe
+Black and white	Schwarz und Weiß	Noir et blanc	Blanco y negro	Černá a bílá	Czarny i biały
+Blend mode	Mischmodus	Mode de fusion	Modo de fusión	Režim prolnutí	Tryb mieszania
+Blur	Weichzeichnen	Flou	Desenfoque	Rozmazání	Rozmycie
+Blur…	Weichzeichnen…	Flou…	Desenfocar…	Rozmazání…	Rozmycie…
+Bold	Fett	Gras	Negrita	Tučné	Pogrubienie
+Brightness	Helligkeit	Luminosité	Brillo	Jas	Jasność
+Brightness and contrast	Helligkeit und Kontrast	Luminosité et contraste	Brillo y contraste	Jas a kontrast	Jasność i kontrast
+Brightness and contrast…	Helligkeit und Kontrast…	Luminosité et contraste…	Brillo y contraste…	Jas a kontrast…	Jasność i kontrast…
+Brush	Pinsel	Pinceau	Pincel	Štětec	Pędzel
+Brush created. The dark parts of the picture paint, white parts stay empty.	Pinsel erstellt. Dunkle Stellen des Bildes malen, weiße bleiben leer.	Pinceau créé. Les zones sombres de l'image peignent, les blanches restent vides.	Pincel creado. Las partes oscuras de la imagen pintan, las blancas quedan vacías.	Štětec vytvořen. Tmavé části obrázku malují, bílé zůstávají prázdné.	Pędzel utworzony. Ciemne części obrazu malują, białe pozostają puste.
+Brush pen	Pinselstift	Feutre-pinceau	Rotulador pincel	Štětcové pero	Pisak pędzelkowy
+Brush saved under "My brushes".	Pinsel unter „Meine Pinsel“ gespeichert.	Pinceau enregistré dans « Mes pinceaux ».	Pincel guardado en «Mis pinceles».	Štětec uložen do „Moje štětce“.	Pędzel zapisany w „Moje pędzle”.
+Brush settings	Pinseleinstellungen	Réglages du pinceau	Ajustes del pincel	Nastavení štětce	Ustawienia pędzla
+Brush size	Pinselgröße	Taille du pinceau	Tamaño del pincel	Velikost štětce	Rozmiar pędzla
+Brush stroke	Pinselstrich	Coup de pinceau	Pincelada	Tah štětcem	Pociągnięcie pędzla
+Brushes	Pinsel	Pinceaux	Pinceles	Štětce	Pędzle
+Brushes and guides	Pinsel und Hilfslinien	Pinceaux et guides	Pinceles y guías	Štětce a vodítka	Pędzle i prowadnice
+Built with ag-psd, fflate and pdf-lib. Works offline once loaded.	Erstellt mit ag-psd, fflate und pdf-lib. Funktioniert nach dem Laden offline.	Réalisé avec ag-psd, fflate et pdf-lib. Fonctionne hors ligne une fois chargé.	Creado con ag-psd, fflate y pdf-lib. Funciona sin conexión una vez cargado.	Vytvořeno s ag-psd, fflate a pdf-lib. Po načtení funguje offline.	Zbudowano z ag-psd, fflate i pdf-lib. Po wczytaniu działa offline.
+Calculating size…	Größe wird berechnet…	Calcul de la taille…	Calculando tamaño…	Počítání velikosti…	Obliczanie rozmiaru…
+Calligraphy pen	Kalligrafiefeder	Plume de calligraphie	Pluma de caligrafía	Kaligrafické pero	Pióro do kaligrafii
+Cancel	Abbrechen	Annuler	Cancelar	Zrušit	Anuluj
+Canvas	Leinwand	Toile	Lienzo	Plátno	Płótno
+Canvas and layers	Leinwand und Ebenen	Toile et calques	Lienzo y capas	Plátno a vrstvy	Płótno i warstwy
+Canvas size	Leinwandgröße	Taille de la toile	Tamaño del lienzo	Velikost plátna	Rozmiar płótna
+Canvas size…	Leinwandgröße…	Taille de la toile…	Tamaño del lienzo…	Velikost plátna…	Rozmiar płótna…
+Chalk	Kreide	Craie	Tiza	Křída	Kreda
+Charcoal	Kohle	Fusain	Carboncillo	Uhel	Węgiel
+Choose a size	Größe wählen	Choisir une taille	Elegir un tamaño	Vybrat velikost	Wybierz rozmiar
+Choose picture…	Bild auswählen…	Choisir une image…	Elegir imagen…	Vybrat obrázek…	Wybierz obraz…
+Clean up a scanned sketch	Gescannte Skizze säubern	Nettoyer un croquis scanné	Limpiar un boceto escaneado	Vyčistit naskenovanou skicu	Oczyść zeskanowany szkic
+Clean up line art	Linien säubern	Nettoyer le trait	Limpiar líneas	Vyčistit linky	Oczyść kontury
+Clean up line art…	Linien säubern…	Nettoyer le trait…	Limpiar líneas…	Vyčistit linky…	Oczyść kontury…
+Clear	Löschen	Effacer	Borrar	Vymazat	Wyczyść
+Clear list	Liste leeren	Vider la liste	Vaciar lista	Vymazat seznam	Wyczyść listę
+Clear my palette	Meine Palette leeren	Vider ma palette	Vaciar mi paleta	Vymazat mou paletu	Wyczyść moją paletę
+Click the picture to pick up a colour. Scroll to zoom.	Klicke ins Bild, um eine Farbe aufzunehmen. Scrollen zum Zoomen.	Cliquez sur l'image pour prélever une couleur. Faites défiler pour zoomer.	Haz clic en la imagen para tomar un color. Desplázate para ampliar.	Kliknutím do obrázku naberete barvu. Kolečkem přiblížíte.	Kliknij obraz, aby pobrać kolor. Przewijaj, aby powiększyć.
+Click where the text should go.	Klicke dorthin, wo der Text stehen soll.	Cliquez à l'endroit où placer le texte.	Haz clic donde quieras poner el texto.	Klikněte, kam má přijít text.	Kliknij miejsce, w którym ma być tekst.
+Click: straight line from the last stroke	Klick: gerade Linie ab dem letzten Strich	Clic : ligne droite depuis le dernier trait	Clic: línea recta desde el último trazo	Kliknutí: rovná čára od posledního tahu	Kliknięcie: prosta linia od ostatniego pociągnięcia
+Clip to the layer below	An Ebene darunter beschneiden	Écrêter sur le calque du dessous	Recortar a la capa inferior	Oříznout podle vrstvy níže	Przytnij do warstwy poniżej
+Close	Schließen	Fermer	Cerrar	Zavřít	Zamknij
+Clouds	Wolken	Nuages	Nubes	Mraky	Chmury
+Colour	Farbe	Couleur	Color	Barva	Kolor
+Colour and layers	Farbe und Ebenen	Couleur et calques	Color y capas	Barva a vrstvy	Kolor i warstwy
+Colour burn	Farbig nachbelichten	Densité couleur +	Subexposición de color	Ztmavit barvy	Ściemnianie koloru
+Colour dodge	Farbig abwedeln	Densité couleur −	Sobreexposición de color	Zesvětlit barvy	Rozjaśnianie koloru
+Colour in line art	Linienbild ausmalen	Colorier un dessin au trait	Colorear un dibujo de líneas	Vybarvit lineární kresbu	Pokoloruj rysunek konturowy
+Colour mixing	Farbmischung	Mélange des couleurs	Mezcla de color	Míchání barev	Mieszanie kolorów
+Colour the lines with the current colour	Linien in der aktuellen Farbe einfärben	Colorer le trait avec la couleur actuelle	Colorear las líneas con el color actual	Obarvit linky aktuální barvou	Pokoloruj linie bieżącym kolorem
+Colour wheel	Farbkreis	Roue chromatique	Rueda de color	Barevné kolo	Koło kolorów
+Coloured pencil	Buntstift	Crayon de couleur	Lápiz de color	Pastelka	Kredka
+Colours you paint with appear here.	Farben, mit denen du malst, erscheinen hier.	Les couleurs que vous utilisez apparaissent ici.	Los colores con los que pintas aparecen aquí.	Zde se objeví barvy, kterými malujete.	Tutaj pojawią się używane kolory.
+Comic	Comic	BD	Cómic	Komiks	Komiks
+Comic page	Comicseite	Planche de BD	Página de cómic	Stránka komiksu	Strona komiksu
+Comma	Komma	Virgule	Coma	Čárka	Przecinek
+Contrast	Kontrast	Contraste	Contraste	Kontrast	Kontrast
+Copied	Kopiert	Copié	Copiado	Zkopírováno	Skopiowano
+Copy	Kopieren	Copier	Copiar	Kopírovat	Kopiuj
+Copy visible to new layer	Sichtbares auf neue Ebene kopieren	Copier le visible sur un nouveau calque	Copiar lo visible a una capa nueva	Zkopírovat viditelné do nové vrstvy	Kopiuj widoczne na nową warstwę
+Copy whole picture	Ganzes Bild kopieren	Copier toute l'image	Copiar toda la imagen	Kopírovat celý obrázek	Kopiuj cały obraz
+Cream	Creme	Crème	Crema	Krémová	Kremowy
+Create	Erstellen	Créer	Crear	Vytvořit	Utwórz
+Crop	Zuschneiden	Rogner	Recortar	Oříznout	Przytnij
+Crop to selection	Auf Auswahl zuschneiden	Rogner à la sélection	Recortar a la selección	Oříznout podle výběru	Przytnij do zaznaczenia
+Ctrl	Strg	Ctrl	Ctrl	Ctrl	Ctrl
+Current colour	Aktuelle Farbe	Couleur actuelle	Color actual	Aktuální barva	Bieżący kolor
+Custom colour	Eigene Farbe	Couleur personnalisée	Color personalizado	Vlastní barva	Własny kolor
+Cut	Ausschneiden	Couper	Cortar	Vyjmout	Wytnij
+Dark	Dunkel	Sombre	Oscuro	Tmavý	Ciemny
+Dark mode	Dunkler Modus	Mode sombre	Modo oscuro	Tmavý režim	Tryb ciemny
+Darken	Abdunkeln	Obscurcir	Oscurecer	Ztmavit	Ściemnij
+Del	Entf	Suppr	Supr	Delete	Delete
+Delete	Löschen	Supprimer	Eliminar	Smazat	Usuń
+Delete brush	Pinsel löschen	Supprimer le pinceau	Eliminar pincel	Smazat štětec	Usuń pędzel
+Delete layer	Ebene löschen	Supprimer le calque	Eliminar capa	Smazat vrstvu	Usuń warstwę
+Delete the brush "{name}"?	Den Pinsel „{name}“ löschen?	Supprimer le pinceau « {name} » ?	¿Eliminar el pincel «{name}»?	Smazat štětec „{name}“?	Usunąć pędzel „{name}”?
+Deselect	Auswahl aufheben	Désélectionner	Deseleccionar	Zrušit výběr	Odznacz
+Difference	Differenz	Différence	Diferencia	Rozdíl	Różnica
+Direction	Richtung	Direction	Dirección	Směr	Kierunek
+Discard all	Alle verwerfen	Tout supprimer	Descartar todo	Zahodit vše	Odrzuć wszystko
+Do you want to save the changes to "{name}" before closing?	Möchtest du die Änderungen an „{name}“ vor dem Schließen speichern?	Voulez-vous enregistrer les modifications de « {name} » avant de fermer ?	¿Quieres guardar los cambios de «{name}» antes de cerrar?	Chcete před zavřením uložit změny v „{name}“?	Czy zapisać zmiany w „{name}” przed zamknięciem?
+Don't save	Nicht speichern	Ne pas enregistrer	No guardar	Neukládat	Nie zapisuj
+drag	ziehen	glisser	arrastrar	tažení	przeciągnij
+Draw a little first. The time-lapse grows with every stroke.	Zeichne zuerst ein wenig. Der Zeitraffer wächst mit jedem Strich.	Dessinez d'abord un peu. L'accéléré grandit à chaque trait.	Dibuja un poco primero. El time-lapse crece con cada trazo.	Nejprve něco nakreslete. Časosběr roste s každým tahem.	Najpierw coś narysuj. Film poklatkowy rośnie z każdym pociągnięciem.
+Draw a mandala	Mandala zeichnen	Dessiner un mandala	Dibujar un mandala	Nakreslit mandalu	Narysuj mandalę
+Draw here with your pen to test it.	Zeichne hier mit deinem Stift, um ihn zu testen.	Dessinez ici avec votre stylet pour le tester.	Dibuja aquí con tu lápiz para probarlo.	Vyzkoušejte zde své pero.	Rysuj tutaj piórem, aby je sprawdzić.
+Draw in perspective	Perspektivisch zeichnen	Dessiner en perspective	Dibujar en perspectiva	Kreslit v perspektivě	Rysuj w perspektywie
+Draw over a faint copy of your picture	Zeichne über eine blasse Kopie deines Bildes	Dessinez sur une copie pâle de votre image	Dibuja sobre una copia tenue de tu imagen	Kreslete přes světlou kopii obrázku	Rysuj po bladej kopii swojego obrazu
+Drawing	Zeichnung	Dessin	Dibujo	Kresba	Rysunek
+Drawing guide	Zeichenhilfe	Guide de dessin	Guía de dibujo	Vodítko pro kreslení	Prowadnica rysowania
+Drawings and pictures	Zeichnungen und Bilder	Dessins et images	Dibujos e imágenes	Kresby a obrázky	Rysunki i obrazy
+Drawings are saved in the open OpenRaster format (.ora), which Krita, GIMP and MyPaint also open.	Zeichnungen werden im offenen OpenRaster-Format (.ora) gespeichert, das auch Krita, GIMP und MyPaint öffnen.	Les dessins sont enregistrés au format ouvert OpenRaster (.ora), que Krita, GIMP et MyPaint ouvrent aussi.	Los dibujos se guardan en el formato abierto OpenRaster (.ora), que también abren Krita, GIMP y MyPaint.	Kresby se ukládají v otevřeném formátu OpenRaster (.ora), který otevře i Krita, GIMP a MyPaint.	Rysunki są zapisywane w otwartym formacie OpenRaster (.ora), który otwierają też Krita, GIMP i MyPaint.
+Draws until a pen is used, then moves the canvas	Zeichnet, bis ein Stift benutzt wird, danach verschiebt er die Leinwand	Dessine jusqu'à l'usage d'un stylet, puis déplace la toile	Dibuja hasta que se use un lápiz; después mueve el lienzo	Kreslí, dokud nepoužijete pero, pak posouvá plátno	Rysuje do pierwszego użycia pióra, potem przesuwa płótno
+Drop a picture to add it as a layer, or a drawing to open it	Bild ablegen, um es als Ebene hinzuzufügen, oder Zeichnung ablegen, um sie zu öffnen	Déposez une image pour l'ajouter comme calque, ou un dessin pour l'ouvrir	Suelta una imagen para añadirla como capa, o un dibujo para abrirlo	Pusťte obrázek pro přidání jako vrstvy, nebo kresbu pro otevření	Upuść obraz, aby dodać go jako warstwę, lub rysunek, aby go otworzyć
+Dry brush blender	Trockener Mischpinsel	Estompe à poils secs	Difuminador de pincel seco	Suchý roztírací štětec	Suchy pędzel do rozcierania
+Dry ink	Trockene Tinte	Encre sèche	Tinta seca	Suchý inkoust	Suchy tusz
+Duplicate layer	Ebene duplizieren	Dupliquer le calque	Duplicar capa	Duplikovat vrstvu	Powiel warstwę
+Edit	Bearbeiten	Modifier	Editar	Upravit	Edytuj
+Edit a PSD file	PSD-Datei bearbeiten	Modifier un fichier PSD	Editar un archivo PSD	Upravit soubor PSD	Edytuj plik PSD
+Ellipse	Ellipse	Ellipse	Elipse	Elipsa	Elipsa
+Ellipse selection	Ellipsenauswahl	Sélection elliptique	Selección elíptica	Eliptický výběr	Zaznaczenie eliptyczne
+Enter	Eingabe	Entrée	Intro	Enter	Enter
+Erase	Radieren	Gomme	Borrar	Gumovat	Gumka
+Eraser	Radierer	Gomme	Borrador	Guma	Gumka
+Escape	Esc	Échap	Esc	Esc	Esc
+Every layer as its own transparent picture.	Jede Ebene als eigenes transparentes Bild.	Chaque calque comme image transparente.	Cada capa como imagen transparente.	Každá vrstva jako samostatný průhledný obrázek.	Każda warstwa jako osobny przezroczysty obraz.
+Every stroke repeats around the centre	Jeder Strich wiederholt sich um die Mitte	Chaque trait se répète autour du centre	Cada trazo se repite alrededor del centro	Každý tah se opakuje kolem středu	Każde pociągnięcie powtarza się wokół środka
+Exclusion	Ausschluss	Exclusion	Exclusión	Vyloučit	Wykluczenie
+Export	Exportieren	Exporter	Exportar	Exportovat	Eksportuj
+Exporting…	Exportiere …	Exportation…	Exportando…	Exportuji…	Eksportowanie…
+Export…	Exportieren…	Exporter…	Exportar…	Exportovat…	Eksportuj…
+File	Datei	Fichier	Archivo	Soubor	Plik
+Files	Dateien	Fichiers	Archivos	Soubory	Pliki
+Fill	Füllen	Remplir	Rellenar	Vyplnit	Wypełnij
+Fill area	Fläche füllen	Remplir une zone	Rellenar zona	Vyplnit plochu	Wypełnij obszar
+Fill under lines	Unter Linien füllen	Remplir sous le trait	Rellenar bajo las líneas	Vyplnit i pod linkami	Wypełnij pod liniami
+Fill with colour	Mit Farbe füllen	Remplir de couleur	Rellenar con color	Vyplnit barvou	Wypełnij kolorem
+Filled	Gefüllt	Rempli	Relleno	Vyplněné	Wypełniony
+Finger	Finger	Doigt	Dedo	Prst	Palec
+Fit to window	An Fenster anpassen	Ajuster à la fenêtre	Ajustar a la ventana	Přizpůsobit oknu	Dopasuj do okna
+Fixed	Fest	Fixe	Fija	Pevný	Stały
+Flat brush	Flachpinsel	Pinceau plat	Pincel plano	Plochý štětec	Pędzel płaski
+Flip drawing horizontally	Zeichnung horizontal spiegeln	Retourner le dessin horizontalement	Voltear el dibujo en horizontal	Převrátit kresbu vodorovně	Odbij rysunek w poziomie
+Flip drawing vertically	Zeichnung vertikal spiegeln	Retourner le dessin verticalement	Voltear el dibujo en vertical	Převrátit kresbu svisle	Odbij rysunek w pionie
+Flip horizontally	Horizontal spiegeln	Retourner horizontalement	Voltear horizontalmente	Převrátit vodorovně	Odbij w poziomie
+Flip vertically	Vertikal spiegeln	Retourner verticalement	Voltear verticalmente	Převrátit svisle	Odbij w pionie
+Flow	Farbfluss	Débit	Flujo	Hustota	Przepływ
+Follows the stroke	Folgt dem Strich	Suit le trait	Sigue el trazo	Podle tahu	Zgodnie z ruchem
+Font	Schrift	Police	Fuente	Písmo	Czcionka
+Formats	Formate	Formats	Formatos	Formáty	Formaty
+Four parts	Vier Teile	Quatre parties	Cuatro partes	Čtyři části	Cztery części
+Full HD	Full HD	Full HD	Full HD	Full HD	Full HD
+Full screen	Vollbild	Plein écran	Pantalla completa	Celá obrazovka	Pełny ekran
+Gouache	Gouache	Gouache	Gouache	Kvaš	Gwasz
+Gradient	Verlauf	Dégradé	Degradado	Přechod	Gradient
+Grass	Gras	Herbe	Hierba	Tráva	Trawa
+Grey	Grau	Gris	Gris	Šedá	Szary
+Grid	Raster	Grille	Cuadrícula	Mřížka	Siatka
+Grid size	Rastergröße	Taille de la grille	Tamaño de la cuadrícula	Velikost mřížky	Rozmiar siatki
+Guide lines that your strokes snap to	Hilfslinien, an denen deine Striche einrasten	Des lignes guides qui aimantent vos traits	Líneas guía a las que se ajustan tus trazos	Vodicí čáry, ke kterým se tahy přichytí	Linie pomocnicze, do których przyciągane są pociągnięcia
+Guides and symmetry	Hilfslinien und Symmetrie	Guides et symétrie	Guías y simetría	Vodítka a symetrie	Prowadnice i symetria
+Guides are only shown while you draw. They never appear in exported pictures.	Hilfslinien siehst nur du beim Zeichnen. In exportierten Bildern erscheinen sie nie.	Les guides ne s'affichent que pendant le dessin. Ils n'apparaissent jamais dans les images exportées.	Las guías solo se ven mientras dibujas. Nunca aparecen en las imágenes exportadas.	Vodítka vidíte jen při kreslení. V exportovaných obrázcích se nikdy neobjeví.	Prowadnice widać tylko podczas rysowania. Nigdy nie pojawiają się w eksportowanych obrazach.
+Handwriting	Handschrift	Manuscrite	Manuscrita	Ručně psané	Odręczne
+Hard eraser	Harter Radierer	Gomme dure	Borrador duro	Tvrdá guma	Twarda gumka
+Hard light	Hartes Licht	Lumière crue	Luz fuerte	Tvrdé světlo	Ostre światło
+Hard pixels on a small canvas with a grid	Harte Pixel auf kleiner Leinwand mit Raster	Des pixels nets sur une petite toile quadrillée	Píxeles nítidos en un lienzo pequeño con cuadrícula	Ostré pixely na malém plátně s mřížkou	Ostre piksele na małym płótnie z siatką
+Hardness	Härte	Dureté	Dureza	Tvrdost	Twardość
+Height (px)	Höhe (px)	Hauteur (px)	Alto (px)	Výška (px)	Wysokość (px)
+Help	Hilfe	Aide	Ayuda	Nápověda	Pomoc
+Hex colour	Hex-Farbe	Couleur hexadécimale	Color hexadecimal	Hex barva	Kolor hex
+Hide all panels	Alle Leisten ausblenden	Masquer tous les panneaux	Ocultar todos los paneles	Skrýt všechny panely	Ukryj wszystkie panele
+Hide layer	Ebene ausblenden	Masquer le calque	Ocultar capa	Skrýt vrstvu	Ukryj warstwę
+Hold still at the end of a stroke	Am Ende eines Strichs stillhalten	Restez immobile à la fin d'un trait	Mantén quieto al final de un trazo	Na konci tahu chvíli podržte	Przytrzymaj na końcu pociągnięcia
+Hold still at the end of a stroke to get a perfect shape	Am Ende eines Strichs stillhalten, um eine perfekte Form zu erhalten	Rester immobile à la fin d'un trait pour obtenir une forme parfaite	Mantener quieto al final de un trazo para obtener una forma perfecta	Podržením na konci tahu získáte přesný tvar	Przytrzymaj na końcu pociągnięcia, aby uzyskać idealny kształt
+Hold to move the canvas	Halten, um die Leinwand zu verschieben	Maintenir pour déplacer la toile	Mantener para mover el lienzo	Podržením posouváte plátno	Przytrzymaj, aby przesuwać płótno
+Home	Pos1	Début	Inicio	Home	Home
+Hue	Farbton	Teinte	Tono	Odstín	Barwa
+Hue, saturation, lightness	Farbton, Sättigung, Helligkeit	Teinte, saturation, luminosité	Tono, saturación, luminosidad	Odstín, sytost, světlost	Barwa, nasycenie, jasność
+Hue, saturation, lightness…	Farbton, Sättigung, Helligkeit…	Teinte, saturation, luminosité…	Tono, saturación, luminosidad…	Odstín, sytost, světlost…	Barwa, nasycenie, jasność…
+Image	Bild	Image	Imagen	Obrázek	Obraz
+Image size	Bildgröße	Taille d'image	Tamaño de imagen	Velikost obrázku	Rozmiar obrazu
+Image size…	Bildgröße…	Taille de l'image…	Tamaño de imagen…	Velikost obrázku…	Rozmiar obrazu…
+Imprint	Impressum	Mentions légales	Aviso legal	Tiráž	Nota prawna
+Ink	Tinte	Encre	Tinta	Inkoust	Tusz
+Ink pen	Tuschestift	Stylo à encre	Pluma de tinta	Inkoustové pero	Pióro z tuszem
+Ink splatter	Tintenspritzer	Éclaboussures d'encre	Salpicaduras de tinta	Inkoustové skvrny	Rozbryzgi tuszu
+Invert colours	Farben umkehren	Inverser les couleurs	Invertir colores	Invertovat barvy	Odwróć kolory
+Invert selection	Auswahl umkehren	Inverser la sélection	Invertir selección	Invertovat výběr	Odwróć zaznaczenie
+Isometric	Isometrisch	Isométrique	Isométrica	Izometrie	Izometria
+Italic	Kursiv	Italique	Cursiva	Kurzíva	Kursywa
+JPEG	JPEG	JPEG	JPEG	JPEG	JPEG
+JPEG picture	JPEG-Bild	Image JPEG	Imagen JPEG	Obrázek JPEG	Obraz JPEG
+Keep a photo or model sheet beside your drawing. It is not part of the picture.	Lege ein Foto oder eine Vorlage neben deine Zeichnung. Es ist nicht Teil des Bildes.	Gardez une photo ou un modèle à côté de votre dessin. Il ne fait pas partie de l'image.	Ten una foto o un modelo junto a tu dibujo. No forma parte de la imagen.	Mějte vedle kresby fotku nebo předlohu. Není součástí obrázku.	Trzymaj zdjęcie lub wzór obok rysunku. Nie jest częścią obrazu.
+Keep hard pixel edges	Harte Pixelkanten behalten	Garder les pixels nets	Mantener píxeles nítidos	Zachovat ostré hrany pixelů	Zachowaj ostre krawędzie pikseli
+Keep the overlap	Schnittmenge behalten	Garder l'intersection	Conservar la intersección	Ponechat průnik	Zachowaj część wspólną
+Keyboard shortcuts	Tastenkürzel	Raccourcis clavier	Atajos de teclado	Klávesové zkratky	Skróty klawiszowe
+Kraft	Kraftpapier	Kraft	Kraft	Kraftový papír	Kraft
+Landscape	Landschaft	Paysage	Paisaje	Krajina	Pejzaż
+Language	Sprache	Langue	Idioma	Jazyk	Język
+Large sketch	Große Skizze	Grand croquis	Boceto grande	Velká skica	Duży szkic
+Lasso	Lasso	Lasso	Lazo	Laso	Lasso
+Lasso selection	Lasso-Auswahl	Sélection au lasso	Selección con lazo	Výběr lasem	Zaznaczenie lassem
+Layer	Ebene	Calque	Capa	Vrstva	Warstwa
+Layer opacity	Ebenendeckkraft	Opacité du calque	Opacidad de la capa	Krytí vrstvy	Krycie warstwy
+Layer {n}	Ebene {n}	Calque {n}	Capa {n}	Vrstva {n}	Warstwa {n}
+Layers	Ebenen	Calques	Capas	Vrstvy	Warstwy
+Layers as PNG (ZIP)	Ebenen als PNG (ZIP)	Calques en PNG (ZIP)	Capas como PNG (ZIP)	Vrstvy jako PNG (ZIP)	Warstwy jako PNG (ZIP)
+Leaves	Blätter	Feuilles	Hojas	Listí	Liście
+left	links	gauche	izquierda	vlevo	lewo
+Left and right	Links und rechts	Gauche et droite	Izquierda y derecha	Vlevo a vpravo	Lewo i prawo
+Length	Länge	Longueur	Duración	Délka	Długość
+Light	Hell	Clair	Claro	Světlý	Jasny
+Light mode	Heller Modus	Mode clair	Modo claro	Světlý režim	Tryb jasny
+Lighten	Aufhellen	Éclaircir	Aclarar	Zesvětlit	Rozjaśnij
+Lightness	Helligkeit	Luminosité	Luminosidad	Světlost	Jasność
+line	Zeile	ligne	línea	řádek	wiersz
+Line	Linie	Ligne	Línea	Čára	Linia
+Line art	Linien	Trait	Líneas	Linky	Kontury
+Linear	Linear	Linéaire	Lineal	Lineární	Liniowy
+Lines and shapes	Linien und Formen	Lignes et formes	Líneas y formas	Čáry a tvary	Linie i kształty
+Lines stay on top while you paint below	Die Linien bleiben oben, du malst darunter	Le trait reste au-dessus, vous peignez dessous	Las líneas quedan encima mientras pintas debajo	Linky zůstávají nahoře, malujete pod nimi	Linie zostają na wierzchu, malujesz pod nimi
+Lock layer	Ebene sperren	Verrouiller le calque	Bloquear capa	Zamknout vrstvu	Zablokuj warstwę
+Lock transparency	Transparenz sperren	Verrouiller la transparence	Bloquear transparencia	Zamknout průhlednost	Zablokuj przezroczystość
+Lossless, can be transparent. Best for most uses.	Verlustfrei, auch transparent. Für die meisten Zwecke am besten.	Sans perte, transparence possible. Idéal dans la plupart des cas.	Sin pérdida, admite transparencia. Lo mejor en la mayoría de los casos.	Bezeztrátový, může být průhledný. Nejlepší pro většinu použití.	Bezstratny, może być przezroczysty. Najlepszy w większości przypadków.
+Luminosity	Luminanz	Luminosité	Luminosidad	Světelnost	Jaskrawość
+Magic wand	Zauberstab	Baguette magique	Varita mágica	Kouzelná hůlka	Różdżka
+Make a palette from a picture…	Palette aus einem Bild erstellen…	Créer une palette à partir d'une image…	Crear una paleta desde una imagen…	Vytvořit paletu z obrázku…	Utwórz paletę z obrazu…
+Make a palette from this drawing	Palette aus dieser Zeichnung erstellen	Créer une palette à partir de ce dessin	Crear una paleta desde este dibujo	Vytvořit paletu z této kresby	Utwórz paletę z tego rysunku
+Make pixel art	Pixel-Art erstellen	Faire du pixel art	Hacer pixel art	Vytvořit pixel art	Stwórz pixel art
+Make the background transparent	Hintergrund transparent machen	Rendre l'arrière-plan transparent	Hacer transparente el fondo	Zprůhlednit pozadí	Ustaw przezroczyste tło
+Mandala	Mandala	Mandala	Mandala	Mandala	Mandala
+Marker	Marker	Marqueur	Rotulador	Fix	Marker
+Menu	Menü	Menu	Menú	Nabídka	Menu
+Merge down	Mit Ebene darunter verschmelzen	Fusionner avec le calque inférieur	Combinar hacia abajo	Sloučit dolů	Scal w dół
+Merge visible layers	Sichtbare Ebenen verschmelzen	Fusionner les calques visibles	Combinar capas visibles	Sloučit viditelné vrstvy	Scal widoczne warstwy
+Mirror every segment	Jedes Segment spiegeln	Refléter chaque segment	Reflejar cada segmento	Zrcadlit každý díl	Odbij każdy segment
+Mirror view	Ansicht spiegeln	Vue en miroir	Vista en espejo	Zrcadlit zobrazení	Widok lustrzany
+Mirror view: spot mistakes with fresh eyes	Ansicht spiegeln: Fehler mit frischem Blick sehen	Vue en miroir : repérer les erreurs d'un œil neuf	Vista en espejo: detecta errores con otros ojos	Zrcadlit zobrazení: chyby uvidíte novýma očima	Widok lustrzany: zobacz błędy świeżym okiem
+Monospace	Festbreite	Chasse fixe	Monoespaciada	Neproporcionální	Stałej szerokości
+More	Mehr	Plus	Más	Více	Więcej
+Move and transform	Verschieben und transformieren	Déplacer et transformer	Mover y transformar	Přesunout a transformovat	Przesuń i przekształć
+Move centre and vanishing points on the canvas	Mitte und Fluchtpunkte auf der Leinwand verschieben	Déplacer le centre et les points de fuite sur la toile	Mover el centro y los puntos de fuga en el lienzo	Přesouvat střed a úběžníky na plátně	Przesuwaj środek i punkty zbiegu na płótnie
+Move down	Nach unten	Descendre	Bajar	Posunout dolů	W dół
+Move layer	Ebene verschieben	Déplacer le calque	Mover capa	Přesunout vrstvu	Przenieś warstwę
+Move the canvas	Leinwand verschieben	Déplacer la toile	Mover el lienzo	Posunout plátno	Przesuń płótno
+Move the canvas (or hold Space)	Leinwand verschieben (oder Leertaste halten)	Déplacer la toile (ou maintenir Espace)	Mover el lienzo (o mantén Espacio)	Posunout plátno (nebo držte mezerník)	Przesuń płótno (lub przytrzymaj spację)
+Move up	Nach oben	Monter	Subir	Posunout nahoru	W górę
+Move, zoom and turn the canvas.	Leinwand verschieben, zoomen und drehen.	Déplacer, zoomer et tourner la toile.	Mover, ampliar y girar el lienzo.	Posun, přiblížení a otočení plátna.	Przesuwanie, powiększanie i obracanie płótna.
+Multiply	Multiplizieren	Produit	Multiplicar	Násobit	Pomnóż
+My brushes	Meine Pinsel	Mes pinceaux	Mis pinceles	Moje štětce	Moje pędzle
+My palette	Meine Palette	Ma palette	Mi paleta	Moje paleta	Moja paleta
+Name	Name	Nom	Nombre	Název	Nazwa
+New brush from picture…	Neuer Pinsel aus Bild…	Nouveau pinceau à partir d'une image…	Nuevo pincel desde imagen…	Nový štětec z obrázku…	Nowy pędzel z obrazu…
+New drawing	Neue Zeichnung	Nouveau dessin	Nuevo dibujo	Nová kresba	Nowy rysunek
+New drawing…	Neue Zeichnung…	Nouveau dessin…	Nuevo dibujo…	Nová kresba…	Nowy rysunek…
+New layer	Neue Ebene	Nouveau calque	Nueva capa	Nová vrstva	Nowa warstwa
+New selection	Neue Auswahl	Nouvelle sélection	Nueva selección	Nový výběr	Nowe zaznaczenie
+No colour	Keine Farbe	Aucune couleur	Sin color	Bez barvy	Brak koloru
+no colour	keine Farbe	aucune couleur	sin color	bez barvy	brak koloru
+None	Keine	Aucun	Ninguno	Žádné	Brak
+none	keine	aucune	ninguno	žádná	brak
+Normal	Normal	Normal	Normal	Normální	Normalnie
+Off	Aus	Désactivé	Desactivado	Vypnuto	Wyłączone
+Offline · private	Offline · privat	Hors ligne · privé	Sin conexión · privado	Offline · soukromé	Offline · prywatnie
+Oil paint (mixes)	Ölfarbe (mischt sich)	Peinture à l'huile (se mélange)	Óleo (se mezcla)	Olejová barva (míchá se)	Farba olejna (miesza się)
+OK	OK	OK	Aceptar	OK	OK
+Once you use a pen, fingers only move the canvas. You can change this under Edit, Pen, mouse and touch.	Sobald du einen Stift benutzt, verschieben Finger nur noch die Leinwand. Ändern kannst du das unter Bearbeiten, Stift, Maus und Finger.	Dès que vous utilisez un stylet, les doigts ne font que déplacer la toile. Modifiable dans Modifier, Stylet, souris et doigt.	Cuando usas un lápiz, los dedos solo mueven el lienzo. Puedes cambiarlo en Editar, Lápiz, ratón y dedo.	Jakmile použijete pero, prsty jen posouvají plátno. Změníte to v nabídce Upravit, Pero, myš a dotyk.	Gdy użyjesz pióra, palce tylko przesuwają płótno. Zmienisz to w menu Edycja, Pióro, mysz i dotyk.
+One finger	Ein Finger	Un doigt	Un dedo	Jeden prst	Jeden palec
+Only connected	Nur zusammenhängend	Zone contiguë	Solo contiguo	Jen souvislé	Tylko połączone
+Opacity	Deckkraft	Opacité	Opacidad	Krytí	Krycie
+Opacity 10 % to 100 %	Deckkraft 10 % bis 100 %	Opacité de 10 % à 100 %	Opacidad del 10 % al 100 %	Krytí 10 % až 100 %	Krycie od 10% do 100%
+Open	Öffnen	Ouvrir	Abrir	Otevřít	Otwórz
+Open Photoshop layers and save them again	Photoshop-Ebenen öffnen und wieder speichern	Ouvrir des calques Photoshop et les réenregistrer	Abre capas de Photoshop y guárdalas de nuevo	Otevřete vrstvy z Photoshopu a zase je uložte	Otwórz warstwy Photoshopa i zapisz je ponownie
+Open recent	Zuletzt geöffnet	Ouvrir un fichier récent	Abrir reciente	Otevřít nedávné	Otwórz ostatnie
+Opening…	Wird geöffnet…	Ouverture…	Abriendo…	Otevírání…	Otwieranie…
+OpenRaster (ORA)	OpenRaster (ORA)	OpenRaster (ORA)	OpenRaster (ORA)	OpenRaster (ORA)	OpenRaster (ORA)
+Open…	Öffnen…	Ouvrir…	Abrir…	Otevřít…	Otwórz…
+ORA, PSD, PNG, JPG, WebP and more	ORA, PSD, PNG, JPG, WebP und mehr	ORA, PSD, PNG, JPG, WebP et plus	ORA, PSD, PNG, JPG, WebP y más	ORA, PSD, PNG, JPG, WebP a další	ORA, PSD, PNG, JPG, WebP i inne
+Outline	Kontur	Contour	Contorno	Obrys	Obrys
+Overlay	Ineinanderkopieren	Incrustation	Superponer	Překrýt	Nakładka
+Paint	Malen	Peinture	Pintura	Malba	Malowanie
+Painting	Malen	Peindre	Pintar	Malování	Malowanie
+Palette options	Palettenoptionen	Options de la palette	Opciones de la paleta	Možnosti palety	Opcje palety
+Palm on the screen	Handballen auf dem Display	Paume sur l'écran	La palma en la pantalla	Dlaň na obrazovce	Dłoń na ekranie
+Paper	Papier	Papier	Papel	Papír	Papier
+Paper texture	Papierstruktur	Texture du papier	Textura del papel	Struktura papíru	Faktura papieru
+Paste	Einfügen	Coller	Pegar	Vložit	Wklej
+Pasted picture	Eingefügtes Bild	Image collée	Imagen pegada	Vložený obrázek	Wklejony obraz
+Pastel	Pastell	Pastel	Pastel	Pastelové	Pastelowe
+PDF	PDF	PDF	PDF	PDF	PDF
+Pen	Stift	Stylet	Lápiz	Pero	Pióro
+Pen pressure	Stiftdruck	Pression du stylet	Presión del lápiz	Přítlak pera	Nacisk pióra
+Pen response (soft to firm)	Druckempfindlichkeit (weich bis fest)	Réponse du stylet (douce à ferme)	Respuesta del lápiz (suave a firme)	Odezva pera (měkká až tvrdá)	Reakcja pióra (miękka do twardej)
+Pen, mouse and touch	Stift, Maus und Finger	Stylet, souris et doigt	Lápiz, ratón y dedo	Pero, myš a dotyk	Pióro, mysz i dotyk
+Pen, mouse and touch…	Stift, Maus und Finger…	Stylet, souris et doigt…	Lápiz, ratón y dedo…	Pero, myš a dotyk…	Pióro, mysz i dotyk…
+Pencil	Bleistift	Crayon	Lápiz	Tužka	Ołówek
+Pencil eraser	Bleistiftradierer	Gomme à crayon	Goma de lápiz	Guma na tužku	Gumka do ołówka
+Perspective	Perspektive	Perspective	Perspectiva	Perspektiva	Perspektywa
+Phone wallpaper	Handyhintergrund	Fond d'écran de téléphone	Fondo de móvil	Tapeta na mobil	Tapeta na telefon
+Photoshop (PSD)	Photoshop (PSD)	Photoshop (PSD)	Photoshop (PSD)	Photoshop (PSD)	Photoshop (PSD)
+Photoshop file (PSD)	Photoshop-Datei (PSD)	Fichier Photoshop (PSD)	Archivo de Photoshop (PSD)	Soubor Photoshopu (PSD)	Plik Photoshopa (PSD)
+Pick a colour	Farbe aufnehmen	Prélever une couleur	Tomar un color	Nabrat barvu	Pobierz kolor
+Pick a colour (hold Alt while painting)	Farbe aufnehmen (beim Malen Alt halten)	Prélever une couleur (maintenir Alt en peignant)	Tomar un color (mantén Alt al pintar)	Nabrat barvu (při malování držte Alt)	Pobierz kolor (przytrzymaj Alt podczas malowania)
+Pick a colour from the drawing	Farbe aus der Zeichnung aufnehmen	Prélever une couleur dans le dessin	Tomar un color del dibujo	Nabrat barvu z kresby	Pobierz kolor z rysunku
+Pick a colour while painting	Farbe beim Malen aufnehmen	Prélever une couleur en peignant	Tomar un color al pintar	Nabrat barvu při malování	Pobierz kolor podczas malowania
+Picture	Bild	Image	Imagen	Obrázek	Obraz
+Picture as new layer…	Bild als neue Ebene…	Image comme nouveau calque…	Imagen como capa nueva…	Obrázek jako nová vrstva…	Obraz jako nowa warstwa…
+Picture copied	Bild kopiert	Image copiée	Imagen copiada	Obrázek zkopírován	Obraz skopiowany
+Pixel	Pixel	Pixel	Píxel	Pixel	Piksel
+Pixel art	Pixel-Art	Pixel art	Pixel art	Pixel art	Pixel art
+Pixel eraser	Pixelradierer	Gomme pixel	Borrador de píxeles	Pixelová guma	Gumka pikselowa
+PNG	PNG	PNG	PNG	PNG	PNG
+PNG picture	PNG-Bild	Image PNG	Imagen PNG	Obrázek PNG	Obraz PNG
+Portrait post	Beitrag im Hochformat	Publication portrait	Publicación vertical	Příspěvek na výšku	Post pionowy
+Position of the drawing	Position der Zeichnung	Position du dessin	Posición del dibujo	Umístění kresby	Położenie rysunku
+Postcard	Postkarte	Carte postale	Postal	Pohlednice	Pocztówka
+Poster	Plakat	Affiche	Cartel	Plakát	Plakat
+Pressure and tilt shape the stroke. The eraser end of the pen erases, its side button picks up a colour.	Druck und Neigung formen den Strich. Das Radiererende des Stifts radiert, die Seitentaste nimmt eine Farbe auf.	La pression et l'inclinaison façonnent le trait. Le bout gomme du stylet efface, son bouton latéral prélève une couleur.	La presión y la inclinación dan forma al trazo. El extremo borrador del lápiz borra y su botón lateral toma un color.	Přítlak a náklon tvarují tah. Konec pera s gumou maže, boční tlačítko nabírá barvu.	Nacisk i pochylenie kształtują linię. Końcówka z gumką wymazuje, a boczny przycisk pobiera kolor.
+Pressure changes opacity	Druck ändert Deckkraft	La pression change l'opacité	La presión cambia la opacidad	Přítlak mění krytí	Nacisk zmienia krycie
+Pressure changes size	Druck ändert Größe	La pression change la taille	La presión cambia el tamaño	Přítlak mění velikost	Nacisk zmienia rozmiar
+Pressure {p} %	Druck {p} %	Pression {p} %	Presión {p} %	Přítlak {p} %	Nacisk {p}%
+Print (300 dpi)	Druck (300 dpi)	Impression (300 dpi)	Impresión (300 ppp)	Tisk (300 dpi)	Druk (300 dpi)
+Print…	Drucken…	Imprimer…	Imprimir…	Tisk…	Drukuj…
+Privacy	Datenschutz	Confidentialité	Privacidad	Ochrana soukromí	Prywatność
+Profile picture	Profilbild	Photo de profil	Foto de perfil	Profilový obrázek	Zdjęcie profilowe
+Properties panel	Eigenschaften-Leiste	Panneau des propriétés	Panel de propiedades	Panel vlastností	Panel właściwości
+Quality	Qualität	Qualité	Calidad	Kvalita	Jakość
+Radial	Radial	Radial	Radial	Kruhový	Radialny
+Radius	Radius	Rayon	Radio	Poloměr	Promień
+Random	Zufällig	Aléatoire	Aleatoria	Náhodný	Losowy
+Random colour	Zufällige Farbe	Couleur aléatoire	Color aleatorio	Náhodná barva	Losowy kolor
+Random opacity	Zufällige Deckkraft	Opacité aléatoire	Opacidad aleatoria	Náhodné krytí	Losowe krycie
+Random size	Zufällige Größe	Taille aléatoire	Tamaño aleatorio	Náhodná velikost	Losowy rozmiar
+Recent colours	Letzte Farben	Couleurs récentes	Colores recientes	Nedávné barvy	Ostatnie kolory
+Recent drawings	Letzte Zeichnungen	Dessins récents	Dibujos recientes	Nedávné kresby	Ostatnie rysunki
+Recolour layer	Ebene umfärben	Recolorer le calque	Recolorear capa	Přebarvit vrstvu	Przekoloruj warstwę
+Recording video…	Video wird aufgenommen…	Enregistrement de la vidéo…	Grabando vídeo…	Nahrávání videa…	Nagrywanie filmu…
+Rectangle	Rechteck	Rectangle	Rectángulo	Obdélník	Prostokąt
+Rectangle selection	Rechteckauswahl	Sélection rectangulaire	Selección rectangular	Obdélníkový výběr	Zaznaczenie prostokątne
+Redo	Wiederholen	Rétablir	Rehacer	Znovu	Ponów
+Redo: {what}	Wiederholt: {what}	Rétabli : {what}	Rehecho: {what}	Znovu: {what}	Ponowiono: {what}
+Reference picture	Referenzbild	Image de référence	Imagen de referencia	Referenční obrázek	Obraz referencyjny
+Remove	Entfernen	Supprimer	Quitar	Odstranit	Usuń
+Remove colour	Farbe entfernen	Retirer la couleur	Quitar color	Odebrat barvu	Usuń kolor
+Remove from list	Aus Liste entfernen	Retirer de la liste	Quitar de la lista	Odebrat ze seznamu	Usuń z listy
+Remove paper and smudges	Papier und Flecken entfernen	Retirer le papier et les taches	Quitar papel y manchas	Odstranit papír a šmouhy	Usuń papier i smugi
+Removes the paper from a scan or photo of a sketch and keeps the lines on a transparent layer.	Entfernt das Papier aus einem Scan oder Foto einer Skizze und behält die Linien auf einer transparenten Ebene.	Retire le papier d'un scan ou d'une photo de croquis et garde le trait sur un calque transparent.	Quita el papel de un escaneo o foto de un boceto y conserva las líneas en una capa transparente.	Odstraní papír ze skenu nebo fotky skici a linky ponechá na průhledné vrstvě.	Usuwa papier ze skanu lub zdjęcia szkicu i zostawia linie na przezroczystej warstwie.
+Rename layer	Ebene umbenennen	Renommer le calque	Cambiar nombre de capa	Přejmenovat vrstvu	Zmień nazwę warstwy
+Rename layer…	Ebene umbenennen…	Renommer le calque…	Renombrar capa…	Přejmenovat vrstvu…	Zmień nazwę warstwy…
+Reset	Zurücksetzen	Réinitialiser	Restablecer	Obnovit	Resetuj
+Reset positions	Positionen zurücksetzen	Réinitialiser les positions	Restablecer posiciones	Obnovit polohy	Przywróć położenia
+Reset this brush	Diesen Pinsel zurücksetzen	Réinitialiser ce pinceau	Restablecer este pincel	Obnovit tento štětec	Przywróć ten pędzel
+Resolution (dpi)	Auflösung (dpi)	Résolution (dpi)	Resolución (ppp)	Rozlišení (dpi)	Rozdzielczość (dpi)
+right	rechts	droite	derecha	vpravo	prawo
+Rotate 90° right	90° nach rechts drehen	Pivoter de 90° à droite	Girar 90° a la derecha	Otočit o 90° doprava	Obróć o 90° w prawo
+Rotate drawing	Zeichnung drehen	Pivoter le dessin	Girar dibujo	Otočit kresbu	Obróć rysunek
+Rotate drawing left	Zeichnung nach links drehen	Pivoter le dessin à gauche	Girar dibujo a la izquierda	Otočit kresbu doleva	Obróć rysunek w lewo
+Rotate drawing right	Zeichnung nach rechts drehen	Pivoter le dessin à droite	Girar dibujo a la derecha	Otočit kresbu doprava	Obróć rysunek w prawo
+Rough paper	Raues Papier	Papier rugueux	Papel rugoso	Hrubý papír	Szorstki papier
+Round brush	Rundpinsel	Pinceau rond	Pincel redondo	Kulatý štětec	Pędzel okrągły
+Roundness	Rundung	Rondeur	Redondez	Zaoblení	Zaokrąglenie
+Same as system	Wie System	Comme le système	Igual que el sistema	Podle systému	Jak w systemie
+Sans serif	Serifenlos	Sans empattement	Sin serifa	Bezpatkové	Bezszeryfowa
+Saturation	Sättigung	Saturation	Saturación	Sytost	Nasycenie
+Save	Speichern	Enregistrer	Guardar	Uložit	Zapisz
+Save as new brush	Als neuen Pinsel speichern	Enregistrer comme nouveau pinceau	Guardar como pincel nuevo	Uložit jako nový štětec	Zapisz jako nowy pędzel
+Save as new brush…	Als neuen Pinsel speichern…	Enregistrer comme nouveau pinceau…	Guardar como pincel nuevo…	Uložit jako nový štětec…	Zapisz jako nowy pędzel…
+Save as…	Speichern unter…	Enregistrer sous…	Guardar como…	Uložit jako…	Zapisz jako…
+Save changes?	Änderungen speichern?	Enregistrer les modifications ?	¿Guardar los cambios?	Uložit změny?	Zapisać zmiany?
+Save video	Video speichern	Enregistrer la vidéo	Guardar vídeo	Uložit video	Zapisz film
+Saved	Gespeichert	Enregistré	Guardado	Uloženo	Zapisano
+Saved as {name}	Gespeichert als {name}	Enregistré sous {name}	Guardado como {name}	Uloženo jako {name}	Zapisano jako {name}
+Saving…	Wird gespeichert…	Enregistrement…	Guardando…	Ukládání…	Zapisywanie…
+Scales the whole drawing with all layers.	Skaliert die ganze Zeichnung mit allen Ebenen.	Redimensionne tout le dessin avec tous ses calques.	Escala todo el dibujo con todas sus capas.	Změní velikost celé kresby se všemi vrstvami.	Skaluje cały rysunek ze wszystkimi warstwami.
+Scatter	Streuung	Dispersion	Dispersión	Rozptyl	Rozproszenie
+Screen	Negativ multiplizieren	Superposition	Trama	Závoj	Ekran
+Screen sizes	Bildschirm	Écran	Pantalla	Obrazovka	Ekran
+Second colour: click to swap	Zweite Farbe: zum Tauschen klicken	Seconde couleur : cliquer pour inverser	Segundo color: clic para intercambiar	Druhá barva: kliknutím prohodíte	Drugi kolor: kliknij, aby zamienić
+Segments	Segmente	Segments	Segmentos	Díly	Segmenty
+Select	Auswählen	Sélectionner	Seleccionar	Vybrat	Zaznacz
+Select all	Alles auswählen	Tout sélectionner	Seleccionar todo	Vybrat vše	Zaznacz wszystko
+Select layer content	Ebeneninhalt auswählen	Sélectionner le contenu du calque	Seleccionar contenido de la capa	Vybrat obsah vrstvy	Zaznacz zawartość warstwy
+Serif	Serif	Avec empattement	Serif	Patkové	Szeryfowa
+Shape	Form	Forme	Forma	Tvar	Kształt
+Shift	Umschalt	Maj	Mayús	Shift	Shift
+Show	Einblenden	Afficher	Mostrar	Zobrazit	Pokaż
+Show layer	Ebene einblenden	Afficher le calque	Mostrar capa	Zobrazit vrstvu	Pokaż warstwę
+Show only this layer	Nur diese Ebene anzeigen	Afficher seulement ce calque	Mostrar solo esta capa	Zobrazit jen tuto vrstvu	Pokaż tylko tę warstwę
+Show the background	Hintergrund anzeigen	Afficher l'arrière-plan	Mostrar el fondo	Zobrazit pozadí	Pokaż tło
+Sidebar	Seitenleiste	Barre latérale	Barra lateral	Postranní panel	Panel boczny
+Size	Größe	Taille	Tamaño	Velikost	Rozmiar
+Size (px)	Größe (px)	Taille (px)	Tamaño (px)	Velikost (px)	Rozmiar (px)
+Sketch	Skizze	Croquis	Boceto	Skica	Szkic
+Sketch, ink and paint with layers and pen pressure. Nothing is uploaded.	Skizzieren, tuschen und malen mit Ebenen und Stiftdruck. Nichts wird hochgeladen.	Croquis, encrage et peinture avec calques et pression du stylet. Rien n'est envoyé.	Boceta, entinta y pinta con capas y presión del lápiz. No se sube nada.	Skicujte, tušujte a malujte s vrstvami a přítlakem pera. Nic se nenahrává.	Szkicuj, tuszuj i maluj z warstwami i naciskiem pióra. Nic nie jest wysyłane.
+Skin and hair	Haut und Haare	Peau et cheveux	Piel y cabello	Pleť a vlasy	Skóra i włosy
+Small files for sharing, without transparency.	Kleine Dateien zum Teilen, ohne Transparenz.	Petits fichiers à partager, sans transparence.	Archivos pequeños para compartir, sin transparencia.	Malé soubory ke sdílení, bez průhlednosti.	Małe pliki do udostępniania, bez przezroczystości.
+Smaller or larger brush	Pinsel kleiner oder größer	Pinceau plus petit ou plus grand	Pincel más pequeño o más grande	Menší nebo větší štětec	Mniejszy lub większy pędzel
+Smallest files for websites.	Kleinste Dateien für Websites.	Les plus petits fichiers pour le web.	Los archivos más pequeños para la web.	Nejmenší soubory pro web.	Najmniejsze pliki na strony WWW.
+Smallest size	Kleinste Größe	Taille minimale	Tamaño mínimo	Nejmenší velikost	Najmniejszy rozmiar
+Smooth (switch off for pixel art)	Glätten (für Pixel-Art ausschalten)	Lisser (à désactiver pour le pixel art)	Suavizar (desactívalo para pixel art)	Vyhladit (pro pixel art vypněte)	Wygładź (wyłącz dla pixel artu)
+Smoothing	Glättung	Lissage	Suavizado	Vyhlazení	Wygładzanie
+Smudge	Verwischen	Estomper	Difuminar	Rozmazat	Rozmaż
+Smudge and blend	Verwischen und mischen	Estomper et mélanger	Difuminar y mezclar	Rozmazat a prolnout	Rozmazuj i mieszaj
+Snapped to a rectangle	Zu einem Rechteck begradigt	Ajusté en rectangle	Ajustado a un rectángulo	Upraveno na obdélník	Wyrównano do prostokąta
+Snapped to a triangle	Zu einem Dreieck begradigt	Ajusté en triangle	Ajustado a un triángulo	Upraveno na trojúhelník	Wyrównano do trójkąta
+Snapped to an ellipse	Zu einer Ellipse begradigt	Ajusté en ellipse	Ajustado a una elipse	Upraveno na elipsu	Wyrównano do elipsy
+Social media	Social Media	Réseaux sociaux	Redes sociales	Sociální sítě	Media społecznościowe
+Soft airbrush	Weicher Airbrush	Aérographe doux	Aerógrafo suave	Měkký airbrush	Miękki aerograf
+Soft blender	Weicher Verwischer	Estompe douce	Difuminador suave	Měkké roztírání	Miękkie rozcieranie
+Soft eraser	Weicher Radierer	Gomme douce	Borrador suave	Měkká guma	Miękka gumka
+Soft light	Weiches Licht	Lumière tamisée	Luz suave	Měkké světlo	Łagodne światło
+Soft pencil 6B	Weicher Bleistift 6B	Crayon gras 6B	Lápiz blando 6B	Měkká tužka 6B	Miękki ołówek 6B
+Softness of the lines	Weichheit der Linien	Douceur du trait	Suavidad de las líneas	Měkkost linek	Miękkość linii
+Some Photoshop features such as effects or groups were simplified.	Einige Photoshop-Funktionen wie Effekte oder Gruppen wurden vereinfacht.	Certaines fonctions de Photoshop, comme les effets ou les groupes, ont été simplifiées.	Algunas funciones de Photoshop, como efectos o grupos, se han simplificado.	Některé funkce Photoshopu, například efekty nebo skupiny, byly zjednodušeny.	Niektóre funkcje Photoshopa, np. efekty lub grupy, zostały uproszczone.
+Space	Leertaste	Espace	Espacio	Mezerník	Spacja
+Spacing	Abstand	Espacement	Espaciado	Rozestup	Odstęp
+Sponge	Schwamm	Éponge	Esponja	Houba	Gąbka
+Spray paint	Sprühfarbe	Bombe de peinture	Pintura en spray	Sprej	Farba w sprayu
+Square post	Quadratischer Beitrag	Publication carrée	Publicación cuadrada	Čtvercový příspěvek	Kwadratowy post
+Stars	Sterne	Étoiles	Estrellas	Hvězdy	Gwiazdy
+Start drawing	Loszeichnen	Commencer à dessiner	Empezar a dibujar	Začít kreslit	Zacznij rysować
+Start with an empty page or drop a file here	Beginne mit einer leeren Seite oder lege eine Datei hier ab	Commencez avec une page vide ou déposez un fichier ici	Empieza con una página vacía o suelta un archivo aquí	Začněte s prázdnou stránkou nebo sem přetáhněte soubor	Zacznij od pustej strony lub upuść tu plik
+Story	Story	Story	Historia	Story	Relacja
+Straighten canvas	Leinwand gerade ausrichten	Redresser la toile	Enderezar el lienzo	Narovnat plátno	Wyprostuj płótno
+Straightened the corners	Ecken begradigt	Angles redressés	Esquinas enderezadas	Rohy narovnány	Wyprostowano rogi
+Straightened to a line	Zu einer Linie begradigt	Redressé en ligne droite	Enderezado a una línea	Narovnáno na čáru	Wyprostowano do linii
+Strength	Stärke	Intensité	Intensidad	Síla	Siła
+Stroke	Strich	Trait	Trazo	Tah	Pociągnięcie
+Strokes follow the guide	Striche folgen der Zeichenhilfe	Les traits suivent le guide	Los trazos siguen la guía	Tahy se řídí vodítkem	Pociągnięcia podążają za prowadnicą
+Subtract from selection (Alt)	Von Auswahl abziehen (Alt)	Soustraire de la sélection (Alt)	Restar de la selección (Alt)	Odebrat z výběru (Alt)	Odejmij od zaznaczenia (Alt)
+Surface	Oberfläche	Surface	Superficie	Povrch	Powierzchnia
+Swap colours	Farben tauschen	Inverser les couleurs	Intercambiar colores	Prohodit barvy	Zamień kolory
+Swap width and height	Breite und Höhe tauschen	Inverser largeur et hauteur	Intercambiar ancho y alto	Prohodit šířku a výšku	Zamień szerokość i wysokość
+Symmetry	Symmetrie	Symétrie	Simetría	Symetrie	Symetria
+Tab	Tab	Tab	Tab	Tab	Tab
+Tablet	Tablet	Tablette	Tableta	Tablet	Tablet
+Tap with two fingers	Mit zwei Fingern tippen	Toucher avec deux doigts	Toca con dos dedos	Klepněte dvěma prsty	Stuknij dwoma palcami
+Tapered ends (mouse and finger)	Spitze Enden (Maus und Finger)	Extrémités effilées (souris et doigt)	Extremos afilados (ratón y dedo)	Zúžené konce (myš a prst)	Zwężane końce (mysz i palec)
+Technical pen	Fineliner	Stylo technique	Rotulador técnico	Technické pero	Cienkopis
+Text	Text	Texte	Texto	Text	Tekst
+Texture	Struktur	Texture	Textura	Textura	Tekstura
+Texture size	Strukturgröße	Taille de la texture	Tamaño de la textura	Velikost textury	Rozmiar tekstury
+Texture strength	Strukturstärke	Intensité de la texture	Intensidad de la textura	Síla textury	Siła tekstury
+The drawing could not be saved: {msg}	Die Zeichnung konnte nicht gespeichert werden: {msg}	Impossible d'enregistrer le dessin : {msg}	No se pudo guardar el dibujo: {msg}	Kresbu se nepodařilo uložit: {msg}	Nie udało się zapisać rysunku: {msg}
+The export failed: {msg}	Der Export ist fehlgeschlagen: {msg}	L'export a échoué : {msg}	La exportación falló: {msg}	Export selhal: {msg}	Eksport nie powiódł się: {msg}
+Theme	Design	Thème	Tema	Motiv	Motyw
+There are no colours to collect yet.	Es gibt noch keine Farben zum Sammeln.	Il n'y a pas encore de couleurs à recueillir.	Todavía no hay colores que recoger.	Zatím nejsou žádné barvy k převzetí.	Nie ma jeszcze kolorów do zebrania.
+There is no picture to paste.	Es gibt kein Bild zum Einfügen.	Il n'y a aucune image à coller.	No hay ninguna imagen que pegar.	Není žádný obrázek k vložení.	Nie ma obrazu do wklejenia.
+There is nothing on this layer inside the selection.	Auf dieser Ebene ist innerhalb der Auswahl nichts.	Ce calque est vide dans la sélection.	No hay nada en esta capa dentro de la selección.	Na této vrstvě není ve výběru nic.	Na tej warstwie nic nie ma w zaznaczeniu.
+There is nothing to copy on this layer.	Auf dieser Ebene gibt es nichts zu kopieren.	Il n'y a rien à copier sur ce calque.	No hay nada que copiar en esta capa.	Na této vrstvě není co kopírovat.	Na tej warstwie nie ma nic do skopiowania.
+There is nothing to trim.	Es gibt nichts zuzuschneiden.	Il n'y a rien à rogner.	No hay nada que recortar.	Není co oříznout.	Nie ma nic do przycięcia.
+This file is no longer available. Open it again from your computer.	Diese Datei ist nicht mehr verfügbar. Öffne sie erneut von deinem Computer.	Ce fichier n'est plus disponible. Rouvrez-le depuis votre ordinateur.	Este archivo ya no está disponible. Vuelve a abrirlo desde tu equipo.	Tento soubor už není k dispozici. Otevřete ho znovu z počítače.	Ten plik nie jest już dostępny. Otwórz go ponownie z komputera.
+This is not a pen, so there is no pressure to measure.	Das ist kein Stift, deshalb gibt es keinen Druck zu messen.	Ce n'est pas un stylet, il n'y a donc pas de pression à mesurer.	Esto no es un lápiz, así que no hay presión que medir.	Toto není pero, takže není co měřit.	To nie jest pióro, więc nie ma nacisku do zmierzenia.
+This is not an OpenRaster file.	Das ist keine OpenRaster-Datei.	Ce n'est pas un fichier OpenRaster.	No es un archivo OpenRaster.	Toto není soubor OpenRaster.	To nie jest plik OpenRaster.
+This layer is empty.	Diese Ebene ist leer.	Ce calque est vide.	Esta capa está vacía.	Tato vrstva je prázdná.	Ta warstwa jest pusta.
+This layer is hidden.	Diese Ebene ist ausgeblendet.	Ce calque est masqué.	Esta capa está oculta.	Tato vrstva je skrytá.	Ta warstwa jest ukryta.
+This layer is locked.	Diese Ebene ist gesperrt.	Ce calque est verrouillé.	Esta capa está bloqueada.	Tato vrstva je zamčená.	Ta warstwa jest zablokowana.
+This picture could not be read.	Dieses Bild konnte nicht gelesen werden.	Impossible de lire cette image.	No se pudo leer esta imagen.	Tento obrázek nelze přečíst.	Nie można odczytać tego obrazu.
+This picture is too large ({w} × {h} px).	Dieses Bild ist zu groß ({w} × {h} px).	Cette image est trop grande ({w} × {h} px).	Esta imagen es demasiado grande ({w} × {h} px).	Tento obrázek je příliš velký ({w} × {h} px).	Ten obraz jest za duży ({w} × {h} px).
+This size allows {n} layers. Merge some layers first.	Diese Größe erlaubt {n} Ebenen. Verschmelze zuerst einige Ebenen.	Cette taille permet {n} calques. Fusionnez-en d'abord quelques-uns.	Este tamaño permite {n} capas. Combina algunas primero.	Tato velikost dovoluje {n} vrstev. Nejprve některé slučte.	Ten rozmiar pozwala na {n} warstw. Najpierw scal kilka z nich.
+Tilt widens the stroke	Neigung verbreitert den Strich	L'inclinaison élargit le trait	La inclinación ensancha el trazo	Náklon rozšiřuje tah	Pochylenie poszerza linię
+Time-lapse	Zeitraffer	Accéléré	Timelapse	Časosběr	Przyspieszenie
+Time-lapse video	Zeitraffervideo	Vidéo en accéléré	Vídeo time-lapse	Časosběrné video	Film poklatkowy
+Time-lapse video…	Zeitraffervideo…	Vidéo en accéléré…	Vídeo time-lapse…	Časosběrné video…	Film poklatkowy…
+To second colour	Zur zweiten Farbe	Vers la seconde couleur	Al segundo color	Do druhé barvy	Do drugiego koloru
+To transparent	Zu transparent	Vers transparent	A transparente	Do průhledna	Do przezroczystości
+Tolerance	Toleranz	Tolérance	Tolerancia	Tolerance	Tolerancja
+Too large. The limit is {side} px per side and {mp} megapixels.	Zu groß. Die Grenze liegt bei {side} px pro Seite und {mp} Megapixeln.	Trop grand. La limite est de {side} px par côté et {mp} mégapixels.	Demasiado grande. El límite es {side} px por lado y {mp} megapíxeles.	Příliš velké. Limit je {side} px na stranu a {mp} megapixelů.	Za duże. Limit to {side} px na bok i {mp} megapikseli.
+Tools	Werkzeuge	Outils	Herramientas	Nástroje	Narzędzia
+Top and bottom	Oben und unten	Haut et bas	Arriba y abajo	Nahoře a dole	Góra i dół
+Touch and pen tips	Tipps für Finger und Stift	Astuces tactiles et stylet	Consejos para táctil y lápiz	Tipy pro dotyk a pero	Wskazówki: dotyk i pióro
+Trace a photo	Foto abpausen	Décalquer une photo	Calcar una foto	Obkreslit fotku	Odrysuj zdjęcie
+Transform	Transformieren	Transformer	Transformar	Transformace	Przekształć
+Transparency is locked on this layer, so nothing can be erased.	Auf dieser Ebene ist die Transparenz gesperrt, deshalb lässt sich nichts radieren.	La transparence de ce calque est verrouillée, rien ne peut être effacé.	La transparencia de esta capa está bloqueada, así que no se puede borrar nada.	Průhlednost této vrstvy je zamčená, proto nelze nic vymazat.	Przezroczystość tej warstwy jest zablokowana, więc nie można nic wymazać.
+Transparent	Transparent	Transparent	Transparente	Průhledné	Przezroczyste
+Transparent background	Transparenter Hintergrund	Arrière-plan transparent	Fondo transparente	Průhledné pozadí	Przezroczyste tło
+Triangle	Dreieck	Triangle	Triángulo	Trojúhelník	Trójkąt
+Trim empty edges	Leere Ränder abschneiden	Rogner les bords vides	Recortar bordes vacíos	Oříznout prázdné okraje	Przytnij puste krawędzie
+Turn a photo of a drawing into clear lines	Aus dem Foto einer Zeichnung werden klare Linien	Transformez la photo d'un dessin en lignes nettes	Convierte la foto de un dibujo en líneas claras	Z fotky kresby udělá čisté linky	Zmień zdjęcie rysunku w czyste linie
+Turn canvas left	Leinwand nach links drehen	Tourner la toile à gauche	Girar el lienzo a la izquierda	Otočit plátno doleva	Obróć płótno w lewo
+Turn canvas right	Leinwand nach rechts drehen	Tourner la toile à droite	Girar el lienzo a la derecha	Otočit plátno doprava	Obróć płótno w prawo
+Two fingers	Zwei Finger	Deux doigts	Dos dedos	Dva prsty	Dwa palce
+Undo	Rückgängig	Annuler	Deshacer	Zpět	Cofnij
+Undo. Tap with three fingers to redo.	Rückgängig. Mit drei Fingern tippen zum Wiederholen.	Annuler. Touchez avec trois doigts pour rétablir.	Deshacer. Toca con tres dedos para rehacer.	Zpět. Klepnutím třemi prsty zopakujete.	Cofnij. Stuknij trzema palcami, aby ponowić.
+Undo: {what}	Rückgängig: {what}	Annulé : {what}	Deshecho: {what}	Zpět: {what}	Cofnięto: {what}
+Unlock	Entsperren	Déverrouiller	Desbloquear	Odemknout	Odblokuj
+Unlock layer	Ebene entsperren	Déverrouiller le calque	Desbloquear capa	Odemknout vrstvu	Odblokuj warstwę
+Unsaved drawings from your last visit	Nicht gespeicherte Zeichnungen vom letzten Besuch	Dessins non enregistrés de votre dernière visite	Dibujos sin guardar de tu última visita	Neuložené kresby z minulé návštěvy	Niezapisane rysunki z ostatniej wizyty
+US Letter	US Letter	US Letter	Carta (EE. UU.)	US Letter	US Letter
+Vary the line with mouse and finger (slow is heavy, fast is light)	Strichstärke bei Maus und Finger variieren (langsam kräftig, schnell fein)	Varier le trait à la souris et au doigt (lent épais, rapide fin)	Variar la línea con ratón y dedo (lento grueso, rápido fino)	Měnit čáru i s myší a prstem (pomalu silná, rychle tenká)	Zmieniaj linię dla myszy i palca (wolno gruba, szybko cienka)
+View	Ansicht	Affichage	Ver	Zobrazení	Widok
+Watercolour	Aquarell	Aquarelle	Acuarela	Akvarel	Akwarela
+WebP	WebP	WebP	WebP	WebP	WebP
+WebP picture	WebP-Bild	Image WebP	Imagen WebP	Obrázek WebP	Obraz WebP
+Wet edges	Nasse Ränder	Bords humides	Bordes húmedos	Mokré okraje	Mokre krawędzie
+White	Weiß	Blanc	Blanco	Bílá	Biały
+Width (px)	Breite (px)	Largeur (px)	Ancho (px)	Šířka (px)	Szerokość (px)
+Your browser cannot record videos.	Dein Browser kann keine Videos aufnehmen.	Votre navigateur ne peut pas enregistrer de vidéos.	Tu navegador no puede grabar vídeos.	Váš prohlížeč neumí nahrávat videa.	Twoja przeglądarka nie potrafi nagrywać filmów.
+Your browser cannot write {format} files.	Dein Browser kann keine {format}-Dateien schreiben.	Votre navigateur ne peut pas écrire de fichiers {format}.	Tu navegador no puede escribir archivos {format}.	Váš prohlížeč neumí zapsat soubory {format}.	Twoja przeglądarka nie potrafi zapisywać plików {format}.
+Your browser does not allow copying images. Use Export instead.	Dein Browser erlaubt kein Kopieren von Bildern. Nutze stattdessen Exportieren.	Votre navigateur ne permet pas de copier des images. Utilisez Exporter.	Tu navegador no permite copiar imágenes. Usa Exportar.	Váš prohlížeč nedovoluje kopírovat obrázky. Použijte Exportovat.	Twoja przeglądarka nie pozwala kopiować obrazów. Użyj Eksportuj.
+Your drawings never leave this device: no upload, no account, works offline.	Deine Zeichnungen verlassen dieses Gerät nie: kein Upload, kein Konto, funktioniert offline.	Vos dessins ne quittent jamais cet appareil : pas d'envoi, pas de compte, fonctionne hors ligne.	Tus dibujos nunca salen de este dispositivo: sin subidas, sin cuenta, funciona sin conexión.	Kresby nikdy neopustí toto zařízení: žádné nahrávání, žádný účet, funguje offline.	Twoje rysunki nigdy nie opuszczają tego urządzenia: bez wysyłania, bez konta, działa offline.
+Your files are processed on this computer and are never uploaded.	Deine Dateien werden auf diesem Computer verarbeitet und nie hochgeladen.	Vos fichiers sont traités sur cet ordinateur et ne sont jamais envoyés.	Tus archivos se procesan en este equipo y nunca se suben.	Vaše soubory se zpracovávají v tomto počítači a nikdy se nenahrávají.	Twoje pliki są przetwarzane na tym komputerze i nigdy nie są wysyłane.
+Zoom	Zoom	Zoom	Zoom	Zoom	Zoom
+Zoom in	Vergrößern	Zoom avant	Acercar	Přiblížit	Powiększ
+Zoom out	Verkleinern	Zoom arrière	Alejar	Oddálit	Pomniejsz
+{cm} cm at {dpi} dpi · up to {n} layers	{cm} cm bei {dpi} dpi · bis zu {n} Ebenen	{cm} cm à {dpi} dpi · jusqu'à {n} calques	{cm} cm a {dpi} ppp · hasta {n} capas	{cm} cm při {dpi} dpi · až {n} vrstev	{cm} cm przy {dpi} dpi · do {n} warstw
+{name} copy	{name} Kopie	{name} copie	{name} copia	{name} kopie	{name} kopia
+{n} colours collected in "My palette".	{n} Farben in „Meine Palette“ gesammelt.	{n} couleurs recueillies dans « Ma palette ».	{n} colores recogidos en «Mi paleta».	Do „Moje paleta“ přidáno barev: {n}.	Zebrano kolory w „Moja paleta”: {n}.
+{n} steps recorded. The video is made on this device and takes as long as it plays.	{n} Schritte aufgezeichnet. Das Video entsteht auf diesem Gerät und braucht so lange, wie es dauert.	{n} étapes enregistrées. La vidéo est créée sur cet appareil, en temps réel.	{n} pasos grabados. El vídeo se crea en este dispositivo y tarda lo que dura.	Zaznamenáno kroků: {n}. Video vzniká v tomto zařízení a trvá stejně dlouho jako jeho přehrání.	Zapisano kroków: {n}. Film powstaje na tym urządzeniu i trwa to tyle, ile jego odtworzenie.
+The layer below is hidden. Show it first.	Die Ebene darunter ist ausgeblendet. Blende sie zuerst ein.	Le calque du dessous est masqué. Affichez-le d'abord.	La capa inferior está oculta. Muéstrala primero.	Vrstva níže je skrytá. Nejprve ji zobrazte.	Warstwa poniżej jest ukryta. Najpierw ją pokaż.
+The layer below is clipped. Merge it down first.	Die Ebene darunter ist beschnitten. Verschmelze sie zuerst nach unten.	Le calque du dessous est écrêté. Fusionnez-le d'abord vers le bas.	La capa inferior está recortada. Combínala primero hacia abajo.	Vrstva níže je oříznutá. Nejprve ji slučte dolů.	Warstwa poniżej jest przycięta. Najpierw scal ją w dół.
