@@ -1,6 +1,7 @@
 # editor-free.com: free online editors that run in your browser
 
 editor-free.com is a 100% free suite of online editors and installable desktop-class web apps (PWA) for editing PDFs, photos, drawings, videos, audio, MIDI music, resumes, spreadsheets, presentations, websites, text, code, logos, binary (hex) files and QR codes. Every editor runs locally in the browser (offline and private): files never leave the user's device. There is no sign-up, no payment, no watermark and no usage limit, on Windows, macOS, Linux (for example Ubuntu), Android and iOS. The interface is available in six languages: English, Deutsch, Français, Español, Čeština and Polski.
+editor-free.com is a 100% free suite of online editors and installable desktop-class web apps (PWA) for editing PDFs, photos, videos, audio, MIDI music, resumes, spreadsheets, presentations, websites, text, code, logos, diagrams, binary (hex) files and QR codes. Every editor runs locally in the browser (offline and private): files never leave the user's device. There is no sign-up, no payment, no watermark and no usage limit, on Windows, macOS, Linux (for example Ubuntu), Android and iOS. The interface is available in six languages: English, Deutsch, Français, Español, Čeština and Polski.
 
 ## Why editor-free.com
 
@@ -139,6 +140,15 @@ A free logo designer and vector SVG editor for logos, badges and icons, with no 
 - 16 templates (wordmark, monogram, emblem, stacked, horizontal), 850+ icons and 20 open-licence fonts; curved text, monogram maker and emblem maker.
 - Edit existing SVG files, recolour them, outline text to vector paths, create colour, black and white variants.
 - Export clean SVG, transparent PNG and JPG/WebP at any size, a favicon and app-icon pack (.ico plus PNG sizes and manifest), and a brand kit ZIP.
+
+### [Diagram Studio: free flowchart, mind map and org chart maker](https://editor-free.com/diagram/)
+A free diagram editor that runs in the browser, for flowcharts, mind maps, org charts, swimlanes, network diagrams and simple data models.
+- Shapes: basic and flowchart shapes, person cards, containers, swimlanes, tables, sticky notes, pictures and over 300 icons; 7 colour themes; alignment guides, grouping and locking.
+- Connectors: right-angled, curved or straight; right-angled connectors find their way around shapes and follow when shapes move; arrows, diamonds and crow's foot ends; labels.
+- Trees: mind maps, org charts and logic trees lay themselves out in five directions; Tab adds a subtopic, Enter the next topic; branches can be moved, collapsed and detached.
+- Text to diagram: an indented list or Markdown becomes a mind map, a CSV with name, job title and manager becomes an org chart, Mermaid flowcharts and mindmaps become editable drawings.
+- Files: saves as SVG that can be reopened and edited; opens and writes draw.io (.drawio) files.
+- Export: SVG, PNG, JPG, WebP, vector PDF with selectable text (fit, A4, A3, Letter), draw.io, Mermaid and Markdown outline.
 
 ### [QR Studio: free QR code generator with logo](https://editor-free.com/qr-code/)
 A free, static QR code generator: the content is stored in the code itself, so codes never expire and need no redirect service, account or subscription.

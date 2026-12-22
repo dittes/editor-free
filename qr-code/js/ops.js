@@ -544,7 +544,7 @@ function fontkit() {
   fontkitP ||= new Promise((resolve, reject) => {
     if (window.fontkit) return resolve(window.fontkit);
     const s = document.createElement('script');
-    s.src = new URL('../../shared/vendor/pdf-lib/fontkit.umd.min.js', import.meta.url).href;
+    s.src = new URL('../../shared/vendor/pdf-lib/fontkit.umd.min.js?v=2', import.meta.url).href;
     s.onload = () => resolve(window.fontkit);
     s.onerror = () => { fontkitP = null; reject(new Error('fontkit')); };
     document.head.append(s);

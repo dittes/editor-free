@@ -1,0 +1,13 @@
+/* Diagram Studio: accent colours over the shared design system (../../shared/app.css). */
+:root {
+  --accent: #4d7c0f;
+  --accent-hover: #3f6212;
+  --accent-soft: rgba(101, 163, 13, .16);
+  --accent-text: #3f6212;
+}
+[data-theme="dark"] {
+  --accent: #65a30d;
+  --accent-hover: #84cc16;
+  --accent-soft: rgba(132, 204, 22, .17);
+  --accent-text: #bef264;
+}
