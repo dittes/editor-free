@@ -7,7 +7,7 @@ const CACHE = 'documentstudio-v1';
 const CORE = [
   '../shared/app.css', '../shared/ui.js', '../shared/i18n.js', '../shared/recent.js', '../shared/suite.js', '../shared/suite.css', '../shared/export.js', '../shared/stats.js',
   './', 'index.html', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
-  '../shared/vendor/pdf-lib/pdf-lib.esm.min.js', '../shared/vendor/pdf-lib/fontkit.umd.min.js', 'css/app.css', 'css/document.css',
+  '../shared/vendor/pdf-lib/pdf-lib.esm.min.js', '../shared/vendor/pdf-lib/fontkit.umd.min.js?v=2', 'css/app.css', 'css/document.css',
   'js/app.js', 'js/clip.js', 'js/doc.js', 'js/docx-read.js', 'js/docx-write.js', 'js/drafts.js', 'js/editor.js', 'js/exporters.js',
   'js/fonts.js', 'js/i18n-cs.js', 'js/i18n-de.js', 'js/i18n-es.js', 'js/i18n-fr.js', 'js/i18n-pl.js', 'js/i18n.js', 'js/icons.js',
   'js/importers.js', 'js/inspector.js', 'js/lib.js', 'js/lists.js', 'js/model.js', 'js/ox.js', 'js/pager.js', 'js/pdf.js', 'js/props.js',
