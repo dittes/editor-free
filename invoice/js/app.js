@@ -150,7 +150,7 @@ function scheduleAutosave(doc, delay = 1200) {
 }
 
 /** Your company's details, bank account and design carry over to the next document. */
-on('edited', bind => { const d = state.active?.data; if (d && /^(seller\.|pay\.(iban|bic|bank|holder|means|qr)|style\.|logo|taxMode)/.test(bind) && !state.active.sample && !state.active.foreign) contacts.saveCompany(d); });
+on('edited', bind => { const d = state.active?.data; if (d && /^(seller\.|pay\.(iban|bic|bank|holder|means|qr)|style\.|logo|taxMode)/.test(bind) && state.active.ownSeller) contacts.saveCompany(d); });
 
 // ─── New and open ─────────────────────────────────────────────────────────────
 
@@ -162,9 +162,8 @@ function create({ kind = 'invoice', templateId = null, sample = false, lang = LA
     data.meta.number = contacts.suggestNumber(kind, lang, state.docs);
     if (co?.style && co.style.template !== tpl) { const tp = template(tpl); Object.assign(data.style, { template: tp.id, font: tp.font, accent: tp.accent, size: tp.size }); }
   }
-  const doc = new InvoiceDoc(data);
-  doc.sample = sample;
-  return addDoc(doc);
+  if (sample) data.origin = { type: 'sample' };
+  return addDoc(new InvoiceDoc(data));
 }
 
 async function newDoc(kind = 'invoice') { const r = await newDialog({ kind }); return r ? create(r) : null; }
@@ -175,6 +174,7 @@ function derive(kind) {
   viewer.finishEditing();
   const d = structuredClone(src.data), date = today(), was = d.kind;
   d.kind = kind; d.docId = uid();
+  if (d.origin) d.origin = { ...d.origin, notes: [], derived: true };
   if (kind === 'credit') { d.meta.refNo = src.data.meta.number; d.meta.refDate = src.data.meta.date; d.paid = 0; } else { d.meta.refNo = ''; d.meta.refDate = ''; }
   const days = src.data.meta.due ? Math.round((Date.parse(src.data.meta.due) - Date.parse(src.data.meta.date)) / 864e5) : 14;
   d.meta.date = date;
@@ -186,7 +186,6 @@ function derive(kind) {
   if (was !== kind) { d.text.title = ''; d.text.terms = ''; if (Object.values(words[`intro_${was}`]).includes(d.text.intro)) d.text.intro = words[`intro_${kind}`][d.lang]; }
   d.items.forEach(i => { i.id = uid(); });
   const doc = new InvoiceDoc(d);
-  doc.sample = src.sample; doc.foreign = src.foreign;
   addDoc(doc);
   doc.savedSnap = ''; doc.emitChange({});
   toast(t({ invoice: 'Invoice created', quote: 'Quote created', credit: 'Credit note created' }[kind]), { kind: 'success' });
@@ -198,13 +197,14 @@ async function openBytes(bytes, name, { handle = null, recentId = null } = {}) {
     const res = await openAny(bytes);
     if (res.book) { loadBookData(res.book); return null; }
     const isPdf = bytes[0] === 0x25 || /\.pdf$/i.test(name);
+    if (!res.exact) res.data.origin = { type: 'import', name, notes: res.notes };
     const doc = new InvoiceDoc(res.data, recentId ? { name } : { name: name.replace(/\.(pdf|xml|json)$/i, ''), handle: res.exact && isPdf ? handle : null });
     doc.recentId = recentId;
-    doc.foreign = !res.exact;
     if (recentId) doc.autoName = false;
-    doc.notes = res.notes;
     addDoc(doc);
-    if (res.notes.length) showNotes(name, res.notes);
+    // Also when an opened invoice comes back from the recent list or from a saved PDF
+    const from = doc.data.origin;
+    if (from?.notes.length) showNotes(from.name || name, from.notes);
     return doc;
   } catch (err) {
     if (err.constructor.name !== 'OpenError') console.error(err);
@@ -277,7 +277,7 @@ async function saveAs() {
   return true;
 }
 
-function done(doc) { if (!doc.sample && !doc.foreign) contacts.rememberNumber(doc); doc.markSaved(); }
+function done(doc) { if (doc.ownNumber) contacts.rememberNumber(doc); doc.markSaved(); }
 
 const TYPES = {
   pdf: { description: 'PDF', accept: { 'application/pdf': ['.pdf'] }, mime: 'application/pdf' },
@@ -313,7 +313,7 @@ async function exportAs(format = null) {
   const res = await exportDialog(doc, { saveBytes: saveBytesAs, goTo: actions.goTo, format });
   if (!res) return;
   // Only a PDF with its editable data can be opened again without losing anything
-  if (res.fmt !== 'xrechnung' && res.source) { if (res.handle && !doc.fileHandle) doc.fileHandle = res.handle; done(doc); } else if (!doc.sample && !doc.foreign) contacts.rememberNumber(doc);
+  if (res.fmt !== 'xrechnung' && res.source) { if (res.handle && !doc.fileHandle) doc.fileHandle = res.handle; done(doc); } else if (doc.ownNumber) contacts.rememberNumber(doc);
 }
 
 async function printDoc() {

@@ -83,10 +83,12 @@ export class Inspector {
       const n = (bind && this.root.querySelector(`[data-bind="${bind}"]`)) || this.root.querySelector('.insp-body input, .insp-body select');
       n?.closest('details')?.setAttribute('open', '');
       n?.scrollIntoView({ block: 'center' }); n?.focus({ preventScroll: true });
-      return !!n;
     };
-    // Right away, so that typing is never lost; once more later if the panel is still being drawn
-    if (!go()) requestAnimationFrame(go);
+    // Right away, so that typing is never lost, and once more after the click that led here,
+    // because the browser then moves the focus to the page
+    go();
+    const typing = document.activeElement;
+    requestAnimationFrame(() => { if (!document.activeElement?.closest('.inspector, #inspector') || document.activeElement === typing) go(); });
   }
 
   renderSections() {

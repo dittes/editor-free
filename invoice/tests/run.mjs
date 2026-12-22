@@ -107,6 +107,24 @@ async function kinds() {
   await p.context().close();
 }
 
+// ─── Invoices of others and examples keep their origin ──────────────────────
+async function origin() {
+  const p = await open();
+  await p.evaluate(async () => { const d = invoiceStudio.sampleData('invoice'); const x = invoiceStudio.toCii(d, 'en16931').replace(/<ram:GrandTotalAmount>[^<]*/, '<ram:GrandTotalAmount>1.00'); await invoiceStudio.openBytes(new TextEncoder().encode(x), 'Other.xml'); });
+  await p.waitForSelector('.note-list'); await p.keyboard.press('Escape'); await wait(p, 1800);
+  await p.reload(); await p.click('.recent >> nth=0'); await p.waitForSelector('.note-list'); ok('warning again from the recent list', /amounts differ/.test(await p.locator('.note-list').innerText())); await p.keyboard.press('Escape'); await wait(p, 400);
+  const used = () => p.evaluate(() => invoiceStudio.contacts.exportBook());
+  await save(p); eq('number of another company not counted', (await used()).numbers, []);
+  await p.evaluate(() => { invoiceStudio.derive('invoice'); }); await wait(p, 400); const no = (await D(p)).meta.number;
+  await save(p); eq('number of the copy counted', (await used()).numbers.map(x => x.key), [`invoice|${no}`]);
+  await p.evaluate(() => { invoiceStudio.create({}); }); await wait(p, 300); ok('next number differs', (await D(p)).meta.number !== no);
+  // An example from the recent list does not become the user's company
+  await p.evaluate(() => { invoiceStudio.create({ sample: true }); }); await wait(p, 1800); p.on('dialog', x => x.accept()); await p.reload(); await p.click('.recent >> nth=0'); await p.waitForSelector('.rp-ui [data-bind="seller.name"]');
+  await p.locator('.rp-ui .rb-area[data-bind="seller.name"]').click(); await wait(p); eq('footer leads to the panel', await p.evaluate(() => document.activeElement.dataset.bind), 'seller.name');
+  await p.keyboard.press('ControlOrMeta+a'); await p.keyboard.type('Test'); await p.keyboard.press('Tab'); await wait(p); eq('edited', (await D(p)).seller.name, 'Test'); eq('company stays empty', (await used()).company ?? null, null);
+  await p.context().close();
+}
+
 // ─── Hostile files, phone, service worker ───────────────────────────────────
 async function rest() {
   const p = await open();
@@ -123,7 +141,7 @@ async function rest() {
   ok('panel opens on a phone', await m.evaluate(() => document.body.classList.contains('insp-open') || !!document.querySelector('.inline-ed')));
   await m.context().close();
 }
-await Promise.all([desk, kinds, rest].map(f => f().catch(e => ok(f.name, false, e.stack.slice(0, 600)))));
+await Promise.all([desk, kinds, origin, rest].map(f => f().catch(e => ok(f.name, false, e.stack.slice(0, 600)))));
 await browser.close();
 console.log(`${n - bad} of ${n} checks passed`);
 process.exit(bad ? 1 : 0);

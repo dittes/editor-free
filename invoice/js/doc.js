@@ -56,11 +56,20 @@ export function blankData(kind = 'invoice', { seller = null, lang = LANG, templa
 const str = o => { for (const k of Object.keys(o)) if (o[k] === null || o[k] === undefined) o[k] = ''; return o; };
 const finite = v => (Number.isFinite(+v) ? +v : 0);
 
+/** Where a document came from, kept with it so that reopening never loses it:
+    { type: 'sample' | 'import', name, notes, derived } or null for the user's own. */
+function originOf(o) {
+  if (!['sample', 'import'].includes(o?.type)) return null;
+  const notes = (Array.isArray(o.notes) ? o.notes : []).filter(n => Array.isArray(n) && typeof n[0] === 'string').map(([k, p]) => (p && typeof p === 'object' ? [k, p] : [k]));
+  return { type: o.type, name: String(o.name || ''), notes, derived: !!o.derived };
+}
+
 /** Bring older, foreign or damaged data into the current shape. */
 export function normalize(raw) {
   const d = raw && typeof raw === 'object' ? structuredClone(raw) : {};
   d.version = 1;
   d.docId = /^\w{4,40}$/.test(d.docId) ? d.docId : uid();   // stays the same when the file is opened again
+  d.origin = originOf(d.origin);
   if (!KINDS[d.kind]) d.kind = 'invoice';
   if (!/^(de|en|fr|es|cs|pl)$/.test(d.lang)) d.lang = LANG;
   if (!/^[A-Z]{3}$/.test(d.currency)) d.currency = 'EUR';
@@ -147,11 +156,14 @@ export class InvoiceDoc extends EventTarget {
     this.savedSnap = this.snapshot();
     this.dirty = false;
     this.recentId = null;
-    this.notes = [];          // what an opened e-invoice contained that is not shown
   }
 
   get kind() { return this.data.kind; }
   get style() { return this.data.style; }
+  /** Is the seller the user? Not in examples and not in invoices of others. */
+  get ownSeller() { return !this.data.origin; }
+  /** Does the number come from the user's own sequence? Also in a copy of an opened invoice. */
+  get ownNumber() { return !this.data.origin || (this.data.origin.type === 'import' && this.data.origin.derived); }
   get canUndo() { return this.undoStack.length > 0; }
   get canRedo() { return this.redoStack.length > 0; }
   snapshot() { return JSON.stringify(this.data); }
