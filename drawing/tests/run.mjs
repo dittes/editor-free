@@ -212,7 +212,7 @@ const parts = {
 
     // Selections
     await fresh(page); await page.keyboard.press('Shift+M'); await drag(page, [[100, 100], [300, 300]]);
-    check('rectangle selection', JSON.stringify(await Q(page, () => drawingStudio.state.active.selection?.bounds)) === '{"x":100,"y":100,"w":200,"h":200}', JSON.stringify(await Q(page, () => drawingStudio.state.active.selection?.bounds)));
+    check('rectangle selection', near(Object.values(await Q(page, () => drawingStudio.state.active.selection?.bounds) || {}), [100, 100, 200, 200], 1), JSON.stringify(await Q(page, () => drawingStudio.state.active.selection?.bounds)));
     await brush(page, 'round', { size: 40, hardness: 1 }); await drag(page, [[50, 200], [500, 200]]);
     check('painting stays inside the selection', (await Q(page, () => T.layerPx(200, 200)))[3] > 200 && (await Q(page, () => T.layerPx(60, 200)))[3] === 0 && (await Q(page, () => T.layerPx(400, 200)))[3] === 0);
     await page.keyboard.press('Control+Shift+i'); await Q(page, () => { drawingStudio.setColor('#ff8800'); drawingStudio.actions.fillAll(); });

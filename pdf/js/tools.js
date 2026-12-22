@@ -469,9 +469,9 @@ export async function splitTool() {
 
 // ─── Export ───────────────────────────────────────────────────────────────────
 
-export async function exportImagesTool() {
+export async function exportImagesTool({ format = 'png' } = {}) {
   const doc = app.doc;
-  let fmt = 'png', dpi = 150;
+  let fmt = format, dpi = 150;
   const pages = pagesChooser(doc);
   const body = el('div.stack',
     field('Format', segmented([['png', 'PNG'], ['jpg', 'JPG']], fmt, v => { fmt = v; })),

@@ -1,0 +1,14 @@
+/* Invoice Studio: accent colours over the shared design system (../../shared/app.css). */
+:root {
+  --accent: #15803d;
+  --accent-hover: #166534;
+  --accent-soft: rgba(21, 128, 61, .12);
+  --accent-text: #166534;
+  --sel: #15803d;
+}
+[data-theme="dark"] {
+  --accent: #22a358;
+  --accent-hover: #34b96b;
+  --accent-soft: rgba(52, 185, 107, .18);
+  --accent-text: #6ee7a0;
+}

@@ -219,6 +219,7 @@ await step('split tool, move a clip by its title bar, clip trims with edge drag'
 await step('play, level meter moves, pause', async () => {
   await page.keyboard.press('Home');
   await page.keyboard.press('Space');
+  await page.waitForFunction(() => window.audioStudio.player.playing, null, { timeout: 5000 });   // the first start of the sound device can take 2 s
   await page.waitForTimeout(700);
   const st = await page.evaluate(() => ({ playing: window.audioStudio.player.playing, t: window.audioStudio.player.time(), meter: window.audioStudio.player.meter.peaks[0] }));
   await page.keyboard.press('Space');

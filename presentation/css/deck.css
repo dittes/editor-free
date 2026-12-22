@@ -110,11 +110,11 @@ dl.stats dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; 
 .deck-viewer.panning .dv-scroll { cursor: grabbing; }
 .deck-viewer[data-tool="text"] .dv-stage { cursor: text; }
 .deck-viewer:is([data-tool="rect"], [data-tool="roundRect"], [data-tool="ellipse"], [data-tool="triangle"], [data-tool="diamond"], [data-tool="chevron"], [data-tool="line"], [data-tool="arrow"]) .dv-stage { cursor: crosshair; }
-.sobj.is-editing .tx-body { cursor: text; user-select: text; -webkit-user-select: text; }
+.sobj.is-editing .tx-body { cursor: text; -webkit-user-select: text; user-select: text; }
 .sobj.is-editing td[contenteditable] { outline: none; cursor: text; }
 .sobj.is-editing td[contenteditable]:focus { box-shadow: inset 0 0 0 2px var(--accent); }
-.dv-slide { user-select: none; -webkit-user-select: none; }
-.dv-slide [contenteditable="true"] { user-select: text; -webkit-user-select: text; }
+.dv-slide { -webkit-user-select: none; user-select: none; }
+.dv-slide [contenteditable="true"] { -webkit-user-select: text; user-select: text; }
 
 .dv-sel { position: absolute; box-shadow: 0 0 0 1.5px var(--accent); transform-origin: 50% 50%; }
 .dv-sel.editing { box-shadow: 0 0 0 1.5px var(--accent), 0 0 0 4px var(--accent-soft); }
@@ -248,7 +248,7 @@ dl.stats dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; 
 
 /* ─── Presenter ─────────────────────────────────────────────────────────── */
 
-.presenter { position: fixed; inset: 0; z-index: 2000; background: #000; display: flex; outline: none; color: #fff; user-select: none; -webkit-user-select: none; }
+.presenter { position: fixed; inset: 0; z-index: 2000; background: #000; display: flex; outline: none; color: #fff; -webkit-user-select: none; user-select: none; }
 .pr-main { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; touch-action: none; }
 .pr-stage { position: relative; overflow: hidden; }
 .pr-layer { position: absolute; inset: 0; }

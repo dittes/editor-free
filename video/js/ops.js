@@ -50,9 +50,11 @@ const VIDEO_CODECS = {
   webm: [['vp09.00.40.08', 'V_VP9'], ['vp09.00.31.08', 'V_VP9'], ['vp8', 'V_VP8']],
 };
 
-export async function pickVideoConfig(format, width, height, fps, bitrate) {
+const BASELINE = [['avc1.42e034', 'avc'], ['avc1.420034', 'avc'], ['avc1.42e028', 'avc'], ['avc1.42001f', 'avc']];
+
+export async function pickVideoConfig(format, width, height, fps, bitrate, baseline = false) {
   if (typeof VideoEncoder === 'undefined') return null;
-  for (const [codec, muxCodec] of VIDEO_CODECS[format]) {
+  for (const [codec, muxCodec] of baseline && format === 'mp4' ? BASELINE : VIDEO_CODECS[format]) {
     const cfg = { codec, width, height, bitrate, framerate: fps, latencyMode: 'quality', bitrateMode: 'variable' };
     if (codec.startsWith('avc')) cfg.avc = { format: 'avc' };
     try {
@@ -257,15 +259,49 @@ async function aacPackets(buf, bitrate = AUDIO_BITRATE) {
 // ─── Video export (WebCodecs) ───────────────────────────────────────────────
 
 /**
+ * Firefox writes the first byte of each H.264 parameter set twice (67 67 42 …), which strict
+ * players reject. Returns a repaired description, or the same one if nothing is wrong.
+ */
+function repairAvcConfig(desc) {
+  const d = ArrayBuffer.isView(desc) ? new Uint8Array(desc.buffer, desc.byteOffset, desc.byteLength) : new Uint8Array(desc);
+  if (d.length < 10 || d[8] !== 0x67 || d[9] !== 0x67) return desc;   // 0x67 is no H.264 profile, so it can only be the doubled byte
+  const out = [d[0], d[1], d[2], d[3], d[4] | 0xfc, d[5] | 0xe0];
+  let p = 6;
+  const copy = n => {
+    for (; n > 0; n--) {
+      const len = d[p] << 8 | d[p + 1], twice = len > 1 && d[p + 2] === d[p + 3] ? 1 : 0;
+      out.push((len - twice) >> 8, (len - twice) & 255, ...d.subarray(p + 2 + twice, p + 2 + len));
+      p += 2 + len;
+    }
+  };
+  copy(d[5] & 31);
+  out.push(d[p]);
+  copy(d[p++]);
+  return new Uint8Array([...out, ...d.subarray(p)]);
+}
+
+/**
  * Render the timeline to a video file.
  * opts: {format: 'mp4'|'webm', width, height, fps, bitrate, audio, start, end}
  */
 export async function renderVideo(doc, opts, onProgress = () => {}, signal) {
+  try { return await encodeVideo(doc, opts, onProgress, signal); } catch (err) {
+    // Firefox hands H.264 frames over out of order (B-frames), which would leave gaps in the
+    // file. The Baseline profile has no such frames.
+    if (err?.code !== 'reordered') throw err;
+    try { return await encodeVideo(doc, { ...opts, baseline: true }, onProgress, signal); } catch (again) {
+      if (again?.code === 'reordered') again.code = 'no-webcodecs';   // the caller then uses ffmpeg
+      throw again;
+    }
+  }
+}
+
+async function encodeVideo(doc, opts, onProgress, signal) {
   const format = opts.format === 'webm' ? 'webm' : 'mp4';
   const width = even(opts.width), height = even(opts.height), fps = opts.fps || doc.settings.fps;
   const start = opts.start ?? 0, end = Math.max(start + 1 / fps, opts.end ?? doc.duration);
   const bitrate = opts.bitrate || videoBitrate(width, height, fps, 1, format);
-  const vcfg = await pickVideoConfig(format, width, height, fps, bitrate);
+  const vcfg = await pickVideoConfig(format, width, height, fps, bitrate, opts.baseline);
   if (!vcfg) throw Object.assign(new Error('This browser cannot encode this video format.'), { code: 'no-webcodecs' });
   let audioBuf = null, acfg = null, aac = null;
   if (opts.audio !== false) {
@@ -287,10 +323,27 @@ export async function renderVideo(doc, opts, onProgress = () => {}, signal) {
   if (format === 'mp4') { muxOpts.fastStart = 'in-memory'; muxOpts.firstTimestampBehavior = 'offset'; }
   const muxer = new Muxer(muxOpts);
 
-  let encErr = null;
-  const venc = new VideoEncoder({ output: (chunk, meta) => muxer.addVideoChunk(chunk, meta), error: e => { encErr = e; } });
+  let encErr = null, lastTs = -1;
+  const addFrame = (chunk, meta) => {
+    if (chunk.timestamp <= lastTs) encErr ||= Object.assign(new Error('Video frames arrived out of order.'), { code: 'reordered' });
+    if (encErr) return;
+    lastTs = chunk.timestamp;
+    const cfg = meta?.decoderConfig;
+    if (format === 'mp4' && cfg?.description) meta = { ...meta, decoderConfig: { ...cfg, description: repairAvcConfig(cfg.description) } };
+    try { muxer.addVideoChunk(chunk, meta); } catch (e) { encErr ||= e; }   // an error thrown here would otherwise go unnoticed
+  };
+  const venc = new VideoEncoder({ output: addFrame, error: e => { encErr = e; } });
   venc.configure(vcfg.config);
-  const aenc = acfg && !acfg.raw ? new AudioEncoder({ output: (chunk, meta) => muxer.addAudioChunk(chunk, meta), error: e => { encErr = e; } }) : null;
+  // Safari's engine can stamp all packets of one batch with the batch's time and length: then count them instead.
+  const packet = acfg?.muxCodec === 'aac' ? 1024 / 48000 * 1e6 : 20000;
+  let counted = false, audioTs = -1, packets = 0;
+  const addSound = (chunk, meta) => {
+    if (chunk.timestamp <= audioTs) counted = true;
+    audioTs = counted ? Math.round(packets * packet) : chunk.timestamp;
+    packets++;
+    try { muxer.addAudioChunk(chunk, meta, audioTs); } catch (e) { encErr ||= e; }
+  };
+  const aenc = acfg && !acfg.raw ? new AudioEncoder({ output: addSound, error: e => { encErr = e; } }) : null;
   aenc?.configure(acfg.config);
   let aacPos = 0;
 

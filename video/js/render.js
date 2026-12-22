@@ -92,6 +92,10 @@ function drawVisual(ctx, c, img, iw, ih, W, H, alpha) {
   if (tr.rotation) ctx.rotate(tr.rotation * Math.PI / 180);
   ctx.scale(tr.flipH ? -1 : 1, tr.flipV ? -1 : 1);
   ctx.imageSmoothingQuality = 'high';
+  if (c.radius > 0) {   // fraction of the shorter side; 0.5 makes a square picture round
+    roundRect(ctx, -w / 2, -h / 2, w, h, Math.min(0.5, c.radius) * Math.min(w, h));
+    ctx.clip();
+  }
   ctx.drawImage(img, sx, sy, sw, sh, -w / 2, -h / 2, w, h);
   ctx.restore();
 }

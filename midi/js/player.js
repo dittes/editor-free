@@ -318,8 +318,9 @@ export async function renderSong(doc, { sampleRate = 44100, startTick = 0, endTi
       voiceFor(ctx, mixer.input(e.tr), e.tr, { pitch: e.n.pitch, velocity: e.n.velocity, when: Math.max(0, e.s - s0), dur: d });
     }
   };
-  scheduleUntil(slice + 0.5);
-  for (let t = slice; t < seconds; t += slice) {
+  const steps = !!ctx.suspend;       // Firefox has no suspend() here: the whole song is scheduled up front
+  scheduleUntil(steps ? slice + 0.5 : Infinity);
+  for (let t = slice; steps && t < seconds; t += slice) {
     const at = t;
     ctx.suspend(at).then(() => {
       scheduleUntil(at + slice + 0.5);

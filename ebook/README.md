@@ -1,7 +1,7 @@
 # E-book Studio
 
 Free EPUB editor and e-book maker at [editor-free.com/ebook/](https://editor-free.com/ebook/).
-Runs entirely in the browser: nothing is uploaded, no account, works offline (service worker `ebookstudio-v1`).
+Runs entirely in the browser: nothing is uploaded, no account, works offline (service worker `ebookstudio-v2`).
 
 ## Features
 - Write a new book from a template (novel, non-fiction, poetry, empty) or open an existing EPUB 2 or EPUB 3 file.

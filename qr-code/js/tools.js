@@ -3,7 +3,7 @@
 // file sizes), the batch generator (pasted list or CSV → ZIP) and the camera scanner.
 
 import { state } from './store.js';
-import { el, dialog, toast, progress, download, pickFiles, formatBytes, field, checkboxEl } from './ui.js';
+import { el, dialog, toast, progress, download, pickFiles, formatBytes, field, checkboxEl, canWebp } from './ui.js';
 import { icon } from './icons.js';
 import { t } from './i18n.js';
 import * as ops from './ops.js';
@@ -50,7 +50,7 @@ export async function exportTool({ format = 'svg' } = {}) {
     ['svg', 'SVG vector', 'Sharp at any size. For designers, print shops and the web.'],
     ['pdf', 'PDF vector', 'Print-ready vector file with the code at an exact physical size.'],
     ['png', 'PNG image', 'Pixel image for documents, slides and social media.'],
-    ['webp', 'WebP image', 'Smaller pixel image for websites.'],
+    ...(canWebp() ? [['webp', 'WebP image', 'Smaller pixel image for websites.']] : []),
   ];
   const cards = OPTS.map(([v, title, desc]) => {
     const input = el('input', { type: 'radio', name: 'fmt', value: v, checked: v === choice });

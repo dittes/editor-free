@@ -1,0 +1,431 @@
+== ui
+choose1: Choisir un fichier
+chooseN: Choisir des fichiers
+drop1: ou déposez-le ici
+dropN: ou déposez-les ici
+private: Vos fichiers restent sur cet appareil. Rien n'est envoyé.
+opens: S'ouvre dans {name}
+steps_h: Comment faire
+facts_h: Bon à savoir
+faq_h: Questions et réponses
+related_h: Outils similaires
+more: Tout ce que {name} sait faire
+hub_h: Directement à la tâche
+hub_p: Choisissez un fichier et le bon outil s'ouvre avec lui.
+busy: Ouverture…
+
+== merge-pdf | fusionner-pdf | Fusionner des PDF
+T: Fusionner des PDF gratuitement, sans envoi ni compte
+D: Réunissez des PDF et des images en un seul PDF dans votre navigateur et triez les pages. Gratuit, sans filigrane, sans envoi.
+H: Fusionner des fichiers PDF
+L: Réunissez plusieurs PDF en un seul document et mettez les pages dans l'ordre voulu.
+S: Choisissez au moins deux fichiers PDF. Vous pouvez y ajouter des images JPG et PNG.
+S: Toutes les pages s'ouvrent ensemble dans l'organiseur de pages. Faites-les glisser à la bonne place et supprimez celles dont vous n'avez pas besoin.
+S: Enregistrez le résultat en un seul PDF.
+F: Les pages sont copiées telles quelles : le texte reste sélectionnable et les images gardent leur qualité.
+F: Avant d'enregistrer, vous pouvez pivoter, dupliquer ou supprimer des pages.
+F: Aucun filigrane et aucune limite de nombre de fichiers.
+F: Les PDF protégés fonctionnent si vous connaissez le mot de passe.
+Q: Dans quel ordre les fichiers sont-ils fusionnés ?
+A: Dans l'ordre transmis par votre navigateur, le plus souvent par nom de fichier. Vous pouvez ensuite changer l'ordre de toutes les pages dans l'organiseur.
+Q: Puis-je ajouter un autre PDF plus tard ?
+A: Oui. Relancez la commande de fusion et choisissez d'autres fichiers. Ils sont ajoutés après la dernière page.
+
+== compress-pdf | compresser-pdf | Compresser un PDF
+T: Compresser un PDF gratuitement – taille affichée avant
+D: Réduisez un PDF pour l'e-mail ou un formulaire. Quatre niveaux, avec la taille réelle affichée avant. Gratuit et sans envoi.
+H: Compresser un PDF
+L: Rendez un PDF assez léger pour les e-mails et les formulaires, et voyez sa nouvelle taille avant de décider.
+S: Choisissez votre PDF.
+S: L'éditeur calcule quatre niveaux, de léger à maximal, et affiche la taille de chacun.
+S: Choisissez un niveau, vérifiez les pages et enregistrez.
+F: Le texte reste net et sélectionnable à tous les niveaux. Seules les images perdent en résolution.
+F: Le niveau le plus léger ne touche pas aux images et nettoie seulement la structure du fichier.
+F: Le niveau recommandé ramène les images à 150 dpi, ce qui suffit pour l'écran et la plupart des impressions.
+F: Le fichier d'origine ne change pas tant que vous ne l'écrasez pas.
+Q: Pourquoi mon PDF diminue-t-il à peine ?
+A: Les PDF composés surtout de texte sont déjà petits. Le gain est le plus fort avec les scans et les documents pleins de photos.
+Q: Puis-je atteindre une taille précise, par exemple 2 Mo ?
+A: Il n'y a pas de taille cible exacte pour les PDF, mais la taille des quatre niveaux est affichée et vous pouvez prendre celui qui convient.
+
+== sign-pdf | signer-pdf | Signer un PDF
+T: Signer un PDF en ligne gratuitement – sans envoi
+D: Ajoutez votre signature à un PDF : dessinée, tapée ou en image. Gratuit, sans compte, le document n'est jamais envoyé.
+H: Signer un PDF
+L: Placez votre signature sur un contrat ou un formulaire, sans l'imprimer et sans l'envoyer à un service de signature.
+S: Choisissez le PDF à signer.
+S: Dessinez votre signature à la souris, au doigt ou au stylet, tapez votre nom ou importez une image.
+S: Cliquez à l'endroit voulu, ajustez la taille et enregistrez le PDF.
+F: Le fond blanc d'une photo de votre signature peut être retiré automatiquement.
+F: Vous pouvez garder vos signatures dans ce navigateur et les réutiliser.
+F: Les champs de formulaire, la date et les notes se remplissent en même temps.
+F: La signature fait partie du PDF et s'affiche dans tous les lecteurs PDF.
+Q: Est-ce une signature numérique avec certificat ?
+A: Non. C'est une image de votre signature sur la page, comme sur un document signé puis numérisé. Pour une signature électronique qualifiée, adressez-vous à un prestataire de confiance certifié.
+Q: D'autres personnes peuvent-elles voir mon document ?
+A: Non. Le PDF est ouvert et signé sur votre appareil et n'est envoyé nulle part.
+
+== split-pdf | diviser-pdf | Diviser un PDF
+T: Diviser un PDF gratuitement – par plages de pages
+D: Divisez un PDF en plusieurs fichiers, par plages ou toutes les quelques pages, et téléchargez un ZIP. Gratuit et sans envoi.
+H: Diviser un PDF
+L: Transformez un long PDF en plusieurs petits, par plages de pages ou en parts égales.
+S: Choisissez le PDF.
+S: Indiquez toutes les combien de pages commence un nouveau fichier, ou tapez des plages comme 1-3, 4-6, 7-.
+S: Téléchargez toutes les parties dans un seul fichier ZIP.
+F: Chaque plage devient un PDF à part.
+F: Les pages sont copiées sans perte, avec leur texte et leurs liens.
+F: Pour ne garder que quelques pages, sélectionnez-les dans la liste des pages et extrayez-les.
+F: Les longs documents passent aussi. Seule la mémoire de votre appareil fixe la limite.
+Q: Puis-je séparer un PDF page par page ?
+A: Oui. Laissez le réglage sur un nouveau fichier toutes les 1 page et chaque page devient un PDF.
+Q: Puis-je plutôt supprimer des pages ?
+A: Oui. Fermez la fenêtre de division, sélectionnez les pages dans la liste, supprimez-les et enregistrez.
+
+== jpg-to-pdf | jpg-en-pdf | JPG en PDF
+T: JPG en PDF gratuit – plusieurs images en un seul PDF
+D: Convertissez des images JPG, PNG et WebP en un PDF, au format A4, Letter ou à la taille de l'image. Gratuit, sans envoi.
+H: Convertir JPG en PDF
+L: Faites de vos photos, scans ou captures d'écran un PDF propre, avec une image par page.
+S: Choisissez une ou plusieurs images (JPG, PNG ou WebP).
+S: Choisissez le format de page : A4, Letter ou la taille de l'image.
+S: Triez les pages si besoin et enregistrez le PDF.
+F: Les photos prises de côté sont remises à l'endroit.
+F: Vous pouvez ajouter du texte, une signature ou des numéros de page avant d'enregistrer.
+F: La reconnaissance de texte (OCR), en anglais et en allemand, permet de chercher dans les pages numérisées.
+F: Si le PDF devient trop lourd, compressez-le dans la même fenêtre.
+Q: Puis-je mettre plusieurs images dans un seul PDF ?
+A: Oui, choisissez-les toutes en une fois. Chaque image a sa propre page.
+Q: Cela marche-t-il avec les photos HEIC de l'iPhone ?
+A: Pas dans tous les navigateurs. Convertissez-les d'abord sur notre page HEIC en JPG, qui fonctionne partout.
+
+== pdf-to-jpg | pdf-en-jpg | PDF en JPG
+T: PDF en JPG gratuit – chaque page en image, 300 dpi
+D: Enregistrez les pages d'un PDF en JPG ou PNG à 72, 150 ou 300 dpi, une seule ou toutes. Gratuit, dans le navigateur, sans envoi.
+H: Convertir PDF en JPG
+L: Enregistrez les pages d'un PDF en images pour vos diapositives, messages ou sites web.
+S: Choisissez le PDF.
+S: Choisissez JPG ou PNG, la résolution et les pages voulues.
+S: Téléchargez l'image. Plusieurs pages arrivent dans un seul fichier ZIP.
+F: Trois résolutions : 72 dpi pour l'écran, 150 dpi en standard et 300 dpi pour l'impression.
+F: Le PNG convient mieux aux dessins et aux petits textes, le JPG aux photos.
+F: Les commentaires, signatures et autres changements faits dans l'éditeur sont inclus.
+F: Vous pouvez aussi extraire les images d'origine contenues dans un PDF, sans convertir les pages.
+Q: Puis-je convertir une seule page ?
+A: Oui. Indiquez son numéro dans la fenêtre d'export, par exemple 3 ou 2-5.
+Q: Peut-on encore sélectionner le texte dans l'image ?
+A: Non, une image ne contient pas de texte. Pour continuer à travailler sur le texte, convertissez le PDF en Word.
+
+== pdf-to-word | pdf-en-word | PDF en Word
+T: PDF en Word gratuit – DOCX modifiable, sans envoi
+D: Transformez le texte d'un PDF en fichier Word (DOCX) modifiable. Titres, gras et italique sont conservés. Gratuit et sans envoi.
+H: Convertir PDF en Word
+L: Récupérez le texte d'un PDF dans un document Word que vous pouvez modifier.
+S: Choisissez le PDF.
+S: Confirmez la conversion en Word.
+S: Téléchargez le fichier .docx et ouvrez-le dans Word, LibreOffice ou notre Document Studio.
+F: Les paragraphes, titres, tailles de police, gras et italiques sont repris.
+F: Les images, tableaux et mises en page à plusieurs colonnes ne sont pas reconstruits. Le fichier Word contient le texte.
+F: Les scans demandent d'abord une reconnaissance de texte. Elle est intégrée pour l'anglais et l'allemand.
+F: Pour changer seulement quelques mots, modifiez plutôt le PDF directement sur la page.
+Q: Pourquoi le fichier Word est-il différent du PDF ?
+A: Un PDF enregistre la position de chaque lettre, pas les paragraphes ni les tableaux. Nous reconstituons le texte courant, la mise en page devient donc plus simple.
+Q: Puis-je convertir des tableaux ?
+A: Pour les tableaux, utilisez l'export Excel de PDF Studio. Il range le texte en lignes et en colonnes.
+
+== word-to-pdf | word-en-pdf | Word en PDF
+T: Word en PDF gratuit – convertir DOCX sans envoi
+D: Convertissez des fichiers Word (DOCX) en PDF avec du vrai texte, des liens et des signets. Relisez avant. Gratuit, sans inscription.
+H: Convertir Word en PDF
+L: Faites d'un document Word un PDF et voyez les pages avant de les enregistrer.
+S: Choisissez votre fichier .docx.
+S: Le document s'ouvre page par page. Corrigez les fautes de frappe sur place si vous le souhaitez.
+S: Confirmez et enregistrez le PDF.
+F: Le PDF contient du vrai texte, que l'on peut sélectionner, rechercher et faire lire à voix haute.
+F: Les liens fonctionnent et les titres deviennent des signets.
+F: Les polices Office courantes comme Calibri et Cambria sont remplacées par des polices libres aux lettres de même largeur. Les retours à la ligne restent donc les mêmes.
+F: Les graphiques et formules du fichier Word ne sont pas modifiables ici. Vérifiez ces pages avant d'envoyer le PDF.
+Q: Les anciens fichiers .doc s'ouvrent-ils ?
+A: Non, seulement .docx et .dotx. Enregistrez d'abord un ancien .doc au format .docx dans Word ou LibreOffice.
+Q: Le document est-il envoyé sur un serveur ?
+A: Non. La conversion se fait dans votre navigateur, ce qui compte pour les contrats, candidatures et autres papiers privés.
+
+== csv | csv | Éditeur CSV
+T: Éditeur CSV en ligne gratuit – ouvrir, nettoyer, Excel
+D: Ouvrez des fichiers CSV et TSV en tableau, triez, filtrez, supprimez les doublons, enregistrez en CSV ou Excel. Sans envoi.
+H: Ouvrir et modifier des fichiers CSV
+L: Affichez un fichier CSV comme un vrai tableau, corrigez-le et enregistrez-le en CSV ou en Excel.
+S: Choisissez un fichier .csv ou .tsv. Le séparateur est reconnu tout seul.
+S: Modifiez les cellules, triez, filtrez, ajoutez des formules et des graphiques.
+S: Enregistrez en CSV, Excel (.xlsx), ODS ou JSON.
+F: La virgule, le point-virgule, la tabulation et la barre verticale sont reconnus comme séparateurs.
+F: Le nettoyage supprime les lignes en double et vides, retire les espaces en trop et sépare des colonnes.
+F: Plusieurs fichiers CSV peuvent être réunis en un tableau ou en feuilles séparées.
+F: 180 fonctions, aux noms anglais comme SUMIFS et XLOOKUP, travaillent sur vos données.
+Q: Comment faire un fichier Excel à partir d'un CSV ?
+A: Ouvrez-le ici et enregistrez-le en .xlsx. Les colonnes sont déjà séparées.
+Q: Puis-je l'utiliser pour des données de clients ?
+A: Le fichier est lu et enregistré sur votre propre appareil et n'est transmis ni à nous ni à d'autres.
+
+== compress-image | compresser-image | Compresser une image
+T: Compresser une image gratuitement – JPG, PNG, WebP
+D: Réduisez le poids d'images JPG, PNG et WebP, par qualité ou à une taille en Ko, avec le résultat affiché avant. Sans envoi.
+H: Compresser une image
+L: Allégez une photo ou une capture d'écran et voyez la taille exacte du fichier avant d'enregistrer.
+S: Choisissez une image. Si vous en choisissez plusieurs, elles sont toutes réduites en une fois.
+S: Comparez les niveaux ou indiquez la taille en Ko à ne pas dépasser.
+S: Enregistrez l'image allégée.
+F: Les tailles affichées sont réelles : chaque niveau est calculé avec votre image.
+F: Les PNG s'enregistrent sans perte ou avec 256 ou 64 couleurs, ce qui allège souvent beaucoup les captures d'écran.
+F: Limiter le plus grand côté fait souvent gagner plus que baisser la qualité.
+F: Plusieurs images sont enregistrées ensemble dans un ZIP, sans données de localisation.
+Q: Comment passer une photo sous 200 Ko ?
+A: Choisissez Taille cible, tapez 200 et enregistrez. La meilleure qualité possible est trouvée pour vous. Si la photo devient trop grossière, réduisez aussi ses pixels.
+Q: Quel format donne le fichier le plus petit ?
+A: Pour les photos, le WebP est en général plus léger que le JPG. Pour les dessins et captures d'écran, essayez le PNG en 256 couleurs.
+
+== resize-image | redimensionner-image | Redimensionner une image
+T: Redimensionner une image gratuitement – pixels ou %
+D: Changez la taille d'une photo en pixels ou en pourcentage, ou prenez un format pour Instagram, YouTube et autres. Sans envoi.
+H: Redimensionner une image
+L: Donnez à une image les pixels exacts qu'il vous faut ou choisissez un format prêt pour les réseaux sociaux.
+S: Choisissez une image. Si vous en choisissez plusieurs, elles sont toutes redimensionnées ensemble.
+S: Tapez la largeur et la hauteur, un pourcentage, ou choisissez un format prédéfini.
+S: Enregistrez en JPG, PNG ou WebP.
+F: Formats prêts pour Instagram, les stories, les liens LinkedIn et Facebook, les miniatures YouTube, le Full HD et la 4K.
+F: Les proportions restent verrouillées tant que vous ne les déverrouillez pas.
+F: Si un format prédéfini a une autre forme, la photo est recadrée depuis le centre et non déformée.
+F: Pour plusieurs images, vous fixez le plus grand côté et recevez le tout dans un ZIP.
+Q: Une image perd-elle en qualité quand on la redimensionne ?
+A: En la réduisant, cela se voit à peine. En l'agrandissant, aucun détail n'apparaît et l'image peut sembler floue.
+Q: Comment choisir la partie de la photo à garder ?
+A: Utilisez d'abord l'outil de recadrage. Il propose des formats fixes comme 1:1, 4:5 et 16:9.
+
+== heic-to-jpg | heic-en-jpg | HEIC en JPG
+T: HEIC en JPG gratuit – photos d'iPhone, sans envoi
+D: Convertissez des photos HEIC d'iPhone en JPG, PNG ou WebP, une seule ou plusieurs à la fois. Gratuit, sans envoi, sans localisation.
+H: Convertir HEIC en JPG
+L: Transformez vos photos d'iPhone en fichiers JPG qui s'ouvrent sur tous les ordinateurs.
+S: Choisissez une ou plusieurs photos .heic.
+S: Le JPG est déjà sélectionné. Vous pouvez changer la qualité ou le format.
+S: Enregistrez la photo. Plusieurs photos arrivent dans un seul fichier ZIP.
+F: Fonctionne aussi sous Windows, Android et Linux, où beaucoup de programmes n'ouvrent pas le HEIC.
+F: Le JPG ne contient ni lieu ni données d'appareil photo, vous pouvez donc le partager sans crainte.
+F: Vous pouvez recadrer, éclaircir ou réduire la photo avant de l'enregistrer.
+F: Vos photos restent sur votre appareil, ce que beaucoup de convertisseurs en ligne ne peuvent pas dire.
+Q: La photo sera-t-elle moins belle en JPG ?
+A: Avec la qualité proposée, la différence se voit à peine. Le fichier JPG est souvent plus lourd que le HEIC.
+Q: Comment faire pour que mon iPhone prenne des JPG ?
+A: Dans les réglages de l'iPhone, ouvrez Appareil photo, puis Formats, et choisissez Le plus compatible.
+
+== jpg | jpg | Éditeur JPG
+T: Modifier un JPG en ligne gratuitement – éditeur JPG
+D: Ouvrez un JPG, recadrez, éclaircissez, ajoutez du texte, floutez des visages, compressez ou convertissez. Gratuit et sans envoi.
+H: Modifier des fichiers JPG
+L: Ouvrez un JPG et changez ce qu'il faut : cadrage, lumière et couleurs, texte, flou, taille ou format.
+S: Choisissez un fichier JPG.
+S: Recadrez, réglez les couleurs, ajoutez du texte et des flèches, ou cachez visages et plaques.
+S: Enregistrez en JPG ou convertissez en PNG, WebP ou AVIF.
+F: Vous voyez la taille exacte du fichier pour chaque qualité avant d'enregistrer.
+F: Le panneau des métadonnées montre les données de l'appareil et du GPS et les supprime si vous le voulez.
+F: Tant que la photo est ouverte, tous les changements peuvent être annulés.
+F: Les fichiers PNG, WebP, HEIC, AVIF, GIF et BMP s'ouvrent aussi.
+Q: Quelle est la différence entre JPG et JPEG ?
+A: Aucune. Les deux extensions désignent le même format.
+Q: Un JPG se dégrade-t-il à chaque enregistrement ?
+A: Un peu, car le JPG perd de fins détails à chaque fois. Faites tous les changements en une fois et gardez l'original, ou enregistrez en PNG entre-temps.
+
+== compress-video | compresser-video | Compresser une vidéo
+T: Compresser une vidéo gratuitement – 8, 25 ou 50 Mo
+D: Réduisez des vidéos MP4, MOV et WebM pour l'e-mail, Discord et WhatsApp, par taille ou qualité. Gratuit, sans filigrane, sans envoi.
+H: Compresser une vidéo
+L: Rendez une vidéo assez légère pour l'e-mail et les messageries, sans l'envoyer d'abord sur un serveur.
+S: Choisissez la vidéo.
+S: Choisissez une qualité ou faites-la tenir dans 8, 25 ou 50 Mo. La taille prévue est affichée.
+S: Exportez la vidéo en MP4 ou WebM.
+F: Pas d'attente pour un envoi : la vidéo est convertie sur votre propre appareil.
+F: Vous pouvez aussi baisser la résolution, par exemple de 4K à 1080p ou 720p.
+F: Couper d'abord le début et la fin fait gagner le plus.
+F: Aucun filigrane et aucun compte.
+Q: Combien de temps cela prend-il ?
+A: Cela dépend de votre appareil, de la durée et de la résolution de la vidéo. Laissez l'onglet ouvert jusqu'à la fin de l'export.
+Q: Quelles vidéos puis-je ouvrir ?
+A: Celles que votre navigateur sait lire, en général MP4, MOV et WebM. Chrome et Edge prennent en charge le plus de formats.
+
+== trim-video | couper-video | Couper une vidéo
+T: Couper une vidéo en ligne gratuitement, sans filigrane
+D: Coupez le début, la fin ou un passage au milieu d'une vidéo, à l'image près ou sans réencodage. Gratuit et sans envoi.
+H: Couper une vidéo
+L: Gardez seulement la partie voulue d'une vidéo ou retirez un passage au milieu.
+S: Choisissez la vidéo.
+S: Faites glisser les deux poignées sur la pellicule ou tapez les temps exacts.
+S: Exportez la vidéo coupée.
+F: Le mode exact coupe à l'image que vous avez choisie.
+F: Le mode rapide copie la vidéo sans la convertir, donc sans perte de qualité. La coupe tombe alors sur l'image clé la plus proche.
+F: Sur la timeline, vous pouvez réunir plusieurs clips, changer la vitesse et ajouter du texte ou des sous-titres.
+F: La vidéo d'origine sur votre disque ne change pas.
+Q: Comment enlever un passage au milieu ?
+A: Dans la fenêtre de coupe, passez de garder la sélection à la retirer. Les deux morceaux restants sont réunis.
+Q: Y a-t-il une durée maximale ?
+A: Pas de limite fixe. Les longues vidéos demandent plus de mémoire et de temps à votre appareil.
+
+== mp4-to-gif | mp4-en-gif | MP4 en GIF
+T: MP4 en GIF gratuit – transformer une vidéo en GIF
+D: Transformez des clips MP4, MOV ou WebM en GIF animés. Réglez la largeur et les images par seconde. Gratuit et sans envoi.
+H: Convertir MP4 en GIF
+L: Faites d'un court clip vidéo un GIF animé pour vos messages, sites web et diapositives.
+S: Choisissez la vidéo.
+S: Réglez la largeur, de 320 à 1080 pixels, et le nombre d'images par seconde.
+S: Exportez le GIF.
+F: Le GIF est déjà sélectionné dans la fenêtre d'export.
+F: Environ 480 pixels et 12 images par seconde conviennent bien aux messageries.
+F: Pour n'utiliser qu'une partie de la vidéo, fermez la fenêtre d'export et raccourcissez d'abord le clip.
+F: Les GIF n'ont pas de son.
+Q: Pourquoi mon GIF est-il si lourd ?
+A: Le format GIF compresse mal. Raccourcissez le clip, prenez une largeur plus petite ou moins d'images par seconde. Moins de dix secondes, c'est l'idéal.
+Q: Puis-je ajouter du texte au GIF ?
+A: Oui. Ajoutez un texte sur la timeline avant d'exporter.
+
+== mp4-to-mp3 | mp4-en-mp3 | MP4 en MP3
+T: MP4 en MP3 gratuit – extraire le son d'une vidéo
+D: Enregistrez le son d'une vidéo MP4, MOV ou WebM en MP3 ou WAV, à 128, 192 ou 320 kbit/s. Gratuit, dans le navigateur, sans envoi.
+H: Convertir MP4 en MP3
+L: Récupérez le son d'une vidéo et enregistrez-le en fichier MP3.
+S: Choisissez la vidéo.
+S: Choisissez le MP3 à 128, 192 ou 320 kbit/s, ou le WAV sans perte.
+S: Enregistrez le fichier audio.
+F: La taille prévue est affichée pour chaque format.
+F: Avant d'enregistrer, vous pouvez couper le son, ajouter des fondus ou l'amplifier.
+F: 192 kbit/s conviennent bien à la musique, 128 kbit/s suffisent pour la voix.
+F: La vidéo elle-même ne change pas.
+Q: Puis-je utiliser un lien YouTube ?
+A: Non. La page travaille avec des fichiers vidéo sur votre appareil et ne télécharge rien depuis d'autres sites.
+Q: Ma vidéo n'est pas lue. Que faire ?
+A: Votre navigateur ne connaît peut-être pas son format audio. Essayez une version récente de Chrome ou Edge.
+
+== mp3 | mp3 | Éditeur MP3
+T: Couper un MP3 en ligne gratuitement – éditeur MP3
+D: Coupez des MP3, ajoutez des fondus, amplifiez, assemblez et enregistrez en MP3 ou WAV. Gratuit, sans envoi, sans inscription.
+H: Modifier des fichiers MP3
+L: Coupez une chanson ou un enregistrement, ajoutez un fondu, amplifiez-le et enregistrez-le de nouveau en MP3.
+S: Choisissez un ou plusieurs fichiers MP3.
+S: Faites glisser sur la forme d'onde pour sélectionner un passage, puis coupez, supprimez, ajoutez un fondu ou changez le volume.
+S: Exportez en MP3 à 128, 192 ou 320 kbit/s, ou en WAV.
+F: La sélection est précise à la milliseconde, par exemple pour une sonnerie.
+F: La normalisation amplifie les enregistrements faibles sans distorsion.
+F: Le nettoyage de la voix retire les grondements et équilibre la parole.
+F: Plusieurs fichiers s'assemblent avec un fondu enchaîné, et un long fichier se découpe aux repères.
+Q: Puis-je ouvrir d'autres formats que le MP3 ?
+A: Oui : WAV, FLAC, OGG et M4A, ainsi que le son des vidéos.
+Q: La qualité baisse-t-elle si j'enregistre de nouveau un MP3 ?
+A: Un peu, car le MP3 est compressé à chaque fois. Prenez 320 kbit/s, ou WAV si vous voulez continuer plus tard.
+
+== json-formatter | formater-json | Formater du JSON
+T: Formater et valider du JSON gratuitement – en ligne
+D: Formatez, validez et minifiez du JSON, trouvez les erreurs par ligne et colonne, triez les clés, convertissez en YAML. Sans envoi.
+H: Formater et valider du JSON
+L: Rendez un JSON lisible, trouvez l'erreur qui le bloque ou réduisez-le à une ligne.
+S: Choisissez un fichier JSON, ou commencez sans fichier et collez votre JSON.
+S: Il est vérifié aussitôt. En cas d'erreur, vous voyez la ligne et la colonne.
+S: Choisissez Mettre en forme, Minifier ou Convertir en YAML, puis appliquez.
+F: Indentation de deux espaces, quatre espaces ou tabulations.
+F: Les clés peuvent être triées par ordre alphabétique, ce qui facilite la comparaison de deux fichiers.
+F: XML, YAML et CSS se formatent dans la même fenêtre.
+F: Vos données sont traitées sur votre appareil. Réponses d'API et fichiers de configuration restent privés.
+Q: Quelles sont les erreurs JSON les plus fréquentes ?
+A: Une virgule après le dernier élément, des apostrophes à la place des guillemets et une parenthèse ou accolade manquante. Un bouton vous mène directement à l'endroit.
+Q: Puis-je reconvertir du YAML en JSON ?
+A: Oui. Collez le YAML et choisissez Convertir en JSON.
+B: Coller du JSON sans fichier
+
+== xml | xml | Éditeur XML
+T: Éditeur XML en ligne gratuit – formater et valider
+D: Ouvrez, modifiez et formatez des fichiers XML, avec coloration et erreurs par ligne et colonne. Gratuit et sans envoi.
+H: Modifier et formater du XML
+L: Ouvrez un fichier XML, lisez-le avec des balises en couleur, trouvez les erreurs et remettez l'indentation en ordre.
+S: Choisissez un fichier XML, ou commencez sans fichier et collez le code.
+S: Modifiez-le avec la coloration, la recherche et le remplacement, et un plan de ses éléments.
+S: Choisissez Formater et valider pour l'indenter ou le minifier, puis enregistrez.
+F: Les erreurs sont indiquées avec la ligne et la colonne exactes.
+F: Ouvre aussi les fichiers SVG, XSD, XSL et plist.
+F: Les encodages comme UTF-8, UTF-16 et Windows-1252 sont reconnus.
+F: Deux versions d'un fichier peuvent être comparées côte à côte.
+Q: Mon fichier est-il vérifié avec un schéma (XSD) ?
+A: Non. La vérification indique si le XML est bien formé, par exemple si chaque balise est fermée. Elle ne contrôle pas de schéma.
+Q: Quelle taille le fichier peut-il avoir ?
+A: Jusqu'à 60 Mo.
+B: Coller du XML sans fichier
+
+== sql | sql | Éditeur SQL
+T: Éditeur SQL en ligne gratuit – ouvrir des fichiers .sql
+D: Ouvrez et modifiez des fichiers .sql avec coloration, plan, recherche regex et comparaison. Gratuit, dans le navigateur, sans envoi.
+H: Ouvrir et modifier des fichiers SQL
+L: Lisez et modifiez des scripts SQL et des dumps de bases de données, avec des mots-clés en couleur et un plan clair.
+S: Choisissez un fichier .sql ou commencez par un fichier vide.
+S: Modifiez-le avec la coloration et la fonction rechercher et remplacer, aussi avec des expressions régulières.
+S: Enregistrez le fichier avec les fins de ligne et l'encodage voulus.
+F: Le plan liste les tables, vues, fonctions et autres objets, pour se déplacer dans les longs scripts.
+F: Deux scripts se comparent côte à côte, au caractère près.
+F: Les fichiers jusqu'à 60 Mo s'ouvrent.
+F: Pratique pour lire un dump sans installer de logiciel de base de données.
+Q: Puis-je exécuter des requêtes ici ?
+A: Non. C'est un éditeur de texte SQL. Il ne se connecte à aucune base de données et n'exécute rien.
+Q: Quels dialectes SQL sont pris en charge ?
+A: La coloration couvre les mots-clés courants du SQL standard. Les scripts pour MySQL, PostgreSQL, SQLite et d'autres se lisent donc facilement.
+B: Commencer un fichier SQL vide
+
+== compare-text | comparer-textes | Comparer des textes
+T: Comparer deux textes ou fichiers en ligne gratuitement
+D: Comparez deux textes ou fichiers côte à côte et voyez chaque différence au caractère près. Gratuit, dans le navigateur, sans envoi.
+H: Comparer deux textes
+L: Voyez ce qui a changé entre deux versions d'un texte, d'un projet de contrat ou d'un fichier source.
+S: Choisissez deux fichiers, ou commencez sans fichier et collez les deux textes.
+S: Les différences sont marquées en couleur, jusqu'au caractère.
+S: Corrigez l'un des deux côtés ou enregistrez les différences dans un fichier .diff.
+F: Affichez les textes côte à côte ou en un seul texte.
+F: Les espaces peuvent être ignorés et les lignes identiques masquées.
+F: Fonctionne avec du texte simple, du code, CSV, JSON, HTML et d'autres fichiers texte.
+F: Aucun des deux textes ne quitte votre appareil.
+Q: Puis-je comparer des fichiers Word ou PDF ?
+A: Pas en tant que fichiers ici. Copiez le texte des deux versions et collez-le. Pour deux PDF, PDF Studio a son propre outil de comparaison.
+Q: Puis-je corriger un texte pendant la comparaison ?
+A: Oui. Les deux côtés sont modifiables et les marques suivent votre saisie.
+B: Coller deux textes
+
+== html | html | Éditeur HTML
+T: Éditeur HTML en ligne gratuit – visuel et code
+D: Ouvrez un fichier HTML et modifiez-le sur la page ou dans le code, les deux vues restent synchronisées. Gratuit et sans envoi.
+H: Ouvrir et modifier des fichiers HTML
+L: Changez une page web en cliquant dessus, en modifiant le code, ou les deux côte à côte.
+S: Choisissez un fichier .html ou un site web en ZIP.
+S: Double-cliquez sur un texte pour le changer, remplacez des images ou modifiez HTML et CSS dans la vue partagée.
+S: Enregistrez le fichier ou exportez tout le site en ZIP.
+F: L'aperçu montre la page sur ordinateur, tablette et téléphone.
+F: Le nettoyage retire le code inutile laissé par Word et Google Docs, et peut formater ou minifier le HTML.
+F: Le titre, la description et l'aperçu pour les réseaux sociaux se modifient dans un formulaire.
+F: Vous pouvez aussi tout exporter en un seul fichier HTML.
+Q: Puis-je modifier une page déjà en ligne ?
+A: Enregistrez-la d'abord depuis le navigateur ou téléchargez-la depuis votre hébergement. Ouvrez ensuite le fichier ici, modifiez-le et remettez-le en ligne vous-même.
+Q: Puis-je créer une page sans fichier ?
+A: Oui, avec un modèle ou à partir de zéro. Le bouton sous la zone de fichier vous y mène.
+B: Commencer avec un modèle
+
+== templates | modeles | Modèles
+T: Modèles gratuits – lettre, facture, CV, budget, slides
+D: Modèles gratuits de lettres, factures, CV, budgets, présentations, organigrammes et logos. Ouvrez et écrivez, sans inscription.
+H: Modèles gratuits
+L: Choisissez un modèle. Il s'ouvre dans le bon éditeur, prêt à remplir, et vous l'enregistrez comme un fichier Word, Excel, PowerPoint ou PDF normal.
+Q: Les modèles sont-ils payants ?
+A: Non. Tous les modèles sont gratuits, sans compte et sans filigrane.
+Q: Dans quels formats puis-je les enregistrer ?
+A: Les documents en DOCX et PDF, les tableaux en XLSX, ODS, CSV et PDF, les diapositives en PPTX et PDF, les diagrammes en SVG, PNG et PDF.
+G: document | Lettres et documents
+G: spreadsheet | Tableurs
+G: presentation | Présentations
+G: diagram | Diagrammes
+G: more | CV, logos, sites web et plus
+M: resume | CV | 10 designs lisibles par les logiciels de recrutement
+M: logo | Logo | Noms, monogrammes, badges et mises en page avec icône
+M: website | Site web | Page d'accueil, portfolio, page de liens et plus
+M: font | Police | 9 designs finis à ajuster et à redessiner
+M: ebook | E-book | Roman avec chapitres, sommaire et couverture

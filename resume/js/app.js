@@ -8,6 +8,7 @@ import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
 import { registerExport, pdfPrintItems } from '../../shared/export.js';
 import { getTheme, setTheme, onThemeChange } from '../../shared/theme.js';
+import { registerEntry } from '../../shared/entry.js';
 import { ResumeDoc, blankData, newSection, newItem, SECTION_TYPES, HAS_BULLETS, uid, defaultName } from './doc.js';
 import { Viewer, prepareLayout, pageSvg } from './viewer.js';
 import { Sidebar } from './sidebar.js';
@@ -1102,3 +1103,6 @@ registerExport({
   savePdf: exportPdf,
   items: exportItems,
 });
+
+// ─── Entry pages: ?task=<name>, with files chosen there (see shared/entry.js) ───
+registerEntry({ active: () => state.active, noFile: ['new'], tasks: { new: newResume } });
