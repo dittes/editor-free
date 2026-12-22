@@ -1130,7 +1130,8 @@ async function openRecent(r) {
 /** A small picture of the page: its HTML and CSS drawn through an SVG <foreignObject>. */
 function pageThumb(d) {
   const W = 1280, H = 960;
-  const div = document.createElement('div');
+  // In a document without a window: there, handlers in an opened page (ontoggle, onerror …) never run.
+  const div = document.implementation.createHTMLDocument('').createElement('div');
   div.className = 'ws-root';
   const css = d.css.replace(/(^|[\s,}])(:root|html|body)(?=[\s,{.:[#>])/g, '$1.ws-root');
   div.innerHTML = `<style>${css.replace(/</g, '\\3c ')} .ws-root{width:${W}px;min-height:${H}px;overflow:hidden}</style>${d.page.bodyHtml}`;

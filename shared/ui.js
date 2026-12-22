@@ -39,6 +39,10 @@ export function el(spec, props, ...children) {
   return node;
 }
 
+/** Safari cannot write WebP pictures: its canvas hands back a PNG without saying so. */
+let webp = null;
+export const canWebp = () => (webp ??= document.createElement('canvas').toDataURL('image/webp').startsWith('data:image/webp'));
+
 export const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 export function keyLabel(combo) {
   if (!combo) return '';

@@ -8,7 +8,7 @@ const CORE = [
   './', 'index.html', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
   'css/app.css', 'css/drawing.css',
   'js/app.js', 'js/store.js', 'js/canvas.js', 'js/engine.js', 'js/brushes.js', 'js/doc.js', 'js/pixels.js', 'js/shapes.js', 'js/viewer.js',
-  'js/sidebar.js', 'js/inspector.js', 'js/optbar.js', 'js/tools.js', 'js/formats.js', 'js/timelapse.js', 'js/autosave.js',
+  'js/sidebar.js', 'js/inspector.js', 'js/optbar.js', 'js/tools.js', 'js/formats.js', 'js/png.js', 'js/timelapse.js', 'js/autosave.js',
   'js/ui.js', 'js/icons.js', 'js/i18n.js', 'js/i18n-de.js', 'js/i18n-fr.js', 'js/i18n-es.js', 'js/i18n-cs.js', 'js/i18n-pl.js',
   'js/recent.js', 'js/lib.js',
   'vendor/fflate/fflate.js', 'vendor/ag-psd/ag-psd.js',

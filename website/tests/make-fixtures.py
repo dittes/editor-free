@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Writes the test fixtures: a hand-written HTML page (script, inline handler,
 linked stylesheet, image, Word junk) and a small static-site ZIP."""
-import io, os, zipfile
+import io, os, struct, zipfile, zlib
 here = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fixtures')
 os.makedirs(here, exist_ok=True)
 page = """<!DOCTYPE html>
@@ -32,9 +32,9 @@ body { font-family: Georgia, serif; margin: 0; color: #222; }
 </html>
 """
 open(os.path.join(here, 'page.html'), 'w', encoding='utf-8').write(page)
-png = bytes.fromhex('89504e470d0a1a0a0000000d4948445200000001000000010806000000'
-                    '1f15c4890000000d49444154789c63f8cfc0f01f0005000201a5'
-                    'f1a2a10000000049454e44ae426082')
+chunk = lambda kind, data: struct.pack('>I', len(data)) + kind + data + struct.pack('>I', zlib.crc32(kind + data))
+png = (b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', 1, 1, 8, 6, 0, 0, 0))
+       + chunk(b'IDAT', zlib.compress(b'\0\xf8\x73\x16\xff')) + chunk(b'IEND', b''))
 buf = io.BytesIO()
 with zipfile.ZipFile(buf, 'w', zipfile.ZIP_DEFLATED) as z:
     z.writestr('site/index.html', """<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Zip Home</title>

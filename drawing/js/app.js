@@ -3,7 +3,7 @@
 // the actions every part of the interface calls.
 
 import { state, emit, on, setTool, setOpt, swapColors, setColor, prefs, PAINT_TOOLS } from './store.js';
-import { $, el, showMenu, closeMenus, toast, dialog, progress, download, pickFiles as pick, initTooltips, keyLabel, isMac } from './ui.js';
+import { $, el, showMenu, closeMenus, toast, dialog, progress, download, pickFiles as pick, initTooltips, keyLabel, isMac, canWebp } from './ui.js';
 import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
 import { registerExport, pdfPrintItems } from '../../shared/export.js';
@@ -496,7 +496,7 @@ function exportItems() {
     '-',
     { label: 'PNG picture', icon: 'image', action: () => tools.quickExport('png'), disabled: noDoc },
     { label: 'JPEG picture', icon: 'image', action: () => tools.quickExport('jpg'), disabled: noDoc },
-    { label: 'WebP picture', icon: 'image', action: () => tools.quickExport('webp'), disabled: noDoc },
+    ...(canWebp() ? [{ label: 'WebP picture', icon: 'image', action: () => tools.quickExport('webp'), disabled: noDoc }] : []),
     '-',
     { label: 'Photoshop file (PSD)', icon: 'layers', action: () => tools.quickExport('psd'), disabled: noDoc },
     { label: 'Layers as PNG (ZIP)', icon: 'layers', action: () => tools.quickExport('zip'), disabled: noDoc },

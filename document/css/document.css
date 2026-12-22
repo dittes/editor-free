@@ -21,7 +21,7 @@
 .rule, .rephead { position: absolute; }
 
 /* ─── Text of the document ───────────────────────────────────────────────── */
-.doc { color: #000; color-scheme: light; font-size: 11pt; line-height: normal; text-align: left; letter-spacing: 0; font-kerning: none; font-variant-ligatures: none; font-synthesis: none; font-optical-sizing: none; -webkit-font-smoothing: auto; text-rendering: geometricPrecision; user-select: text; -webkit-user-select: text; cursor: text; --il: 0pt; --ir: 0pt; --fi: 0pt; --lm: 0pt; --vs: 1; --pl: 0pt; --pr: 0pt; --pt: 0pt; --pb: 0pt; }
+.doc { color: #000; color-scheme: light; font-size: 11pt; line-height: normal; text-align: left; letter-spacing: 0; font-kerning: none; font-variant-ligatures: none; font-synthesis: none; font-optical-sizing: none; -webkit-font-smoothing: auto; text-rendering: geometricPrecision; -webkit-user-select: text; user-select: text; cursor: text; --il: 0pt; --ir: 0pt; --fi: 0pt; --lm: 0pt; --vs: 1; --pl: 0pt; --pr: 0pt; --pt: 0pt; --pb: 0pt; }
 .flow { position: relative; outline: none; caret-color: #000; }
 .flow > section { display: flow-root; position: relative; outline: none; }
 .doc p {
@@ -61,14 +61,14 @@
 .doc span[data-a="fld"] { border-radius: 2px; }
 .stage.live .doc span[data-a="fld"]:hover, .stage.live .toc:hover { background-color: rgba(120, 130, 150, .16); }
 .doc span[data-a="z"][data-k] { display: none; }
-.doc .obj { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 60pt; min-height: 14pt; padding: 3pt 5pt; border: .75pt dashed #9aa3b2; border-radius: 2pt; font: 9pt/1.3 "Inter", sans-serif; color: #4b5563; text-indent: 0; white-space: normal; overflow: hidden; vertical-align: baseline; user-select: none; max-width: 100%; }
+.doc .obj { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 60pt; min-height: 14pt; padding: 3pt 5pt; border: .75pt dashed #9aa3b2; border-radius: 2pt; font: 9pt/1.3 "Inter", sans-serif; color: #4b5563; text-indent: 0; white-space: normal; overflow: hidden; vertical-align: baseline; -webkit-user-select: none; user-select: none; max-width: 100%; }
 .doc .obj-formula { border: 0; padding: 0 1pt; min-width: 0; min-height: 0; font: italic 11pt "Cambria", serif; color: #000; }
 .doc .obj-textbox { align-items: flex-start; justify-content: flex-start; font: 10pt/1.3 "Calibri", sans-serif; color: #111; border: .75pt solid #9aa3b2; }
 .doc .obj-text { white-space: pre-wrap; }
 .doc .rawblock { padding: 6pt; border: .75pt dashed #9aa3b2; font: 9pt "Inter", sans-serif; color: #4b5563; margin: 4pt 0; }
 .doc .toc { cursor: pointer; border-radius: 3px; display: flow-root; }
 
-.doc img.im { display: inline-block; vertical-align: baseline; max-width: none; cursor: default; user-select: auto; }
+.doc img.im { display: inline-block; vertical-align: baseline; max-width: none; cursor: default; -webkit-user-select: auto; user-select: auto; }
 .doc img.wr-left { float: left; } .doc img.wr-right { float: right; }
 .doc img.wr-top { display: block; margin-top: 0; }
 .doc .wr-front { position: absolute; z-index: 3; } .doc .wr-behind { position: absolute; z-index: -1; }
@@ -109,7 +109,7 @@
 .notes-line::before { content: ""; position: absolute; left: 0; top: 5px; width: 144pt; border-top: .75pt solid #000; }
 .note { outline: none; border-radius: 2px; }
 .note:focus, .note:focus-within { background: rgba(29, 78, 216, .05); }
-.note-no { font-size: .65em !important; position: relative; top: -.45em; margin-right: 2pt; user-select: none; }
+.note-no { font-size: .65em !important; position: relative; top: -.45em; margin-right: 2pt; -webkit-user-select: none; user-select: none; }
 .ends-first { margin-top: 18pt !important; } .ends-first::before { content: ""; position: absolute; left: 0; top: -7pt; width: 144pt; border-top: .75pt solid #000; }
 
 /* ─── Picture frame ──────────────────────────────────────────────────────── */
@@ -235,7 +235,7 @@
 .btn-grid .btn { align-self: stretch; justify-content: center; }
 .insp-sec .row > .btn { flex: 0 1 auto; }
 .insp-sec .row:has(> .btn) { flex-wrap: wrap; }
-.crop-box { position: relative; display: inline-block; line-height: 0; margin: 0 auto; touch-action: none; user-select: none; }
+.crop-box { position: relative; display: inline-block; line-height: 0; margin: 0 auto; touch-action: none; -webkit-user-select: none; user-select: none; }
 .crop-box img { max-width: 100%; max-height: 52vh; }
 .crop-box i { position: absolute; border: 2px solid #fff; outline: 1px solid var(--accent); box-shadow: 0 0 0 9999px rgba(0, 0, 0, .45); cursor: move; }
 .crop-wrap { overflow: hidden; text-align: center; border-radius: 6px; }

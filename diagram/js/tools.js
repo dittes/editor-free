@@ -2,7 +2,7 @@
 // Dialogs: export, text to diagram and the template picker.
 
 import { state, prefs } from './store.js';
-import { el, dialog, field, segmented, checkboxEl, selectEl, slider, toast, progress, formatBytes } from './ui.js';
+import { el, dialog, field, segmented, checkboxEl, selectEl, slider, toast, progress, formatBytes, canWebp } from './ui.js';
 import { t } from './i18n.js';
 import { buildScene, boundsOf, sceneSVG, sceneCanvas, scenePDF } from './scene.js';
 import { subtree } from './tree.js';
@@ -48,6 +48,7 @@ export async function exportTool({ format } = {}) {
   const doc = app.doc;
   if (!doc || empty(doc)) return;
   const o = { format: 'png', scale: 2, background: true, padding: 20, text: 'embed', page: 'fit', ...(prefs('export') || {}), selection: false };
+  if (o.format === 'webp' && !canWebp()) o.format = 'png';
   if (format) o.format = format;
   const preview = el('div.exp-preview'), info = el('div.exp-info'), opts = el('div.stack');
   let token = 0, url = null;
@@ -65,7 +66,7 @@ export async function exportTool({ format } = {}) {
   };
   const draw = () => {
     opts.replaceChildren(
-      field('Format', segmented([['png', 'PNG'], ['jpg', 'JPG'], ['webp', 'WebP'], ['svg', 'SVG'], ['pdf', 'PDF']], o.format, v => { o.format = v; draw(); })),
+      field('Format', segmented([['png', 'PNG'], ['jpg', 'JPG'], ...(canWebp() ? [['webp', 'WebP']] : []), ['svg', 'SVG'], ['pdf', 'PDF']], o.format, v => { o.format = v; draw(); })),
       ...(['png', 'jpg', 'webp'].includes(o.format) ? [field('Size', segmented([[1, '1×'], [2, '2×'], [3, '3×'], [4, '4×']], o.scale, v => { o.scale = v; update(); }))] : []),
       ...(o.format === 'svg' ? [field('Text', selectEl([['embed', 'Embed the font (looks the same everywhere)'], ['outline', 'Convert to outlines (for print and design apps)'], ['plain', 'Plain text (smallest file)']], o.text, v => { o.text = v; }))] : []),
       ...(o.format === 'pdf' ? [field('Page', selectEl([['fit', 'As large as the diagram'], ['a4', 'A4'], ['a3', 'A3'], ['letter', 'Letter']], o.page, v => { o.page = v; update(); }))] : []),

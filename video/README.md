@@ -34,7 +34,7 @@ Decoding and probing use Mediabunny. Libraries load only when needed.
 
 ## Folder layout
 
-    index.html, manifest.webmanifest, sw.js (offline cache "videostudio-v1"), start.command
+    index.html, manifest.webmanifest, sw.js (offline cache "videostudio-v5"), start.command
     css/app.css      shared design system (verbatim copy), css/video.css (violet accent + video UI)
     js/ui.js, store.js, i18n.js, icons.js, recent.js, lib.js   shared shell modules (copied)
     js/doc.js        VideoDoc: sources, settings, tracks, clips, snapshot undo/redo

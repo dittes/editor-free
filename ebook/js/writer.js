@@ -29,7 +29,7 @@ hr { cursor: default; min-height: .6em; }
 table td:empty::after, table th:empty::after { content: "\\00a0"; }
 p:has(> br:only-child):only-of-type:last-child::before { content: attr(data-ebs-hint); color: #a1a1aa; float: left; height: 0; pointer-events: none; }
 .ef-cover img { height: auto; max-height: calc(100vh - 170px); box-shadow: 0 2px 10px rgba(0,0,0,.25); }
-.ef-cover-page, body.ebs-fixed { cursor: default; user-select: none; }
+.ef-cover-page, body.ebs-fixed { cursor: default; -webkit-user-select: none; user-select: none; }
 ::highlight(ebs-find) { background-color: #ffe066; color: #000; }
 ::highlight(ebs-current) { background-color: #ff9f1c; color: #000; }
 @media (max-width: 500px) { html { font-size: 16px; } }`;
@@ -61,12 +61,13 @@ export class Writer {
     fd.addEventListener('beforeinput', e => {
       if (e.inputType === 'historyUndo') { e.preventDefault(); emit('undo'); }
       if (e.inputType === 'historyRedo') { e.preventDefault(); emit('redo'); }
-      if (/^format(Bold|Italic|Underline)$/.test(e.inputType)) { e.preventDefault(); this.inline(e.inputType.slice(6).toLowerCase()); }
+      // Safari sends this for our own execCommand too: answering that would never end
+      if (!this.inCommand && /^format(Bold|Italic|Underline)$/.test(e.inputType)) { e.preventDefault(); this.inline(e.inputType.slice(6).toLowerCase()); }
     });
     fd.addEventListener('input', e => this.onInput(e));
-    fd.addEventListener('keydown', e => this.onKey(e));
-    fd.addEventListener('paste', e => this.onPaste(e));
-    fd.addEventListener('selectionchange', () => this.selectionSoon());
+    fd.addEventListener('keydown', e => { this.snapSel(); this.onKey(e); });
+    fd.addEventListener('paste', e => { this.snapSel(); this.onPaste(e); });
+    fd.addEventListener('selectionchange', () => { this.snapSel(); this.selectionSoon(); });
     fd.addEventListener('focusout', () => this.flush());
     fd.addEventListener('pointerdown', e => {
       window.dispatchEvent(new Event('ebs-pointer'));
@@ -77,6 +78,12 @@ export class Writer {
       const a = e.target.closest?.('a[href]');
       if (a) { e.preventDefault(); if (e.ctrlKey || e.metaKey || !this.editable) emit('followlink', { href: a.getAttribute('href'), from: this.ch }); }
       else if (this.ch?.kind === 'cover') emit('coverclick');
+    });
+    fd.addEventListener('dblclick', e => {   // at a drop cap Safari also takes the end of the paragraph before, and Firefox leaves the big letter out
+      const b = this.editable && this.blockOf(e.target), r = this.range();
+      if (!b || !r || r.collapsed || !b.contains(r.endContainer)) return;
+      const [n] = textEdge(b, true), before = !b.contains(r.startContainer), cut = r.startContainer === n && r.startOffset === 1 && /^[\p{L}\p{N}]{2}/u.test(n.data || '');
+      if (before || cut) { const x = r.cloneRange(); x.setStart(n, 0); this.setRange(x); }
     });
     fd.addEventListener('contextmenu', e => {
       e.preventDefault();
@@ -140,11 +147,26 @@ export class Writer {
   onInput(e) {
     if (!this.editable) return;
     if (/^(delete|insertFromDrop|insertParagraph)/.test(e.inputType || '')) this.dropJunk();
+    this.wrapLoose();
     if (!this.body.firstElementChild || !this.body.textContent && !this.body.querySelector('img,hr,table,p,h1,h2,h3')) { this.body.replaceChildren(this.para()); this.setCaret({ block: 0, off: 0 }); }
     this.pending = true;
     clearTimeout(this.timer);
     this.timer = setTimeout(() => this.flush(), 450);
     emit('typing');
+  }
+
+  /** Text typed over a whole page ends up outside any paragraph in Firefox. */
+  wrapLoose() {
+    const inline = n => (n.nodeType === 3 ? n.data.trim() : n.nodeType === 1 && /^(b|i|u|s|a|em|strong|span|sup|sub|code|br)$/.test(n.localName));
+    if (![...this.body.childNodes].some(n => n.nodeType === 3 && n.data.trim())) return;
+    const keep = this.saveSel();
+    let p = null;
+    for (const n of [...this.body.childNodes]) {
+      if (!inline(n)) { if (n.nodeType === 1) p = null; continue; }
+      if (!p) { p = this.fd.createElement('p'); n.before(p); }
+      p.append(n);
+    }
+    this.restoreSel(keep);
   }
 
   /** Store what has been typed so far. */
@@ -204,6 +226,32 @@ export class Writer {
     if (!this.body.contains(a) || !this.body.contains(b)) return;
     const r = this.fd.createRange();
     try { r.setStart(a, Math.min(k.ao, a.nodeType === 3 ? a.length : a.childNodes.length)); r.setEnd(b, Math.min(k.bo, b.nodeType === 3 ? b.length : b.childNodes.length)); this.setRange(r); } catch { /* selection is gone */ }
+  }
+
+  /** Firefox's "Select all" selects the page itself, not its text; typing would then land outside the paragraphs. */
+  snapSel() {
+    const r = this.range();
+    if (!r || !this.editable || this.image) return;
+    const loose = n => n.nodeType === 1 && !this.blockOf(n) && n.querySelector(LEAF);
+    const a = loose(r.startContainer), b = loose(r.endContainer);
+    if (!a && !b) return;
+    const list = this.leaves().filter(x => !x.querySelector(LEAF)), out = r.cloneRange();
+    if (r.collapsed) {
+      const next = list.find(n => r.comparePoint(n, 0) > 0), prev = list.findLast(n => r.comparePoint(n, 0) < 0), to = r.startOffset === 0 ? next : prev || next;
+      if (!to) return;
+      out.setStart(...textEdge(to, to !== prev)); out.collapse(true);
+      this.setRange(out);
+      return;
+    }
+    const inside = list.filter(n => r.intersectsNode(n));
+    if (!inside.length) return;
+    // pictures and rules before the first or after the last paragraph stay in the selection
+    const other = [...this.body.querySelectorAll('img, svg, hr, video, audio, math')].filter(n => !n.closest(LEAF) && r.intersectsNode(n));
+    const before = other.some(n => n.compareDocumentPosition(inside[0]) & Node.DOCUMENT_POSITION_FOLLOWING);
+    const after = other.some(n => n.compareDocumentPosition(inside.at(-1)) & Node.DOCUMENT_POSITION_PRECEDING);
+    if (a && !before) out.setStart(...textEdge(inside[0], true));
+    if (b && !after) out.setEnd(...textEdge(inside.at(-1), false));
+    this.setRange(out);
   }
 
   leaves() { return [...this.body.querySelectorAll(LEAF)]; }
@@ -309,8 +357,9 @@ export class Writer {
   inline(kind) {
     const labels = { bold: 'Bold', italic: 'Italic', underline: 'Underline', strikethrough: 'Strikethrough', superscript: 'Superscript', subscript: 'Subscript' };
     if (this.fd.queryCommandSupported?.(kind) === false) return;
-    if (this.range()?.collapsed) { this.focus(); this.fd.execCommand(kind); this.emitSelection(); return; } // applies to what is typed next
-    this.edit(labels[kind], () => { this.fd.execCommand('styleWithCSS', false, false); this.fd.execCommand(kind); });
+    const run = () => { this.inCommand = true; try { this.fd.execCommand('styleWithCSS', false, false); this.fd.execCommand(kind); } finally { this.inCommand = false; } };
+    if (this.range()?.collapsed) { this.focus(); run(); this.emitSelection(); return; } // applies to what is typed next
+    this.edit(labels[kind], run);
   }
 
   /** Wrap the selected text in <tag class style> or remove that wrapper. */
@@ -827,4 +876,13 @@ export class Writer {
     const c = current && matchRange(this.body, current);
     if (c) { const h = new H(c); h.priority = 1; reg.set('ebs-current', h); }
   }
+}
+
+/** First or last place for the caret inside a block. */
+function textEdge(block, first) {
+  const w = block.ownerDocument.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+  if (first) { const n = w.nextNode(); return n ? [n, 0] : [block, 0]; }
+  let last = null;
+  while (w.nextNode()) last = w.currentNode;
+  return last ? [last, last.length] : [block, 0];
 }
