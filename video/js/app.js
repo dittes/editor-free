@@ -9,6 +9,7 @@ import { t, LANG, LANGUAGES, setLang } from './i18n.js';
 import { registerExport, pdfPrintItems } from '../../shared/export.js';
 import { getTheme, setTheme, onThemeChange } from '../../shared/theme.js';
 import { registerEntry } from '../../shared/entry.js';
+import { handoffId, takeHandoff } from '../../shared/handoff.js';
 import { VideoDoc, uid, clipEnd, clipDur, timecode, aspectOf, ASPECTS, isVisual } from './doc.js';
 import { Viewer } from './viewer.js';
 import { Sidebar, EXPORT_PRESETS, TEXT_PRESETS } from './sidebar.js';
@@ -230,6 +231,57 @@ async function newProjectFromFiles(files, { sequential = true, fit = 'contain' }
   doc.markSaved();
   rememberRecent(doc, media[0]);
   return doc;
+}
+
+/**
+ * A project handed over by another editor (Screen Recorder): every file becomes a source and
+ * every clip gets its own track, so screen, camera and voice stay separately editable.
+ */
+async function receiveHandoff(id) {
+  const p = progress('Opening…');
+  try {
+    const data = await takeHandoff(id);
+    if (!data?.clips?.length) { toast(t('The recording did not arrive. Go back to Screen Recorder and try again.'), { kind: 'warn', timeout: 8000 }); return; }
+    const doc = new VideoDoc(data.name);
+    const { width, height, fps, background } = data.settings;
+    Object.assign(doc.settings, { width, height, fps: Math.min(60, Math.round(fps) || 30), aspect: aspectOf(width, height), background });
+    const sources = [];
+    for (const f of data.files) sources.push(await doc.addSource(f));
+    const free = [...doc.tracks];   // use the empty default tracks first
+    for (const c of data.clips) {   // pictures come bottom to top
+      const src = sources[c.file];
+      const kind = c.kind === 'audio' ? 'audio' : 'video';
+      const i = free.findIndex(tr => tr.kind === kind);
+      const track = i >= 0 ? free.splice(i, 1)[0] : doc.addTrack(kind);
+      const place = clip => {
+        if (!clip.transform || !c.box) return;
+        if (c.crop) clip.crop = { ...c.crop };
+        Object.assign(clip.transform, c.box, { flipH: !!c.flipH });
+        clip.fit = 'custom';
+        clip.radius = c.radius || 0;
+      };
+      if (c.hold) {   // the last picture, held where the file ends early
+        const still = doc.makeClip(sources[c.hold.file], { trackId: track.id, start: c.hold.start, inSec: 0, outSec: c.hold.out });
+        place(still);
+        doc.clips.push(still);
+        if (c.hold.start < 0.05) continue;
+      }
+      const clip = doc.makeClip(src, { trackId: track.id, inSec: c.in, outSec: src.kind === 'image' ? c.out : Math.min(c.out, src.duration) });
+      clip.volume = c.volume ?? 1;
+      if (c.kind === 'audio' && clip.kind === 'video') {   // the sound of a picture that is not shown
+        clip.kind = 'audio';
+        for (const k of ['crop', 'fit', 'blurBg', 'color', 'transform']) delete clip[k];
+      }
+      place(clip);
+      doc.clips.push(clip);
+    }
+    doc.tracks.sort((a, b) => (b.kind === 'text') - (a.kind === 'text'));   // titles stay in front
+    addDoc(doc);
+    doc.markSaved();
+  } catch (err) {
+    console.error(err);
+    toast(t('The recording could not be opened: {msg}', { msg: err.message }), { kind: 'error', timeout: 8000 });
+  } finally { p.done(); }
 }
 
 async function openFiles(files, handles = []) {
@@ -806,6 +858,7 @@ function menus() {
       { label: 'Open…', icon: 'open', key: 'Mod+O', action: openDialog },
       { label: 'Open recent', submenu: recentMenuItems(), disabled: !recentCache.length },
       { label: 'Import media…', icon: 'plus', key: 'Mod+I', action: actions.importDialog },
+      { label: 'Record screen, camera or voice…', icon: 'video', action: () => window.open('../screen-recorder/', '_blank') },
       '-',
       { label: 'Save project', icon: 'save', key: 'Mod+S', action: () => saveProject(), disabled: noDoc },
       { label: 'Save project as…', key: 'Mod+Shift+S', action: () => saveProject({ as: true }), disabled: noDoc },
@@ -1328,6 +1381,8 @@ $('#sidebar').addEventListener('click', e => {
   if (e.target.closest('.bin-add, .text-card, .preset')) setTimeout(closeSheets, 120);
 });
 activate(null);
+const handedOver = handoffId();
+if (handedOver) receiveHandoff(handedOver);
 recent.list().then(l => { recentCache = l; });
 
 // Expose for tests and debugging

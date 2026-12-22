@@ -45,6 +45,17 @@ A free online video editor for Windows, Mac and Linux, with no watermark and no 
 - Text and subtitles: text overlays, SRT/VTT import, a subtitle editor, export of SRT/VTT and burned-in subtitles; export presets for common social formats.
 - Save as PDF and Print produce a storyboard of 12 frames with timecodes.
 
+### [Screen Recorder: free online screen recorder with webcam and voice](https://editor-free.com/screen-recorder/)
+A free online screen recorder for tutorials, demos and video messages, with no watermark, no account, no time limit and no upload.
+- Record a browser tab, a window or the whole screen, the camera and the microphone, together or on their own; pause and resume; countdown.
+- Arrange it afterwards: camera in a corner (circle, square or wide), side by side, screen only or camera only; move and resize the camera; backgrounds, margin, round corners and shadow; 16:9, 9:16, 1:1 or 4:5.
+- Trim start and end, set the volume of the voice and of the computer's sound separately.
+- Export MP4 (H.264/AAC), WebM, MP3 or WAV, or the original screen, camera and voice files; save a frame as PNG.
+- Continue in Video Studio: the recording opens there as a project with screen, camera and sound on separate tracks.
+- Floating controls with speaker notes stay on top while recording in Chrome and Edge. Recording the computer's sound works in Chrome and Edge, depending on the operating system.
+- Recordings are kept in the browser on the device, and a recording interrupted by a closed tab is recovered at the next start.
+- Phones and tablets can record camera and voice; browsers there do not let web pages record the screen.
+
 ### [Audio Studio: free online audio, MP3 and music editor](https://editor-free.com/audio/)
 A free online audio editor for cutting, converting, cleaning up and exporting MP3, WAV, music and voice recordings, with no uploads.
 - Open MP3, WAV, FLAC, OGG and M4A, or drop an MP4/MOV/WebM video to use its sound; record from the microphone.
@@ -224,7 +235,7 @@ Each page takes a file and opens the right editor and tool with it. The file sta
 Yes. Every editor is free to use, with unlimited exports, no watermarks, no account and no payment.
 
 **Are my files uploaded to a server?**
-No. All 18 editors process files on the user's device inside the browser. PDFs, resumes, spreadsheets and photos never leave the computer or phone.
+No. All 19 editors process files on the user's device inside the browser. PDFs, resumes, spreadsheets and photos never leave the computer or phone.
 
 **Does it work on Windows, Mac, Linux and phones?**
 Yes. It runs in current versions of Chrome, Edge, Firefox and Safari on Windows 10/11, macOS, Linux (for example Ubuntu), Android and iOS, and each editor can be installed as an offline app without an installer.

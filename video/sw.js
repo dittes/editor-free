@@ -4,7 +4,7 @@
 
 const CACHE = 'videostudio-v7';
 const CORE = [
-  '../shared/app.css', '../shared/ui.js', '../shared/i18n.js', '../shared/theme.js', '../shared/recent.js', '../shared/suite.js', '../shared/suite.css', '../shared/export.js', '../shared/stats.js', '../shared/entry.js',
+  '../shared/app.css', '../shared/ui.js', '../shared/i18n.js', '../shared/theme.js', '../shared/recent.js', '../shared/suite.js', '../shared/suite.css', '../shared/export.js', '../shared/stats.js', '../shared/entry.js', '../shared/handoff.js',
   './', 'index.html', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-180.png',
   'css/app.css', 'css/video.css',
   'js/app.js', 'js/doc.js', 'js/media.js', 'js/render.js', 'js/player.js', 'js/viewer.js', 'js/timeline.js',
