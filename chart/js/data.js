@@ -207,7 +207,8 @@ const isYear = v => /^(18|19|20|21)\d{2}$/.test(String(v).trim());
 const TOTAL = /^(grand )?(total|totals|sum|summe|gesamt|gesamtsumme|insgesamt|somme|total general|suma|suma total|celkem|soucet|razem|lacznie|ogolem|total general|overall)( \p{L}+)?$/u;
 const SOURCE = /^(source|quelle|sources|quellen|fuente|zdroj|zrodlo|stand|note|hinweis|anmerkung)\b/;
 
-export function cleanGrid(grid) {
+/** Finds title, headings and notes in a raw grid. meta: what a spreadsheet knows about each column ({ percent, currency }). */
+export function cleanGrid(grid, meta = []) {
   let g = grid.map(r => r.map(c => (typeof c === 'number' ? c : String(c ?? '').trim()))), title = '', source = '';
   const filled = r => r.reduce((n, c) => n + (c !== ''), 0);
   g = g.filter(filled);
@@ -216,6 +217,7 @@ export function cleanGrid(grid) {
   const used = Array.from({ length: width }, (_, i) => g.some(r => r[i] !== undefined && r[i] !== ''));
   g = g.map(r => used.flatMap((u, i) => (u ? [r[i] ?? ''] : [])));
   width = used.filter(Boolean).length;
+  meta = used.flatMap((u, i) => (u ? [meta[i] || {}] : []));
   if (width > 1) {
     const typical = g.map(filled).sort((a, b) => a - b)[g.length >> 1];
     // A title above the table and notes below it.
@@ -238,7 +240,7 @@ export function cleanGrid(grid) {
   const hasHead = g.length > 1 && score > 0;
   const names = hasHead ? head.map(h => String(h).replace(/\s+/g, ' ')) : head.map(() => '');
   const seen = new Map();
-  const columns = names.map(n => { const k = seen.get(n) || 0; seen.set(n, k + 1); return { name: n && k ? `${n} ${k + 1}` : n }; });
+  const columns = names.map((n, i) => { const k = seen.get(n) || 0; seen.set(n, k + 1); return { name: n && k ? `${n} ${k + 1}` : n, ...meta[i] }; });
   const rows = (hasHead ? g.slice(1) : g).map(c => ({ c }));
   // A closing total would be drawn as one more bar.
   const last = rows.at(-1);

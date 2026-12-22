@@ -34,7 +34,8 @@ class Draw {
   }
   col(i) { return i === null || i === undefined ? null : this.p.cols[i]; }
   name(c) { return colName(c, this.T); }
-  color(name, i, other) { return this.spec.colors?.[name] || (other ? this.th.other : this.spec.focus && this.spec.focus !== name ? this.th.mute : this.th.pal[i % this.th.pal.length]); }
+  /** Colour of a series, and a note of it for the colour list in the properties panel. */
+  color(name, i, other) { return this.colorOf[name] = this.spec.colors?.[name] || (other ? this.th.other : this.spec.focus && this.spec.focus !== name ? this.th.mute : this.th.pal[i % this.th.pal.length]); }
 
   /** Title, subtitle, legend and source. Leaves the plot area in this.x0 … this.y1. */
   frame({ legend = null, right = 0 } = {}) {
@@ -222,6 +223,7 @@ function lines(d) {
   const F = full ? formatter(null, spec, d.lang, { share: true }) : d.fmt(f.col), tipF = d.fmt(f.col);
   // Lines may leave out zero when that hides the movement; areas never do.
   const zero = area || spec.zero === true || (spec.zero !== false && (lo <= 0 || lo < hi * 0.45));
+  sc.zero = zero;
   const s = scale(lo, hi, mini ? 3 : 5, { zero, min: spec.min ?? null, max: spec.max ?? (full ? 100 : null) });
   // Names at the line ends when they do not collide; otherwise a legend.
   const size = fs * 0.98, ends = f.series.map((sr, k) => { let i = n - 1; while (i >= 0 && !lay[k][i]) i--; return i < 0 ? null : { k, i, v: stack ? (lay[k][i][0] + lay[k][i][1]) / 2 : lay[k][i][1] }; }).filter(Boolean);
@@ -451,6 +453,7 @@ function box(d) {
   d.frame();
   const n = groups.length, plan = d.bandPlan(groups.map(g => g.name), (d.x1 - d.x0 - fs * 3) / n, false); d.y1 -= plan.h;
   const s = scale(lo, hi, mini ? 3 : 6, { zero: spec.zero === true || (spec.zero !== false && lo >= 0 && lo < hi * 0.3), min: spec.min ?? null, max: spec.max ?? null });
+  sc.zero = s.lo <= 0;
   d.yAxis(s, F.axis(s.step), { title: spec.yTitle || (ys.length === 1 ? d.name(ys[0]) : '') });
   const slot = (d.x1 - d.x0) / n, bw = Math.min(slot * 0.56, fs * 6), xs = groups.map((_, i) => d.x0 + slot * (i + 0.5));
   groups.forEach((g, i) => {
@@ -479,6 +482,7 @@ function scatter(d) {
   d.frame({ legend, right: mini ? 4 : fs * 0.8 });
   const ext = k => pts.reduce((m, p) => [Math.min(m[0], p[k]), Math.max(m[1], p[k])], [Infinity, -Infinity]), ex = ext('x'), ey = ext('y'), nz = (lo, hi) => spec.zero === true || (spec.zero !== false && (lo <= 0 || lo < hi * 0.25));
   const sx = scale(ex[0], ex[1], mini ? 4 : 7, { zero: nz(...ex) }), sy = scale(ey[0], ey[1], mini ? 3 : 6, { zero: nz(...ey), min: spec.min ?? null, max: spec.max ?? null }), FX = formatter(A, spec, d.lang), FY = d.fmt(B), FZ = Z && formatter(Z, spec, d.lang);
+  sc.zero = nz(...ey);
   d.y1 -= fs * (mini ? 1.7 : 3.3);
   d.yAxis(sy, FY.axis(sy.step), { title: spec.yTitle || d.name(B) });
   const X = v => d.x0 + (v - sx.lo) / (sx.hi - sx.lo) * (d.x1 - d.x0), wx = FX.axis(sx.step);
@@ -699,6 +703,6 @@ export function render(p, spec, o = {}) {
   // Helpers that catch the pointer lie under the marks that have their own hint.
   const under = sc.items.filter(i => i.under);
   if (under.length) { const at = spec.clear ? 0 : 1; sc.items = [...sc.items.slice(0, at), ...under, ...sc.items.slice(at).filter(i => !i.under)]; }
-  sc.f = d.f; sc.spec = spec;
+  sc.f = d.f; sc.spec = spec; sc.colors = d.colorOf;
   return sc;
 }

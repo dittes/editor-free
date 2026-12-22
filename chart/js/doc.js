@@ -56,12 +56,13 @@ function cleanTable(o = {}) {
 }
 
 export class ChartDoc extends EventTarget {
-  constructor(name, { table, spec, source = '' } = {}) {
+  constructor(name, { table, spec, title = '', auto = false } = {}) {
     super();
     this.id = uid('d'); this.name = name;
     this.table = cleanTable(table);
     this.spec = cleanSpec(spec, this.table.columns.length);
-    this.sourceHint = source;
+    this.ownTitle = title;         // the heading found above the table
+    this.auto = auto;              // a table typed in by hand: the best proposal follows it until a chart is chosen
     this.sheets = null;            // other sheets of an opened workbook
     this.undoStack = []; this.redoStack = [];
     this.dirty = false; this.fileHandle = null; this.recentId = null;
@@ -84,6 +85,8 @@ export class ChartDoc extends EventTarget {
     const keep = Object.fromEntries(LOOK_KEYS.filter(k => this.spec[k] !== undefined).map(k => [k, this.spec[k]]));
     this.spec = cleanSpec({ ...spec, ...keep, title: this.ownTitle || spec.title, subtitle: this.spec.subtitle, source: this.spec.source }, this.table.columns.length);
   }
+  /** What setKind would make, without changing anything. */
+  trial(id) { const old = this.spec; try { this.setKind(id); return this.spec; } finally { this.spec = old; } }
   /** Switch the kind of chart and find columns for what it needs. */
   setKind(id) {
     const def = TYPES.find(k => k[0] === id)[2], s = { ...this.spec, ...def }, p = this.p, c = i => p.cols[i], used = () => new Set([s.x, s.s, ...s.y].filter(v => v !== null && v !== undefined));
@@ -99,7 +102,7 @@ export class ChartDoc extends EventTarget {
     if (['histogram', 'pie', 'waterfall', 'funnel', 'calendar', 'map', 'points', 'treemap', 'scatter', 'sankey'].includes(s.type)) s.y = s.y.slice(0, 1);
     if (!s.y.length && ['histogram', 'box', 'scatter', 'waterfall'].includes(s.type)) { const q = free(num); if (q) s.y = [q.i]; }
     if (s.type === 'scatter' && c(s.x)?.type !== 'number') { const old = s.x; s.x = p.cols.find(q => num(q) && !s.y.includes(q.i))?.i ?? null; if (s.s === null || s.s === undefined) { if (c(old)?.distinct <= 8) s.s = old; else if (c(old)?.type === 'text') s.label = old; } }
-    if (s.type === 'gantt') { const d = p.cols.filter(q => q.type === 'date'); s.start = d[0]?.i ?? null; s.end = d[1]?.i ?? d[0]?.i ?? null; s.x = c(s.x)?.type === 'text' ? s.x : free(word)?.i ?? null; }
+    if (s.type === 'gantt') { const d = p.cols.filter(q => q.type === 'date'); s.start = d[0]?.i ?? null; s.end = d[1]?.i ?? null; s.x = c(s.x)?.type === 'text' ? s.x : free(word)?.i ?? null; }
     if (s.type === 'calendar') s.x = p.cols.find(q => q.type === 'date')?.i ?? null;
     if (s.type === 'sankey') { if (c(s.x)?.type !== 'text') s.x = p.cols.find(word)?.i ?? null; if (s.s === null || s.s === undefined || s.s === s.x) s.s = p.cols.find(q => word(q) && q.i !== s.x)?.i ?? null; }
     if (s.type === 'map') s.x = (p.cols.find(q => q.place && q.place.map !== 'points') || p.cols.find(word))?.i ?? null;
@@ -142,7 +145,9 @@ export class ChartDoc extends EventTarget {
   same(a, b) { return !!b && a.table === b.table && a.spec === b.spec; }
   restore(s) { this.table = s.table; this.spec = JSON.parse(s.spec); }
   change(label, fn, { merge = false } = {}) {
-    const before = this.snapshot(), res = fn(this), last = this.undoStack.at(-1);
+    const before = this.snapshot(), res = fn(this);
+    if (this.auto && before.table !== this.table) this.useBestIdea(); else if (this.auto && before.spec !== JSON.stringify(this.spec)) this.auto = false;
+    const last = this.undoStack.at(-1);
     if (!this.same(before, this.snapshot())) {
       if (merge && last?.label === label && !this.redoStack.length && Date.now() - last.time < 1200) last.time = Date.now();
       else { this.undoStack.push({ label, snap: before, time: Date.now() }); if (this.undoStack.length > 200) this.undoStack.shift(); this.redoStack = []; }
