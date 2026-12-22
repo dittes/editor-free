@@ -7,7 +7,7 @@ import { $, el, showMenu, closeMenus, toast, dialog, progress, download, pickFil
 import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
 import { registerExport, pdfPrintItems } from '../../shared/export.js';
-import { registerEntry } from '../../shared/handoff.js';
+import { registerEntry } from '../../shared/entry.js';
 import { AudioDoc, uid, fmtTime } from './doc.js';
 import { Player, analyzeMix } from './engine.js';
 import { Timeline, fmtDb } from './viewer.js';
@@ -1544,7 +1544,7 @@ registerExport({
   },
 });
 
-// ─── Entry pages: ?task=<name>, with files chosen there (see shared/handoff.js) ───
+// ─── Entry pages: ?task=<name>, with files chosen there (see shared/entry.js) ───
 registerEntry({
   active: () => state.active,
   tasks: {

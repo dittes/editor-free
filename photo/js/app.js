@@ -17,7 +17,7 @@ import { autoEnhanceParams } from './pixels.js';
 import * as recent from './recent.js';
 import { fflate } from './lib.js';
 import { registerExport, pdfPrintItems } from '../../shared/export.js';
-import { registerEntry } from '../../shared/handoff.js';
+import { registerEntry } from '../../shared/entry.js';
 
 // ─── Boot ─────────────────────────────────────────────────────────────────────
 
@@ -1262,7 +1262,7 @@ registerExport({
   },
 });
 
-// ─── Entry pages: ?task=<name>, with files chosen there (see shared/handoff.js) ───
+// ─── Entry pages: ?task=<name>, with files chosen there (see shared/entry.js) ───
 {
   // Several photos at once go to the batch tool, which saves them as one ZIP.
   const each = name => async files => {

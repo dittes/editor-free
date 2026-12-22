@@ -7,7 +7,7 @@ import { $, el, showMenu, closeMenus, toast, dialog, confirmDialog, promptDialog
 import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
 import { registerExport, pdfPrintItems } from '../../shared/export.js';
-import { registerEntry } from '../../shared/handoff.js';
+import { registerEntry } from '../../shared/entry.js';
 import { VideoDoc, uid, clipEnd, clipDur, timecode, aspectOf, ASPECTS, isVisual } from './doc.js';
 import { Viewer } from './viewer.js';
 import { Sidebar, EXPORT_PRESETS, TEXT_PRESETS } from './sidebar.js';
@@ -1398,7 +1398,7 @@ registerExport({
   },
 });
 
-// ─── Entry pages: ?task=<name>, with files chosen there (see shared/handoff.js) ───
+// ─── Entry pages: ?task=<name>, with files chosen there (see shared/entry.js) ───
 {
   const then = fn => async files => { if (files.length) await openFiles(files); if (state.active?.clips.length) await fn(); };
   registerEntry({

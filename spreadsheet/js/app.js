@@ -7,7 +7,7 @@ import { $, el, showMenu, closeMenus, toast, dialog, progress, download, pickFil
 import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
 import { registerExport, pdfPrintItems, printDoc } from '../../shared/export.js';
-import { registerEntry } from '../../shared/handoff.js';
+import { registerEntry } from '../../shared/entry.js';
 import { TEMPLATES } from './templates.js';
 import { WorkbookDoc, uid, DEFAULT_COL_W } from './doc.js';
 import { Viewer } from './viewer.js';
@@ -1446,7 +1446,7 @@ registerExport({
   },
 });
 
-// ─── Entry pages: ?task=<name>, with files chosen there (see shared/handoff.js) ───
+// ─── Entry pages: ?task=<name>, with files chosen there (see shared/entry.js) ───
 registerEntry({ active: () => state.active, tasks: { open: openFiles } });
 {
   const id = new URLSearchParams(location.search).get('new');

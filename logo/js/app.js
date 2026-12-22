@@ -7,7 +7,7 @@ import { $, el, showMenu, closeMenus, toast, dialog, progress, download, pickFil
 import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
 import { registerExport, pdfPrintItems } from '../../shared/export.js';
-import { registerEntry } from '../../shared/handoff.js';
+import { registerEntry } from '../../shared/entry.js';
 import { LogoDoc, uid } from './doc.js';
 import { Viewer, reId } from './viewer.js';
 import { Sidebar } from './sidebar.js';
@@ -1415,5 +1415,5 @@ registerExport({
   },
 });
 
-// ─── Entry pages: ?task=<name>, with files chosen there (see shared/handoff.js) ───
+// ─── Entry pages: ?task=<name>, with files chosen there (see shared/entry.js) ───
 registerEntry({ active: () => state.active, noFile: ['templates'], tasks: { templates: () => runTool('templates') } });

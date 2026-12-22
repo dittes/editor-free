@@ -1,5 +1,5 @@
-// Entry pages: pass the chosen or dropped files on to the editor (see /shared/handoff.js).
-import { send, sweep } from '/shared/handoff.js';
+// Entry pages: pass the chosen or dropped files on to the editor (see /shared/entry.js).
+import { send, sweep } from '/shared/entry.js';
 
 const drop = document.getElementById('drop');
 const choose = document.getElementById('choose');

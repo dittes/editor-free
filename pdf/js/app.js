@@ -7,7 +7,7 @@ import { $, el, showMenu, closeMenus, toast, dialog, confirmDialog, promptDialog
 import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
 import { registerExport, pdfPrintItems } from '../../shared/export.js';
-import { registerEntry } from '../../shared/handoff.js';
+import { registerEntry } from '../../shared/entry.js';
 import { PdfDoc, PasswordNeeded, uid } from './doc.js';
 import { Viewer } from './viewer.js';
 import { Sidebar } from './sidebar.js';
@@ -1428,7 +1428,7 @@ registerExport({
   pages: async () => ({ name: state.active.name, pdf: await buildOutput(state.active) }),
 });
 
-// ─── Entry pages: ?task=<name>, with files chosen there (see shared/handoff.js) ───
+// ─── Entry pages: ?task=<name>, with files chosen there (see shared/entry.js) ───
 registerEntry({
   active: () => state.active,
   noFile: ['jpg-to-pdf'],

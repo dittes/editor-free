@@ -7,7 +7,7 @@ import { $, el, showMenu, closeMenus, toast, dialog, confirmDialog, progress, do
 import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
 import { registerExport, pdfPrintItems, savePdf } from '../../shared/export.js';
-import { registerEntry } from '../../shared/handoff.js';
+import { registerEntry } from '../../shared/entry.js';
 import { WordDoc, uid } from './doc.js';
 import { readDocx, MIME } from './docx-read.js';
 import { writeDocx, DOCX_MIME } from './docx-write.js';

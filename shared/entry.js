@@ -1,9 +1,9 @@
-// handoff.js (shared): hands files from an entry page (e.g. /merge-pdf/) to an editor.
+// entry.js (shared): hands files from an entry page (e.g. /merge-pdf/) to an editor.
 //  - The entry page calls send(files) and opens the editor with ?task=<name>&files=<id>.
 //  - The editor calls registerEntry({ tasks, active }); the matching task gets the files.
 // The files stay in this browser (IndexedDB) and are deleted once the editor has them.
 
-const DB = 'editorfree-handoff', STORE = 'files';
+const DB = 'editorfree-entry', STORE = 'files';
 const IN_MEMORY = 100 * 1024 * 1024; // up to here files are copied to memory and deleted at once
 const STALE = 60 * 60 * 1000;
 
@@ -54,7 +54,7 @@ export async function send(files) {
   try {
     await run('readwrite', s => s.put({ id, date: Date.now(), files: [...files] }));
     return id;
-  } catch (err) { console.warn('handoff', err); return null; }
+  } catch (err) { console.warn('entry', err); return null; }
 }
 
 async function take(id) {
@@ -68,7 +68,7 @@ async function take(id) {
     const copies = await Promise.all(files.map(async f => new File([await f.arrayBuffer()], f.name, { type: f.type, lastModified: f.lastModified })));
     await remove(id);
     return copies;
-  } catch (err) { console.warn('handoff', err); return []; }
+  } catch (err) { console.warn('entry', err); return []; }
 }
 
 /**

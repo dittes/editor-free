@@ -3,7 +3,7 @@
 
 const CACHE = 'sheetstudio-v6';
 const CORE = [
-  '../shared/app.css', '../shared/ui.js', '../shared/i18n.js', '../shared/recent.js', '../shared/suite.js', '../shared/suite.css', '../shared/export.js', '../shared/handoff.js', '../shared/stats.js',
+  '../shared/app.css', '../shared/ui.js', '../shared/i18n.js', '../shared/recent.js', '../shared/suite.js', '../shared/suite.css', '../shared/export.js', '../shared/entry.js', '../shared/stats.js',
   './', 'index.html', 'manifest.webmanifest', 'icons/icon.svg',
   'css/app.css', 'css/sheet.css',
   'js/app.js', 'js/doc.js', 'js/formula.js', 'js/format.js', 'js/viewer.js', 'js/sidebar.js', 'js/inspector.js', 'js/tools.js',

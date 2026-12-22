@@ -2,7 +2,7 @@
 
 Each page answers one common search and opens the matching editor with the chosen file and
 the right tool. The texts are in entries/<lang>.txt, the wiring is in ENTRIES below, and
-the hand-over of files is in /shared/handoff.js. build.py calls build() and links().
+the hand-over of files is in /shared/entry.js. build.py calls build() and links().
 """
 import html, json, re
 from pathlib import Path

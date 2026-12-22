@@ -80,7 +80,7 @@ for (const [id, files, check, dialog, download, after] of CASES) session(async (
     await page.waitForURL(u => !u.pathname.includes(slug[id]));
     if (dialog) await page.waitForSelector('.dialog', { timeout: 20000 });
     await page.waitForFunction(soon(check), null, { timeout: 20000 });
-    const left = await page.evaluate(() => new Promise(r => { const q = indexedDB.open('editorfree-handoff', 1); q.onsuccess = () => { const g = q.result.transaction('files').objectStore('files').count(); g.onsuccess = () => r(g.result); }; }));
+    const left = await page.evaluate(() => new Promise(r => { const q = indexedDB.open('editorfree-entry', 1); q.onsuccess = () => { const g = q.result.transaction('files').objectStore('files').count(); g.onsuccess = () => r(g.result); }; }));
     if (left) throw new Error('the file is still in the hand-over store');
     if (page.url().includes('?')) throw new Error(`address not cleaned: ${page.url()}`);
     if (lang !== await page.evaluate(() => document.documentElement.lang)) throw new Error('editor opened in another language');
