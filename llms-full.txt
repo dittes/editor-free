@@ -1,6 +1,6 @@
 # editor-free.com: free online editors that run in your browser
 
-editor-free.com is a 100% free suite of online editors and installable desktop-class web apps (PWA) for editing PDFs, Word documents, photos, drawings, memes, videos, audio, MIDI music, resumes, invoices, spreadsheets, presentations, websites, text, code, logos, fonts, diagrams, binary (hex) files, QR codes, EPUB e-books and ZIP archives. Every editor runs locally in the browser (offline and private): files never leave the user's device. There is no sign-up, no payment, no watermark and no usage limit, on Windows, macOS, Linux (for example Ubuntu), Android and iOS. The interface is available in six languages: English, Deutsch, Français, Español, Čeština and Polski.
+editor-free.com is a 100% free suite of online editors and installable desktop-class web apps (PWA) for editing PDFs, Word documents, photos, drawings, memes, videos, animated GIFs, audio, MIDI music, resumes, invoices, spreadsheets, presentations, websites, text, code, logos, fonts, diagrams, binary (hex) files, QR codes, EPUB e-books and ZIP archives. Every editor runs locally in the browser (offline and private): files never leave the user's device. There is no sign-up, no payment, no watermark and no usage limit, on Windows, macOS, Linux (for example Ubuntu), Android and iOS. The interface is available in six languages: English, Deutsch, Français, Español, Čeština and Polski.
 
 ## Why editor-free.com
 
@@ -66,6 +66,19 @@ A free online screen recorder for tutorials, demos and video messages, with no w
 - Floating controls with speaker notes stay on top while recording in Chrome and Edge. Recording the computer's sound works in Chrome and Edge, depending on the operating system.
 - Recordings are kept in the browser on the device, and a recording interrupted by a closed tab is recovered at the next start.
 - Phones and tablets can record camera and voice; browsers there do not let web pages record the screen.
+
+### [Animation Studio: free online GIF maker and animation editor](https://editor-free.com/animation/)
+A free online editor for animated GIFs, stickers and short motion graphics, with no account and no uploads.
+- Edit a GIF, animated WebP or APNG: delete, sort, duplicate and time single frames, crop, resize, rotate, change speed, reverse, boomerang, remove duplicate or every second frame, and put text, pictures or shapes on top. The timing of every frame is kept.
+- Video to GIF: choose start and end, size and pictures per second (formats that the browser can decode, such as MP4, WebM and MOV). Pictures to GIF: several photos one after the other, with straight cuts, fades, slides or zooms.
+- Animate text (typewriter, letters that rise, pop, fall or wave), shapes, pictures, emoji and 850 symbols. Movements for appearing, while visible and disappearing are chosen from a list; repeated movements always fit the length, so loops have no jump.
+- Timeline with layers, trimming, splitting and keyframes for position, size, rotation, opacity, colour, blur and line drawing; "Record movement" stores every change at the playhead.
+- Draw frame by frame with brush, eraser and fill; the frames before and after shine through.
+- 12 templates, among them a sale banner, stickers, an animated title, a name banner, a countdown and a loading spinner.
+- Export as GIF, animated WebP, APNG, MP4, WebM (also with a transparent background), PNG frames in a ZIP or a sprite sheet. The dialog shows the finished file with its real size and can lower the quality until a file size limit is met.
+- Presets for WhatsApp stickers, Telegram stickers and emoji, Discord stickers and emoji and Slack emoji set size, format and file size.
+- Projects are saved as .anim files. Unsaved work is kept in the browser and offered again after a crash. Save as PDF and Print for the current picture.
+- Creating WebP and video files depends on the browser; GIF and APNG work without its help.
 
 ### [Audio Studio: free online audio, MP3 and music editor](https://editor-free.com/audio/)
 A free online audio editor for cutting, converting, cleaning up and exporting MP3, WAV, music and voice recordings, with no uploads.
