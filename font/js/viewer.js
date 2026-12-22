@@ -68,7 +68,7 @@ export class Viewer {
     if (!this.doc) { this.crumb.replaceChildren(); emit('mode', mode); return; }
     if (mode === 'glyphs') { this.grid.refresh(); if (was === 'edit' && state.glyph !== null) { state.picked = new Set([state.glyph]); this.grid.show(state.glyph); } }
     if (mode === 'edit') { this.editor.open(); this.strip.draw(); }
-    if (mode === 'spacing') this.spacing.draw();
+    if (mode === 'spacing') { if (!this.doc.spacingSize) { this.doc.spacingSize = true; this.fit(); } this.spacing.draw(); }
     this.preview.show(mode === 'preview');
     this.renderCrumb();
     emit('mode', mode); emit('zoom');

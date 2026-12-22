@@ -17,6 +17,7 @@ import { bounds, transform, toPathData, removeOverlaps } from './outline.js';
 import * as ops from './ops.js';
 import { fitCanvas, cssVar } from './grid.js';
 import { pangram } from './samples.js';
+import { TEMPLATES, defaultsOf, sampleGlyph, templateFont } from './templates.js';
 
 let app = null;
 export const initTools = a => { app = a; };
@@ -71,6 +72,41 @@ export async function newFont({ brush = false } = {}) {
   doc.saved = {};                                        // unsaved until it is stored somewhere
   setOption('template', { on: options.template.on });
   return { doc, tool: start };
+}
+
+// ─── Starter templates ──────────────────────────────────────────────────────
+
+/** Gallery with live samples and sliders. Returns a new FontDoc or null. */
+export async function fromTemplate(id = 'round') {
+  let tpl = TEMPLATES.find(x => x.id === id) || TEMPLATES[0], o = defaultsOf(tpl), seq = 0, timer;
+  const name = textIn('', { name: 'family', placeholder: t('My font'), maxlength: 60 }), text = textIn('', { name: 'sample', placeholder: 'Hamburg 123' });
+  const big = el('canvas'), view = el('div.tpl-view', big), sliders = el('div.tpl-sliders');
+  const line = async (cv, tp, op, str, keep = () => true) => {
+    const items = []; let x = 0;
+    for (const ch of str) { const g = await sampleGlyph(tp, ch, op); if (!keep()) return; if (g) { items.push([g, x + (g.left || 0)]); x += g.width + (g.left || 0); } }
+    const w = cv.parentElement.clientWidth, h = cv.parentElement.clientHeight; if (!w) return;
+    const ctx = fitCanvas(cv, w, h), s = Math.min((h - 14) / 1000, (w - 24) / Math.max(1, x));
+    ctx.fillStyle = cssVar('--text');
+    for (const [g, gx] of items) ctx.fill(new Path2D(toPathData(g.contours, { scale: s, dx: (w - x * s) / 2 + gx * s, dy: h / 2 + 255 * s, p: 2 })));
+  };
+  const paint = () => { clearTimeout(timer); const n = ++seq; timer = setTimeout(() => line(big, tpl, o, text.value || name.value || 'Hamburg 123', () => n === seq), 30); };
+  const controls = () => {
+    const sl = (k, label, a, b, unit = '') => field(label, slider(a, b, 1, o[k], v => { o[k] = v; paint(); }, v => `${v}${unit}`));
+    sliders.replaceChildren(...[tpl.range ? sl('weight', tpl.pixel ? 'Dot size' : 'Weight', ...tpl.range) : null, sl('width', 'Width', 70, 140, ' %'), sl('slant', 'Slant', 0, 20, '°'), tpl.pixel ? null : sl('curve', 'Squareness', 50, 80)].filter(Boolean));
+  };
+  const cards = TEMPLATES.map(x => {
+    const cv = el('canvas'), input = el('input', { type: 'radio', name: 'tpl', value: x.id, checked: x === tpl });
+    input.addEventListener('change', () => { tpl = x; o = defaultsOf(x); controls(); paint(); });
+    return { x, cv, node: el('label.tpl', { dataset: { tpl: x.id } }, input, el('div.tpl-pic', cv), el('strong', t(x.name)), el('small', t(x.desc))) };
+  });
+  for (const c of [name, text]) c.addEventListener('input', paint);
+  controls();
+  const body = el('div.dlg-stack', el('div.tpl-grid', ...cards.map(c => c.node)), view, sliders, two(field('Font name', name), field('Sample text', text)),
+    el('p.dlg-hint', t('You get a complete font with capitals, small letters, digits, punctuation and accented letters. Every glyph can be redrawn, and you may use the result freely, also commercially.')));
+  const ok = await dialog({ title: 'Start from a template', body, width: 680, className: 'dlg-tpl', onOpen: () => requestAnimationFrame(() => { paint(); for (const c of cards) line(c.cv, c.x, defaultsOf(c.x), 'Rag'); }), buttons: [{ label: 'Cancel', value: null }, { label: 'Create font', value: true, primary: true }] });
+  seq++;
+  if (!ok) return null;
+  return busy('Drawing the font…', p => templateFont(tpl, name.value.trim() || `${t('My font')} ${t(tpl.name)}`, o, f => p.set(f)));
 }
 
 // ─── Font info ──────────────────────────────────────────────────────────────

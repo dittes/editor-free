@@ -71,7 +71,7 @@ export class Inspector {
 
   forFont() {
     const { doc, actions } = this, { info, metrics: m, source: s } = doc;
-    const drawn = doc.glyphs.length <= 12000 ? doc.glyphs.filter(g => g.unicodes.length && !doc.isEmpty(g)).length : null, coded = doc.glyphs.filter(g => g.unicodes.length).length;
+    const coded = doc.glyphs.filter(g => g.unicodes.length).length, visible = s ? [] : doc.glyphs.filter(g => g.unicodes.length && !g.unicodes.some(u => /[\p{Z}\p{Cf}]/u.test(String.fromCodePoint(u)))), drawn = visible.filter(g => !doc.isEmpty(g)).length;
     const own = !s;
     const dl = (...rows) => el('dl.info', ...rows.filter(Boolean).flatMap(([k, v]) => [el('dt', t(k)), el('dd', { title: v }, v)]));
     return [
@@ -79,8 +79,8 @@ export class Inspector {
         dl(['Format', `${doc.format.toUpperCase()} · ${s?.kind === 'glyf' || own ? 'TrueType' : 'PostScript'}`], ['Glyphs', doc.glyphs.length.toLocaleString()], ['Characters', coded.toLocaleString()], doc.fileSize ? ['File size', formatBytes(doc.fileSize)] : null, ['Units per em', String(m.upm)],
           s?.variable ? ['Axes', s.variable.axes.map(a => a.name || a.tag).join(', ')] : null, info.designer ? ['Designer', info.designer] : null),
         btn('Font info…', 'info', () => actions.fontInfo())),
-      own ? sec('Progress', el('div.bar', el('i', { style: { width: `${Math.round(100 * (drawn || 0) / Math.max(1, coded))}%` } })), el('p.insp-note', t('{n} of {total} characters drawn', { n: drawn, total: coded })),
-        el('div.stack-btns', btn('Draw the next letter', 'nib', () => actions.nextEmpty()), btn('Build accented letters', 'accent', () => actions.buildAccents()), btn('Add characters…', 'plus', () => actions.addChars()))) : null,
+      own ? sec('Progress', el('div.bar', el('i', { style: { width: `${Math.round(100 * drawn / Math.max(1, visible.length))}%` } })), el('p.insp-note', t('{n} of {total} characters drawn', { n: drawn, total: visible.length })),
+        el('div.stack-btns', drawn < visible.length ? btn('Draw the next letter', 'nextLetter', () => actions.nextEmpty()) : null, btn('Build accented letters', 'accent', () => actions.buildAccents()), btn('Add characters…', 'plus', () => actions.addChars()))) : null,
       s?.variable ? sec('Variable font', el('p.insp-note', t('Move the axes in the preview and create a static font from any position.')), btn('Open preview', 'eye', () => this.viewer.setMode('preview'))) : null,
       sec('Metrics', pair(prop('Ascender', num(m.ascender, v => this.metric('ascender', v))), prop('Descender', num(m.descender, v => this.metric('descender', v)))),
         pair(prop('Cap height', num(m.capHeight, v => this.metric('capHeight', v))), prop('x-height', num(m.xHeight, v => this.metric('xHeight', v)))),
