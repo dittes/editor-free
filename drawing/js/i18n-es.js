@@ -524,4 +524,6 @@ export default {
   "{name} copy": "{name} copia",
   "{n} colours collected in \"My palette\".": "{n} colores recogidos en «Mi paleta».",
   "{n} steps recorded. The video is made on this device and takes as long as it plays.": "{n} pasos grabados. El vídeo se crea en este dispositivo y tarda lo que dura.",
+  "The layer below is hidden. Show it first.": "La capa inferior está oculta. Muéstrala primero.",
+  "The layer below is clipped. Merge it down first.": "La capa inferior está recortada. Combínala primero hacia abajo.",
 };

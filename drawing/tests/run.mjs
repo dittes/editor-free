@@ -175,6 +175,18 @@ const parts = {
     await page.keyboard.press('Control+z'); check('undo brings both layers back', await Q(page, () => drawingStudio.state.active.layers.length) === 2);
     await Q(page, () => drawingStudio.actions.mergeVisible());
     check('merge visible keeps the look', near(await Q(page, () => T.px(250, 250)), before[0], 2));
+    // Merging onto a faded layer, and what cannot be merged without changing the look
+    await fresh(page); await block('#0000cc', 100, 100, 200, 200);
+    await Q(page, () => { const D = drawingStudio, d = D.state.active; d.active.opacity = 0.5; D.actions.addLayer(); d.invalidate(); });
+    await block('#cc0000', 200, 100, 200, 200);
+    const pts = () => Q(page, () => [T.px(150, 200), T.px(250, 200), T.px(350, 200)]), faded = await pts();
+    await Q(page, () => drawingStudio.actions.mergeDown());
+    check('merging onto a half-transparent layer keeps the look', (await pts()).every((p, i) => near(p, faded[i], 2)) && await Q(page, () => drawingStudio.state.active.layers.length) === 1, JSON.stringify([faded, await pts()]));
+    await Q(page, () => { const D = drawingStudio; D.actions.addLayer(); D.state.active.layers[0].visible = false; D.actions.mergeDown(); });
+    check('a hidden layer below is not merged', await Q(page, () => drawingStudio.state.active.layers.length) === 2);
+    await Q(page, () => { const D = drawingStudio, d = D.state.active; d.layers[0].visible = true; d.active.clip = true; D.actions.addLayer(); d.active.clip = false; D.actions.mergeDown(); });
+    check('a clipped layer below is not merged', await Q(page, () => drawingStudio.state.active.layers.length) === 3);
+    await fresh(page); await block('#cc0000', 0, 0, 100, 50);
     await page.keyboard.press('Control+j'); check('duplicate', await Q(page, () => drawingStudio.state.active.layers.length) === 2);
     await Q(page, () => drawingStudio.actions.deleteLayer()); check('delete', await Q(page, () => drawingStudio.state.active.layers.length) === 1);
 
@@ -242,6 +254,14 @@ const parts = {
     check('cut', await Q(page, () => T.ink()) === 0);
     await Q(page, () => { void drawingStudio.actions.paste(); }); await page.waitForTimeout(400); await page.keyboard.press('Enter');
     check('paste puts it back in place on a new layer', near(await Q(page, () => T.px(150, 150)), [204, 0, 0, 255]) && await Q(page, () => drawingStudio.state.active.layers.length) === 2);
+    await page.keyboard.press('Control+z');
+    const pasted = await Q(page, async () => {   // another picture that happens to have the same size
+      const D = drawingStudio, c = document.createElement('canvas'); c.width = c.height = 100; const x = c.getContext('2d'); x.fillStyle = '#00aa00'; x.fillRect(0, 0, 100, 100);
+      await D.actions.paste(await new Promise(r => c.toBlob(r))); D.viewer.applyTransform({ leave: true });
+      const p = T.px(300, 200); T.undo(); return p;
+    });
+    check('a different picture of the same size is pasted as itself', near(pasted, [0, 170, 0, 255]), pasted);
+    await Q(page, () => { void drawingStudio.actions.paste(); }); await page.waitForTimeout(400); await page.keyboard.press('Enter');
     await page.keyboard.press('Control+z'); check('one undo removes the pasted layer', await Q(page, () => drawingStudio.state.active.layers.length) === 1);
     await Q(page, () => { const c = document.createElement('canvas'); c.width = 1200; c.height = 300; c.getContext('2d').fillRect(0, 0, 1200, 300); drawingStudio.app.place(c, 'Pic', { fit: true }); });
     await page.keyboard.press('Control+z'); check('undo while placing removes the picture', await Q(page, () => drawingStudio.state.active.layers.length === 1 && !drawingStudio.viewer.xf));
@@ -335,6 +355,14 @@ const parts = {
     await Q(page, () => { void drawingStudio.tools.timelapseTool(); }); await page.waitForSelector('.lapse-stage'); await page.locator('.dialog .segmented button').first().click();
     const vid = await download(page, () => primary(page).click()); fs.renameSync(vid, `${out}/lapse${path.extname(vid)}`);
     check('time-lapse video is written', fs.statSync(`${out}/lapse${path.extname(vid)}`).size > 5000, `${path.extname(vid)} ${fs.statSync(`${out}/lapse${path.extname(vid)}`).size}`);
+
+    // A stroke made while the file is being written keeps its safety copy
+    await Q(page, async () => {
+      const D = drawingStudio, d = D.state.active, saving = D.save();
+      d.pixels('Fill', d.active, { x: 0, y: 0, w: 40, h: 40 }, c => c.fillRect(0, 0, 40, 40));
+      await saving;
+    });
+    check('edits made during a save stay unsaved', await Q(page, () => drawingStudio.state.active.dirty));
 
     // A crash: the drawing comes back
     const h2 = await Q(page, () => T.hash());

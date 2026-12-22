@@ -524,4 +524,6 @@ export default {
   "{name} copy": "{name} kopie",
   "{n} colours collected in \"My palette\".": "Do „Moje paleta“ přidáno barev: {n}.",
   "{n} steps recorded. The video is made on this device and takes as long as it plays.": "Zaznamenáno kroků: {n}. Video vzniká v tomto zařízení a trvá stejně dlouho jako jeho přehrání.",
+  "The layer below is hidden. Show it first.": "Vrstva níže je skrytá. Nejprve ji zobrazte.",
+  "The layer below is clipped. Merge it down first.": "Vrstva níže je oříznutá. Nejprve ji slučte dolů.",
 };

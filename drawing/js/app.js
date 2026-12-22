@@ -111,7 +111,7 @@ function addDoc(doc) {
     autosave.schedule(doc, () => viewer.busy);
     scheduleRecentThumb(doc);
   });
-  doc.addEventListener('saved', () => { was = doc.dirty; renderChrome(); autosave.drop(doc.id); });
+  doc.addEventListener('saved', () => { was = doc.dirty; renderChrome(); if (doc.dirty) autosave.schedule(doc, () => viewer.busy); else autosave.drop(doc.id); });   // strokes made during the save are still at risk
   activate(doc);
   capture(doc);
   return doc;
@@ -305,6 +305,18 @@ async function placePicture(file) {
   try { place(await formats.pictureCanvas(f), formats.stem(f.name), { fit: true }); } catch (err) { console.info(err); toast(t('This picture could not be read.'), { kind: 'error' }); }
 }
 
+/** Same size and pixels, apart from the rounding that a trip through the clipboard's PNG brings. */
+function samePicture(a, b) {
+  if (a.width !== b.width || a.height !== b.height) return false;
+  const all = { x: 0, y: 0, w: a.width, h: a.height }, p = readPixels(a, all).data, q = readPixels(b, all).data;
+  for (let i = 0; i < p.length; i += 4) {
+    const u = p[i + 3], v = q[i + 3];
+    if (Math.abs(u - v) > 2) return false;
+    for (let k = 0; k < 3; k++) if (Math.abs(p[i + k] * u - q[i + k] * v) > 3 * 255) return false;
+  }
+  return true;
+}
+
 let clip = null;    // { canvas, box }: what was copied last inside the app
 
 Object.assign(actions, {
@@ -340,15 +352,19 @@ Object.assign(actions, {
     viewer.applyTransform();
     const a = d.active, i = d.layers.indexOf(a);
     if (i < 1) return;
-    const b = d.layers[i - 1];
+    const b = d.layers[i - 1], inside = a.clip && !b.clip;   // inside: the layer below is what this one is clipped to
+    if (!b.visible) { toast(t('The layer below is hidden. Show it first.'), { kind: 'warn' }); return; }
+    if (b.clip && !a.clip) { toast(t('The layer below is clipped. Merge it down first.'), { kind: 'warn' }); return; }
     d.change('Merge down', () => {
-      const m = d.makeLayer(b.name, { ...b.props() }), x = m.ctx;
+      // A clipped layer fades together with its base; otherwise the lower opacity goes into the pixels
+      const m = d.makeLayer(b.name, { ...b.props(), opacity: inside ? b.opacity : 1 }), x = m.ctx;
+      x.globalAlpha = inside ? 1 : b.opacity;
       x.drawImage(b.canvas, 0, 0);
       if (a.visible) {
         let src = a.canvas;
-        if (a.clip && !b.clip) { src = makeCanvas(d.w, d.h); const sx = src.getContext('2d'); sx.drawImage(a.canvas, 0, 0); sx.globalCompositeOperation = 'destination-in'; sx.drawImage(b.canvas, 0, 0); }
+        if (inside) { src = makeCanvas(d.w, d.h); const sx = src.getContext('2d'); sx.drawImage(a.canvas, 0, 0); sx.globalCompositeOperation = 'destination-in'; sx.drawImage(b.canvas, 0, 0); }
         x.globalAlpha = a.opacity;
-        x.globalCompositeOperation = a.clip && !b.clip && a.blend === 'source-over' ? 'source-atop' : a.blend;
+        x.globalCompositeOperation = inside && a.blend === 'source-over' ? 'source-atop' : a.blend;
         x.drawImage(src, 0, 0);
       }
       m.version = 1;
@@ -433,7 +449,7 @@ Object.assign(actions, {
     const pic = blob ? await formats.pictureCanvas(blob).catch(() => null) : null;
     if (!state.active) { if (pic) await openFile(new File([blob], `${t('Pasted picture')}.png`, { type: 'image/png' })); return; }
     // The same picture that was copied here goes back to where it came from
-    if (clip && (!pic || (pic.width === clip.canvas.width && pic.height === clip.canvas.height))) { const b = clip.box, d = doc(); place(clip.canvas, t('Pasted picture'), { at: b.x < d.w && b.y < d.h ? b : null, label: 'Paste' }); }
+    if (clip && (!pic || samePicture(pic, clip.canvas))) { const b = clip.box, d = doc(); place(clip.canvas, t('Pasted picture'), { at: b.x < d.w && b.y < d.h ? b : null, label: 'Paste' }); }
     else if (pic) place(pic, t('Pasted picture'), { fit: true, label: 'Paste' });
     else toast(t('There is no picture to paste.'), { kind: 'info' });
   },
