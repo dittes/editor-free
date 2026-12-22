@@ -153,6 +153,11 @@ export class Inspector {
         allTree || special ? null : this.toggles([['valignT', 'Top', st.valign === 'top', () => set('Align text', o => { o.valign = 'top'; })], ['valignM', 'Middle', st.valign === 'middle', () => set('Align text', o => { o.valign = 'middle'; })], ['valignB', 'Bottom', st.valign === 'bottom', () => set('Align text', o => { o.valign = 'bottom'; })]])),
       st.def.table ? el('p.field-hint', t('The first line is the title, every other line a row.')) : st.card ? el('p.field-hint', t('The first line is the name, the lines below are shown smaller.')) : null));
 
+    if (nodes.some(q => SHAPES[q.shape]?.turns)) parts.push(this.section(null, el('div.row.wrap', this.btn('rotateRight', 'Turn by 90°', () => set('Turn', o => {
+      if (!SHAPES[o.shape]?.turns) return;
+      const { w, h } = o;
+      o.x += (w - h) / 2; o.y += (h - w) / 2; o.w = h; o.h = w; o.turn = ((o.turn || 0) + 1) % 4;
+    })))));
     if (total > 1) {
       parts.push(this.section('Align', el('div.align-row', ...[['alignL', 'Left', 'left'], ['alignCH', 'Centre', 'hcenter'], ['alignR', 'Right', 'right'], ['alignT', 'Top', 'top'], ['alignCV', 'Middle', 'vcenter'], ['alignB', 'Bottom', 'bottom']].map(([ic, l, w]) => el('button.icon-btn', { 'data-tip': l, html: icon(ic, 17), onclick: () => a.align(w) })),
         el('div.tb-sep'), el('button.icon-btn', { 'data-tip': 'Distribute horizontally', html: icon('distH', 17), disabled: nodes.length < 3, onclick: () => a.distribute('x') }), el('button.icon-btn', { 'data-tip': 'Distribute vertically', html: icon('distV', 17), disabled: nodes.length < 3, onclick: () => a.distribute('y') })),

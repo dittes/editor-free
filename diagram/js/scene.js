@@ -49,12 +49,12 @@ function nodePrims(n, ctx, { hideText } = {}) {
     return out;
   }
   if (s.underline) out.push({ t: 'path', d: s.path(w, h), x, y, fill: null, ...line, cap: 'round' });
-  else if (st.fill || st.stroke) out.push({ t: 'path', d: s.path(w, h), x, y, fill: st.fill, ...line });
+  else if (st.fill || st.stroke) out.push({ t: 'path', d: s.path(w, h, n.turn), x, y, fill: st.fill, ...line });
   if (s.table) {
     const head = st.stroke || st.base;
     out.push({ t: 'path', d: `M0 ${HEAD}L0 6C0 2.7 2.7 0 6 0L${r(w - 6)} 0C${r(w - 2.7)} 0 ${w} 2.7 ${w} 6L${w} ${HEAD}Z`, x, y, fill: head });
     const lines = tableRows(n);
-    lines.forEach((_, i) => { if (i) out.push({ t: 'path', d: `M0 0L${w} 0`, x, y: y + HEAD + i * ROW + 2, stroke: head, sw: 0.7, op: 0.35 }); });
+    lines.forEach((l, i) => { if (i) out.push({ t: 'path', d: `M0 0L${w} 0`, x, y: y + HEAD + i * ROW + 2, stroke: head, ...(isMethod(l) && !isMethod(lines[i - 1]) ? { sw: 1.4 } : { sw: 0.7, op: 0.35 }) }); });
     if (!hideText) {
       textPrims(String(n.text || '').split('\n')[0], st, [x + 12, y, w - 24, HEAD], out, { color: inkOn(head), bold: true, valign: 'middle', align: 'left' });
       lines.forEach((l, i) => textPrims(fitLine(l, st.size * 0.93, w - 24), st, [x + 12, y + HEAD + i * ROW + 2, w - 24, ROW], out, { size: r(st.size * 0.93), valign: 'middle' }));
@@ -65,11 +65,14 @@ function nodePrims(n, ctx, { hideText } = {}) {
     const tint = mix(st.base, ctx.theme.bg, 0.72);
     if (st.shape === 'lane') out.push({ t: 'path', d: `M0 0L110 0L110 ${h}L0 ${h}Z`, x, y, fill: tint, ...line });
     else out.push({ t: 'path', d: `M0 ${HEAD}L0 8C0 3.6 3.6 0 8 0L${r(w - 8)} 0C${r(w - 3.6)} 0 ${w} 3.6 ${w} 8L${w} ${HEAD}Z`, x, y, fill: tint, ...line });
-  } else if (s.extra && st.stroke) out.push({ t: 'path', d: s.extra(w, h), x, y, fill: null, ...line });
+  } else if (s.extra && st.stroke) out.push({ t: 'path', d: s.extra(w, h, n.turn), x, y, fill: null, ...line });
   if (s.bar && st.stroke && st.look !== 'solid') out.push({ t: 'path', d: `M0 8C0 3.6 3.6 0 8 0L8 0L5 0L5 ${h}L8 ${h}C3.6 ${h} 0 ${r(h - 3.6)} 0 ${r(h - 8)}Z`, x, y, fill: st.base });
   if (!hideText) textPrims(n.text, st, abs, out, st.shape === 'actor' ? { color: ctx.theme.ink } : {});
   return out;
 }
+
+/** A UML operation such as "+ total(): Decimal"; a stronger line parts these from the attributes above. */
+const isMethod = s => /^\s*[+\-#~]\s*\w+\s*\(/.test(s);
 
 function fitLine(s, size, max) {
   if (layoutText(s, { size }, Infinity).w <= max) return s;

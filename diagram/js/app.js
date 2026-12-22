@@ -318,6 +318,7 @@ Object.assign(actions, {
     const n = { id: uid(), shape, text, x: 0, y: 0, w: s.w, h: s.h };
     if (rect) Object.assign(n, rect); else { const [x, y] = at ? [at[0] - s.w / 2, at[1] - s.h / 2] : freeSpot(s.w, s.h); n.x = Math.round(x); n.y = Math.round(y); }
     if (shape === 'note') n.c = 2;
+    if (s.cat === 'plan') { n.c = 7; n.look = shape === 'wall' ? 'solid' : 'outline'; }
     if (s.container) n.c = 7;
     doc().change('Add shape', () => insertNode(n));
     select(n.id);
@@ -1073,7 +1074,7 @@ async function renderStart() {
       card('flowchart', 'Flowchart', 'Steps and decisions with connectors that route themselves', tpl('flowchart'), 'flowchart'),
       card('mindmap', 'Mind map', 'Type, press Tab and Enter, and the map lays itself out', tpl('mindmap'), 'mindmap'),
       card('orgchart', 'Org chart', 'Teams and reporting lines, also from a spreadsheet', tpl('org'), 'org'),
-      card('template', 'All templates', 'Swimlanes, SWOT, network, data model, timeline and more', () => runTool('templates'), 'templates'),
+      card('template', 'All templates', 'Gantt, floor plan, family tree, UML, swimlanes, SWOT and more', () => runTool('templates'), 'templates'),
       card('textTo', 'Text to diagram', 'Turn an indented list into a mind map', () => runTool('textTo'), 'text'),
       card('fileText', 'CSV to org chart', 'Paste name, job title and manager from Excel', () => runTool('textTo', { kind: 'org' }), 'csv'),
       card('merge', 'Mermaid to flowchart', 'Edit Mermaid code as a drawing', () => runTool('textTo', { kind: 'mermaid' }), 'mermaid'),
