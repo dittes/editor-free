@@ -11,6 +11,8 @@ export const APPS = [
   ['resume', 'Resume Studio'], ['photo', 'Photo Studio'], ['video', 'Video Studio'], ['audio', 'Audio Studio'], ['midi', 'MIDI Studio'],
   ['logo', 'Logo Studio'], ['website', 'Website Studio'], ['text', 'Text Studio'], ['hex', 'Hex Studio'], ['diagram', 'Diagram Studio'], ['qr-code', 'QR Studio'],
   ['ebook', 'E-book Studio'],
+  ['resume', 'Resume Studio'], ['photo', 'Photo Studio'], ['video', 'Video Studio'], ['audio', 'Audio Studio'], ['midi', 'MIDI Studio'],
+  ['logo', 'Logo Studio'], ['font', 'Font Studio'], ['website', 'Website Studio'], ['text', 'Text Studio'], ['hex', 'Hex Studio'], ['qr-code', 'QR Studio'],
 ];
 const LANGS = [['en', 'English'], ['de', 'Deutsch'], ['fr', 'Français'], ['es', 'Español'], ['cs', 'Čeština'], ['pl', 'Polski']];
 const TEXT = {

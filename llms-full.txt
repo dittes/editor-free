@@ -150,6 +150,13 @@ A free diagram editor that runs in the browser, for flowcharts, mind maps, org c
 - Text to diagram: an indented list or Markdown becomes a mind map, a CSV with name, job title and manager becomes an org chart, Mermaid flowcharts and mindmaps become editable drawings.
 - Files: saves as SVG that can be reopened and edited; opens and writes draw.io (.drawio) files.
 - Export: SVG, PNG, JPG, WebP, vector PDF with selectable text (fit, A4, A3, Letter), draw.io, Mermaid and Markdown outline.
+### [Font Studio: free online font editor and font maker](https://editor-free.com/font/)
+A free font editor for creating your own typeface and for editing or converting existing font files, with no account.
+- Create a font: draw letters with a Bézier pen, a pressure-sensitive round or broad-nib brush, or shapes; a letter from another font can be shown behind the drawing as a guide; import SVG files or trace a photo or scan of a letter.
+- 9 templates to begin from (round, geometric, typewriter, elegant, calligraphy, outline, stencil, pixel, dot matrix) with adjustable weight, width and slant. Each gives a complete, fully editable Latin font with accented letters that may be used freely, also commercially.
+- Build accented letters from base letters and accents, automatic side bearings, kerning pairs, merge overlaps, slant and scale, font check for common mistakes.
+- Open and edit TTF, OTF, WOFF, WOFF2 and TTC files; change names, author and licence details; convert between TTF, OTF, WOFF and WOFF2, one file or many.
+- Subset a font to the characters a website needs, export a web-font kit (WOFF2, stylesheet, demo page), create a static font from a variable font, and print a specimen as PDF.
 
 ### [QR Studio: free QR code generator with logo](https://editor-free.com/qr-code/)
 A free, static QR code generator: the content is stored in the code itself, so codes never expire and need no redirect service, account or subscription.
