@@ -316,7 +316,7 @@ export class VideoDoc extends EventTarget {
     const c = visual[0];
     const src = this.source(c.sourceId);
     if (!src || c.kind !== 'video') return null;
-    const plain = c.speed === 1 && !c.muted && c.volume === 1 && !c.fadeIn && !c.fadeOut && c.timelineStart === 0
+    const plain = c.speed === 1 && !c.muted && c.volume === 1 && !c.fadeIn && !c.fadeOut && !c.radius && c.timelineStart === 0
       && c.crop.x === 0 && c.crop.y === 0 && c.crop.w === 1 && c.crop.h === 1 && !c.blurBg
       && c.color.brightness === 1 && c.color.contrast === 1 && c.color.saturation === 1
       && c.transform.rotation === 0 && c.transform.opacity === 1 && !c.transform.flipH && !c.transform.flipV

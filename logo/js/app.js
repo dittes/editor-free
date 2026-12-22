@@ -8,6 +8,7 @@ import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
 import { registerExport, pdfPrintItems } from '../../shared/export.js';
 import { getTheme, setTheme, onThemeChange } from '../../shared/theme.js';
+import { registerEntry } from '../../shared/entry.js';
 import { LogoDoc, uid } from './doc.js';
 import { Viewer, reId } from './viewer.js';
 import { Sidebar } from './sidebar.js';
@@ -1414,3 +1415,6 @@ registerExport({
     return { name: doc.name, images: [{ blob: new Blob([bytes], { type: 'image/png' }) }] };
   },
 });
+
+// ─── Entry pages: ?task=<name>, with files chosen there (see shared/entry.js) ───
+registerEntry({ active: () => state.active, noFile: ['templates'], tasks: { templates: () => runTool('templates') } });
