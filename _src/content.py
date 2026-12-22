@@ -68,6 +68,9 @@ APPS = [
     {"id": "ebook", "name": "E-book Studio", "color": "#8b5e34", "category": "DesignApplication",
      "seo_title": "Free EPUB Editor & E-book Maker – Word to EPUB, Cover, Contents | E-book Studio",
      "seo_desc": "Write and edit EPUB e-books in your browser: Word or Markdown to EPUB, cover designer, automatic table of contents, book check and PDF. Free, no sign-up, nothing uploaded."},
+    {"id": "archive", "name": "Archive Studio", "color": "#a16207", "category": "UtilitiesApplication",
+     "seo_title": "Free Online ZIP Opener & Editor – Extract, Create, Password | Archive Studio",
+     "seo_desc": "Open, extract, edit and create ZIP files in your browser. Set or remove a password you know (AES-256), split ZIPs, open TAR.GZ. Free, nothing uploaded."},
 ]
 
 # Operator details for /imprint/. Fill in name and address; None shows a visible placeholder.
@@ -175,6 +178,10 @@ T["en"] = {
                 "tag": "Write and edit EPUB books with cover and contents",
                 "desc": "Write a new e-book, turn a Word or Markdown manuscript into EPUB, or edit an EPUB you already have. Design the cover, let the table of contents build itself and check the book before you publish.",
                 "feats": ["Edit EPUB 2 and EPUB 3 files as text or as code", "Word, Markdown, HTML and text to EPUB, chapters included", "Cover designer with eight layouts", "Automatic or hand-made table of contents, footnotes", "Book check, e-reader preview, export as EPUB, PDF and HTML"]},
+        "archive": {"h": "Free online ZIP opener and editor",
+                "tag": "Open, extract, change and create ZIP files",
+                "desc": "Look into a ZIP without unpacking it, take out only the files you need, or change the archive directly. Protect it with a password, clean out hidden system files or split it for e-mail.",
+                "feats": ["Preview files in a ZIP and extract all or only some", "Add, rename, move, replace and delete without unpacking", "AES-256 passwords; remove one that you know", "Find damaged files, unsafe paths and __MACOSX leftovers", "Also TAR, TAR.GZ, EPUB, DOCX and JAR; large files over 4 GB"]},
     },
     "why_h": "Why editor-free",
     "why": [
@@ -293,6 +300,10 @@ T["de"] = {
                 "tag": "EPUB-Bücher schreiben und bearbeiten, mit Cover und Inhalt",
                 "desc": "Schreibe ein neues E-Book, mach aus einem Word- oder Markdown-Manuskript ein EPUB oder bearbeite ein vorhandenes. Gestalte das Cover, lass das Inhaltsverzeichnis automatisch entstehen und prüfe das Buch vor dem Veröffentlichen.",
                 "feats": ["EPUB 2 und EPUB 3 als Text oder Code bearbeiten", "Word, Markdown, HTML und Text in EPUB, samt Kapiteln", "Cover-Designer mit acht Layouts", "Inhaltsverzeichnis automatisch oder von Hand, Fußnoten, Tabellen", "Buchprüfung, E-Reader-Vorschau, Export als EPUB, PDF und HTML"]},
+        "archive": {"h": "ZIP-Dateien online öffnen und bearbeiten",
+                "tag": "ZIP öffnen, entpacken, ändern und erstellen",
+                "desc": "Sieh in ein ZIP hinein, ohne es zu entpacken, hole nur die Dateien heraus, die du brauchst, oder ändere das Archiv direkt. Schütze es mit einem Passwort, entferne versteckte Systemdateien oder teile es für E-Mails auf.",
+                "feats": ["Vorschau der Dateien im ZIP, alle oder nur einzelne entpacken", "Hinzufügen, umbenennen, verschieben, ersetzen und löschen ohne Entpacken", "Passwörter mit AES-256; bekannte Passwörter entfernen", "Findet beschädigte Dateien, unsichere Pfade und __MACOSX-Reste", "Auch TAR, TAR.GZ, EPUB, DOCX und JAR; große Dateien über 4 GB"]},
     },
     "why_h": "Warum editor-free",
     "why": [
@@ -411,6 +422,10 @@ T["fr"] = {
                 "tag": "Écrire et modifier des livres EPUB, avec couverture et sommaire",
                 "desc": "Écrivez un nouvel e-book, convertissez un manuscrit Word ou Markdown en EPUB ou modifiez un EPUB existant. Créez la couverture, laissez la table des matières se construire et vérifiez le livre avant de le publier.",
                 "feats": ["Modifier les fichiers EPUB 2 et EPUB 3, en texte ou en code", "Word, Markdown, HTML et texte en EPUB, chapitres compris", "Création de couverture avec huit mises en page", "Table des matières automatique ou manuelle, notes, tableaux", "Vérification du livre, aperçu liseuse, export EPUB, PDF et HTML"]},
+        "archive": {"h": "Ouvrir et modifier des ZIP en ligne",
+                "tag": "Ouvrir, extraire, modifier et créer des fichiers ZIP",
+                "desc": "Regardez dans un ZIP sans le décompresser, prenez seulement les fichiers utiles ou modifiez directement l'archive. Protégez-la par un mot de passe, retirez les fichiers système cachés ou divisez-la pour l'e-mail.",
+                "feats": ["Aperçu des fichiers d'un ZIP, extraction totale ou partielle", "Ajouter, renommer, déplacer, remplacer et supprimer sans décompresser", "Mots de passe AES-256 ; suppression d'un mot de passe connu", "Détecte fichiers endommagés, chemins dangereux et restes __MACOSX", "Aussi TAR, TAR.GZ, EPUB, DOCX et JAR ; fichiers de plus de 4 Go"]},
     },
     "why_h": "Pourquoi editor-free",
     "why": [
@@ -529,6 +544,10 @@ T["es"] = {
                 "tag": "Escribe y edita libros EPUB con portada e índice",
                 "desc": "Escribe un libro electrónico nuevo, convierte un manuscrito de Word o Markdown a EPUB o edita un EPUB que ya tengas. Diseña la portada, deja que el índice se cree solo y revisa el libro antes de publicarlo.",
                 "feats": ["Edita archivos EPUB 2 y EPUB 3 como texto o como código", "De Word, Markdown, HTML y texto a EPUB, con capítulos", "Diseñador de portadas con ocho diseños", "Índice automático o a mano, notas al pie, tablas", "Revisión del libro, vista de lector, exporta EPUB, PDF y HTML"]},
+        "archive": {"h": "Abrir y editar archivos ZIP online gratis",
+                "tag": "Abrir, extraer, cambiar y crear archivos ZIP",
+                "desc": "Mira dentro de un ZIP sin extraerlo, saca solo los archivos que necesitas o cámbialo directamente. Protégelo con contraseña, quita los archivos ocultos del sistema o divídelo para enviarlo por correo.",
+                "feats": ["Vista previa de los archivos del ZIP, extraer todos o algunos", "Añadir, renombrar, mover, reemplazar y eliminar sin extraer", "Contraseñas AES-256; quitar una que conoces", "Detecta archivos dañados, rutas peligrosas y restos de __MACOSX", "También TAR, TAR.GZ, EPUB, DOCX y JAR; archivos de más de 4 GB"]},
     },
     "why_h": "Por qué editor-free",
     "why": [
@@ -647,6 +666,10 @@ T["cs"] = {
                 "tag": "Psaní a úpravy knih EPUB s obálkou a obsahem",
                 "desc": "Napište novou e-knihu, převeďte rukopis z Wordu nebo Markdownu do EPUB nebo upravte knihu, kterou už máte. Navrhněte obálku, nechte obsah vytvořit automaticky a před vydáním knihu zkontrolujte.",
                 "feats": ["Úpravy souborů EPUB 2 a EPUB 3 jako text nebo kód", "Word, Markdown, HTML a text do EPUB včetně kapitol", "Návrh obálky s osmi rozvrženími", "Automatický nebo ruční obsah, poznámky pod čarou, tabulky", "Kontrola knihy, náhled čtečky, export do EPUB, PDF a HTML"]},
+        "archive": {"h": "Otevření a úprava ZIP online zdarma",
+                "tag": "Otevírejte, rozbalujte, upravujte a vytvářejte ZIP",
+                "desc": "Podívejte se do ZIPu bez rozbalení, vytáhněte jen potřebné soubory nebo archiv rovnou upravte. Chraňte ho heslem, odstraňte skryté systémové soubory nebo ho rozdělte pro e-mail.",
+                "feats": ["Náhled souborů v ZIPu, rozbalení všech nebo jen některých", "Přidání, přejmenování, přesun, nahrazení a mazání bez rozbalení", "Hesla AES-256; odebrání hesla, které znáte", "Najde poškozené soubory, nebezpečné cesty a zbytky __MACOSX", "Také TAR, TAR.GZ, EPUB, DOCX a JAR; soubory nad 4 GB"]},
     },
     "why_h": "Proč editor-free",
     "why": [
@@ -765,6 +788,10 @@ T["pl"] = {
                 "tag": "Pisz i edytuj książki EPUB z okładką i spisem treści",
                 "desc": "Napisz nowy e-book, zamień manuskrypt z Worda lub Markdown na EPUB albo edytuj książkę, którą już masz. Zaprojektuj okładkę, pozwól utworzyć spis treści automatycznie i sprawdź książkę przed publikacją.",
                 "feats": ["Edycja plików EPUB 2 i EPUB 3 jako tekst lub kod", "Word, Markdown, HTML i tekst na EPUB, razem z rozdziałami", "Projektowanie okładki w ośmiu układach", "Automatyczny lub ręczny spis treści, przypisy, tabele", "Sprawdzanie książki, podgląd czytnika, eksport do EPUB, PDF i HTML"]},
+        "archive": {"h": "Darmowe otwieranie i edycja ZIP online",
+                "tag": "Otwieraj, wypakowuj, zmieniaj i twórz pliki ZIP",
+                "desc": "Zajrzyj do ZIP-a bez wypakowywania, wyjmij tylko potrzebne pliki albo od razu zmień archiwum. Zabezpiecz je hasłem, usuń ukryte pliki systemowe lub podziel je do wysłania e-mailem.",
+                "feats": ["Podgląd plików w ZIP-ie, wypakowanie wszystkich lub wybranych", "Dodawanie, zmiana nazw, przenoszenie, zastępowanie i usuwanie bez wypakowania", "Hasła AES-256; usuwanie hasła, które znasz", "Wykrywa uszkodzone pliki, niebezpieczne ścieżki i resztki __MACOSX", "Także TAR, TAR.GZ, EPUB, DOCX i JAR; pliki ponad 4 GB"]},
     },
     "why_h": "Dlaczego editor-free",
     "why": [
