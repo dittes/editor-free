@@ -3,6 +3,7 @@
 editor-free.com is a 100% free suite of online editors and installable desktop-class web apps (PWA) for editing PDFs, photos, drawings, videos, audio, MIDI music, resumes, spreadsheets, presentations, websites, text, code, logos, binary (hex) files and QR codes. Every editor runs locally in the browser (offline and private): files never leave the user's device. There is no sign-up, no payment, no watermark and no usage limit, on Windows, macOS, Linux (for example Ubuntu), Android and iOS. The interface is available in six languages: English, Deutsch, Français, Español, Čeština and Polski.
 editor-free.com is a 100% free suite of online editors and installable desktop-class web apps (PWA) for editing PDFs, photos, videos, audio, MIDI music, resumes, spreadsheets, presentations, websites, text, code, logos, diagrams, binary (hex) files and QR codes. Every editor runs locally in the browser (offline and private): files never leave the user's device. There is no sign-up, no payment, no watermark and no usage limit, on Windows, macOS, Linux (for example Ubuntu), Android and iOS. The interface is available in six languages: English, Deutsch, Français, Español, Čeština and Polski.
 editor-free.com is a 100% free suite of online editors and installable desktop-class web apps (PWA) for editing PDFs, photos, videos, audio, MIDI music, resumes, spreadsheets, presentations, websites, text, code, logos, binary (hex) files, QR codes and EPUB e-books. Every editor runs locally in the browser (offline and private): files never leave the user's device. There is no sign-up, no payment, no watermark and no usage limit, on Windows, macOS, Linux (for example Ubuntu), Android and iOS. The interface is available in six languages: English, Deutsch, Français, Español, Čeština and Polski.
+editor-free.com is a 100% free suite of online editors and installable desktop-class web apps (PWA) for editing PDFs, Word documents, photos, videos, audio, MIDI music, resumes, spreadsheets, presentations, websites, text, code, logos, binary (hex) files and QR codes. Every editor runs locally in the browser (offline and private): files never leave the user's device. There is no sign-up, no payment, no watermark and no usage limit, on Windows, macOS, Linux (for example Ubuntu), Android and iOS. The interface is available in six languages: English, Deutsch, Français, Español, Čeština and Polski.
 
 ## Why editor-free.com
 
@@ -77,6 +78,16 @@ A free online PDF editor with no sign-up, no payment and no file limits, running
 - Organise: reorder, rotate, delete, duplicate, insert and extract pages; merge, split and crop; page organiser.
 - Tools: compress, watermark, page numbers, header and footer, redaction that really removes content, password protection (AES-256), remove a known password, repair, optimise for the web, compare two PDFs, greyscale, several pages per sheet, page size.
 - Convert and OCR: OCR for scans (English and German, Tesseract, on the device); export to Word (.docx), Excel (.xlsx), PowerPoint (.pptx), images and text; create a PDF from images or camera scans.
+
+### [Document Studio: free online Word document editor](https://editor-free.com/document/)
+A free word processor for DOCX files that shows the document in real pages, without an account or an upload.
+- Edit Word files: open .docx and .dotx, change text, styles, lists, tables, pictures, links, headers, footers and page settings, and save as .docx. Charts, formulas and other parts that cannot be edited here are kept and saved unchanged. Old .doc files and password-protected files cannot be opened.
+- Review: comments with replies, resolve and reopen; track changes and accept or reject them one by one or all at once.
+- Long documents: table of contents with page numbers, footnotes and endnotes, sections, columns, page numbers, different first page, outline of headings, find and replace.
+- Tables: merge and split cells, borders, colours, repeated header row. Pictures: crop, rotate, text flowing around them, descriptions for screen readers.
+- Templates: business letter, report, invoice, meeting minutes, essay, cancellation letter and notice; seven designs that change fonts and colours of all styles at once; own styles.
+- Word to PDF: selectable text, embedded fonts, links, bookmarks and the same page breaks as on the screen. Also exports HTML, Markdown and plain text, and imports the same formats.
+- The usual Office fonts are shown with free fonts of the same letter widths (for example Carlito for Calibri), and the document keeps the original font names.
 
 ### [Resume Studio: free resume builder with ATS-friendly templates](https://editor-free.com/resume/)
 A free resume editor with free templates, no paywall and no watermark.
