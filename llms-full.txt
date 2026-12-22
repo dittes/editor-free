@@ -1,6 +1,6 @@
 # editor-free.com: free online editors that run in your browser
 
-editor-free.com is a 100% free suite of online editors and installable desktop-class web apps (PWA) for editing PDFs, Word documents, photos, drawings, videos, audio, MIDI music, resumes, spreadsheets, presentations, websites, text, code, logos, fonts, diagrams, binary (hex) files, QR codes and EPUB e-books. Every editor runs locally in the browser (offline and private): files never leave the user's device. There is no sign-up, no payment, no watermark and no usage limit, on Windows, macOS, Linux (for example Ubuntu), Android and iOS. The interface is available in six languages: English, Deutsch, Français, Español, Čeština and Polski.
+editor-free.com is a 100% free suite of online editors and installable desktop-class web apps (PWA) for editing PDFs, Word documents, photos, drawings, videos, audio, MIDI music, resumes, spreadsheets, presentations, websites, text, code, logos, fonts, diagrams, binary (hex) files, QR codes, EPUB e-books and ZIP archives. Every editor runs locally in the browser (offline and private): files never leave the user's device. There is no sign-up, no payment, no watermark and no usage limit, on Windows, macOS, Linux (for example Ubuntu), Android and iOS. The interface is available in six languages: English, Deutsch, Français, Español, Čeština and Polski.
 
 ## Why editor-free.com
 
@@ -185,6 +185,15 @@ A free editor for writing, editing and publishing EPUB e-books, without an accou
 - Book check: broken links, missing pictures, missing picture descriptions, ISBN check digit and invalid markup; accessibility metadata is written into the file.
 - Export EPUB, PDF in book format through the browser's print dialog, a single HTML file, Markdown, plain text and the cover as JPG.
 
+### [Archive Studio: free online ZIP opener and editor](https://editor-free.com/archive/)
+A free tool for opening, extracting, changing and creating ZIP files, without an account or an upload.
+- Open ZIP (also ZIP64 with files over 4 GB), TAR, TAR.GZ and GZ, and formats that are ZIP files inside, such as EPUB, DOCX, XLSX, JAR and CBZ. RAR and 7z files cannot be opened.
+- Look at pictures, sound, video and text without extracting; extract everything or only selected files. Chrome and Edge write straight into a folder; Firefox and Safari download the files.
+- Change an archive directly: add files and folders, rename, move, replace, delete, edit text files, open an archive inside the archive. Files that were not touched are copied without recompressing them.
+- Passwords: opens AES-128, AES-192, AES-256 and ZipCrypto archives, protects with AES-256 or ZipCrypto, and removes a password that the user knows. It does not crack passwords.
+- Check: tests the checksum of every file and points out paths that lead outside the archive, names Windows does not allow, duplicates, programs and hidden system files such as __MACOSX and .DS_Store. Archives with a damaged or missing directory are recovered as far as possible.
+- Split one archive into several smaller ZIPs that each open on their own, choose the compression level, convert between ZIP, TAR and TAR.GZ, repair file names in old encodings, and export the file list as CSV or PDF.
+
 ---
 
 ## Frequently asked questions
@@ -193,7 +202,7 @@ A free editor for writing, editing and publishing EPUB e-books, without an accou
 Yes. Every editor is free to use, with unlimited exports, no watermarks, no account and no payment.
 
 **Are my files uploaded to a server?**
-No. All 18 editors process files on the user's device inside the browser. PDFs, resumes, spreadsheets and photos never leave the computer or phone.
+No. All 19 editors process files on the user's device inside the browser. PDFs, resumes, spreadsheets and photos never leave the computer or phone.
 
 **Does it work on Windows, Mac, Linux and phones?**
 Yes. It runs in current versions of Chrome, Edge, Firefox and Safari on Windows 10/11, macOS, Linux (for example Ubuntu), Android and iOS, and each editor can be installed as an offline app without an installer.

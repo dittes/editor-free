@@ -1,7 +1,7 @@
 # editor-free.com
 
 Free editors that run entirely in the browser: PDF, Document, Photo, Drawing, Video, Resume, Spreadsheet,
-Presentation, Audio, MIDI, Logo, Font, Website, Text, Hex, Diagram, QR and E-book Studio.
+Presentation, Audio, MIDI, Logo, Font, Website, Text, Hex, Diagram, QR, E-book and Archive Studio.
 Files are opened, edited and saved on the user's device and are never uploaded.
 
 - `/<app>/`: each editor is a self-contained static app (no build step).

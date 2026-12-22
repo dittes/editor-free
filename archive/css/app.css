@@ -1,0 +1,13 @@
+/* Archive Studio: accent colours over the shared design system (../../shared/app.css). */
+:root {
+  --accent: #a16207;
+  --accent-hover: #854d0e;
+  --accent-soft: rgba(202, 138, 4, .16);
+  --accent-text: #854d0e;
+}
+[data-theme="dark"] {
+  --accent: #b7791f;
+  --accent-hover: #ca8a04;
+  --accent-soft: rgba(234, 179, 8, .18);
+  --accent-text: #fcd34d;
+}
