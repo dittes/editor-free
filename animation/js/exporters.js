@@ -98,7 +98,7 @@ async function video(list, paint, o, bg, { onProgress, signal }) {
   if (!codec) throw new DOMException('No video encoder', 'NotSupportedError');
   const target = new m.BufferTarget(), output = new m.Output({ format: o.format === 'mp4' ? new m.Mp4OutputFormat({ fastStart: 'in-memory' }) : new m.WebMOutputFormat(), target });
   const c = makeCanvas(w, h), x = c.getContext('2d', { alpha }), rounds = Math.max(1, o.repeat || 1);
-  const bitrate = o.bitrate || Math.max(150e3, w * h * Math.min(30, 1000 / list[0].delay) * (0.05 + 0.2 * (o.quality ?? 0.8)));
+  const bitrate = Math.round(o.bitrate || Math.max(150e3, w * h * Math.min(30, 1000 / list[0].delay) * (0.05 + 0.2 * (o.quality ?? 0.8))));
   const source = new m.CanvasSource(c, { codec, bitrate, keyFrameInterval: 2, latencyMode: 'quality', ...(alpha ? { alpha: 'keep' } : {}) });
   output.addVideoTrack(source, { frameRate: undefined });
   await output.start();

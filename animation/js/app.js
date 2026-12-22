@@ -174,7 +174,7 @@ async function openFile(file, { handle = null, recentId = null, add = false } = 
     return doc;
   } catch (err) {
     console.info(err);
-    toast(t('"{name}" could not be opened: {msg}', { name: file.name, msg: err.message || err }), { kind: 'error', timeout: 7000 });
+    toast(t('"{name}" could not be opened: {msg}', { name: file.name, msg: formats.isPicture(file) ? t('This picture could not be read.') : err.message || err }), { kind: 'error', timeout: 7000 });
     return null;
   } finally { p.done(); }
 }

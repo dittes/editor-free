@@ -82,7 +82,7 @@ export class Inspector {
     const loop = selectEl([[0, 'Forever'], [1, 'Once'], [2, '2 times'], [3, '3 times'], [5, '5 times'], ...([0, 1, 2, 3, 5].includes(s.loop) ? [] : [[s.loop, `${s.loop} ×`]])], s.loop, v => doc.change('Change loop', q => { q.loop = +v; }));
     const speedy = doc.strip && s.layers.length === 1;
     return [this.head('film', t('Animation')),
-      this.sec('Size', el('div.row', el('span.grow', `${s.w} × ${s.h} px`), el('button.btn.sm', { onclick: actions.sizeTool }, t('Change…')), el('button.btn.sm', { onclick: actions.cropTool }, t('Crop…')))),
+      this.sec('Size', el('span', `${s.w} × ${s.h} px`), el('div.row', el('button.btn.sm', { onclick: actions.sizeTool }, t('Change…')), el('button.btn.sm', { onclick: actions.cropTool }, t('Crop…')))),
       this.sec('Time', el('div.geo', this.num('Length', () => doc.s.dur / 1000, v => ops.setDuration(doc, v * 1000), { unit: 's', step: 0.1, min: 0.05, max: 3600 }), doc.smooth || !speedy ? this.num('Pictures per second', () => doc.s.fps, v => doc.change('Frame rate', q => { q.fps = Math.round(v); }), { step: 1, min: 1, max: 60 }) : null),
         el('div.row', el('button.btn.sm', { onclick: () => ops.setDuration(doc, doc.s.dur / 1.25, true) }, t('Faster')), el('button.btn.sm', { onclick: () => ops.setDuration(doc, doc.s.dur * 1.25, true) }, t('Slower'))),
         this.prop('Repeat', loop)),
