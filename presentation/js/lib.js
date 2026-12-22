@@ -27,7 +27,8 @@ export const fflate = once(() => import(`${V}/fflate/fflate.js`));
 /** pdf-lib: PDF export. */
 export const pdfLib = once(() => import(`${V}/pdf-lib/pdf-lib.esm.min.js`));
 /** fontkit: embeds the deck's fonts in PDFs, so every language prints correctly. */
-export const fontkit = once(async () => { await loadClassicScript(`${V}/pdf-lib/fontkit.umd.min.js`); return window.fontkit; });
+// ?v=2: vendor files are cached first by the service worker; raise it when fontkit changes.
+export const fontkit = once(async () => { await loadClassicScript(`${V}/pdf-lib/fontkit.umd.min.js?v=2`); return window.fontkit; });
 
 export const FONT_FILES = {
   'Inter': { regular: 'Inter-Regular.ttf', bold: 'Inter-Bold.ttf', italic: 'Inter-Italic.ttf', boldItalic: 'Inter-BoldItalic.ttf' },

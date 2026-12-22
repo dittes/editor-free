@@ -347,26 +347,28 @@ if (SECTIONS.includes('desktop')) {
     eq(info.notes, 'ODP notes', 'notes');
   });
 
-  await step('export PDF with notes pages: pypdf sees pages, text and embedded fonts', async () => {
+  await step('export PDF with notes pages: pages, text, embedded fonts and every letter drawn', async () => {
     await S(page, () => { const s = window.slideStudio; const d = s.state.docs.find(d => d.name === 'pitch.pptx'); document.querySelectorAll('.tab')[s.state.docs.indexOf(d)].dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 })); });
     await page.waitForTimeout(250);
-    await page.keyboard.press('ControlOrMeta+p');
+    await S(page, () => { window.slideStudio.tools.pdfDialog(); });
     await page.waitForSelector('.backdrop.show');
     const file = await download(page, () => dialogBtn(page, 'Export PDF'), 'pitch.pdf');
     const v = verify('pdf', file);
     eq(v.pages, 9, 'pages (hidden slide skipped)');
     eq(JSON.stringify(v.sizes[0]), JSON.stringify([960, 540]), 'slide page size');
     assert(v.texts[0].includes('Brightloop'), 'slide text: ' + v.texts[0].slice(0, 200));
-    assert(v.texts[1].includes('Small businesses overpay'), 'bullet text: ' + v.texts[1].slice(0, 200));
+    assert(v.texts[1].replace(/\s+/g, ' ').includes('Small businesses overpay'), 'bullet text: ' + v.texts[1].slice(0, 200));
     assert(v.fonts.some(f => /Jakarta/.test(f)) && v.fonts.some(f => /Inter/.test(f)), 'embedded fonts: ' + v.fonts);
-    await page.keyboard.press('ControlOrMeta+p');
+    assert(v.letters > 500 && !v.missing, `rendered slides: ${v.missing || v.letters}`);
+    await S(page, () => { window.slideStudio.tools.pdfDialog(); });
     await page.waitForSelector('.backdrop.show');
     await page.click('.backdrop.show .check:has-text("speaker notes") input');
     const file2 = await download(page, () => dialogBtn(page, 'Export PDF'), 'pitch-notes.pdf');
     const n = verify('pdf', file2);
     eq(n.pages, 9, 'notes pages');
     eq(JSON.stringify(n.sizes[0]), JSON.stringify([595, 842]), 'A4 notes page');
-    assert(n.texts[0].includes('one-line pitch'), 'notes text: ' + n.texts[0].slice(0, 300));
+    assert(n.texts[0].replace(/\s+/g, ' ').includes('one-line pitch'), 'notes text: ' + n.texts[0].slice(0, 300));
+    assert(!n.missing, `rendered notes pages: ${n.missing}`);
     return v.fonts.join(', ');
   });
 

@@ -14,13 +14,17 @@ libraries (pypdf and pdfplumber) and asserts:
     bullet points in order (per column for two-column templates),
   * the page size matches the document (A4 or US Letter),
   * all fonts are embedded,
+  * every letter is really drawn on the page (rendered, see shared/tests/pdf_ink.py),
   * contact links are real link annotations,
   * the editable source is attached (when it was included).
 Exit code 0 when everything passes.
 """
-import json, re, sys, unicodedata
+import json, os, re, sys, unicodedata
 from pypdf import PdfReader
 import pdfplumber
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'shared', 'tests'))
+from pdf_ink import describe, missing_letters
 
 SIZES = {'A4': (595.28, 841.89), 'Letter': (612, 792)}
 SINGLE_PROFILE_FIELDS = ['fullName', 'title', 'email', 'phone', 'location', 'website', 'linkedin']
@@ -85,6 +89,10 @@ def main():
             emb = any(k in desc for k in ('/FontFile', '/FontFile2', '/FontFile3'))
             fonts.add(str(f.get('/BaseFont')))
             c.ok(emb, f'font {f.get("/BaseFont")} is not embedded')
+
+    # Every letter leaves ink on the rendered page
+    checked, missing = missing_letters(pdf_path)
+    c.ok(checked and not missing, describe(checked, missing))
 
     # Every entered string is present, in both extractions
     expected = []  # (label, text)
