@@ -284,6 +284,7 @@ async function addItems(items, { folder = state.active?.cwd || '', label = 'Add 
   if (ok && all > items.length) toast(t('Hidden system files left out: {n}', { n: num(all - items.length) }), { timeout: 4000 });
   return ok;
 }
+/** Returns the entries that went in (skipped ones are missing), or false when cancelled. */
 async function addEntries(doc, entries, label) {
   const n = ops.clashes(doc, entries), onClash = n ? await tools.clashDialog(n) : 'keep';
   if (!onClash) return false;
@@ -293,7 +294,7 @@ async function addEntries(doc, entries, label) {
   for (const e of added) if (e.path.startsWith(start)) { const rest = e.path.slice(start.length), i = rest.indexOf('/'); keys.add(i < 0 ? (e.dir ? `d:${e.path}` : `f:${e.id}`) : `d:${start}${rest.slice(0, i)}`); }
   viewer.reveal([...keys]);
   status(t('Added: {what}', { what: fileCount(added.filter(e => !e.dir).length) }));
-  return true;
+  return added;
 }
 
 // ─── Actions ──────────────────────────────────────────────────────────────────
@@ -466,8 +467,14 @@ async function paste() {
   // A copy next to its original gets a new name without asking.
   const beside = from === d && [...base.values()].every(b => b === d.cwd);
   if (beside) { const added = d.change('Paste', x => { const top = new Map(); const list = into.map(e => { const rest = d.cwd ? e.path.slice(d.cwd.length + 1) : e.path, [first] = rest.split('/'), key = joinPath(d.cwd, first); if (!top.has(key)) top.set(key, x.freePath(key)); return Object.freeze({ ...e, path: top.get(key) + e.path.slice(key.length) }); }); x.add(list); return [...top.values()]; }); viewer.reveal(viewer.rows.filter(r => added.includes(r.path)).map(keyOf)); return; }
-  if (!(await addEntries(d, into, 'Paste'))) return;
-  if (cut) { from.change('Move', x => x.remove(new Set(entries.map(e => e.id)), [...dirs])); clip = null; }
+  const added = await addEntries(d, into, 'Paste');
+  if (!added || !cut) return;
+  // Files that were skipped stay where they are, with the folders around them.
+  const arrived = new Set(added.map(e => e.id)), stay = entries.filter((e, i) => !e.dir && !arrived.has(into[i].id)), holds = p => stay.some(e => within(e.path, p));
+  const leave = entries.filter(e => (e.dir ? !holds(e.path) : !stay.includes(e))), folders = new Set(dirs);
+  for (const e of leave) for (let p = dirOf(e.path); [...dirs].some(x => within(p, x)); p = dirOf(p)) folders.add(p);
+  if (leave.length) from.change('Move', x => x.remove(new Set(leave.map(e => e.id)), [...folders].filter(p => !holds(p))));
+  clip = null;
 }
 
 // ─── Undo / redo ──────────────────────────────────────────────────────────────

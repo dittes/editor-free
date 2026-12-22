@@ -53,6 +53,7 @@ const sections = {
     await load('basic.zip');
     ok('folders first, then names', JSON.stringify(await rows()) === JSON.stringify(['docs', 'empty', 'pics', 'evil.svg', 'noise.bin', 'page.html', 'readme.txt']), await rows());
     ok('comment', await page.inputValue('.inspector textarea') === 'Made by Python');
+    ok('TAR whose first name starts with P', await S(async () => { const { ops } = archiveStudio, z = await ops.openArchive(new File([(await ops.pack(ops.newEntries([{ path: 'Photo.txt', file: new File(['hi'], 'Photo.txt') }], '', null), { format: 'tar' })).blob], 'p.tar')); return z.format === 'tar' && z.entries[0].path === 'Photo.txt'; }));
     ok('unpacks', (await text('docs/deep/er/data.json')) === '{"a": 1}');
     await T.row('docs').dblclick(); ok('double click opens a folder', (await rows()).join() === 'deep,manual.md', await rows());
     await page.keyboard.press('Backspace'); await wait(50); ok('Backspace goes up and selects the folder', await S(() => archiveStudio.viewer.selected[0]?.name) === 'docs');
@@ -90,6 +91,11 @@ const sections = {
     await S(() => { void archiveStudio.actions.newText(); }); await wait(200); await key('Enter'); await page.waitForSelector('.pv-text'); await page.keyboard.type('memo'); await key('Control+s'); await key('Escape'); ok('new text file', (await T.text('docs/Notes.txt')) === 'memo');
     await T.write('edited.zip');
     await S(() => { const a = archiveStudio, from = a.state.active; a.viewer.open(''); a.viewer.reveal(['d:docs']); a.copy(); a.newArchive('Other'); return a.paste(); }); await wait(100); ok('copy into another archive', (await paths()).includes('docs/manual.md'), await paths()); await T.write('pasted.zip');
+    const cutTo = async answer => {
+      await S(async () => { const a = archiveStudio, f = p => ({ path: p, file: new File([p], p.split('/').pop()) }); a.newArchive('Target'); await a.addItems([f('docs/keep.txt')]); const to = a.state.active; a.newArchive('Source'); await a.addItems([f('docs/keep.txt'), f('docs/sub/x.txt')]); window.from = a.state.active; a.viewer.open(''); a.viewer.selectAll(); a.copy(true); a.activate(to); a.paste(); });
+      await page.waitForSelector('.choice'); await page.click(`.choice:nth-child(${answer})`); await T.accept(); await wait(80); return S(() => window.from.entries.map(e => e.path).sort().join());
+    };
+    ok('cut to another archive: skipped files stay in the source', await cutTo(3) === 'docs/keep.txt' && (await paths()).includes('docs/sub/x.txt')); ok('cut to another archive: replaced files leave the source', await cutTo(1) === '');
     await load('nested.zip'); await S(async () => { const a = archiveStudio, d = a.state.active; await a.openNested(d, d.entries[0]); a.actions.renameTo(a.viewer.rows[0], 'changed.txt'); await a.save(); a.activate(d); }); ok('a nested archive saves into its parent', await S(() => archiveStudio.state.active.dirty)); await T.write('nested.zip');
   }],
 

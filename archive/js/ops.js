@@ -20,7 +20,7 @@ export async function openArchive(file, onProgress) {
   const head = await bytes(file, 0, 8), foreign = FOREIGN.find(f => starts(head, f[0]));
   if (foreign) throw Object.assign(new ArchiveError('foreign'), { kind: foreign[1] });
   if (head[0] === 0x1f && head[1] === 0x8b) return openGzip(file, onProgress);
-  if (head[0] !== 0x50 && await isTar(file)) return new ArchiveDoc(file.name, { format: 'tar', entries: tarEntries(await readTar(file, onProgress), file) });
+  if (!starts(head, [0x50, 0x4b, 3, 4]) && await isTar(file)) return new ArchiveDoc(file.name, { format: 'tar', entries: tarEntries(await readTar(file, onProgress), file) });
   if (!file.size) throw new ArchiveError('format');
   const zip = await readZip(file, onProgress), locks = {};
   const entries = zip.entries.map(e => {
