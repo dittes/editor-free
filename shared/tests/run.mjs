@@ -25,7 +25,7 @@ const SUITES = {
   audio: [`${py}/make-fixtures.py audio/tests/out`, `${node}/run.mjs $URL`],
   color: [`PLAYWRIGHT= ${node}/run.mjs $URL $OUT`, `${py}/verify.py $OUT`],
   diagram: [`${node}/run.mjs $URL $OUT`, `${py}/verify.py $OUT`, `${node}/i18n.mjs $URL`],
-  document: [`${py}/fixtures.py $OUT/in`, `${node}/run.mjs $URL $OUT`, `${py}/verify.py $OUT`, `${node}/i18n.mjs $URL`],
+  document: [`${py}/fixtures.py $OUT/in`, `${node}/run.mjs $URL $OUT`, `${py}/verify.py $OUT`, `${node}/i18n.mjs $URL de,fr,es,cs,pl "" $OUT/in/report.docx`],
   drawing: [`${node}/run.mjs $URL $OUT`, `${py}/verify.py $OUT`],
   ebook: [`${py}/fixtures.py $OUT/in`, `${node}/run.mjs $URL $OUT`, `${py}/verify.py $OUT`, `${node}/i18n.mjs $URL`],
   font: [`${node}/run.mjs $URL $OUT`, `python3 -I font/tests/verify.py $OUT`, `${node}/i18n.mjs $URL`],
@@ -42,7 +42,7 @@ const SUITES = {
   'screen-recorder': [`${node}/run.mjs $URL $OUT`, `${node}/i18n.mjs $URL`],
   spreadsheet: [`${node}/run.mjs $URL`],
   text: [`${node}/run.mjs $URL`],
-  website: [`${node}/run.mjs $URL $OUT`, `${py}/verify.py $OUT`, `${node}/i18n.mjs $URL`],
+  website: [`${py}/make-fixtures.py`, `${node}/run.mjs $URL $OUT`, `${py}/verify.py $OUT`, `${node}/i18n.mjs $URL`],
   // Not an editor: what all of them share, the generated pages and the entry pages
   site: ['node shared/tests/site.mjs', 'node shared/tests/theme.mjs $ORIGIN', 'node shared/tests/anim.mjs $ORIGIN $OUT', 'python3 shared/tests/anim_verify.py $OUT', 'python3 _src/tests/make-fixtures.py $OUT/entries', 'node _src/tests/entries.mjs $OUT/entries'],
 };
@@ -108,7 +108,7 @@ for (const app of suites) {
   for (const [i, command] of SUITES[app].entries()) {
     const shown = command.replaceAll('$APP', app), t0 = Date.now();
     console.log(ci ? `::group::${shown}` : `\n── ${shown}`);
-    const ok = await run(command, env, path.join(OUT, `log-${i + 1}.txt`));
+    const ok = await run(command, env, path.join(BASE, `${app}-${i + 1}.log`));
     if (ci) console.log('::endgroup::');
     const seconds = Math.round((Date.now() - t0) / 1000);
     results.push({ app, shown, ok, seconds });

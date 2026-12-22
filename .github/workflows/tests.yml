@@ -75,6 +75,7 @@ jobs:
         env:
           OUT: ${{ runner.temp }}/out
           SUITE: ${{ matrix.suite }}
+          DEBUG: pw:browser   # the browser's own messages, in case it crashes
         run: node shared/tests/run.mjs "$SUITE"
       - name: Keep exports, screenshots and logs of a failed run
         if: failure()
