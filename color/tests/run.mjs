@@ -171,6 +171,15 @@ async function desktop(theme) {
         if (id === 'ase' || id === 'aco') check(`${id} keeps names`, got[1][0] === 'Gelbgrün' && got[1][1] === 'Žlutá Ł', got[1]);
       }
     }
+    // Names, notations and pictures that could go wrong
+    const names = await page.evaluate(() => { const d = colorStudio.newPalette({ data: { colors: [{ hex: '#112233', name: 'brand' }, { hex: '#445566', name: 'brand-50' }, { hex: '#778899', name: 'brand' }] } }); return colorStudio.formats.CODE.css.make(d, { shades: true, fmt: 'hex' }).match(/--[\w-]+(?=:)/g); });
+    check('shade names are unique', names.length === 36 && new Set(names).size === 36, names);
+    for (const fmt of ['rgb', 'hsl', 'hsb', 'oklch', 'lab', 'cmyk']) {
+      const n = await page.evaluate(async f => { const d = colorStudio.newPalette({ data: { colors: ['#9AE92B', '#2B9AE9', '#E92B9A'] } }); return (await colorStudio.openFile(new File([colorStudio.formats.CODE.text.make(d, { fmt: f })], 'list.txt')))?.hexes.length; }, fmt);
+      check(`plain list in ${fmt} opens again`, n === 3, n);
+    }
+    const tabs = await page.evaluate(async () => { const c = document.createElement('canvas'); c.width = c.height = 20; const b = await new Promise(r => c.toBlob(r)), n = colorStudio.state.docs.length, h = colorStudio.state.active.hexes.length; await colorStudio.openPicture(b, 'empty.png'); await colorStudio.openPicture(b, 'empty.png', { newTab: true }); return [colorStudio.state.docs.length - n, colorStudio.state.active.hexes.length - h]; });
+    check('transparent picture changes nothing', tabs.join() === '0,0' && /No colours found/.test(await page.locator('.toast').last().innerText()), tabs);
     // Native file with picture
     await page.evaluate(() => colorStudio.actions.openSamplePicture('sunset')); await page.waitForSelector('.mark'); await settle(page);
     const before = await hexes(page), file = await saveDownload(page, () => page.keyboard.press('Control+s'), 'native.palette');

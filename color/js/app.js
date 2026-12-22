@@ -13,7 +13,7 @@ import { Sidebar } from './sidebar.js';
 import { Inspector } from './inspector.js';
 import * as tools from './tools.js';
 import * as formats from './formats.js';
-import { loadImage } from './extract.js';
+import { loadImage, extract } from './extract.js';
 import { SAMPLES, PICTURES } from './samples.js';
 import { parseColor, findColors, formatColor, FORMATS, RULES, hexToOklch, oklchToHex } from './color.js';
 import * as recent from './recent.js';
@@ -148,6 +148,10 @@ async function openPicture(blob, name, { newTab = false } = {}) {
   const p = progress('Finding the colours…');
   try {
     const img = await loadImage(blob, name);
+    if (!extract(img, 2).length) {      // nothing but transparency
+      toast(t('No colours found in "{name}".', { name }), { kind: 'warn', timeout: 6000 });
+      return null;
+    }
     let d = state.active;
     if (!d || newTab) {
       d = new PaletteDoc(formats.stem(name) || t('Picture'), { colors: ['#888888'] });

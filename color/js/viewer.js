@@ -266,6 +266,7 @@ export class Viewer {
     if (!img) return;
     const keep = d.colors.filter(c => c.locked);
     const found = extract(img, clamp(this.count + keep.length, 2, 24), this.mood, this.size).filter(f => keep.every(c => distance(c.hex, f.hex) > 0.03));
+    if (!found.length && !keep.length) return;      // a palette is never empty
     d.change(label, x => {
       x.detach();
       x.replace(found.slice(0, Math.max(0, this.count - keep.length)));

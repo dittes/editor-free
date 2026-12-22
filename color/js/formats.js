@@ -8,15 +8,15 @@ import { pdfLib, fontkit, monoFont } from './lib.js';
 export const stem = name => String(name || 'palette').replace(/\.[a-z0-9]{1,8}$/i, '') || 'palette';
 export const safe = s => s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss').replace(/ł/g, 'l').replace(/[^a-z0-9._-]+/gi, '-').replace(/^-+|-+$/g, '') || 'palette';
 
-/** Variable names: the user's own colour names, otherwise color-1, color-2 … (always unique). */
-export function varNames(doc) {
-  const used = new Set();
+/** Variable names: the user's own colour names, otherwise color-1, color-2 … Always unique, with shades also name-50 … name-950. */
+export function varNames(doc, shades = false) {
+  const used = new Set(), all = n => (shades ? [n, ...STEPS.map(s => `${n}-${s}`)] : [n]);
   return doc.colors.map((c, i) => {
     let base = c.name ? safe(c.name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') : '';
     if (!base || /^\d/.test(base)) base = `color-${base || i + 1}`;
     let n = base, k = 2;
-    while (used.has(n)) n = `${base}-${k++}`;
-    used.add(n);
+    while (all(n).some(x => used.has(x))) n = `${base}-${k++}`;
+    all(n).forEach(x => used.add(x));
     return n;
   });
 }
@@ -24,7 +24,7 @@ export function varNames(doc) {
 // ─── Code ─────────────────────────────────────────────────────────────────────
 
 /** [name, hex] rows; with shades every colour becomes name-50 … name-950. */
-function rows(doc, shades, names = varNames(doc)) {
+function rows(doc, shades, names = varNames(doc, shades)) {
   return doc.colors.flatMap((c, i) => [[names[i], c.hex], ...(shades ? scale(c.hex).colors.map((h, k) => [`${names[i]}-${STEPS[k]}`, h]) : [])]);
 }
 const q = JSON.stringify;

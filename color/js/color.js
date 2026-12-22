@@ -295,7 +295,7 @@ export function parseColor(text) {
 /** All colours written anywhere in a text (CSS, SVG, a list …), most frequent first when `rank` is set. */
 export function findColors(text, { rank = false } = {}) {
   const count = new Map();
-  for (const m of String(text).matchAll(/(?<![\w&#-])#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})(?![\w-])|\b(?:rgba?|hsla?|oklch|oklab|lab)\([^()]{5,60}\)/gi)) {
+  for (const m of String(text).matchAll(/(?<![\w&#-])#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})(?![\w-])|\b(?:rgba?|hsla?|hsv|hsb|oklch|oklab|lab|cmyk)\([^()]{5,60}\)/gi)) {
     const hex = parseColor(m[0]);
     if (hex) count.set(hex, (count.get(hex) || 0) + 1);
   }
