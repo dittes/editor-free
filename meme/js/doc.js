@@ -127,8 +127,10 @@ export class MemeDoc extends EventTarget {
   undo() { return this.step(this.undoStack, this.redoStack); }
   redo() { return this.step(this.redoStack, this.undoStack); }
 
-  markSaved() { this.savedSnap = this.snapshot(); this.dirty = false; this.dispatchEvent(new CustomEvent('saved')); }
-  destroy() { this.undoStack = []; this.redoStack = []; for (const a of this.assets.values()) a.bitmap?.close?.(); this.assets.clear(); }
+  /** snap: the state that was written. Edits made while the file was being written stay unsaved. */
+  markSaved(snap = this.snapshot()) { this.savedSnap = snap; this.dirty = this.snapshot() !== snap; this.dispatchEvent(new CustomEvent('saved')); }
+  // Bitmaps are not closed here: another meme or the clipboard may share them after copy and paste
+  destroy() { this.undoStack = []; this.redoStack = []; this.assets.clear(); }
 
   // ─── Edits used from several places (call inside change) ───────────────────
 

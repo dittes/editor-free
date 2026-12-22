@@ -10,9 +10,10 @@ import { t } from './i18n.js';
 const usedAssets = doc => new Set([...doc.panels.map(p => p.asset), ...doc.objects.map(o => o.asset)].filter(Boolean));
 
 export async function writeMeme(doc) {
+  // Everything is read before the first await, so the file matches the moment of the call
+  const data = JSON.parse(doc.snapshot()), used = [...usedAssets(doc)].map(id => doc.assets.get(id)).filter(Boolean);
   const { zip, strToU8 } = await fflate();
-  const used = [...usedAssets(doc)].map(id => doc.assets.get(id)).filter(Boolean);
-  const files = { 'meme.json': strToU8(JSON.stringify({ app: 'memestudio', version: 1, name: doc.name, ...doc.data(), assets: used.map(describe) })) };
+  const files = { 'meme.json': strToU8(JSON.stringify({ app: 'memestudio', version: 1, name: doc.name, ...data, assets: used.map(describe) })) };
   for (const a of used) if (a.bytes) files[`pictures/${a.id}`] = [a.bytes, { level: 0 }];
   return new Promise((res, rej) => zip(files, (err, out) => (err ? rej(err) : res(out))));
 }

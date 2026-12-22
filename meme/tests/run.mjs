@@ -270,6 +270,21 @@ if (SECTIONS.includes('files')) {
     await page.keyboard.press('Control+e'); await page.click(`.mm-export [data-fmt=${f}]`);
     await saves(page, () => page.click('.dialog .btn.primary'), `out.${f}`); await page.waitForTimeout(300);
   }
+  // edits made while the file is being written stay unsaved
+  ok('edits during saving stay unsaved', await S(page, async m => {
+    const d = m.state.active, p = m.saveAs();
+    d.change('x', x => { x.top += 10; });
+    await p;
+    const dirty = d.dirty; m.undo();
+    return dirty && !d.dirty;
+  }));
+  // a picture copied into another meme survives closing the first one
+  ok('shared pictures survive closing', await S(page, async m => {
+    const a = m.state.active, pic = a.assets.get(a.panels[0].asset), d = await m.newFrom('classic');
+    d.assets.set(pic.id, pic); d.change('x', x => { x.panels[0].asset = pic.id; });
+    await m.closeDoc(d, { force: true });
+    return m.state.active === a && (await m.stillBlob(a, 'png', { width: 300 })).size > 3000;
+  }));
   // many memes from a list
   await S(page, m => { void m.tools.bulkTool(); });
   await page.locator('.dialog textarea').fill('First caption\nSecond one\n\nÜber ß und é');

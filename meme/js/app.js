@@ -100,7 +100,7 @@ function addDoc(d) {
     if (d.dirty) library.keep(d, pack); else library.drop(d.id);
     rememberThumb(d);
   });
-  d.addEventListener('saved', () => { library.drop(d.id); renderChrome(); });
+  d.addEventListener('saved', () => { if (d.dirty) library.keep(d, pack); else library.drop(d.id); renderChrome(); });
   activate(d);
   return d;
 }
@@ -117,7 +117,7 @@ async function closeDoc(d, { force = false } = {}) {
       buttons: [{ label: "Don't save", value: 'discard' }, { spacer: true }, { label: 'Cancel', value: null }, { label: 'Save', value: 'save', primary: true }],
     });
     if (!res) return false;
-    if (res === 'save' && !(await save())) return false;
+    if (res === 'save' && (!(await save()) || d.dirty)) return false;
   }
   d.closed = true;
   library.drop(d.id);
@@ -224,9 +224,9 @@ async function save() {
   viewer.stopEdit();
   if (d.fileHandle?.createWritable) {
     try {
-      const bytes = await writeMeme(d), w = await d.fileHandle.createWritable();
+      const snap = d.snapshot(), bytes = await writeMeme(d), w = await d.fileHandle.createWritable();
       await w.write(bytes); await w.close();
-      d.markSaved();
+      d.markSaved(snap);
       toast(t('Saved'), { kind: 'success', timeout: 1600 });
       return true;
     } catch (err) { if (err.name === 'AbortError') return false; console.warn(err); }
@@ -238,12 +238,12 @@ async function saveAs() {
   const d = doc();
   if (!d) return false;
   viewer.stopEdit();
-  const bytes = await writeMeme(d), name = `${tools.stem(d.name)}.meme`;
+  const snap = d.snapshot(), bytes = await writeMeme(d), name = `${tools.stem(d.name)}.meme`;
   const handle = await saveFile(new Blob([bytes], { type: 'application/x-meme' }), name, { quiet: true });
   if (handle === false) return false;
   if (handle) { d.fileHandle = handle; d.name = tools.stem(handle.name); }
   d.untouched = false;
-  d.markSaved();
+  d.markSaved(snap);
   recent.remember({ id: d.recentId || uid('r'), name, size: bytes.length, handle: handle || null, bytes: handle ? null : bytes }).then(id => { d.recentId = id; rememberThumb(d, 300); });
   if (!prefs('memeHint')) { prefs('memeHint', true); toast(t('Saved as a .meme file you can edit again. Use Export for a picture to share.'), { timeout: 6000 }); }
   return true;
