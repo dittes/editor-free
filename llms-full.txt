@@ -1,6 +1,6 @@
 # editor-free.com: free online editors that run in your browser
 
-editor-free.com is a 100% free suite of online editors and installable desktop-class web apps (PWA) for editing PDFs, Word documents, photos, drawings, videos, audio, MIDI music, resumes, spreadsheets, presentations, websites, text, code, logos, fonts, diagrams, binary (hex) files, QR codes and EPUB e-books. Every editor runs locally in the browser (offline and private): files never leave the user's device. There is no sign-up, no payment, no watermark and no usage limit, on Windows, macOS, Linux (for example Ubuntu), Android and iOS. The interface is available in six languages: English, Deutsch, Français, Español, Čeština and Polski.
+editor-free.com is a 100% free suite of online editors and installable desktop-class web apps (PWA) for editing PDFs, Word documents, photos, drawings, videos, audio, MIDI music, resumes, spreadsheets, presentations, websites, text, code, logos, color palettes, fonts, diagrams, binary (hex) files, QR codes and EPUB e-books. Every editor runs locally in the browser (offline and private): files never leave the user's device. There is no sign-up, no payment, no watermark and no usage limit, on Windows, macOS, Linux (for example Ubuntu), Android and iOS. The interface is available in six languages: English, Deutsch, Français, Español, Čeština and Polski.
 
 ## Why editor-free.com
 
@@ -158,6 +158,17 @@ A free diagram editor that runs in the browser, for flowcharts, mind maps, org c
 - Text to diagram: an indented list or Markdown becomes a mind map, a CSV with name, job title and manager becomes an org chart, Mermaid flowcharts and mindmaps become editable drawings.
 - Files: saves as SVG that can be reopened and edited; opens and writes draw.io (.drawio) files.
 - Export: SVG, PNG, JPG, WebP, vector PDF with selectable text (fit, A4, A3, Letter), draw.io, Mermaid and Markdown outline.
+### [Color Studio: free color palette generator](https://editor-free.com/color/)
+A free tool for finding colors that go together, with no account and no upload.
+- Color wheel with seven harmonies (complementary, analogous, triadic, split complementary, tetradic, square, monochromatic), sliders for hue, saturation and lightness, and a choice of screen (RGB) or paint (RYB) wheel.
+- Palettes from one color: enter a hex code, RGB, HSL, OKLCH, CMYK or a CSS color name and choose from 14 matching palettes.
+- Colors from a picture: finds the main colors in six moods; drag a ring or click any spot to read an exact color with a loupe.
+- 48 sample palettes in eight groups, all CSS color names, own collection kept in the browser, mixing with locked colors.
+- Shades from 50 to 950 for every color; gradients (linear, radial, conic) as CSS, SVG or picture.
+- Contrast checker following WCAG 2 with a suggested color that passes, a table of all combinations, and simulation of four kinds of color blindness.
+- Preview of the palette on a website, app, chart, poster and pattern.
+- Opens Adobe ASE, Photoshop ACO, GIMP GPL, CSS, SVG and text files; exports CSS, SCSS, Tailwind CSS, JSON, design tokens, ASE, ACO, GPL, SVG, PNG and a PDF swatch sheet.
+
 ### [Font Studio: free online font editor and font maker](https://editor-free.com/font/)
 A free font editor for creating your own typeface and for editing or converting existing font files, with no account.
 - Create a font: draw letters with a Bézier pen, a pressure-sensitive round or broad-nib brush, or shapes; a letter from another font can be shown behind the drawing as a guide; import SVG files or trace a photo or scan of a letter.
@@ -193,7 +204,7 @@ A free editor for writing, editing and publishing EPUB e-books, without an accou
 Yes. Every editor is free to use, with unlimited exports, no watermarks, no account and no payment.
 
 **Are my files uploaded to a server?**
-No. All 18 editors process files on the user's device inside the browser. PDFs, resumes, spreadsheets and photos never leave the computer or phone.
+No. All 19 editors process files on the user's device inside the browser. PDFs, resumes, spreadsheets and photos never leave the computer or phone.
 
 **Does it work on Windows, Mac, Linux and phones?**
 Yes. It runs in current versions of Chrome, Edge, Firefox and Safari on Windows 10/11, macOS, Linux (for example Ubuntu), Android and iOS, and each editor can be installed as an offline app without an installer.

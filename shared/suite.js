@@ -7,7 +7,7 @@ import { pageview } from './stats.js';
 export const APPS = [
   ['pdf', 'PDF Studio'], ['document', 'Document Studio'], ['spreadsheet', 'Spreadsheet Studio'], ['presentation', 'Presentation Studio'],
   ['resume', 'Resume Studio'], ['photo', 'Photo Studio'], ['drawing', 'Drawing Studio'], ['video', 'Video Studio'], ['audio', 'Audio Studio'], ['midi', 'MIDI Studio'],
-  ['logo', 'Logo Studio'], ['font', 'Font Studio'], ['website', 'Website Studio'], ['text', 'Text Studio'], ['hex', 'Hex Studio'], ['diagram', 'Diagram Studio'], ['qr-code', 'QR Studio'],
+  ['logo', 'Logo Studio'], ['color', 'Color Studio'], ['font', 'Font Studio'], ['website', 'Website Studio'], ['text', 'Text Studio'], ['hex', 'Hex Studio'], ['diagram', 'Diagram Studio'], ['qr-code', 'QR Studio'],
   ['ebook', 'E-book Studio'],
 ];
 const LANGS = [['en', 'English'], ['de', 'Deutsch'], ['fr', 'Français'], ['es', 'Español'], ['cs', 'Čeština'], ['pl', 'Polski']];
