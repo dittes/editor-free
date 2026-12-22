@@ -507,4 +507,8 @@ export default {
   "{n} files added to the media bin": "{n} Dateien zu den Medien hinzugefügt",
   "{n} subtitles imported": "{n} Untertitel importiert",
   "“Less, but better.”": "„Weniger, aber besser.“",
+  "Record screen, camera or voice…": "Bildschirm, Kamera oder Stimme aufnehmen…",
+  "The recording did not arrive. Go back to Screen Recorder and try again.": "Die Aufnahme ist nicht angekommen. Geh zurück zum Screen Recorder und versuch es noch einmal.",
+  "The recording could not be opened: {msg}": "Die Aufnahme konnte nicht geöffnet werden: {msg}",
+  "Round corners": "Runde Ecken",
 };

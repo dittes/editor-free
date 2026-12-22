@@ -1,0 +1,435 @@
+# Texts of the entry pages. == id | address | short name, then T title, D description, H headline, L lead,
+# S steps, F facts, Q/A questions. Every language needs the same entries with the same number of lines.
+# Only promise what the editor behind the page really does.
+
+== ui
+choose1: Choose a file
+chooseN: Choose files
+drop1: or drop it here
+dropN: or drop them here
+private: Your files stay on this device. Nothing is uploaded.
+opens: Opens in {name}
+steps_h: How it works
+facts_h: Good to know
+faq_h: Questions and answers
+related_h: Related tools
+more: Everything {name} can do
+hub_h: Straight to the task
+hub_p: Choose a file and the right tool opens with it.
+busy: Opening…
+
+== merge-pdf | merge-pdf | Merge PDF
+T: Merge PDF Files Free, No Upload or Sign-Up
+D: Combine PDF files and pictures into one PDF in your browser. Reorder pages before saving. Free, no watermark, nothing uploaded.
+H: Merge PDF files
+L: Combine several PDFs into one document and put the pages in the order you want.
+S: Choose two or more PDF files. JPG and PNG pictures can be mixed in.
+S: All pages open together in the page organiser. Drag them into the right order and delete what you don't need.
+S: Save the result as one PDF.
+F: Pages are copied as they are, so text stays selectable and pictures keep their quality.
+F: You can rotate, duplicate or remove single pages before saving.
+F: No watermark and no limit on the number of files.
+F: Password-protected PDFs work if you know the password.
+Q: In which order are the files merged?
+A: In the order your browser passes them on, usually by file name. You can change the order of all pages afterwards in the page organiser.
+Q: Can I add another PDF later?
+A: Yes. Open the Merge files command again and pick more files. They are added after the last page.
+
+== compress-pdf | compress-pdf | Compress PDF
+T: Compress PDF Free – See the Size Before You Save
+D: Make a PDF smaller for e-mail or upload limits. Four levels with the real file size shown first. Free, in your browser, nothing uploaded.
+H: Compress a PDF
+L: Make a PDF small enough for e-mail and upload forms, and see the new size before you decide.
+S: Choose your PDF.
+S: The editor works out four levels, from gentle to maximum, and shows the size of each one.
+S: Pick a level, check the pages and save.
+F: Text stays sharp and selectable at every level. Only pictures lose resolution.
+F: The gentle level leaves pictures untouched and only cleans up the file structure.
+F: The recommended level brings pictures to 150 dpi, which is fine for screens and most printing.
+F: The original file is not changed until you save over it.
+Q: Why does my PDF hardly get smaller?
+A: PDFs that contain mostly text are already small. You gain the most with scans and documents full of photos.
+Q: Can I reach a certain size, such as 2 MB?
+A: There is no exact target size for PDFs, but the size of all four levels is shown, so you can pick the one that fits your limit.
+
+== sign-pdf | sign-pdf | Sign PDF
+T: Sign a PDF Online Free – Draw, Type or Upload
+D: Add your signature to a PDF in your browser: draw it, type it or use a picture. Free, no account, the document is never uploaded.
+H: Sign a PDF
+L: Put your signature on a contract or form without printing it and without sending it to a signing service.
+S: Choose the PDF you want to sign.
+S: Draw your signature with mouse, finger or pen, type your name, or upload a picture of it.
+S: Click where it should go, adjust the size and save the PDF.
+F: A photo of your signature can have its white background removed automatically.
+F: You can keep signatures in this browser and use them again next time.
+F: Form fields, date and notes can be filled in at the same time.
+F: The signature is saved as part of the PDF and shows in every PDF reader.
+Q: Is this a digital signature with a certificate?
+A: No. It is a picture of your signature on the page, like a signed and scanned document. If you need a qualified electronic signature, use a certified trust service.
+Q: Can other people see my document?
+A: No. The PDF is opened and signed on your device and is never sent anywhere.
+
+== split-pdf | split-pdf | Split PDF
+T: Split PDF Free – By Page Ranges or Every Few Pages
+D: Split a PDF into several files by page ranges or every few pages and download them as a ZIP. Free, in your browser, nothing uploaded.
+H: Split a PDF
+L: Turn one long PDF into several smaller ones, by page ranges or in equal parts.
+S: Choose the PDF.
+S: Choose a new file every few pages, or type ranges such as 1-3, 4-6, 7-.
+S: Download all parts together as one ZIP file.
+F: Each range becomes its own PDF.
+F: Pages are copied without loss; text and links stay as they are.
+F: To take out just a few pages, select them in the page list and extract them.
+F: Works with long documents, limited only by your device's memory.
+Q: Can I split a PDF into single pages?
+A: Yes. Leave the setting at a new file every 1 page and every page becomes its own PDF.
+Q: Can I delete pages instead?
+A: Yes. Close the split window, select the pages in the page list, delete them and save.
+
+== jpg-to-pdf | jpg-to-pdf | JPG to PDF
+T: JPG to PDF Free – Turn Photos and Scans into One PDF
+D: Turn JPG, PNG and WebP pictures into one PDF, on A4, Letter or in picture size. Free, no watermark, nothing uploaded.
+H: JPG to PDF
+L: Turn photos, scans or screenshots into one tidy PDF with one picture per page.
+S: Choose one or more pictures (JPG, PNG or WebP).
+S: Choose the page size: A4, Letter or the same size as the picture.
+S: Sort the pages if needed and save the PDF.
+F: Photos taken sideways are turned the right way up.
+F: You can add text, a signature or page numbers before saving.
+F: Text recognition (OCR) for English and German makes scanned pages searchable.
+F: If the PDF gets too large, compress it in the same window.
+Q: Can I put several pictures into one PDF?
+A: Yes, choose them all at once. Each picture gets its own page.
+Q: Does it work with iPhone HEIC photos?
+A: Not in every browser. Convert them with our HEIC to JPG page first; that works everywhere.
+
+== pdf-to-jpg | pdf-to-jpg | PDF to JPG
+T: PDF to JPG Free – Every Page as a Picture up to 300 dpi
+D: Save PDF pages as JPG or PNG pictures at 72, 150 or 300 dpi. Choose single pages or all. Free, in your browser, nothing uploaded.
+H: PDF to JPG
+L: Save the pages of a PDF as pictures for slides, chats or websites.
+S: Choose the PDF.
+S: Choose JPG or PNG, the resolution and the pages you need.
+S: Download the picture. Several pages come as one ZIP file.
+F: Three resolutions: 72 dpi for screens, 150 dpi as standard and 300 dpi for printing.
+F: PNG is the better choice for drawings and small text, JPG for photos.
+F: Comments, signatures and other changes you made in the editor are included.
+F: You can also pull out the original pictures contained in a PDF, without rendering the pages.
+Q: Can I convert only one page?
+A: Yes. Enter the page number in the export window, for example 3 or 2-5.
+Q: Is the text in the picture still selectable?
+A: No, a picture has no text. To keep working with the text, convert the PDF to Word.
+
+== pdf-to-word | pdf-to-word | PDF to Word
+T: PDF to Word Free – Editable DOCX, No Upload
+D: Turn the text of a PDF into an editable Word file (DOCX) in your browser. Headings, bold and italics are kept. Free, nothing uploaded.
+H: PDF to Word
+L: Get the text of a PDF into a Word document that you can edit.
+S: Choose the PDF.
+S: Confirm the conversion to Word.
+S: Download the .docx file and open it in Word, LibreOffice or our Document Studio.
+F: Paragraphs, headings, font sizes, bold and italics are carried over.
+F: Pictures, tables and multi-column layouts are not rebuilt. The Word file holds the text.
+F: Scans need text recognition first. It is built in for English and German.
+F: To change only a few words, edit the PDF directly on the page instead.
+Q: Why does the Word file look different from the PDF?
+A: A PDF stores the position of each letter, not paragraphs or tables. We rebuild the running text, so the layout becomes simpler.
+Q: Can I convert tables?
+A: For tables, use the Excel export in PDF Studio. It sorts the text into rows and columns.
+
+== word-to-pdf | word-to-pdf | Word to PDF
+T: Word to PDF Free – DOCX to PDF without Upload
+D: Convert Word files (DOCX) to PDF in your browser, with real text, links and bookmarks. Check and correct the pages first. Free, no sign-up.
+H: Word to PDF
+L: Turn a Word document into a PDF and see the pages before you save them.
+S: Choose your .docx file.
+S: The document opens page by page. Correct typing errors right there if you like.
+S: Confirm and save the PDF.
+F: The PDF contains real text that can be selected, searched and read aloud.
+F: Links work, and headings become bookmarks.
+F: Common Office fonts such as Calibri and Cambria are replaced by free fonts with the same letter widths, so lines break in the same places.
+F: Charts and formulas in the Word file cannot be edited here, so check those pages before you send the PDF.
+Q: Does it open old .doc files?
+A: No, only .docx and .dotx. Save an old .doc as .docx in Word or LibreOffice first.
+Q: Is the document uploaded to a server?
+A: No. The conversion runs in your browser, which matters for contracts, applications and other private papers.
+
+== csv | csv | CSV editor
+T: CSV Editor Online Free – Open, Clean & Save as Excel
+D: Open CSV and TSV files as a table, sort, filter, remove duplicates and save as CSV or Excel. Free, in your browser, nothing uploaded.
+H: Open and edit CSV files
+L: See a CSV file as a proper table, fix it and save it again as CSV or Excel.
+S: Choose a .csv or .tsv file. The separator is detected on its own.
+S: Edit cells, sort, filter, or add formulas and charts.
+S: Save as CSV, Excel (.xlsx), ODS or JSON.
+F: Comma, semicolon, tab and vertical bar are recognised as separators.
+F: The cleaning tool removes duplicate and empty rows, trims spaces and splits columns.
+F: Several CSV files can be merged into one table or into separate sheets.
+F: 180 functions such as SUMIFS and XLOOKUP work on your data.
+Q: How do I turn a CSV into an Excel file?
+A: Open it here and save it as .xlsx. The columns are already separated.
+Q: Can I use it for customer data?
+A: The file is read and saved on your own device and is not transferred to us or anyone else.
+
+== compress-image | compress-image | Compress image
+T: Compress Image Free – JPG, PNG, WebP to a Target KB
+D: Make JPG, PNG and WebP pictures smaller, by quality or to a size in KB, and see the result first. Free, nothing uploaded.
+H: Compress an image
+L: Make a photo or screenshot smaller, and see the exact file size before you save it.
+S: Choose a picture. Choose several to shrink them all in one go.
+S: Compare the levels, or enter the size in KB that the file must not exceed.
+S: Save the smaller picture.
+F: The sizes shown are real: every level is calculated from your picture.
+F: PNG files can be saved without loss or with 256 or 64 colours, which often makes screenshots much smaller.
+F: Limiting the longest side often saves more than lower quality does.
+F: Several pictures are saved together as a ZIP, with location data removed.
+Q: How do I get a photo under 200 KB?
+A: Choose Target size, enter 200 and save. The best quality that fits is found for you. If the photo gets too coarse, make it smaller in pixels as well.
+Q: Which format gives the smallest file?
+A: For photos, WebP is usually smaller than JPG. For drawings and screenshots, try PNG with 256 colours.
+
+== resize-image | resize-image | Resize image
+T: Resize Image Free – Pixels, Percent or Social Media Size
+D: Change the size of a photo in pixels or percent, or pick a size for Instagram, YouTube and more. Free, no watermark, nothing uploaded.
+H: Resize an image
+L: Set a picture to the exact pixels you need, or pick a ready-made size for social media.
+S: Choose a picture. Choose several to resize them all together.
+S: Enter width and height, a percentage, or pick a preset.
+S: Save as JPG, PNG or WebP.
+F: Presets for Instagram, stories, LinkedIn and Facebook links, YouTube thumbnails, Full HD and 4K.
+F: Proportions stay locked unless you unlock them.
+F: If a preset has a different shape, the photo is cropped from the centre instead of being stretched.
+F: For several pictures you set the longest side, and all of them are saved as a ZIP.
+Q: Does a picture lose quality when I resize it?
+A: Making it smaller is hardly visible. Making it larger cannot add detail, so the picture may look soft.
+Q: How do I choose which part of the photo is kept?
+A: Use the Crop tool first. It has fixed ratios such as 1:1, 4:5 and 16:9.
+
+== heic-to-jpg | heic-to-jpg | HEIC to JPG
+T: HEIC to JPG Free – Convert iPhone Photos, No Upload
+D: Convert iPhone HEIC photos to JPG, PNG or WebP in any browser, one or many at once. Free, nothing uploaded, location data removed.
+H: HEIC to JPG
+L: Turn iPhone photos into JPG files that open on every computer.
+S: Choose one or more .heic photos.
+S: JPG is already selected. Change the quality or the format if you like.
+S: Save the photo. Several photos come as one ZIP file.
+F: Also works on Windows, Android and Linux, where many programs cannot open HEIC.
+F: The JPG contains no location and no camera data, so you can share it safely.
+F: You can crop, brighten or shrink the photo before saving it.
+F: Your photos stay on your device, which many online converters cannot say.
+Q: Will the photo look worse as a JPG?
+A: At the preset quality you will hardly see a difference. The JPG file is often larger than the HEIC file.
+Q: How do I make my iPhone take JPG photos?
+A: In the iPhone settings, open Camera, then Formats, and choose Most Compatible.
+
+== jpg | jpg | JPG editor
+T: JPG Editor Online Free – Edit JPG Pictures in Your Browser
+D: Open a JPG and crop, brighten, retouch, add text, blur faces, compress or convert it. Free, no sign-up, no watermark, nothing uploaded.
+H: Edit JPG files
+L: Open a JPG and change what you need: crop, light and colour, text, blur, size or format.
+S: Choose a JPG file.
+S: Crop, adjust colours, add text and arrows, or hide faces and number plates.
+S: Save as JPG, or convert to PNG, WebP or AVIF.
+F: You see the exact file size for each quality before you save.
+F: The metadata panel shows camera and GPS data and removes it if you want.
+F: Changes can be undone at any time while the photo is open.
+F: PNG, WebP, HEIC, AVIF, GIF and BMP files open as well.
+Q: What is the difference between JPG and JPEG?
+A: None. Both endings mean the same format.
+Q: Does a JPG get worse every time I save it?
+A: A little, because JPG drops fine detail on each save. Make all changes in one go and keep the original, or save as PNG in between.
+
+== compress-video | compress-video | Compress video
+T: Compress Video Free – Fit 8, 25 or 50 MB, No Watermark
+D: Make MP4, MOV and WebM videos smaller for e-mail, Discord and WhatsApp. Pick a size or quality. Free, no watermark, no upload.
+H: Compress a video
+L: Make a video small enough for e-mail and chats, without uploading it first.
+S: Choose the video.
+S: Pick a quality, or let it fit into 8, 25 or 50 MB. The expected size is shown.
+S: Export the video as MP4 or WebM.
+F: There is no waiting for an upload, because the video is converted on your own device.
+F: You can also lower the resolution, for example from 4K to 1080p or 720p.
+F: Trimming the beginning and end first saves the most.
+F: No watermark and no account.
+Q: How long does it take?
+A: That depends on your device and on the length and resolution of the video. Keep the tab open until the export has finished.
+Q: Which videos can I open?
+A: Those your browser can play: usually MP4, MOV and WebM. Chrome and Edge support the most formats.
+
+== trim-video | trim-video | Trim video
+T: Trim Video Free – Cut MP4 Online, No Watermark
+D: Cut the beginning, end or a middle part out of a video, frame by frame or without re-encoding. Free, no watermark, no upload.
+H: Trim a video
+L: Keep just the part of a video you want, or cut a piece out of the middle.
+S: Choose the video.
+S: Drag the two handles on the filmstrip or type the exact times.
+S: Export the cut video.
+F: Exact mode cuts on the frame you chose.
+F: Fast mode copies the video without converting it, so there is no loss in quality. The cut then lands on the nearest key frame.
+F: You can join several clips, change the speed and add text or subtitles on the timeline.
+F: The original video on your disk is not changed.
+Q: How do I remove a part in the middle?
+A: Switch the trim window from keeping the selection to cutting it out. The two remaining pieces are joined.
+Q: Is there a length limit?
+A: No fixed one. Long videos need more memory and time on your device.
+
+== mp4-to-gif | mp4-to-gif | MP4 to GIF
+T: MP4 to GIF Free – Turn a Video into an Animated GIF
+D: Turn MP4, MOV or WebM clips into animated GIFs. Set width and frames per second. Free, no watermark, no upload.
+H: MP4 to GIF
+L: Turn a short video clip into an animated GIF for chats, websites and slides.
+S: Choose the video.
+S: Set the width, from 320 to 1080 pixels, and the frames per second.
+S: Export the GIF.
+F: GIF is already selected in the export window.
+F: Around 480 pixels and 12 frames per second is a good balance for chats.
+F: To use only a part of the video, close the export window and trim the clip first.
+F: GIFs have no sound.
+Q: Why is my GIF so large?
+A: The GIF format compresses poorly. Shorten the clip, choose a smaller width or fewer frames per second. Under ten seconds works best.
+Q: Can I add text to the GIF?
+A: Yes. Add a text on the timeline before you export.
+
+== mp4-to-mp3 | mp4-to-mp3 | MP4 to MP3
+T: MP4 to MP3 Free – Extract Audio from Video, No Upload
+D: Save the sound of an MP4, MOV or WebM video as MP3 or WAV. Choose 128, 192 or 320 kbps. Free, in your browser, no upload.
+H: MP4 to MP3
+L: Take the sound out of a video and save it as an MP3 file.
+S: Choose the video.
+S: Choose MP3 with 128, 192 or 320 kbps, or lossless WAV.
+S: Save the audio file.
+F: The expected file size is shown for every format.
+F: You can cut the sound, fade it in and out or make it louder before saving.
+F: 192 kbps is a good choice for music, 128 kbps is enough for speech.
+F: The video itself is not changed.
+Q: Can I use a YouTube link?
+A: No. The page works with video files on your device and does not download anything from other websites.
+Q: My video cannot be read. What can I do?
+A: Your browser may not know its audio format. Try a current version of Chrome or Edge.
+
+== mp3 | mp3 | MP3 editor
+T: MP3 Editor Online Free – Cut, Fade & Join MP3 Files
+D: Cut MP3 files, fade in and out, make them louder, join them and save as MP3 or WAV. Free, in your browser, no upload, no sign-up.
+H: Edit MP3 files
+L: Cut a song or recording, fade it, make it louder and save it as MP3 again.
+S: Choose one or more MP3 files.
+S: Drag over the waveform to select a part, then trim, delete, fade or change its volume.
+S: Export as MP3 with 128, 192 or 320 kbps, or as WAV.
+F: Selections are exact to the millisecond, for example for ringtones.
+F: Normalize makes quiet recordings louder without distortion.
+F: Voice cleanup removes rumble and evens out speech.
+F: Several files can be joined with a crossfade, and one long file can be split at markers.
+Q: Can I open other formats than MP3?
+A: Yes: WAV, FLAC, OGG and M4A, and the sound of videos.
+Q: Does the quality suffer when I save an MP3 again?
+A: Slightly, because MP3 is compressed again each time. Use 320 kbps, or WAV if you want to keep editing later.
+
+== json-formatter | json-formatter | JSON formatter
+T: JSON Formatter & Validator Free – Runs in Your Browser
+D: Format, validate and minify JSON, find errors by line and column, sort keys or convert to YAML. Free, nothing uploaded.
+H: Format and validate JSON
+L: Make JSON readable, find the error that breaks it, or shrink it to one line.
+S: Choose a JSON file, or start without a file and paste your JSON.
+S: It is checked at once. If something is wrong, you see the line and column.
+S: Choose Pretty-print, Minify or Convert to YAML and apply.
+F: Indent with two spaces, four spaces or tabs.
+F: Keys can be sorted alphabetically, which makes two files easier to compare.
+F: XML, YAML and CSS can be formatted in the same window.
+F: Your data is processed on your device, so API responses and configuration files stay private.
+Q: What are the most common JSON errors?
+A: A comma after the last item, single quotes instead of double quotes, and a missing bracket. The jump button takes you right to the spot.
+Q: Can I turn YAML back into JSON?
+A: Yes. Paste the YAML and choose Convert to JSON.
+B: Paste JSON without a file
+
+== xml | xml | XML editor
+T: XML Editor Online Free – Format, Validate & Edit XML
+D: Open, edit and format XML files with highlighting, and find errors by line and column. Free, in your browser, nothing uploaded.
+H: Edit and format XML
+L: Open an XML file, read it with coloured tags, find errors and tidy up the indentation.
+S: Choose an XML file, or start without a file and paste the code.
+S: Edit it with highlighting, find and replace, and an outline of its elements.
+S: Choose Format & validate to indent or minify it, then save.
+F: Errors are shown with the exact line and column.
+F: Also opens SVG, XSD, XSL and plist files.
+F: Encodings such as UTF-8, UTF-16 and Windows-1252 are recognised.
+F: Two versions of a file can be compared side by side.
+Q: Is my file checked against a schema (XSD)?
+A: No. The check tells you whether the XML is well-formed, for example whether every tag is closed. It does not check a schema.
+Q: How large may the file be?
+A: Up to 60 MB.
+B: Paste XML without a file
+
+== sql | sql | SQL editor
+T: SQL Editor Online Free – Open & Edit .sql Files
+D: Open and edit .sql files with syntax highlighting, outline, regex search and file comparison. Free, in your browser, nothing uploaded.
+H: Open and edit SQL files
+L: Read and change SQL scripts and database dumps with coloured keywords and a clear outline.
+S: Choose a .sql file, or start with an empty one.
+S: Edit it with highlighting and find and replace, also with regular expressions.
+S: Save the file, with the line endings and encoding you need.
+F: The outline lists tables, views, functions and other objects, so you can jump through long scripts.
+F: Two scripts can be compared side by side, down to the character.
+F: Files up to 60 MB can be opened.
+F: Handy when you want to read a dump without installing a database program.
+Q: Can I run queries here?
+A: No. This is an editor for SQL text. It does not connect to a database and does not run anything.
+Q: Which SQL dialects are supported?
+A: The highlighting covers the common keywords of standard SQL, so scripts for MySQL, PostgreSQL, SQLite and others are easy to read.
+B: Start an empty SQL file
+
+== compare-text | compare-text | Compare text
+T: Compare Two Texts or Files Free – Online Diff Checker
+D: Compare two texts or files side by side and see every difference down to the character. Free, in your browser, nothing uploaded.
+H: Compare two texts
+L: See what changed between two versions of a text, a contract draft or a source file.
+S: Choose two files, or start without files and paste both texts.
+S: Differences are marked in colour, down to the single character.
+S: Correct either side, or save the differences as a .diff file.
+F: View the texts side by side or as one text.
+F: Spaces can be ignored, and unchanged lines can be hidden.
+F: Works for plain text, code, CSV, JSON, HTML and other text files.
+F: Neither text leaves your device.
+Q: Can I compare Word or PDF files?
+A: Not as files here. Copy the text from both versions and paste it. For two PDFs, PDF Studio has its own compare tool.
+Q: Can I correct a text while comparing?
+A: Yes. Both sides can be edited, and the marks update as you type.
+B: Paste two texts
+
+== html | html | HTML editor
+T: HTML Editor Online Free – Visual & Code, No Upload
+D: Open an HTML file and edit it right on the page or in the code, with both views in sync. Free, no sign-up, nothing uploaded.
+H: Open and edit HTML files
+L: Change a web page by clicking on it, by editing the code, or both side by side.
+S: Choose an .html file, or a website as a ZIP.
+S: Double-click text to change it, swap pictures, or edit HTML and CSS in the split view.
+S: Save the file, or export the whole site as a ZIP.
+F: The preview shows the page on desktop, tablet and phone.
+F: The cleaning tool removes the clutter that Word and Google Docs leave in HTML, and can beautify or minify the code.
+F: Title, description and social preview can be edited in a form.
+F: You can also export everything as one single HTML file.
+Q: Can I edit a page that is already online?
+A: Save it from your browser or download it from your web space first. Then open the file here, edit it and upload it again yourself.
+Q: Can I start a new page without a file?
+A: Yes, with a template or from blank. The button below the file area takes you there.
+B: Start with a template
+
+== templates | templates | Templates
+T: Free Templates – Letter, Invoice, Resume, Budget & Slides
+D: Free templates for letters, invoices, resumes, budgets, presentations, flowcharts and logos. Open one and start typing, no sign-up.
+H: Free templates
+L: Pick a template. It opens in the right editor, ready to fill in, and you save it as a normal Word, Excel, PowerPoint or PDF file.
+Q: Do the templates cost anything?
+A: No. All templates are free, without an account and without a watermark.
+Q: In which formats can I save them?
+A: Documents as DOCX and PDF, spreadsheets as XLSX, ODS, CSV and PDF, slides as PPTX and PDF, diagrams as SVG, PNG and PDF.
+G: document | Letters and documents
+G: spreadsheet | Spreadsheets
+G: presentation | Presentations
+G: diagram | Diagrams
+G: more | Resumes, logos, websites and more
+M: resume | Resume | 10 designs that applicant tracking systems can read
+M: logo | Logo | Wordmarks, monograms, badges and icon layouts
+M: website | Website | Landing page, portfolio, link page and more
+M: font | Font | 9 finished designs to adjust and redraw
+M: ebook | E-book | Novel with chapters, contents and cover

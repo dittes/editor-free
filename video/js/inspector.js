@@ -195,6 +195,7 @@ export class Inspector {
       }), v => `${v} %`)),
       this.prop('Rotation', slider(-180, 180, 1, tr.rotation, this.live('Rotate', v => { tr.rotation = v; }), v => `${v}°`)),
       this.prop('Opacity', slider(0, 1, 0.01, tr.opacity, this.live('Opacity', v => { tr.opacity = v; }), v => `${Math.round(v * 100)} %`)),
+      this.prop('Round corners', slider(0, 0.5, 0.01, c.radius || 0, this.live('Round corners', v => { c.radius = v; }), v => `${Math.round(v * 200)} %`)),
       el('div.row.wrap',
         el('button.btn.sm', { onclick: () => this.change('Rotate', () => { tr.rotation = ((Math.round(tr.rotation / 90) * 90 + 90 + 180) % 360) - 180; doc.keepAspect(c); }) }, el('span', { html: icon('rotateRight', 14) }), t('Rotate 90°')),
         el('button.btn.sm', { 'aria-pressed': String(!!tr.flipH), onclick: () => this.change('Flip', () => { tr.flipH = !tr.flipH; }) }, el('span', { html: icon('flipH', 14) }), t('Flip')),
