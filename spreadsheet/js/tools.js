@@ -46,7 +46,7 @@ function templatePreview(id) {
   const data = buildTemplate(id);
   const s = data.sheets[0];
   const tmp = new WorkbookDoc('preview', data);
-  const rows = 11, cols = 6;
+  const [rows, cols] = TEMPLATES.find(x => x.id === id).preview || [11, 6];
   const widths = [...Array(cols).keys()].map(c => Math.min(130, s.colWidths[c] ?? 96));
   const total = widths.reduce((a, b) => a + b, 0);
   const table = el('div.tp-grid', { style: { gridTemplateColumns: widths.map(w => `${(w / total) * 100}%`).join(' ') } });

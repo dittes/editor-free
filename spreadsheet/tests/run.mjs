@@ -197,7 +197,7 @@ if (SECTIONS.includes('desktop')) {
   await step('template gallery: load Monthly Budget, live totals', async () => {
     await S(page, () => { window.sheetStudio.tools.templateGallery(); });
     await page.waitForSelector('.tp-card');
-    eq(await page.locator('.tp-card').count(), 8, 'eight templates');
+    eq(await page.locator('.tp-card').count(), 12, 'twelve templates');
     await page.click('.tp-card[data-id="budget"]');
     await page.waitForFunction(() => window.sheetStudio.state.active?.name === 'Monthly Budget');
     await page.waitForSelector('.backdrop', { state: 'detached' }).catch(() => {});
@@ -212,7 +212,7 @@ if (SECTIONS.includes('desktop')) {
   await step('every template builds without formula errors', async () => {
     const out = await S(page, async () => {
       const s = window.sheetStudio, res = {};
-      for (const tpl of ['budget', 'invoice', 'project', 'pnl', 'expenses', 'inventory', 'pipeline', 'tracker']) {
+      for (const tpl of ['budget', 'invoice', 'project', 'pnl', 'expenses', 'inventory', 'pipeline', 'timesheet', 'loan', 'shifts', 'calendar', 'tracker']) {
         const d = s.tools.newFromTemplate(tpl);
         await new Promise(r => setTimeout(r, 120));
         const errs = [];

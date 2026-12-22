@@ -1286,7 +1286,7 @@ async function renderStart() {
       el('div.sd-privacy', el('span', { html: icon('shield', 14) }), t('Offline · private: your data never leaves this device.'))),
     el('div.start-grid',
       card('filePlus', 'New blank spreadsheet', 'An empty workbook with live formulas', tools.newBlank),
-      card('template', 'Start from a template', 'Budget, invoice, tracker, P&L and more', tools.templateGallery),
+      card('template', 'Start from a template', 'Budget, invoice, timesheet, loan, calendar and more', tools.templateGallery),
       card('open', 'Open Excel, ODS or CSV', '.xlsx, .xls, .ods, .csv and .tsv files', openDialog),
       card('convert', 'Convert format', 'XLSX ↔ ODS ↔ CSV ↔ JSON, or to PDF', () => tools.convertDialog()),
       card('broom', 'Clean & deduplicate CSV', 'Remove duplicates, trim spaces, split columns', () => tools.cleanDialog()),
