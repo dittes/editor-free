@@ -1,6 +1,6 @@
 # editor-free.com
 
-Free editors that run entirely in the browser: PDF, Document, Photo, Drawing, Video, Resume, Spreadsheet,
+Free editors that run entirely in the browser: PDF, Document, Photo, Drawing, Video, Screen Recorder, Resume, Spreadsheet,
 Presentation, Audio, MIDI, Logo, Font, Website, Text, Hex, Diagram, QR and E-book Studio.
 Files are opened, edited and saved on the user's device and are never uploaded.
 
