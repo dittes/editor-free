@@ -82,4 +82,5 @@ async def main():
         print(l, 'missing:', m, 'menu:', mm, 'errors:', e)
         ok = ok and not m and not mm and not e
     print('PASS' if ok else 'FAIL')
+    if not ok: sys.exit(1)
 asyncio.run(main())

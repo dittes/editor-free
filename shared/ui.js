@@ -144,6 +144,7 @@ function buildMenu(items) {
       el('span.mi-key', item.submenu ? { html: icon('chevronRight', 14) } : keyLabel(item.key)),
     );
     if (disabled) row.classList.add('disabled');
+    if (item.back) row.classList.add('menu-back');
     const activate = () => {
       if (disabled) return;
       if (item.submenu) return openSub();
@@ -156,13 +157,12 @@ function buildMenu(items) {
         // Phones: drill down in place instead of opening a menu beside this one
         const r = menu.getBoundingClientRect();
         const parent = openMenu;
-        const back = { label: item.label, icon: 'chevronLeft', action: () => setTimeout(() => {
+        const back = { label: item.label, icon: 'chevronLeft', back: true, action: () => setTimeout(() => {
           const m = showMenu(items, r.left, r.top, { onClose: parent?.onClose });
           void m;
         }) };
         closeMenusSilently();
         const m = buildMenu([back, '-', ...item.submenu]);
-        m.querySelector('.menu-item')?.classList.add('menu-back');
         document.body.append(m);
         placeMenu(m, r.left, r.top, 'left');
         openMenu = { el: m, onClose: parent?.onClose };

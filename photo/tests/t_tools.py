@@ -95,5 +95,6 @@ async def main():
         results['batch'] = info
         print(json.dumps(results, indent=1, default=str))
         print('ERRORS', errs)
+        assert not errs
         await b.close()
 asyncio.run(main())

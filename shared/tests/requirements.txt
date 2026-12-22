@@ -1,0 +1,26 @@
+# Python packages of the tests: pip install -r shared/tests/requirements.txt
+# playwright has the same version as the npm package, so both use one Chromium.
+bincopy==20.1.1
+brotli==1.2.1
+cairosvg==2.9.1
+epubcheck==5.4.0
+fonttools==4.69.1
+lxml==6.2.1
+mido==1.3.3
+numpy==2.5.5
+openpyxl==3.1.5
+pdfplumber==0.11.11
+pikepdf==10.18.5
+pillow==13.0.0
+pillow-heif==1.9.0
+playwright==1.63.0
+psd-tools==1.28.0
+pymupdf==2.3
+pypdf==7.4.2
+pypdfium2==5.16.0
+python-docx==1.2.0
+python-pptx==1.0.2
+pyzbar==0.1.9
+pyzipper==0.4.0
+reportlab==5.2.0
+uharfbuzz==0.57.0

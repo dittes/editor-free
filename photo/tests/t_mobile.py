@@ -80,4 +80,5 @@ async def main():
     r, e = await run('light', 'de'); print('de mobile', r, e); ok &= not e
     e = await desktop_dark(); print('desktop dark errors', e); ok &= not e
     print('PASS' if ok else 'FAIL')
+    if not ok: sys.exit(1)
 asyncio.run(main())

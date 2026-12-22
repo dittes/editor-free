@@ -73,5 +73,6 @@ async def main():
         im = Image.open(path); print('export', path, im.format, im.size)
         print(subprocess.run(['exiftool','-s','-Orientation','-GPSPosition','-GPSLatitude','-Make','-Model','-ThumbnailImage','-ExifImageWidth','-ExifImageHeight', path],capture_output=True,text=True).stdout)
         print('ERRORS', errs)
+        assert not errs
         await b.close()
 asyncio.run(main())
