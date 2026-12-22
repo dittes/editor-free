@@ -8,6 +8,7 @@ export const APPS = [
   ['pdf', 'PDF Studio'], ['spreadsheet', 'Spreadsheet Studio'], ['presentation', 'Presentation Studio'],
   ['resume', 'Resume Studio'], ['photo', 'Photo Studio'], ['video', 'Video Studio'], ['audio', 'Audio Studio'], ['midi', 'MIDI Studio'],
   ['logo', 'Logo Studio'], ['website', 'Website Studio'], ['text', 'Text Studio'], ['hex', 'Hex Studio'], ['qr-code', 'QR Studio'],
+  ['ebook', 'E-book Studio'],
 ];
 const LANGS = [['en', 'English'], ['de', 'Deutsch'], ['fr', 'Français'], ['es', 'Español'], ['cs', 'Čeština'], ['pl', 'Polski']];
 const TEXT = {

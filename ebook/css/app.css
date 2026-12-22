@@ -1,0 +1,13 @@
+/* E-book Studio: accent colours over the shared design system (../../shared/app.css). */
+:root {
+  --accent: #8b5e34;
+  --accent-hover: #734b27;
+  --accent-soft: rgba(139, 94, 52, .13);
+  --accent-text: #7a4f29;
+}
+[data-theme="dark"] {
+  --accent: #a87445;
+  --accent-hover: #bb8655;
+  --accent-soft: rgba(201, 151, 103, .20);
+  --accent-text: #e0b487;
+}

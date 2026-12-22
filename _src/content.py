@@ -47,6 +47,9 @@ APPS = [
     {"id": "qr-code", "name": "QR Studio", "color": "#0891b2", "category": "UtilitiesApplication", "appid": "qrstudio",
      "seo_title": "Free QR Code Generator with Logo – Static, No Expiry | QR Studio",
      "seo_desc": "Create static QR codes that never expire: URL, Wi-Fi, vCard, event and more. Add a logo, colours and frames, scan to edit, bulk ZIP and vector PDF. Free, nothing uploaded."},
+    {"id": "ebook", "name": "E-book Studio", "color": "#8b5e34", "category": "DesignApplication",
+     "seo_title": "Free EPUB Editor & E-book Maker – Word to EPUB, Cover, Contents | E-book Studio",
+     "seo_desc": "Write and edit EPUB e-books in your browser: Word or Markdown to EPUB, cover designer, automatic table of contents, book check and PDF. Free, no sign-up, nothing uploaded."},
 ]
 
 # Operator details for /imprint/. Fill in name and address; None shows a visible placeholder.
@@ -126,6 +129,10 @@ T["en"] = {
                 "tag": "Static QR codes with logo, never expiring",
                 "desc": "Create QR codes for links, Wi-Fi, contacts, events and more. Style them with colours, logo and frame, check that they scan, and export SVG, PDF or PNG. Every code is static and works forever.",
                 "feats": ["URL, Wi-Fi, vCard, event, e-mail, SMS, phone and location", "Logo, colours, gradients, dots and rounded eyes", "Live contrast check and real scan verification", "SVG, vector PDF, PNG and WebP export", "Bulk generator from a list or CSV, scan to edit"]},
+        "ebook": {"h": "Free EPUB editor and e-book maker",
+                "tag": "Write and edit EPUB books with cover and contents",
+                "desc": "Write a new e-book, turn a Word or Markdown manuscript into EPUB, or edit an EPUB you already have. Design the cover, let the table of contents build itself and check the book before you publish.",
+                "feats": ["Edit EPUB 2 and EPUB 3 files as text or as code", "Word, Markdown, HTML and text to EPUB, chapters included", "Cover designer with eight layouts", "Automatic or hand-made table of contents, footnotes", "Book check, e-reader preview, export as EPUB, PDF and HTML"]},
     },
     "why_h": "Why editor-free",
     "why": [
@@ -216,6 +223,10 @@ T["de"] = {
                 "tag": "Statische QR-Codes mit Logo, ohne Ablaufdatum",
                 "desc": "Erstelle QR-Codes für Links, WLAN, Kontakte, Termine und mehr. Gestalte sie mit Farben, Logo und Rahmen, prüfe, ob sie sich scannen lassen, und exportiere SVG, PDF oder PNG. Jeder Code ist statisch und funktioniert für immer.",
                 "feats": ["URL, WLAN, vCard, Termin, E-Mail, SMS, Telefon und Ort", "Logo, Farben, Verläufe, Punkte und runde Ecken", "Live-Kontrastprüfung und echte Scan-Kontrolle", "Export als SVG, Vektor-PDF, PNG und WebP", "Massen-Generator aus Liste oder CSV, Scannen und Bearbeiten"]},
+        "ebook": {"h": "Kostenloser EPUB-Editor",
+                "tag": "EPUB-Bücher schreiben und bearbeiten, mit Cover und Inhalt",
+                "desc": "Schreibe ein neues E-Book, mach aus einem Word- oder Markdown-Manuskript ein EPUB oder bearbeite ein vorhandenes. Gestalte das Cover, lass das Inhaltsverzeichnis automatisch entstehen und prüfe das Buch vor dem Veröffentlichen.",
+                "feats": ["EPUB 2 und EPUB 3 als Text oder Code bearbeiten", "Word, Markdown, HTML und Text in EPUB, samt Kapiteln", "Cover-Designer mit acht Layouts", "Inhaltsverzeichnis automatisch oder von Hand, Fußnoten, Tabellen", "Buchprüfung, E-Reader-Vorschau, Export als EPUB, PDF und HTML"]},
     },
     "why_h": "Warum editor-free",
     "why": [
@@ -306,6 +317,10 @@ T["fr"] = {
                 "tag": "QR codes statiques avec logo, sans expiration",
                 "desc": "Créez des QR codes pour des liens, le Wi-Fi, des contacts, des événements et plus. Personnalisez-les avec couleurs, logo et cadre, vérifiez qu'ils se scannent et exportez en SVG, PDF ou PNG. Chaque code est statique et fonctionne pour toujours.",
                 "feats": ["URL, Wi-Fi, vCard, événement, e-mail, SMS, téléphone et lieu", "Logo, couleurs, dégradés, points et yeux arrondis", "Contrôle du contraste et vérification réelle du scan", "Export SVG, PDF vectoriel, PNG et WebP", "Génération en masse depuis une liste ou un CSV, scanner pour modifier"]},
+        "ebook": {"h": "Éditeur EPUB gratuit",
+                "tag": "Écrire et modifier des livres EPUB, avec couverture et sommaire",
+                "desc": "Écrivez un nouvel e-book, convertissez un manuscrit Word ou Markdown en EPUB ou modifiez un EPUB existant. Créez la couverture, laissez la table des matières se construire et vérifiez le livre avant de le publier.",
+                "feats": ["Modifier les fichiers EPUB 2 et EPUB 3, en texte ou en code", "Word, Markdown, HTML et texte en EPUB, chapitres compris", "Création de couverture avec huit mises en page", "Table des matières automatique ou manuelle, notes, tableaux", "Vérification du livre, aperçu liseuse, export EPUB, PDF et HTML"]},
     },
     "why_h": "Pourquoi editor-free",
     "why": [
@@ -396,6 +411,10 @@ T["es"] = {
                 "tag": "Códigos QR estáticos con logo, sin caducidad",
                 "desc": "Crea códigos QR para enlaces, Wi-Fi, contactos, eventos y más. Personalízalos con colores, logo y marco, comprueba que se escanean y exporta SVG, PDF o PNG. Cada código es estático y funciona para siempre.",
                 "feats": ["URL, Wi-Fi, vCard, evento, correo, SMS, teléfono y ubicación", "Logo, colores, degradados, puntos y ojos redondeados", "Control de contraste y verificación real del escaneo", "Exportación SVG, PDF vectorial, PNG y WebP", "Generador masivo desde lista o CSV, escanear para editar"]},
+        "ebook": {"h": "Editor de EPUB gratis",
+                "tag": "Escribe y edita libros EPUB con portada e índice",
+                "desc": "Escribe un libro electrónico nuevo, convierte un manuscrito de Word o Markdown a EPUB o edita un EPUB que ya tengas. Diseña la portada, deja que el índice se cree solo y revisa el libro antes de publicarlo.",
+                "feats": ["Edita archivos EPUB 2 y EPUB 3 como texto o como código", "De Word, Markdown, HTML y texto a EPUB, con capítulos", "Diseñador de portadas con ocho diseños", "Índice automático o a mano, notas al pie, tablas", "Revisión del libro, vista de lector, exporta EPUB, PDF y HTML"]},
     },
     "why_h": "Por qué editor-free",
     "why": [
@@ -486,6 +505,10 @@ T["cs"] = {
                 "tag": "Statické QR kódy s logem, bez vypršení platnosti",
                 "desc": "Vytvářejte QR kódy pro odkazy, Wi-Fi, kontakty, události a další. Upravte je barvami, logem a rámečkem, ověřte, že jdou naskenovat, a exportujte SVG, PDF nebo PNG. Každý kód je statický a funguje navždy.",
                 "feats": ["URL, Wi-Fi, vizitka vCard, událost, e-mail, SMS, telefon a místo", "Logo, barvy, přechody, tečky a zaoblená oka", "Živá kontrola kontrastu a skutečné ověření skenování", "Export do SVG, vektorového PDF, PNG a WebP", "Hromadné generování ze seznamu nebo CSV, skenování a úpravy"]},
+        "ebook": {"h": "Bezplatný editor EPUB",
+                "tag": "Psaní a úpravy knih EPUB s obálkou a obsahem",
+                "desc": "Napište novou e-knihu, převeďte rukopis z Wordu nebo Markdownu do EPUB nebo upravte knihu, kterou už máte. Navrhněte obálku, nechte obsah vytvořit automaticky a před vydáním knihu zkontrolujte.",
+                "feats": ["Úpravy souborů EPUB 2 a EPUB 3 jako text nebo kód", "Word, Markdown, HTML a text do EPUB včetně kapitol", "Návrh obálky s osmi rozvrženími", "Automatický nebo ruční obsah, poznámky pod čarou, tabulky", "Kontrola knihy, náhled čtečky, export do EPUB, PDF a HTML"]},
     },
     "why_h": "Proč editor-free",
     "why": [
@@ -576,6 +599,10 @@ T["pl"] = {
                 "tag": "Statyczne kody QR z logo, bez daty ważności",
                 "desc": "Twórz kody QR dla linków, Wi-Fi, kontaktów, wydarzeń i nie tylko. Nadaj im kolory, logo i ramkę, sprawdź, czy się skanują, i eksportuj SVG, PDF lub PNG. Każdy kod jest statyczny i działa zawsze.",
                 "feats": ["URL, Wi-Fi, wizytówka vCard, wydarzenie, e-mail, SMS, telefon i lokalizacja", "Logo, kolory, gradienty, kropki i zaokrąglone oczy", "Kontrola kontrastu na żywo i prawdziwa weryfikacja skanowania", "Eksport SVG, wektorowy PDF, PNG i WebP", "Generator masowy z listy lub CSV, skanowanie do edycji"]},
+        "ebook": {"h": "Darmowy edytor EPUB",
+                "tag": "Pisz i edytuj książki EPUB z okładką i spisem treści",
+                "desc": "Napisz nowy e-book, zamień manuskrypt z Worda lub Markdown na EPUB albo edytuj książkę, którą już masz. Zaprojektuj okładkę, pozwól utworzyć spis treści automatycznie i sprawdź książkę przed publikacją.",
+                "feats": ["Edycja plików EPUB 2 i EPUB 3 jako tekst lub kod", "Word, Markdown, HTML i tekst na EPUB, razem z rozdziałami", "Projektowanie okładki w ośmiu układach", "Automatyczny lub ręczny spis treści, przypisy, tabele", "Sprawdzanie książki, podgląd czytnika, eksport do EPUB, PDF i HTML"]},
     },
     "why_h": "Dlaczego editor-free",
     "why": [
