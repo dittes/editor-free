@@ -33,8 +33,9 @@ function loadClassicScript(src) {
   });
 }
 
+// ?v=2: vendor files are cached first by the service worker; raise it when fontkit changes.
 export const fontkit = once(async () => {
-  await loadClassicScript(`${V}/pdf-lib/fontkit.umd.min.js`);
+  await loadClassicScript(`${V}/pdf-lib/fontkit.umd.min.js?v=2`);
   return window.fontkit;
 });
 

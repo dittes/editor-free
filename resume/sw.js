@@ -11,7 +11,7 @@ const CORE = [
   'js/tools.js', 'js/ats.js', 'js/importers.js', 'js/ops.js', 'js/samples.js',
   'js/ui.js', 'js/store.js', 'js/icons.js', 'js/i18n.js', 'js/i18n-de.js', 'js/i18n-fr.js', 'js/i18n-es.js', 'js/i18n-cs.js', 'js/i18n-pl.js',
   'js/recent.js', 'js/lib.js',
-  'vendor/pdf-lib/pdf-lib.esm.min.js', 'vendor/pdf-lib/fontkit.umd.min.js',
+  'vendor/pdf-lib/pdf-lib.esm.min.js', 'vendor/pdf-lib/fontkit.umd.min.js?v=2',
   'vendor/fonts/Inter-Regular.ttf', 'vendor/fonts/Inter-Bold.ttf',
 ];
 
