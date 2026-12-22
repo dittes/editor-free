@@ -8,6 +8,7 @@ import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
 import { registerExport, pdfPrintItems } from '../../shared/export.js';
 import { getTheme, setTheme, onThemeChange } from '../../shared/theme.js';
+import { registerEntry } from '../../shared/entry.js';
 import { VideoDoc, uid, clipEnd, clipDur, timecode, aspectOf, ASPECTS, isVisual } from './doc.js';
 import { Viewer } from './viewer.js';
 import { Sidebar, EXPORT_PRESETS, TEXT_PRESETS } from './sidebar.js';
@@ -1397,3 +1398,17 @@ registerExport({
     return { name: doc.name, images: [{ canvas: c, width: 595.28, height: 841.89 }] };
   },
 });
+
+// ─── Entry pages: ?task=<name>, with files chosen there (see shared/entry.js) ───
+{
+  const then = fn => async files => { if (files.length) await openFiles(files); if (state.active?.clips.length) await fn(); };
+  registerEntry({
+    active: () => state.active?.clips.length,
+    tasks: {
+      open: openFiles,
+      trim: then(() => runTool('trim')),
+      compress: then(() => runTool('compress')),
+      gif: then(() => tools.exportDialog('convert', { format: 'gif' })),
+    },
+  });
+}

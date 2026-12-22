@@ -1,0 +1,431 @@
+== ui
+choose1: Elegir un archivo
+chooseN: Elegir archivos
+drop1: o suéltalo aquí
+dropN: o suéltalos aquí
+private: Tus archivos se quedan en este dispositivo. No se sube nada.
+opens: Se abre en {name}
+steps_h: Cómo funciona
+facts_h: Conviene saber
+faq_h: Preguntas y respuestas
+related_h: Herramientas relacionadas
+more: Todo lo que puede hacer {name}
+hub_h: Directo a la tarea
+hub_p: Elige un archivo y se abre con la herramienta adecuada.
+busy: Abriendo…
+
+== merge-pdf | unir-pdf | Unir PDF
+T: Unir PDF gratis, sin subir archivos ni registrarte
+D: Une varios PDF e imágenes en un solo PDF en tu navegador y ordena las páginas. Gratis, sin marca de agua, sin subir nada.
+H: Unir archivos PDF
+L: Junta varios PDF en un solo documento y pon las páginas en el orden que quieras.
+S: Elige dos o más archivos PDF. También puedes incluir imágenes JPG y PNG.
+S: Todas las páginas se abren juntas en el organizador de páginas. Arrástralas a su sitio y elimina las que no necesites.
+S: Guarda el resultado como un solo PDF.
+F: Las páginas se copian tal cual: el texto sigue siendo seleccionable y las imágenes conservan su calidad.
+F: Antes de guardar puedes girar, duplicar o quitar páginas sueltas.
+F: Sin marca de agua y sin límite de archivos.
+F: Los PDF protegidos funcionan si conoces la contraseña.
+Q: ¿En qué orden se unen los archivos?
+A: En el orden en que los entrega tu navegador, normalmente por nombre. Después puedes cambiar el orden de todas las páginas en el organizador.
+Q: ¿Puedo añadir otro PDF más tarde?
+A: Sí. Vuelve a usar la orden de unir y elige más archivos. Se añaden después de la última página.
+
+== compress-pdf | comprimir-pdf | Comprimir PDF
+T: Comprimir PDF gratis – ve el tamaño antes de guardar
+D: Reduce un PDF para el correo o un formulario. Cuatro niveles con el tamaño real a la vista. Gratis, sin subir nada.
+H: Comprimir un PDF
+L: Haz un PDF lo bastante pequeño para correos y formularios y mira el nuevo tamaño antes de decidir.
+S: Elige tu PDF.
+S: El editor calcula cuatro niveles, de suave a máximo, y muestra el tamaño de cada uno.
+S: Elige un nivel, revisa las páginas y guarda.
+F: El texto sigue nítido y seleccionable en todos los niveles. Solo las imágenes pierden resolución.
+F: El nivel suave no toca las imágenes y solo ordena la estructura del archivo.
+F: El nivel recomendado deja las imágenes a 150 ppp, suficiente para pantallas y casi todas las impresiones.
+F: El archivo original no cambia hasta que lo sobrescribas.
+Q: ¿Por qué mi PDF apenas se reduce?
+A: Los PDF que son casi todo texto ya son pequeños. Se gana más con escaneos y documentos llenos de fotos.
+Q: ¿Puedo llegar a un tamaño concreto, como 2 MB?
+A: No hay un tamaño objetivo exacto para los PDF, pero ves el tamaño de los cuatro niveles y puedes elegir el que te sirva.
+
+== sign-pdf | firmar-pdf | Firmar PDF
+T: Firmar PDF online gratis – sin subir el documento
+D: Añade tu firma a un PDF: dibujada, escrita o como imagen. Gratis, sin cuenta, y el documento nunca se sube.
+H: Firmar un PDF
+L: Pon tu firma en un contrato o formulario sin imprimirlo y sin enviarlo a un servicio de firmas.
+S: Elige el PDF que quieres firmar.
+S: Dibuja tu firma con ratón, dedo o lápiz, escribe tu nombre o usa una imagen.
+S: Haz clic donde debe ir, ajusta el tamaño y guarda el PDF.
+F: El fondo blanco de una foto de tu firma se puede quitar automáticamente.
+F: Puedes guardar firmas en este navegador y volver a usarlas.
+F: Los campos del formulario, la fecha y las notas se rellenan al mismo tiempo.
+F: La firma pasa a formar parte del PDF y se ve en cualquier lector.
+Q: ¿Es una firma digital con certificado?
+A: No. Es una imagen de tu firma en la página, como en un documento firmado y escaneado. Si necesitas una firma electrónica cualificada, usa un prestador de confianza certificado.
+Q: ¿Pueden otras personas ver mi documento?
+A: No. El PDF se abre y se firma en tu dispositivo y no se envía a ninguna parte.
+
+== split-pdf | dividir-pdf | Dividir PDF
+T: Dividir PDF gratis – por rangos o cada pocas páginas
+D: Divide un PDF en varios archivos, por rangos o cada pocas páginas, y descárgalos en un ZIP. Gratis, sin subir nada.
+H: Dividir un PDF
+L: Convierte un PDF largo en varios pequeños, por rangos de páginas o en partes iguales.
+S: Elige el PDF.
+S: Indica cada cuántas páginas empieza un archivo nuevo o escribe rangos como 1-3, 4-6, 7-.
+S: Descarga todas las partes juntas en un archivo ZIP.
+F: Cada rango se convierte en un PDF propio.
+F: Las páginas se copian sin pérdida, con su texto y sus enlaces.
+F: Si solo quieres unas pocas páginas, selecciónalas en la lista de páginas y extráelas.
+F: También sirve para documentos largos. El único límite es la memoria de tu dispositivo.
+Q: ¿Puedo separar un PDF en páginas sueltas?
+A: Sí. Deja el ajuste en un archivo nuevo cada 1 página y cada página será un PDF.
+Q: ¿Puedo eliminar páginas en su lugar?
+A: Sí. Cierra la ventana de dividir, selecciona las páginas en la lista, elimínalas y guarda.
+
+== jpg-to-pdf | jpg-a-pdf | JPG a PDF
+T: JPG a PDF gratis – varias fotos en un solo PDF
+D: Convierte imágenes JPG, PNG y WebP en un PDF, en A4, Carta o al tamaño de la imagen. Gratis, sin marca de agua, sin subir nada.
+H: Convertir JPG a PDF
+L: Convierte fotos, escaneos o capturas en un PDF ordenado, con una imagen por página.
+S: Elige una o varias imágenes (JPG, PNG o WebP).
+S: Elige el tamaño de página: A4, Carta o igual que la imagen.
+S: Ordena las páginas si hace falta y guarda el PDF.
+F: Las fotos tomadas de lado se ponen derechas.
+F: Antes de guardar puedes añadir texto, una firma o números de página.
+F: El reconocimiento de texto (OCR) para inglés y alemán permite buscar en páginas escaneadas.
+F: Si el PDF queda muy grande, comprímelo en la misma ventana.
+Q: ¿Puedo poner varias imágenes en un solo PDF?
+A: Sí, elígelas todas a la vez. Cada imagen tendrá su propia página.
+Q: ¿Funciona con fotos HEIC del iPhone?
+A: No en todos los navegadores. Conviértelas antes en nuestra página HEIC a JPG, que funciona en todos.
+
+== pdf-to-jpg | pdf-a-jpg | PDF a JPG
+T: PDF a JPG gratis – páginas como imagen hasta 300 ppp
+D: Guarda páginas de un PDF como JPG o PNG a 72, 150 o 300 ppp, una sola o todas. Gratis, en tu navegador, sin subir nada.
+H: Convertir PDF a JPG
+L: Guarda las páginas de un PDF como imágenes para diapositivas, chats o sitios web.
+S: Elige el PDF.
+S: Elige JPG o PNG, la resolución y las páginas que necesitas.
+S: Descarga la imagen. Si son varias páginas, llegan en un archivo ZIP.
+F: Tres resoluciones: 72 ppp para pantalla, 150 ppp como estándar y 300 ppp para imprimir.
+F: PNG va mejor para dibujos y letra pequeña, JPG para fotos.
+F: Se incluyen los comentarios, firmas y otros cambios hechos en el editor.
+F: También puedes sacar las imágenes originales de un PDF, sin convertir las páginas.
+Q: ¿Puedo convertir solo una página?
+A: Sí. Escribe su número en la ventana de exportación, por ejemplo 3 o 2-5.
+Q: ¿Se puede seleccionar el texto de la imagen?
+A: No, una imagen no contiene texto. Para seguir trabajando con el texto, convierte el PDF a Word.
+
+== pdf-to-word | pdf-a-word | PDF a Word
+T: PDF a Word gratis – DOCX editable, sin subir nada
+D: Convierte el texto de un PDF en un archivo Word (DOCX) editable. Conserva títulos, negrita y cursiva. Gratis, sin subir nada.
+H: Convertir PDF a Word
+L: Pasa el texto de un PDF a un documento de Word que puedas editar.
+S: Elige el PDF.
+S: Confirma la conversión a Word.
+S: Descarga el archivo .docx y ábrelo en Word, LibreOffice o nuestro Document Studio.
+F: Se conservan los párrafos, títulos, tamaños de letra, negritas y cursivas.
+F: Las imágenes, tablas y diseños de varias columnas no se reconstruyen. El archivo de Word contiene el texto.
+F: Los escaneos necesitan antes el reconocimiento de texto. Está incluido para inglés y alemán.
+F: Si solo quieres cambiar unas palabras, edita el PDF directamente en la página.
+Q: ¿Por qué el archivo de Word se ve distinto del PDF?
+A: Un PDF guarda la posición de cada letra, no los párrafos ni las tablas. Reconstruimos el texto corrido, así que el diseño queda más sencillo.
+Q: ¿Puedo convertir tablas?
+A: Para tablas usa la exportación a Excel de PDF Studio. Ordena el texto en filas y columnas.
+
+== word-to-pdf | word-a-pdf | Word a PDF
+T: Word a PDF gratis – convertir DOCX sin subirlo
+D: Convierte archivos Word (DOCX) a PDF con texto real, enlaces y marcadores. Revisa las páginas antes. Gratis y sin registro.
+H: Convertir Word a PDF
+L: Convierte un documento de Word en PDF y mira las páginas antes de guardarlas.
+S: Elige tu archivo .docx.
+S: El documento se abre página a página. Si quieres, corrige ahí mismo las erratas.
+S: Confirma y guarda el PDF.
+F: El PDF contiene texto real que se puede seleccionar, buscar y leer en voz alta.
+F: Los enlaces funcionan y los títulos se convierten en marcadores.
+F: Las fuentes habituales de Office, como Calibri y Cambria, se sustituyen por fuentes libres con letras del mismo ancho, así que las líneas se cortan en el mismo sitio.
+F: Los gráficos y fórmulas del archivo de Word no se pueden editar aquí. Revisa esas páginas antes de enviar el PDF.
+Q: ¿Abre archivos .doc antiguos?
+A: No, solo .docx y .dotx. Guarda antes el .doc antiguo como .docx en Word o LibreOffice.
+Q: ¿Se sube el documento a un servidor?
+A: No. La conversión se hace en tu navegador, algo importante en contratos, solicitudes y otros papeles privados.
+
+== csv | csv | Editor CSV
+T: Editor CSV online gratis – abrir, limpiar y Excel
+D: Abre archivos CSV y TSV como tabla, ordena, filtra, quita duplicados y guarda como CSV o Excel. Gratis, sin subir nada.
+H: Abrir y editar archivos CSV
+L: Mira un archivo CSV como una tabla de verdad, corrígelo y guárdalo otra vez como CSV o Excel.
+S: Elige un archivo .csv o .tsv. El separador se detecta solo.
+S: Edita celdas, ordena, filtra o añade fórmulas y gráficos.
+S: Guarda como CSV, Excel (.xlsx), ODS o JSON.
+F: Reconoce como separadores la coma, el punto y coma, el tabulador y la barra vertical.
+F: La limpieza quita filas duplicadas y vacías, recorta espacios y divide columnas.
+F: Varios archivos CSV se pueden unir en una tabla o en hojas separadas.
+F: 180 funciones, con nombres en inglés como SUMIFS y XLOOKUP, trabajan con tus datos.
+Q: ¿Cómo convierto un CSV en un archivo de Excel?
+A: Ábrelo aquí y guárdalo como .xlsx. Las columnas ya están separadas.
+Q: ¿Puedo usarlo con datos de clientes?
+A: El archivo se lee y se guarda en tu propio dispositivo y no se transmite ni a nosotros ni a nadie más.
+
+== compress-image | comprimir-imagen | Comprimir imagen
+T: Comprimir imagen gratis – JPG, PNG y WebP en KB
+D: Reduce imágenes JPG, PNG y WebP, por calidad o a un tamaño en KB, y ve el resultado antes. Gratis, sin subir nada.
+H: Comprimir una imagen
+L: Haz más ligera una foto o captura y mira el tamaño exacto del archivo antes de guardar.
+S: Elige una imagen. Si eliges varias, se reducen todas de una vez.
+S: Compara los niveles o escribe en KB el tamaño que no debe superar.
+S: Guarda la imagen reducida.
+F: Los tamaños mostrados son reales: cada nivel se calcula con tu imagen.
+F: Los PNG se pueden guardar sin pérdida o con 256 o 64 colores, lo que suele reducir mucho las capturas.
+F: Limitar el lado más largo suele ahorrar más que bajar la calidad.
+F: Varias imágenes se guardan juntas en un ZIP, sin datos de ubicación.
+Q: ¿Cómo dejo una foto por debajo de 200 KB?
+A: Elige Tamaño objetivo, escribe 200 y guarda. Se busca la mejor calidad que quepa. Si la foto queda muy tosca, reduce también sus píxeles.
+Q: ¿Qué formato da el archivo más pequeño?
+A: Para fotos, WebP suele ocupar menos que JPG. Para dibujos y capturas, prueba PNG con 256 colores.
+
+== resize-image | redimensionar-imagen | Redimensionar imagen
+T: Redimensionar imagen gratis – píxeles, % y redes
+D: Cambia el tamaño de una foto en píxeles o porcentaje, o elige una medida para Instagram, YouTube y más. Gratis, sin subir nada.
+H: Redimensionar una imagen
+L: Ajusta una imagen a los píxeles exactos que necesitas o elige una medida lista para redes sociales.
+S: Elige una imagen. Si eliges varias, se ajustan todas juntas.
+S: Escribe el ancho y el alto, un porcentaje, o elige una medida predefinida.
+S: Guarda como JPG, PNG o WebP.
+F: Medidas para Instagram, historias, enlaces de LinkedIn y Facebook, miniaturas de YouTube, Full HD y 4K.
+F: Las proporciones se mantienen mientras no las desbloquees.
+F: Si una medida tiene otra forma, la foto se recorta desde el centro en vez de deformarse.
+F: Con varias imágenes fijas el lado más largo y las recibes todas en un ZIP.
+Q: ¿Pierde calidad una imagen al redimensionarla?
+A: Al reducirla casi no se nota. Al ampliarla no aparecen más detalles y puede verse borrosa.
+Q: ¿Cómo elijo qué parte de la foto se conserva?
+A: Usa antes la herramienta de recorte. Tiene proporciones fijas como 1:1, 4:5 y 16:9.
+
+== heic-to-jpg | heic-a-jpg | HEIC a JPG
+T: HEIC a JPG gratis – fotos de iPhone sin subirlas
+D: Convierte fotos HEIC de iPhone a JPG, PNG o WebP, una o muchas a la vez. Gratis, sin subir nada y sin datos de ubicación.
+H: Convertir HEIC a JPG
+L: Convierte las fotos del iPhone en archivos JPG que se abren en cualquier ordenador.
+S: Elige una o varias fotos .heic.
+S: JPG ya está seleccionado. Puedes cambiar la calidad o el formato.
+S: Guarda la foto. Si son varias, llegan en un archivo ZIP.
+F: También funciona en Windows, Android y Linux, donde muchos programas no abren HEIC.
+F: El JPG no contiene ubicación ni datos de la cámara, así que puedes compartirlo con tranquilidad.
+F: Antes de guardar puedes recortar, aclarar o reducir la foto.
+F: Tus fotos se quedan en tu dispositivo, algo que muchos conversores online no pueden decir.
+Q: ¿Se verá peor la foto en JPG?
+A: Con la calidad predefinida apenas notarás diferencia. El archivo JPG suele ocupar más que el HEIC.
+Q: ¿Cómo hago que mi iPhone tome fotos en JPG?
+A: En los ajustes del iPhone, abre Cámara, luego Formatos, y elige Más compatible.
+
+== jpg | jpg | Editor JPG
+T: Editar JPG online gratis – editor de JPG en el navegador
+D: Abre un JPG y recorta, aclara, añade texto, difumina caras, comprime o convierte. Gratis, sin registro y sin subir nada.
+H: Editar archivos JPG
+L: Abre un JPG y cambia lo que necesites: encuadre, luz y color, texto, desenfoque, tamaño o formato.
+S: Elige un archivo JPG.
+S: Recorta, ajusta los colores, añade texto y flechas, o tapa caras y matrículas.
+S: Guarda como JPG o convierte a PNG, WebP o AVIF.
+F: Ves el tamaño exacto del archivo con cada calidad antes de guardar.
+F: El panel de metadatos muestra los datos de la cámara y del GPS y los quita si quieres.
+F: Mientras la foto esté abierta, todos los cambios se pueden deshacer.
+F: También abre PNG, WebP, HEIC, AVIF, GIF y BMP.
+Q: ¿Qué diferencia hay entre JPG y JPEG?
+A: Ninguna. Las dos extensiones son el mismo formato.
+Q: ¿Empeora un JPG cada vez que lo guardo?
+A: Un poco, porque JPG pierde detalles finos cada vez. Haz todos los cambios de una vez y conserva el original, o guarda en PNG mientras tanto.
+
+== compress-video | comprimir-video | Comprimir vídeo
+T: Comprimir vídeo gratis – a 8, 25 o 50 MB, sin marca
+D: Reduce vídeos MP4, MOV y WebM para correo, Discord y WhatsApp, por tamaño o calidad. Gratis, sin marca de agua, sin subirlos.
+H: Comprimir un vídeo
+L: Haz un vídeo lo bastante pequeño para el correo y los chats, sin subirlo antes.
+S: Elige el vídeo.
+S: Elige una calidad o haz que quepa en 8, 25 o 50 MB. Se muestra el tamaño previsto.
+S: Exporta el vídeo como MP4 o WebM.
+F: No esperas ninguna subida, porque el vídeo se convierte en tu propio dispositivo.
+F: También puedes bajar la resolución, por ejemplo de 4K a 1080p o 720p.
+F: Lo que más ahorra es recortar antes el principio y el final.
+F: Sin marca de agua y sin cuenta.
+Q: ¿Cuánto tarda?
+A: Depende de tu dispositivo y de la duración y resolución del vídeo. Deja la pestaña abierta hasta que termine la exportación.
+Q: ¿Qué vídeos puedo abrir?
+A: Los que tu navegador pueda reproducir, normalmente MP4, MOV y WebM. Chrome y Edge admiten más formatos.
+
+== trim-video | recortar-video | Recortar vídeo
+T: Recortar vídeo online gratis – sin marca de agua
+D: Corta el principio, el final o un trozo del medio de un vídeo, con precisión o sin recodificar. Gratis y sin subirlo.
+H: Recortar un vídeo
+L: Quédate solo con la parte del vídeo que quieres o quita un trozo del medio.
+S: Elige el vídeo.
+S: Arrastra los dos tiradores de la tira de imágenes o escribe los tiempos exactos.
+S: Exporta el vídeo recortado.
+F: El modo exacto corta en el fotograma que elegiste.
+F: El modo rápido copia el vídeo sin convertirlo, así que no pierde calidad. El corte cae entonces en el fotograma clave más cercano.
+F: En la línea de tiempo puedes unir varios clips, cambiar la velocidad y añadir texto o subtítulos.
+F: El vídeo original de tu disco no cambia.
+Q: ¿Cómo quito una parte del medio?
+A: En la ventana de recorte, cambia de conservar la selección a quitarla. Los dos trozos que quedan se unen.
+Q: ¿Hay un límite de duración?
+A: Ninguno fijo. Los vídeos largos necesitan más memoria y tiempo en tu dispositivo.
+
+== mp4-to-gif | mp4-a-gif | MP4 a GIF
+T: MP4 a GIF gratis – convierte un vídeo en GIF animado
+D: Convierte clips MP4, MOV o WebM en GIF animados. Ajusta el ancho y los fotogramas por segundo. Gratis y sin subir nada.
+H: Convertir MP4 a GIF
+L: Convierte un clip corto en un GIF animado para chats, sitios web y diapositivas.
+S: Elige el vídeo.
+S: Ajusta el ancho, de 320 a 1080 píxeles, y los fotogramas por segundo.
+S: Exporta el GIF.
+F: GIF ya está seleccionado en la ventana de exportación.
+F: Unos 480 píxeles y 12 fotogramas por segundo van bien para chats.
+F: Para usar solo una parte del vídeo, cierra la ventana de exportación y recorta antes el clip.
+F: Los GIF no tienen sonido.
+Q: ¿Por qué pesa tanto mi GIF?
+A: El formato GIF comprime mal. Acorta el clip, elige un ancho menor o menos fotogramas por segundo. Lo ideal es menos de diez segundos.
+Q: ¿Puedo añadir texto al GIF?
+A: Sí. Añade un texto en la línea de tiempo antes de exportar.
+
+== mp4-to-mp3 | mp4-a-mp3 | MP4 a MP3
+T: MP4 a MP3 gratis – extraer el audio de un vídeo
+D: Guarda el sonido de un vídeo MP4, MOV o WebM como MP3 o WAV, a 128, 192 o 320 kbps. Gratis, en tu navegador, sin subirlo.
+H: Convertir MP4 a MP3
+L: Saca el sonido de un vídeo y guárdalo como archivo MP3.
+S: Elige el vídeo.
+S: Elige MP3 a 128, 192 o 320 kbps, o WAV sin pérdida.
+S: Guarda el archivo de audio.
+F: Se muestra el tamaño previsto de cada formato.
+F: Antes de guardar puedes cortar el sonido, añadir fundidos o subir el volumen.
+F: 192 kbps van bien para música, y para voz bastan 128 kbps.
+F: El vídeo en sí no cambia.
+Q: ¿Puedo usar un enlace de YouTube?
+A: No. La página trabaja con archivos de vídeo de tu dispositivo y no descarga nada de otros sitios.
+Q: Mi vídeo no se puede leer. ¿Qué hago?
+A: Quizá tu navegador no conozca su formato de audio. Prueba con una versión actual de Chrome o Edge.
+
+== mp3 | mp3 | Editor MP3
+T: Cortar MP3 online gratis – editor de MP3
+D: Corta MP3, añade fundidos, sube el volumen, une archivos y guarda como MP3 o WAV. Gratis, sin subir nada y sin registro.
+H: Editar archivos MP3
+L: Corta una canción o grabación, ponle un fundido, súbele el volumen y guárdala otra vez como MP3.
+S: Elige uno o varios archivos MP3.
+S: Arrastra sobre la onda para seleccionar una parte y recórtala, elimínala, ponle un fundido o cambia su volumen.
+S: Exporta como MP3 a 128, 192 o 320 kbps, o como WAV.
+F: La selección es exacta al milisegundo, por ejemplo para tonos de llamada.
+F: Normalizar sube el volumen de grabaciones bajas sin distorsión.
+F: La limpieza de voz quita retumbos y equilibra el habla.
+F: Varios archivos se pueden unir con fundido cruzado, y uno largo se puede dividir en marcadores.
+Q: ¿Puedo abrir otros formatos además de MP3?
+A: Sí: WAV, FLAC, OGG y M4A, y el sonido de los vídeos.
+Q: ¿Se pierde calidad al volver a guardar un MP3?
+A: Un poco, porque el MP3 se comprime cada vez. Usa 320 kbps, o WAV si quieres seguir editando después.
+
+== json-formatter | formatear-json | Formatear JSON
+T: Formatear y validar JSON gratis – en tu navegador
+D: Formatea, valida y minifica JSON, encuentra errores por línea y columna, ordena claves o convierte a YAML. Sin subir nada.
+H: Formatear y validar JSON
+L: Haz legible un JSON, encuentra el error que lo rompe o redúcelo a una línea.
+S: Elige un archivo JSON, o empieza sin archivo y pega tu JSON.
+S: Se comprueba al momento. Si algo falla, ves la línea y la columna.
+S: Elige Embellecer, Minificar o Convertir a YAML y aplícalo.
+F: Sangría de dos espacios, cuatro espacios o tabuladores.
+F: Las claves se pueden ordenar alfabéticamente, lo que facilita comparar dos archivos.
+F: XML, YAML y CSS se formatean en la misma ventana.
+F: Tus datos se procesan en tu dispositivo. Las respuestas de API y los archivos de configuración siguen siendo privados.
+Q: ¿Cuáles son los errores más comunes en JSON?
+A: Una coma tras el último elemento, comillas simples en vez de dobles y un paréntesis o llave que falta. Un botón te lleva directamente al punto.
+Q: ¿Puedo convertir YAML de nuevo a JSON?
+A: Sí. Pega el YAML y elige Convertir a JSON.
+B: Pegar JSON sin archivo
+
+== xml | xml | Editor XML
+T: Editor XML online gratis – formatear y validar
+D: Abre, edita y formatea archivos XML con colores, y encuentra errores por línea y columna. Gratis, sin subir nada.
+H: Editar y formatear XML
+L: Abre un archivo XML, léelo con etiquetas de colores, encuentra errores y ordena la sangría.
+S: Elige un archivo XML, o empieza sin archivo y pega el código.
+S: Edítalo con resaltado, buscar y reemplazar y un esquema de sus elementos.
+S: Elige Formatear y validar para sangrarlo o minificarlo, y guarda.
+F: Los errores se muestran con la línea y la columna exactas.
+F: También abre archivos SVG, XSD, XSL y plist.
+F: Reconoce codificaciones como UTF-8, UTF-16 y Windows-1252.
+F: Puedes comparar dos versiones de un archivo una al lado de la otra.
+Q: ¿Se comprueba mi archivo con un esquema (XSD)?
+A: No. La comprobación dice si el XML está bien formado, por ejemplo si cada etiqueta está cerrada. No comprueba ningún esquema.
+Q: ¿Qué tamaño puede tener el archivo?
+A: Hasta 60 MB.
+B: Pegar XML sin archivo
+
+== sql | sql | Editor SQL
+T: Editor SQL online gratis – abrir y editar .sql
+D: Abre y edita archivos .sql con resaltado, esquema, búsqueda regex y comparación. Gratis, en tu navegador, sin subir nada.
+H: Abrir y editar archivos SQL
+L: Lee y cambia scripts SQL y volcados de bases de datos con palabras clave en color y un esquema claro.
+S: Elige un archivo .sql o empieza con uno vacío.
+S: Edítalo con resaltado y con buscar y reemplazar, también con expresiones regulares.
+S: Guarda el archivo con los saltos de línea y la codificación que necesites.
+F: El esquema lista tablas, vistas, funciones y otros objetos, para moverte por scripts largos.
+F: Dos scripts se pueden comparar uno al lado del otro, carácter a carácter.
+F: Se abren archivos de hasta 60 MB.
+F: Útil para leer un volcado sin instalar un programa de bases de datos.
+Q: ¿Puedo ejecutar consultas aquí?
+A: No. Es un editor de texto SQL. No se conecta a ninguna base de datos ni ejecuta nada.
+Q: ¿Qué dialectos de SQL admite?
+A: El resaltado cubre las palabras clave habituales del SQL estándar, así que los scripts de MySQL, PostgreSQL, SQLite y otros se leen bien.
+B: Empezar un archivo SQL vacío
+
+== compare-text | comparar-textos | Comparar textos
+T: Comparar dos textos o archivos online gratis
+D: Compara dos textos o archivos lado a lado y ve cada diferencia, carácter a carácter. Gratis, en tu navegador, sin subir nada.
+H: Comparar dos textos
+L: Mira qué ha cambiado entre dos versiones de un texto, un borrador de contrato o un archivo de código.
+S: Elige dos archivos, o empieza sin archivos y pega los dos textos.
+S: Las diferencias se marcan en color, hasta el último carácter.
+S: Corrige cualquiera de los lados o guarda las diferencias como archivo .diff.
+F: Muestra los textos uno al lado del otro o como un solo texto.
+F: Puedes ignorar los espacios y ocultar las líneas sin cambios.
+F: Sirve para texto simple, código, CSV, JSON, HTML y otros archivos de texto.
+F: Ninguno de los textos sale de tu dispositivo.
+Q: ¿Puedo comparar archivos de Word o PDF?
+A: Como archivos aquí no. Copia el texto de las dos versiones y pégalo. Para dos PDF, PDF Studio tiene su propia herramienta de comparación.
+Q: ¿Puedo corregir un texto mientras comparo?
+A: Sí. Los dos lados se pueden editar y las marcas se actualizan mientras escribes.
+B: Pegar dos textos
+
+== html | html | Editor HTML
+T: Editor HTML online gratis – visual y código
+D: Abre un archivo HTML y edítalo en la página o en el código, con las dos vistas sincronizadas. Gratis y sin subir nada.
+H: Abrir y editar archivos HTML
+L: Cambia una página web haciendo clic en ella, editando el código o con ambas cosas a la vez.
+S: Elige un archivo .html o un sitio web en ZIP.
+S: Haz doble clic en un texto para cambiarlo, sustituye imágenes o edita HTML y CSS en la vista dividida.
+S: Guarda el archivo o exporta todo el sitio en un ZIP.
+F: La vista previa muestra la página en ordenador, tableta y móvil.
+F: La limpieza quita el código sobrante de Word y Google Docs, y puede embellecer o minificar el HTML.
+F: El título, la descripción y la vista previa para redes se editan en un formulario.
+F: También puedes exportarlo todo en un único archivo HTML.
+Q: ¿Puedo editar una página que ya está en línea?
+A: Guárdala antes desde el navegador o descárgala de tu alojamiento. Luego abre el archivo aquí, edítalo y vuelve a subirlo tú.
+Q: ¿Puedo empezar una página nueva sin archivo?
+A: Sí, con una plantilla o en blanco. El botón de debajo de la zona de archivos te lleva allí.
+B: Empezar con una plantilla
+
+== templates | plantillas | Plantillas
+T: Plantillas gratis – carta, factura, currículum, slides
+D: Plantillas gratis de cartas, facturas, currículums, presupuestos, presentaciones, diagramas y logos. Abre y escribe, sin registro.
+H: Plantillas gratis
+L: Elige una plantilla. Se abre en el editor adecuado, lista para rellenar, y la guardas como un archivo normal de Word, Excel, PowerPoint o PDF.
+Q: ¿Cuestan algo las plantillas?
+A: No. Todas las plantillas son gratis, sin cuenta y sin marca de agua.
+Q: ¿En qué formatos puedo guardarlas?
+A: Los documentos en DOCX y PDF, las hojas de cálculo en XLSX, ODS, CSV y PDF, las diapositivas en PPTX y PDF, los diagramas en SVG, PNG y PDF.
+G: document | Cartas y documentos
+G: spreadsheet | Hojas de cálculo
+G: presentation | Presentaciones
+G: diagram | Diagramas
+G: more | Currículums, logos, sitios web y más
+M: resume | Currículum | 10 diseños que los sistemas de selección pueden leer
+M: logo | Logo | Nombres, monogramas, insignias y diseños con icono
+M: website | Sitio web | Página de aterrizaje, portafolio, página de enlaces y más
+M: font | Fuente | 9 diseños terminados para ajustar y redibujar
+M: ebook | E-book | Novela con capítulos, índice y portada

@@ -5,7 +5,7 @@
 
 const CACHE = 'documentstudio-v2';
 const CORE = [
-  '../shared/app.css', '../shared/ui.js', '../shared/i18n.js', '../shared/theme.js', '../shared/recent.js', '../shared/suite.js', '../shared/suite.css', '../shared/export.js', '../shared/stats.js',
+  '../shared/app.css', '../shared/ui.js', '../shared/i18n.js', '../shared/theme.js', '../shared/recent.js', '../shared/suite.js', '../shared/suite.css', '../shared/export.js', '../shared/stats.js', '../shared/entry.js',
   './', 'index.html', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
   '../shared/vendor/pdf-lib/pdf-lib.esm.min.js', '../shared/vendor/pdf-lib/fontkit.umd.min.js?v=2', 'css/app.css', 'css/document.css',
   'js/app.js', 'js/clip.js', 'js/doc.js', 'js/docx-read.js', 'js/docx-write.js', 'js/drafts.js', 'js/editor.js', 'js/exporters.js',
