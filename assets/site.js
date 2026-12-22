@@ -6,6 +6,14 @@ document.getElementById('themeBtn')?.addEventListener('click', () => {
   root.dataset.theme = next;
   try { localStorage.setItem('editorfree.theme', next); } catch {}
 });
+// The editors use the same setting: follow a change made in another tab, or before the back button.
+const syncTheme = () => {
+  let s = null;
+  try { s = localStorage.getItem('editorfree.theme'); } catch {}
+  if (s === 'light' || s === 'dark') root.dataset.theme = s; else delete root.dataset.theme;
+};
+addEventListener('storage', e => { if (e.key === 'editorfree.theme' || e.key === null) syncTheme(); });
+addEventListener('pageshow', e => { if (e.persisted) syncTheme(); });
 document.addEventListener('click', e => {
   document.querySelectorAll('details.lang[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; });
 });

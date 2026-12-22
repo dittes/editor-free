@@ -17,7 +17,9 @@
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "SoftwareApplication", "name": "Resume Studio", "url": "https://editor-free.com/resume/", "applicationCategory": "BusinessApplication", "operatingSystem": "Web browser (Windows, macOS, Linux, Android, iOS)", "description": "Type directly on the page and get exactly that as a PDF with real, selectable text that applicant tracking systems can read. Includes a matching cover letter.", "image": "https://editor-free.com/assets/og/resume.png", "featureList": ["10 ATS-safe templates, switch any time", "ATS check with keyword match for a job ad", "Fit to one page, fonts, colours and photo", "Matching cover letter in the same design", "Import an existing PDF resume or JSON Resume"], "inLanguage": ["en", "de", "fr", "es", "cs", "pl"], "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "publisher": {"@type": "Organization", "name": "editor-free.com", "url": "https://editor-free.com/"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "editor-free.com", "item": "https://editor-free.com/"}, {"@type": "ListItem", "position": 2, "name": "Resume Studio", "item": "https://editor-free.com/resume/"}]}]}</script>
-  <script>window.__seoTitle = document.title;</script>
+  <script>window.__seoTitle = document.title;
+  // Light or dark before the first paint; ../shared/theme.js takes over from here.
+  try { const s = localStorage.getItem('editorfree.theme'); document.documentElement.dataset.theme = s === 'dark' || (s !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'; } catch {}</script>
   <meta name="app-id" content="resumestudio">
   <link rel="stylesheet" href="../shared/suite.css">
   <script type="module" src="../shared/suite.js"></script>

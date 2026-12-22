@@ -17,7 +17,9 @@
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "SoftwareApplication", "name": "Spreadsheet Studio", "url": "https://editor-free.com/spreadsheet/", "applicationCategory": "BusinessApplication", "operatingSystem": "Web browser (Windows, macOS, Linux, Android, iOS)", "description": "A full spreadsheet with formulas, formatting and charts that opens and saves Excel files. Calculate budgets, invoices and reports without installing anything.", "image": "https://editor-free.com/assets/og/spreadsheet.png", "featureList": ["Open and save XLSX, XLS, ODS, CSV and TSV", "180 functions incl. VLOOKUP, XLOOKUP and SUMIFS", "Sort, filter, conditional formatting and dropdowns", "Live charts and 8 ready-made templates", "Clean CSV files, merge workbooks and export PDF"], "inLanguage": ["en", "de", "fr", "es", "cs", "pl"], "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "publisher": {"@type": "Organization", "name": "editor-free.com", "url": "https://editor-free.com/"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "editor-free.com", "item": "https://editor-free.com/"}, {"@type": "ListItem", "position": 2, "name": "Spreadsheet Studio", "item": "https://editor-free.com/spreadsheet/"}]}]}</script>
-  <script>window.__seoTitle = document.title;</script>
+  <script>window.__seoTitle = document.title;
+  // Light or dark before the first paint; ../shared/theme.js takes over from here.
+  try { const s = localStorage.getItem('editorfree.theme'); document.documentElement.dataset.theme = s === 'dark' || (s !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'; } catch {}</script>
   <meta name="app-id" content="spreadsheetstudio">
   <link rel="stylesheet" href="../shared/suite.css">
   <script type="module" src="../shared/suite.js"></script>

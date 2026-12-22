@@ -17,7 +17,9 @@
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "SoftwareApplication", "name": "Font Studio", "url": "https://editor-free.com/font/", "applicationCategory": "DesignApplication", "operatingSystem": "Web browser (Windows, macOS, Linux, Android, iOS)", "description": "Draw a font from scratch, start from a finished design or turn your handwriting into letters. Open existing fonts to change letters, spacing and names, or convert them for the web.", "image": "https://editor-free.com/assets/og/font.png", "featureList": ["9 editable font templates with weight, width and slant", "Pen, brush and shapes; trace letters from a photo or SVG", "Build accented letters, set spacing and kerning", "Convert TTF, OTF, WOFF and WOFF2, many at once", "Smaller web fonts, CSS kit and static cuts of variable fonts"], "inLanguage": ["en", "de", "fr", "es", "cs", "pl"], "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "publisher": {"@type": "Organization", "name": "editor-free.com", "url": "https://editor-free.com/"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "editor-free.com", "item": "https://editor-free.com/"}, {"@type": "ListItem", "position": 2, "name": "Font Studio", "item": "https://editor-free.com/font/"}]}]}</script>
-  <script>window.__seoTitle = document.title;</script>
+  <script>window.__seoTitle = document.title;
+  // Light or dark before the first paint; ../shared/theme.js takes over from here.
+  try { const s = localStorage.getItem('editorfree.theme'); document.documentElement.dataset.theme = s === 'dark' || (s !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'; } catch {}</script>
   <meta name="app-id" content="fontstudio">
   <link rel="stylesheet" href="../shared/suite.css">
   <script type="module" src="../shared/suite.js"></script>

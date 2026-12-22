@@ -8,6 +8,7 @@ import { $, el, showMenu, closeMenus, toast, dialog, confirmDialog, progress, do
 import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
 import { registerExport, pdfPrintItems } from '../../shared/export.js';
+import { getTheme, setTheme, onThemeChange } from '../../shared/theme.js';
 import { TextDoc, uid, indentLabel } from './doc.js';
 import { Viewer } from './viewer.js';
 import { Sidebar } from './sidebar.js';
@@ -32,7 +33,7 @@ const app = {
 };
 tools.initTools(app);
 
-applyTheme(prefs('theme') || 'system');
+applyTheme(getTheme());
 initTooltips();
 document.body.classList.toggle('mac', isMac);
 if (prefs('inspector') === false) document.body.classList.add('insp-collapsed');
@@ -726,9 +727,9 @@ function menus() {
       { label: 'Tools panel', icon: 'panelRight', key: 'F6', action: toggleInspector, checked: () => !document.body.classList.contains('insp-collapsed') },
       '-',
       { label: 'Theme', icon: 'palette', submenu: [
-        { label: 'Light', checked: () => (prefs('theme') || 'system') === 'light', action: () => applyTheme('light') },
-        { label: 'Dark', checked: () => prefs('theme') === 'dark', action: () => applyTheme('dark') },
-        { label: 'Same as system', checked: () => (prefs('theme') || 'system') === 'system', action: () => applyTheme('system') },
+        { label: 'Light', checked: () => getTheme() === 'light', action: () => applyTheme('light') },
+        { label: 'Dark', checked: () => getTheme() === 'dark', action: () => applyTheme('dark') },
+        { label: 'Same as system', checked: () => getTheme() === 'system', action: () => applyTheme('system') },
       ] },
       { label: 'Full screen', icon: 'fullscreen', key: 'F11', action: toggleFullscreen },
     ]],
@@ -978,7 +979,7 @@ function toggleFullscreen() {
 }
 
 function applyTheme(theme) {
-  prefs('theme', theme);
+  setTheme(theme);
   const dark = theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
   const changed = document.documentElement.dataset.theme !== (dark ? 'dark' : 'light');
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
@@ -986,7 +987,7 @@ function applyTheme(theme) {
   if (btn) { btn.innerHTML = icon(dark ? 'sun' : 'moon', 16); btn.dataset.tip = dark ? 'Light mode' : 'Dark mode'; btn.setAttribute('aria-label', t(dark ? 'Light mode' : 'Dark mode')); }
   if (changed && typeof viewer !== 'undefined' && state.active?.viewMode === 'markdownSplit') { viewer.preview.ready = false; viewer.updatePreview(); }
 }
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applyTheme(prefs('theme') || 'system'));
+onThemeChange(applyTheme);
 $('#themeBtn').addEventListener('click', () => applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
 
 (() => {

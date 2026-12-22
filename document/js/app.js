@@ -7,6 +7,7 @@ import { $, el, showMenu, closeMenus, toast, dialog, confirmDialog, progress, do
 import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
 import { registerExport, pdfPrintItems, savePdf } from '../../shared/export.js';
+import { getTheme, setTheme, onThemeChange } from '../../shared/theme.js';
 import { WordDoc, uid } from './doc.js';
 import { readDocx, MIME } from './docx-read.js';
 import { writeDocx, DOCX_MIME } from './docx-write.js';
@@ -37,7 +38,7 @@ const app = { editor, sidebar, inspector, actions, addDoc, saveFile };
 tools.initTools(app);
 editor.author = prefs('author') || '';
 
-applyTheme(prefs('theme') || 'system');
+applyTheme(getTheme());
 initTooltips();
 document.body.classList.toggle('mac', isMac);
 if (prefs('inspector') === false) document.body.classList.add('insp-collapsed');
@@ -487,7 +488,7 @@ function menus() {
       { label: 'Formatting marks', icon: 'marks', key: 'F8', action: toggleMarks, checked: () => editor.stage.classList.contains('marks') },
       { label: 'Sidebar', icon: 'panelLeft', key: 'F4', action: toggleSidebar, checked: () => !document.body.classList.contains('side-collapsed') },
       { label: 'Properties panel', icon: 'panelRight', key: 'F6', action: toggleInspector, checked: () => !document.body.classList.contains('insp-collapsed') },
-      { label: 'Theme', icon: 'palette', submenu: [['light', 'Light'], ['dark', 'Dark'], ['system', 'Same as system']].map(([v, label]) => ({ label, checked: () => (prefs('theme') || 'system') === v, action: () => applyTheme(v) })) },
+      { label: 'Theme', icon: 'palette', submenu: [['light', 'Light'], ['dark', 'Dark'], ['system', 'Same as system']].map(([v, label]) => ({ label, checked: () => getTheme() === v, action: () => applyTheme(v) })) },
       { label: 'Full screen', icon: 'fullscreen', key: 'F11', action: toggleFullscreen },
     ]],
     ['Insert', insertItems()],
@@ -766,13 +767,13 @@ function toggleFullscreen() {
 }
 
 function applyTheme(theme) {
-  prefs('theme', theme);
+  setTheme(theme);
   const dark = theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   const btn = $('#themeBtn');
   if (btn) { btn.innerHTML = icon(dark ? 'sun' : 'moon', 16); btn.dataset.tip = dark ? 'Light mode' : 'Dark mode'; }
 }
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applyTheme(prefs('theme') || 'system'));
+onThemeChange(applyTheme);
 $('#themeBtn').addEventListener('click', () => applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
 
 // Sidebar splitter

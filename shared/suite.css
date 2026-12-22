@@ -57,12 +57,6 @@ body.mobile .ef-export span, body.mobile .ef-export svg:last-child { display: no
 .suite-app:focus-visible { box-shadow: 0 0 0 2px var(--accent); }
 .suite-app.cur { background: var(--accent-soft); }
 .suite-app span { font-size: 11.5px; line-height: 1.2; }
-.suite-foot {
-  display: flex; justify-content: flex-end; gap: 14px; margin-top: 8px; padding: 8px 4px 0;
-  border-top: 1px solid var(--border-soft); font-size: 12px;
-}
-.suite-foot a { color: var(--text-2); text-decoration: none; cursor: default; }
-.suite-foot a:hover { color: var(--accent-text); text-decoration: underline; }
 .suite-lang-pop { width: 210px; padding: 6px; }
 .suite-lang-item {
   display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 8px; border: 0; border-radius: 6px;

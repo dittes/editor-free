@@ -17,7 +17,9 @@
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "SoftwareApplication", "name": "E-book Studio", "url": "https://editor-free.com/ebook/", "applicationCategory": "DesignApplication", "operatingSystem": "Web browser (Windows, macOS, Linux, Android, iOS)", "description": "Write a new e-book, turn a Word or Markdown manuscript into EPUB, or edit an EPUB you already have. Design the cover, let the table of contents build itself and check the book before you publish.", "image": "https://editor-free.com/assets/og/ebook.png", "featureList": ["Edit EPUB 2 and EPUB 3 files as text or as code", "Word, Markdown, HTML and text to EPUB, chapters included", "Cover designer with eight layouts", "Automatic or hand-made table of contents, footnotes", "Book check, e-reader preview, export as EPUB, PDF and HTML"], "inLanguage": ["en", "de", "fr", "es", "cs", "pl"], "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "publisher": {"@type": "Organization", "name": "editor-free.com", "url": "https://editor-free.com/"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "editor-free.com", "item": "https://editor-free.com/"}, {"@type": "ListItem", "position": 2, "name": "E-book Studio", "item": "https://editor-free.com/ebook/"}]}]}</script>
-  <script>window.__seoTitle = document.title;</script>
+  <script>window.__seoTitle = document.title;
+  // Light or dark before the first paint; ../shared/theme.js takes over from here.
+  try { const s = localStorage.getItem('editorfree.theme'); document.documentElement.dataset.theme = s === 'dark' || (s !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'; } catch {}</script>
   <meta name="app-id" content="ebookstudio">
   <link rel="stylesheet" href="../shared/suite.css">
   <script type="module" src="../shared/suite.js"></script>

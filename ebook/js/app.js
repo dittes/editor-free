@@ -7,6 +7,7 @@ import { $, el, showMenu, closeMenus, toast, dialog, confirmDialog, progress, do
 import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
 import { registerExport, pdfPrintItems } from '../../shared/export.js';
+import { getTheme, setTheme, onThemeChange } from '../../shared/theme.js';
 import { BookDoc } from './doc.js';
 import { readEpub, uid, extOf } from './epub.js';
 import { KINDS, GROUPS } from './templates.js';
@@ -34,7 +35,7 @@ const { writer } = viewer;
 const app = { viewer, sidebar, inspector, actions, addDoc, saveFile };
 tools.initTools(app);
 
-applyTheme(prefs('theme') || 'system');
+applyTheme(getTheme());
 initTooltips();
 document.body.classList.toggle('mac', isMac);
 if (prefs('inspector') === false) document.body.classList.add('insp-collapsed');
@@ -621,7 +622,7 @@ function menus() {
       '-',
       { label: 'Sidebar', icon: 'panelLeft', key: 'F4', action: toggleSidebar, checked: () => !document.body.classList.contains('side-collapsed') },
       { label: 'Properties panel', icon: 'panelRight', key: 'F6', action: toggleInspector, checked: () => !document.body.classList.contains('insp-collapsed') },
-      { label: 'Theme', icon: 'palette', submenu: [['light', 'Light'], ['dark', 'Dark'], ['system', 'Same as system']].map(([v, label]) => ({ label, checked: () => (prefs('theme') || 'system') === v, action: () => applyTheme(v) })) },
+      { label: 'Theme', icon: 'palette', submenu: [['light', 'Light'], ['dark', 'Dark'], ['system', 'Same as system']].map(([v, label]) => ({ label, checked: () => getTheme() === v, action: () => applyTheme(v) })) },
       { label: 'Full screen', icon: 'fullscreen', key: 'F11', action: toggleFullscreen },
     ]],
     ['Insert', insertItems()],
@@ -876,13 +877,13 @@ function toggleFullscreen() {
 }
 
 function applyTheme(theme) {
-  prefs('theme', theme);
+  setTheme(theme);
   const dark = theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   const btn = $('#themeBtn');
   if (btn) { btn.innerHTML = icon(dark ? 'sun' : 'moon', 16); btn.dataset.tip = dark ? 'Light mode' : 'Dark mode'; }
 }
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applyTheme(prefs('theme') || 'system'));
+onThemeChange(applyTheme);
 $('#themeBtn').addEventListener('click', () => applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
 
 // Sidebar splitter

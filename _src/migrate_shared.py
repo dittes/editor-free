@@ -8,11 +8,14 @@ For each app folder it
   - reduces css/app.css to the app's accent colours and links ../shared/app.css first,
   - adds the shared files to sw.js and bumps its cache version,
   - adds Privacy and Imprint to the Help menu and the strings the shared ui.js needs to every table,
+  - uses the light/dark setting shared by the whole suite (migrate_theme.py),
   - makes start.command serve the whole suite so ../shared/ resolves locally.
 App names and app-id come from the folder name (photo -> photostudio).
 """
 import re, sys
 from pathlib import Path
+
+from migrate_theme import migrate_theme
 
 ROOT = Path(__file__).resolve().parent.parent
 SHARED_CSS = (ROOT / "shared" / "app.css").read_text(encoding="utf-8").splitlines()
@@ -116,6 +119,7 @@ def migrate(app):
             p.write_text(s2, encoding="utf-8")
 
     (d / "start.command").write_text(START.format(name=name, id=app), encoding="utf-8")
+    migrate_theme(app)
     print("migrated", app)
 
 

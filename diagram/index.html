@@ -17,7 +17,9 @@
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "SoftwareApplication", "name": "Diagram Studio", "url": "https://editor-free.com/diagram/", "applicationCategory": "DesignApplication", "operatingSystem": "Web browser (Windows, macOS, Linux, Android, iOS)", "description": "Draw flowcharts, mind maps, org charts and network diagrams. Connectors find their own way around shapes, trees lay themselves out, and a text list or CSV becomes a finished diagram.", "image": "https://editor-free.com/assets/og/diagram.png", "featureList": ["Connectors that route themselves, automatic layout", "Mind maps and org charts by keyboard: Tab and Enter", "Opens draw.io, Mermaid, CSV and text outlines", "10 templates, 7 themes and over 300 icons", "Export as SVG, PNG, WebP, PDF, draw.io and Mermaid"], "inLanguage": ["en", "de", "fr", "es", "cs", "pl"], "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "publisher": {"@type": "Organization", "name": "editor-free.com", "url": "https://editor-free.com/"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "editor-free.com", "item": "https://editor-free.com/"}, {"@type": "ListItem", "position": 2, "name": "Diagram Studio", "item": "https://editor-free.com/diagram/"}]}]}</script>
-  <script>window.__seoTitle = document.title;</script>
+  <script>window.__seoTitle = document.title;
+  // Light or dark before the first paint; ../shared/theme.js takes over from here.
+  try { const s = localStorage.getItem('editorfree.theme'); document.documentElement.dataset.theme = s === 'dark' || (s !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'; } catch {}</script>
   <meta name="app-id" content="diagramstudio">
   <link rel="stylesheet" href="../shared/suite.css">
   <script type="module" src="../shared/suite.js"></script>
