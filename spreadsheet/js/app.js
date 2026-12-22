@@ -203,11 +203,15 @@ async function blobFor(doc, format) {
   return (await tools.exportAs(doc, fmt)).blob;
 }
 
+/** A text file would lose the pivot table, or worse, put it in place of the data it was made from. */
+const needsXlsx = doc => ['csv', 'tsv', 'json'].includes(doc.format) && doc.sheets.some(s => s.pivots.length);
+
 async function save() {
   const doc = state.active;
   if (!doc) return false;
   if (viewer.editing) viewer.commitEdit(0, 0);
   const fmt = doc.format === 'xlsm' ? 'xlsx' : doc.format;
+  if (needsXlsx(doc)) return saveAs();
   if (doc.fileHandle?.createWritable && !doc.isNew && WRITABLE.includes(fmt)) {
     if ((fmt === 'csv' || fmt === 'tsv') && doc.sheets.length > 1 && !doc.csvWarned) {
       doc.csvWarned = true;
@@ -234,7 +238,8 @@ async function saveAs(format = null) {
   const doc = state.active;
   if (!doc) return false;
   if (viewer.editing) viewer.commitEdit(0, 0);
-  const fmt = format || (WRITABLE.includes(doc.format) ? doc.format : 'xlsx');
+  const keepPivot = !format && needsXlsx(doc);
+  const fmt = format || (WRITABLE.includes(doc.format) && !keepPivot ? doc.format : 'xlsx');
   const p = progress('Saving…');
   let blob;
   try { blob = await blobFor(doc, fmt); } catch (err) { p.done(); toast(t('Saving failed: {msg}', { msg: err.message }), { kind: 'error' }); return false; } finally { p.done(); }
@@ -244,6 +249,7 @@ async function saveAs(format = null) {
   else { doc.name = `${ops.stem(doc.name)}.${fmt}`; doc.format = fmt; }
   doc.markSaved();
   if (fmt === 'ods') odsNote(doc);
+  if (keepPivot) toast(t('Saved as an .xlsx file, because a text file cannot hold a pivot table.'), { timeout: 5000 });
   return true;
 }
 

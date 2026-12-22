@@ -57,7 +57,7 @@ export class Inspector {
   selKey() { const s = this.doc?.selection; return s ? `${this.doc.activeSheetId}|${s.r1}|${s.c1}|${s.r2}|${s.c2}` : ''; }
 
   pivotTabs() {
-    return el('div.pv-tabs', segmented([['pivot', 'Pivot table'], ['cells', 'Cells']], state.pivotTab, v => { state.pivotTab = v; this.render(); }));
+    return el('div.pv-tabs', segmented([['pivot', 'Pivot'], ['cells', 'Cells']], state.pivotTab, v => { state.pivotTab = v; this.render(); }));
   }
 
   renderPivot(p) {

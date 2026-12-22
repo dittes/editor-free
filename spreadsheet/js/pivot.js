@@ -621,6 +621,8 @@ export function suggest(fields) {
     if (top.distinct <= 12) add(t('{value} by {field} and {other}', { value: mName, field: side.name, other: top.name }), p => { measure(p); addField(p, 'rows', side); addField(p, 'cols', top); });
   }
   if (b) add(t('{value} by {field}', { value: mName, field: b.name }), p => { const v = measure(p); addField(p, 'rows', b).sort = { by: v.id, desc: true }; });
-  if (a && main) add(t('Number of rows and average by {field}', { field: a.name }), p => { addField(p, 'rows', a); addField(p, 'values', a, { agg: 'count' }); addField(p, 'values', main, { agg: 'average' }); });
+  // Counting skips empty cells, so rows are counted in a column that has none
+  const full = [a, main, ...fields].find(f => f && !f.blank);
+  if (a && main && full) add(t('Number of rows and average by {field}', { field: a.name }), p => { addField(p, 'rows', a); addField(p, 'values', full, { agg: 'count' }); addField(p, 'values', main, { agg: 'average' }); });
   return out.slice(0, 5);
 }

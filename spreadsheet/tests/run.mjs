@@ -5,7 +5,7 @@
 //   node tests/run.mjs [http://localhost:8130/spreadsheet/]
 //
 // Set CHROME=/path/to/chrome and PLAYWRIGHT=/path/to/playwright-core/index.mjs if needed.
-// SECTIONS=desktop,dark,phone,lang runs only some parts.
+// SECTIONS=desktop,pivot,dark,phone,lang runs only some parts.
 
 import fs from 'fs';
 import path from 'path';
@@ -16,7 +16,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const OUT = path.join(here, 'out');
 fs.mkdirSync(OUT, { recursive: true });
 const URL_ = process.argv[2] || 'http://localhost:8130/spreadsheet/';
-const SECTIONS = (process.env.SECTIONS || 'desktop,dark,phone,lang').split(',');
+const SECTIONS = (process.env.SECTIONS || 'desktop,pivot,dark,phone,lang').split(',');
 const pw = await import(process.env.PLAYWRIGHT || 'playwright-core');
 const { chromium, devices } = pw.default || pw;
 const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined });
@@ -39,6 +39,17 @@ const verify = (...args) => {
 fs.writeFileSync(path.join(OUT, 'people.csv'), 'Name,City,Score\n Ann ,Berlin,10\nBob,Paris,7\nAnn,Berlin,10\n\nCara,Prague,12\nbob,paris,7\n');
 fs.writeFileSync(path.join(OUT, 'q1.csv'), 'Region,Sales\nNorth,100\nSouth,80\n');
 fs.writeFileSync(path.join(OUT, 'q2.csv'), 'Region,Sales\nNorth,120\nEast,60\n');
+// Orders for the pivot tables: mixed case, an empty region, dates over two years
+{
+  let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, pick = a => a[Math.floor(rnd() * a.length)];
+  let csv = 'Date,Region,Product,Units,Revenue\n';
+  for (let i = 0; i < 300; i++) {
+    const units = 1 + Math.floor(rnd() * 20);
+    csv += `${new Date(Date.UTC(2024, 6, 1) + Math.floor(i * 1.7) * 86400000).toISOString().slice(0, 10)},${pick(['North', 'South', 'west', 'West', 'East', ''])},${pick(['Pen', 'Book', 'Lamp'])},${units},$${(units * rnd() * 30).toFixed(2)}\n`;
+  }
+  fs.writeFileSync(path.join(OUT, 'orders.csv'), csv);
+}
 
 async function newPage({ lang = 'en', theme = 'light', mobile = false } = {}) {
   const ctx = await browser.newContext(mobile ? { ...devices['Pixel 7'], acceptDownloads: true } : { viewport: { width: 1440, height: 900 }, acceptDownloads: true });
@@ -49,7 +60,7 @@ async function newPage({ lang = 'en', theme = 'light', mobile = false } = {}) {
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   page.on('pageerror', e => errors.push(`pageerror: ${e.message}\n${e.stack}`));
   await page.addInitScript(([lang, theme]) => {
-    localStorage.setItem('sheetstudio.lang', lang);
+    localStorage.setItem('editorfree.lang', lang);
     localStorage.setItem('sheetstudio.theme', JSON.stringify(theme));
     Object.defineProperty(window, 'showSaveFilePicker', { value: undefined });
     Object.defineProperty(window, 'showOpenFilePicker', { value: undefined });
@@ -374,6 +385,190 @@ if (SECTIONS.includes('desktop')) {
   await page.context().close();
 }
 
+// ─── Pivot tables ─────────────────────────────────────────────────────────────
+if (SECTIONS.includes('pivot')) {
+  const page = await newPage();
+  /** The active sheet's pivot as plain data, and its grid as text. */
+  const pivot = () => S(page, () => {
+    const d = window.sheetStudio.state.active, p = d.sheet.pivots[0];
+    if (!p) return null;
+    const rows = [];
+    for (let r = p.out.r1; r <= p.out.r2; r++) { rows.push([]); for (let c = p.out.c1; c <= p.out.c2; c++) rows.at(-1).push(d.display(r, c).text); }
+    return { rows, out: p.out, src: p.src, sel: p.sel, error: p.error || null, fields: { rows: p.rows.map(x => x.g || x.f), cols: p.cols.map(x => x.g || x.f), filters: p.filters.map(x => x.f), values: p.values.map(v => v.agg) } };
+  });
+  const row = (p, label) => p.rows.find(r => r[0].trim() === label);
+  const num = s => +s.replace(/[$,]/g, '');
+  const chip = (zone, n = 1) => page.click(`.pv-zone[data-zone="${zone}"] .pv-chip:nth-child(${n})`);
+  const pick = async (...labels) => {
+    for (const [i, label] of labels.entries()) {
+      const item = page.locator('.menu .menu-item', { has: page.locator(`.mi-label:text-is("${label}")`) }).last();
+      if (i < labels.length - 1) await item.hover(); else await item.click();
+      await page.waitForTimeout(80);
+    }
+  };
+
+  await step('pivot: dialog finds the whole table and suggests layouts', async () => {
+    await openFile(page, 'orders.csv');
+    await page.click('.tb-btn[data-id="pivot"]');
+    await page.waitForSelector('.pv-card');
+    assert((await page.inputValue('.pv-dialog .input.mono')).endsWith('!A1:E301'), 'source ' + await page.inputValue('.pv-dialog .input.mono'));
+    const cards = await page.$$eval('.pv-card strong', n => n.map(x => x.textContent));
+    assert(cards.includes('Revenue by Region and Product'), cards.join(' | '));
+    await page.screenshot({ path: path.join(OUT, 'pivot-dialog.png') });
+    await page.click('.pv-card:has-text("Revenue by Region and Product")');
+    await dialogBtn(page, 'Create');
+    await page.waitForSelector('.pv-panel');
+    const p = await pivot();
+    eq(JSON.stringify(p.fields), JSON.stringify({ rows: [1], cols: [2], filters: [], values: ['sum'] }), 'fields');
+    eq(p.rows.filter(r => /^west$/i.test(r[0].trim())).length, 1, 'west and West are one entry');
+    assert(row(p, '(blank)'), 'orders without a region are kept');
+    await page.screenshot({ path: path.join(OUT, 'pivot-panel.png') });
+    return cards.join(' | ');
+  });
+
+  await step('pivot: totals agree with a separate calculation, saved as a live Excel pivot', async () => {
+    const file = await download(page, () => page.keyboard.press('Control+s'), 'orders-pivot.xlsx');
+    assert(await S(page, () => window.sheetStudio.state.active.name) === 'orders.xlsx', 'a CSV with a pivot is saved as .xlsx');
+    return verify('pivot', file, 'orders', 'Pivot', 'Region', 'Product', 'Revenue', 'sum');
+  });
+
+  await step('pivot: follows edits and new rows in the source, one undo step', async () => {
+    const before = num(row(await pivot(), 'Grand total').at(-1));
+    await S(page, () => { const s = window.sheetStudio; s.viewer.showSheet(s.state.active.sheets[0].id); });
+    await typeIn(page, 'B302', 'Island');
+    await typeIn(page, 'C302', 'Pen');
+    await typeIn(page, 'E302', '1000');
+    await S(page, () => { const s = window.sheetStudio; s.viewer.showSheet(s.state.active.sheets[1].id); });
+    let p = await pivot();
+    eq(p.src.r2, 301, 'source has grown');
+    eq(num(row(p, 'Island').at(-1)), 1000, 'new region');
+    assert(Math.abs(num(row(p, 'Grand total').at(-1)) - before - 1000) < 0.011, 'grand total');
+    await page.keyboard.press('Control+z');
+    await S(page, () => { const s = window.sheetStudio; s.viewer.showSheet(s.state.active.sheets[1].id); });
+    p = await pivot();
+    assert(Math.abs(num(row(p, 'Grand total').at(-1)) - before) < 0.011, 'undone');
+    await page.keyboard.press('Control+y');
+    await S(page, () => { const s = window.sheetStudio; s.viewer.showSheet(s.state.active.sheets[1].id); });
+    eq(num(row(await pivot(), 'Island').at(-1)), 1000, 'redone');
+  });
+
+  await step('pivot: calculated cells cannot be overwritten', async () => {
+    await clickCell(page, 'B4');
+    const was = await cellText(page, 'B4');
+    await page.keyboard.type('9');
+    await page.keyboard.press('Enter');
+    eq(await cellText(page, 'B4'), was, 'value kept');
+    await page.waitForSelector('.toast:has-text("belong to a pivot table")');
+  });
+
+  await step('pivot: tick, drag, group by month, average, share of total, sort', async () => {
+    await clickCell(page, 'A2');
+    await page.click('.pv-field:has-text("Product") input');
+    eq((await pivot()).fields.cols.length, 0, 'product removed');
+    await page.dragAndDrop('.pv-field:has-text("Date")', '.pv-zone[data-zone="cols"]');
+    await page.waitForTimeout(100);
+    eq((await pivot()).fields.cols.join(), 'years,months', 'dates are grouped when dropped');
+    await chip('cols', 2); await pick('Month');
+    eq((await pivot()).fields.cols.join(), 'years', 'months off');
+    await page.dragAndDrop('.pv-zone[data-zone="cols"] .pv-chip', '.pv-zone[data-zone="rows"]', { targetPosition: { x: 60, y: 48 } });
+    await page.waitForTimeout(100);
+    eq((await pivot()).fields.rows.join(), '1,years', 'dragged below Region');
+    await chip('values'); await pick('Average');
+    eq((await pivot()).fields.values.join(), 'average', 'average');
+    await chip('values'); await pick('Sum');
+    await chip('values'); await pick('Show as', '% of grand total');
+    eq(row(await pivot(), 'Grand total').at(-1), '100.00%', 'share');
+    await chip('values'); await pick('Show as', 'Plain value');
+    await chip('rows', 2); await pick('Remove field');
+    await chip('rows'); await pick('Sum of Revenue: largest first');
+    const v = (await pivot()).rows.slice(1, -1).map(r => num(r[1]));
+    assert(v.every((x, i) => !i || x <= v[i - 1]), 'sorted ' + v);
+    await page.screenshot({ path: path.join(OUT, 'pivot-edited.png') });
+  });
+
+  await step('pivot: filter dialog', async () => {
+    const n = (await pivot()).rows.length;
+    await chip('rows'); await pick('Filter entries…');
+    await page.waitForSelector('.pv-items');
+    await page.click('.pv-items .check:has-text("North")');
+    await dialogBtn(page, 'Apply');
+    await page.waitForTimeout(100);
+    const p = await pivot();
+    eq(p.rows.length, n - 1, 'one row less');
+    assert(!row(p, 'North') && await page.isVisible('.pv-filtered'), 'North hidden, chip marked');
+    await page.keyboard.press('Control+z');
+    eq((await pivot()).rows.length, n, 'undo');
+  });
+
+  await step('pivot: double-click shows the rows behind a value', async () => {
+    const p = await pivot(), r = p.rows.findIndex(x => x[0].trim() === 'South'), want = num(p.rows[r][1]);
+    const at = await cellPoint(page, `B${p.out.r1 + r + 1}`);
+    await page.mouse.dblclick(at.x, at.y);
+    await page.waitForTimeout(150);
+    await page.screenshot({ path: path.join(OUT, 'pivot-details.png') });
+    const got = await S(page, () => { const d = window.sheetStudio.state.active, u = d.usedRange(); let sum = 0; const regions = new Set(); for (let i = 1; i <= u.r2; i++) { sum += d.sheet.cells.get(`${i}:4`)?.value || 0; regions.add(d.sheet.cells.get(`${i}:1`)?.value); } return { name: d.sheet.name, sum, regions: [...regions] }; });
+    eq(got.name, 'Details', 'sheet');
+    eq(got.regions.join(), 'South', 'regions');
+    assert(Math.abs(got.sum - want) < 0.006, `${got.sum} != ${want}`);
+    await page.keyboard.press('Control+z');
+  });
+
+  await step('pivot: chart follows the pivot', async () => {
+    await S(page, () => { const s = window.sheetStudio; s.viewer.showSheet(s.state.active.sheets[1].id); });
+    await clickCell(page, 'A2');
+    await page.click('.pv-panel .btn:has-text("Chart")');
+    await page.waitForTimeout(200);
+    const ch = await S(page, () => { const s = window.sheetStudio.state.active.sheet; return { n: s.charts.length, linked: s.charts[0].pivot === s.pivots[0].id }; });
+    assert(ch.n === 1 && ch.linked, JSON.stringify(ch));
+    await page.screenshot({ path: path.join(OUT, 'pivot-chart.png') });
+    await S(page, () => window.sheetStudio.viewer.selectChart(null));
+  });
+
+  await step('pivot: renamed source, reopened file stays live', async () => {
+    await S(page, () => { const d = window.sheetStudio.state.active; d.change('Rename sheet', () => d.renameSheet(d.sheets[0], "Bob's orders")); });
+    const before = await pivot();
+    const file = await download(page, () => page.keyboard.press('Control+s'), 'orders-pivot2.xlsx');
+    verify('pivot', file, "Bob's orders", 'Pivot', 'Region', '-', 'Revenue', 'sum');
+    await openFile(page, 'orders-pivot2.xlsx');
+    await S(page, () => { const s = window.sheetStudio; s.viewer.showSheet(s.state.active.sheets[1].id); });
+    const again = await pivot();
+    eq(JSON.stringify(again.rows), JSON.stringify(before.rows), 'same table');
+    await S(page, () => { const d = window.sheetStudio.state.active; d.change('x', () => d.setCell(301, 4, { raw: '5', value: 5 }, d.sheets[0])); });
+    eq(num(row(await pivot(), 'Island').at(-1)), 5, 'still live');
+  });
+
+  await step('pivot: delete removes the table only', async () => {
+    await clickCell(page, 'A2');
+    await page.click('.pv-panel .btn:has-text("Delete pivot table")');
+    eq(await pivot(), null, 'pivot');
+    eq(await cellText(page, 'A2'), '', 'cells');
+    eq(await S(page, () => window.sheetStudio.state.active.sheets[0].cells.size > 1000), true, 'source kept');
+    await page.keyboard.press('Control+z');
+    assert(row(await pivot(), 'Grand total'), 'undo brings it back');
+    assert(!page.errors.length, page.errors.join('\n'));
+  });
+  await page.context().close();
+
+  for (const mobile of [false, true]) {
+    const p2 = await newPage({ theme: 'dark', mobile });
+    await step(`pivot: dark${mobile ? ' phone' : ''} dialog and panel`, async () => {
+      await S(p2, async csv => { await window.sheetStudio.openFile(new File([csv], 'orders.csv')); }, fs.readFileSync(path.join(OUT, 'orders.csv'), 'utf8'));
+      await p2.waitForTimeout(300);
+      await S(p2, () => { window.sheetStudio.tools.pivotDialog(); });
+      await p2.waitForSelector('.pv-card');
+      await p2.waitForTimeout(250);
+      await p2.screenshot({ path: path.join(OUT, `pivot-dark-dialog${mobile ? '-phone' : ''}.png`) });
+      await dialogBtn(p2, 'Create');
+      await p2.waitForSelector('.pv-panel');
+      await p2.waitForTimeout(350);
+      await p2.screenshot({ path: path.join(OUT, `pivot-dark-panel${mobile ? '-phone' : ''}.png`) });
+      assert(await p2.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways scrolling');
+      assert(!p2.errors.length, p2.errors.join('\n'));
+    });
+    await p2.context().close();
+  }
+}
+
 // ─── Dark theme ───────────────────────────────────────────────────────────────
 if (SECTIONS.includes('dark')) {
   const page = await newPage({ theme: 'dark' });
@@ -496,6 +691,28 @@ if (SECTIONS.includes('lang')) {
         await S(page, () => { window.sheetStudio.viewer.selectChart(null); window.sheetStudio.viewer.select({ r1: 1, c1: 1, r2: 4, c2: 3 }); });
         await page.waitForTimeout(150);
         if (lang !== 'en' && !mobile) await page.screenshot({ path: path.join(OUT, `lang-${lang}.png`) });
+        // Pivot tables: dialog, panel, chip menus, filter, context menu
+        await S(page, async csv => { await window.sheetStudio.openFile(new File([csv], 'orders.csv')); }, fs.readFileSync(path.join(OUT, 'orders.csv'), 'utf8'));
+        await page.waitForTimeout(200);
+        await S(page, () => { window.sheetStudio.tools.pivotDialog(); });
+        await page.waitForSelector('.pv-card');
+        await page.click('.pv-card:nth-child(2)');
+        await page.click('.backdrop.show .dlg-footer .btn.primary');
+        await page.waitForSelector('.pv-panel');
+        await page.waitForTimeout(250);
+        if (!mobile) await page.screenshot({ path: path.join(OUT, `lang-pivot-${lang}.png`) });
+        for (const sel of ['.pv-zone[data-zone="rows"] .pv-chip', '.pv-zone[data-zone="values"] .pv-chip', '.pv-zone[data-zone="cols"] .icon-btn', '.pv-field .icon-btn']) {
+          await page.click(sel); await page.waitForTimeout(80);
+          for (const m of await page.$$('.menu .menu-item:has(.mi-key svg)')) { await m.hover().catch(() => {}); await page.waitForTimeout(40); }
+          await page.keyboard.press('Escape');
+        }
+        await S(page, async () => {
+          const d = window.sheetStudio.state.active, U = await import('./js/pivot-ui.js');
+          U.filterDialog(d.sheet.pivots[0].id, d.sheet.pivots[0].rows[0]);
+          import('./js/store.js').then(m => m.emit('ctxmenu', { x: 200, y: 200, kind: 'cell', id: d.sheet.id }));
+        });
+        await page.waitForTimeout(200); await page.keyboard.press('Escape'); await page.waitForTimeout(150); await page.keyboard.press('Escape');
+        await page.waitForTimeout(150);
         await page.keyboard.press('?'); await page.waitForTimeout(100); await page.keyboard.press('Escape');
         const missing = await page.evaluate(() => window.__missingStrings());
         if (missing.length && process.env.MISSING_OUT) fs.writeFileSync(process.env.MISSING_OUT + `-${mobile ? 'm' : 'd'}.json`, JSON.stringify(missing));

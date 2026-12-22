@@ -6,6 +6,7 @@
   verify.py pdf  <file> [pages>=N] [text=...]   also renders it: every letter must be drawn
   verify.py json <file> [key.path=value ...]
   verify.py ods  <file> [sheets=N]
+  verify.py pivot <file> <source sheet> <pivot sheet> <row field> <column field or -> <value field> <sum|count>
 
 Values compare as text (numbers are normalised: 30 == 30.0). A "==" check
 compares the stored formula, e.g. Budget!B8==SUM(B5:B7).
@@ -161,8 +162,54 @@ def cmd_ods(path, *checks):
     return {"sheets": n}
 
 
+def cmd_pivot(path, source, target, row, col, value, agg):
+    """Adds the source rows up again and compares every number the pivot shows."""
+    import openpyxl
+    wb = openpyxl.load_workbook(path, data_only=True)
+    lines = list(wb[source].iter_rows(values_only=True))
+    head = list(lines[0])
+    ri, vi = head.index(row), head.index(value)
+    ci = None if col == "-" else head.index(col)
+    want, seen = {}, set()
+    label = lambda v: "(blank)" if v in (None, "") else str(v).lower()
+    for ln in lines[1:]:
+        if all(v is None for v in ln):
+            continue
+        r, c = label(ln[ri]), "grand total" if ci is None else label(ln[ci])
+        seen.add(r)
+        n = 1 if agg == "count" else (ln[vi] or 0)
+        for k in {(r, c), (r, "grand total"), ("grand total", c), ("grand total", "grand total")}:
+            want[k] = want.get(k, 0) + n
+    ws = wb[target]
+    pv = ws._pivots
+    if len(pv) != 1:
+        fail(f"{len(pv)} pivot tables in {target}")
+    x1, y1, x2, y2 = openpyxl.utils.range_boundaries(pv[0].location.ref)
+    src = pv[0].cache.cacheSource.worksheetSource
+    if src.sheet != source:
+        fail(f"cache source {src.sheet!r} != {source!r}")
+    first_r, first_c = y1 + pv[0].location.firstDataRow, x1 + pv[0].location.firstDataCol
+    checked, rows = 0, set()
+    for y in range(first_r, y2 + 1):
+        r = str(ws.cell(y, x1).value).strip().lower()
+        rows.add(r)
+        for x in range(first_c, x2 + 1):
+            c = "grand total" if ci is None else str(ws.cell(first_r - 1, x).value).strip().lower()
+            got = ws.cell(y, x).value
+            if got is None and (r, c) not in want:
+                continue
+            if (r, c) not in want or abs(want[(r, c)] - (got or 0)) > 1e-6:
+                fail(f"{r} / {c}: {got!r}, expected {want.get((r, c))!r}")
+            checked += 1
+    if rows != seen | {"grand total"}:
+        fail(f"rows {sorted(rows)} != {sorted(seen)}")
+    if checked != len(want):
+        fail(f"{checked} of {len(want)} totals shown")
+    return {"checked": checked, "rows": len(rows), "source": src.ref}
+
+
 if __name__ == "__main__":
     cmd, *args = sys.argv[1:]
-    res = {"xlsx": cmd_xlsx, "csv": cmd_csv, "pdf": cmd_pdf, "json": cmd_json, "ods": cmd_ods}[cmd](*args)
+    res = {"xlsx": cmd_xlsx, "csv": cmd_csv, "pdf": cmd_pdf, "json": cmd_json, "ods": cmd_ods, "pivot": cmd_pivot}[cmd](*args)
     res["ok"] = True
     print(json.dumps(res))
