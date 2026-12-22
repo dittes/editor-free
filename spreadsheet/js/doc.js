@@ -80,6 +80,8 @@ export class WorkbookDoc extends EventTarget {
     this.selection = { ...s.selection };
     this.activeCell = { ...s.activeCell };
     this.engine.rebuildAll();
+    // RAND, NOW… have new values now, and pivots may read them
+    if (this.engine.volatile.size && this.sheets.some(x => x.pivots.length)) this.syncPivots(null);
     for (const sh of this.sheets) this.applyFilter(sh);
   }
 
@@ -173,7 +175,7 @@ export class WorkbookDoc extends EventTarget {
       }
       const touched = this.touched;
       if (!touched.length) break;
-      list = { touched, dirty: this.engine.recalc(touched) };
+      list = { touched, dirty: this.engine.recalc(touched, { volatile: false }) };
     }
     this.touched = outer;
     return locked;

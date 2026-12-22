@@ -1164,8 +1164,11 @@ export class Engine {
     this.run(dirty);
   }
 
-  /** Recalculates the given changed cells [{sheet, r, c}] and everything that depends on them. */
-  recalc(changed) {
+  /**
+   * Recalculates the given changed cells [{sheet, r, c}] and everything that depends on them.
+   * volatile: false leaves RAND, NOW… alone unless they depend on the change (a follow-up of the same edit).
+   */
+  recalc(changed, { volatile = true } = {}) {
     const dirty = new Set();
     const queue = [];
     for (const { sheet, r, c } of changed) {
@@ -1177,7 +1180,7 @@ export class Engine {
       queue.push([s.id, r, c]);
     }
     // Volatile formulas (RAND, NOW…) change on every recalculation, so their dependents must follow.
-    for (const id of this.volatile) {
+    if (volatile) for (const id of this.volatile) {
       dirty.add(id);
       const [sid, rc] = id.split('|');
       const [rr, cc] = unkey(rc);

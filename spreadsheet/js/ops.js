@@ -837,17 +837,28 @@ export function splitColumn(rows, col, delim, { header = false } = {}) {
 /** Many workbooks → one. mode 'sheets' keeps every sheet; 'stack' appends all rows to one sheet (one header). */
 export function mergeWorkbooks(parts, mode = 'sheets') {
   if (mode === 'sheets') {
-    const used = new Set();
+    const used = new Set(), pivotNames = new Set();
     const sheets = [];
-    for (const p of parts) for (const s of p.data.sheets) {
-      let name = (p.data.sheets.length === 1 ? stem(p.name) : `${stem(p.name)} ${s.name}`).replace(/[\\/?*[\]:]/g, ' ').slice(0, 31).trim() || 'Sheet';
-      let n = 2; const base = name.slice(0, 28);
-      while (used.has(name.toLowerCase())) name = `${base} ${n++}`;
-      used.add(name.toLowerCase());
-      // Formulas that point at other sheets of the source can't follow; keep their values
-      for (const [k, cell] of s.cells) if (cell.formula != null && /!/.test(cell.formula)) s.cells.set(k, { ...cell, formula: null, raw: valueText(cell.value) });
-      s.name = name;
-      sheets.push(s);
+    for (const p of parts) {
+      const renamed = new Map();
+      for (const s of p.data.sheets) {
+        let name = (p.data.sheets.length === 1 ? stem(p.name) : `${stem(p.name)} ${s.name}`).replace(/[\\/?*[\]:]/g, ' ').slice(0, 31).trim() || 'Sheet';
+        let n = 2; const base = name.slice(0, 28);
+        while (used.has(name.toLowerCase())) name = `${base} ${n++}`;
+        used.add(name.toLowerCase());
+        // Formulas that point at other sheets of the source can't follow; keep their values
+        for (const [k, cell] of s.cells) if (cell.formula != null && /!/.test(cell.formula)) s.cells.set(k, { ...cell, formula: null, raw: valueText(cell.value) });
+        renamed.set(s.name.toLowerCase(), name);
+        s.name = name;
+        sheets.push(s);
+      }
+      // Pivot tables keep reading their own workbook's sheets
+      for (const s of p.data.sheets) for (const pv of s.pivots || []) {
+        pv.src = { ...pv.src, sheet: renamed.get(pv.src.sheet.toLowerCase()) || pv.src.sheet };
+        const stemName = pv.name; let n = 2;
+        while (pivotNames.has(pv.name.toLowerCase())) pv.name = `${stemName}_${n++}`;
+        pivotNames.add(pv.name.toLowerCase());
+      }
     }
     return { sheets, names: {} };
   }

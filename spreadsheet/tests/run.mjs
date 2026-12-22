@@ -502,6 +502,7 @@ if (SECTIONS.includes('pivot')) {
 
   await step('pivot: double-click shows the rows behind a value', async () => {
     const p = await pivot(), r = p.rows.findIndex(x => x[0].trim() === 'South'), want = num(p.rows[r][1]);
+    await page.waitForSelector('.backdrop', { state: 'detached' });
     const at = await cellPoint(page, `B${p.out.r1 + r + 1}`);
     await page.mouse.dblclick(at.x, at.y);
     await page.waitForTimeout(150);
@@ -547,6 +548,31 @@ if (SECTIONS.includes('pivot')) {
     assert(row(await pivot(), 'Grand total'), 'undo brings it back');
     assert(!page.errors.length, page.errors.join('\n'));
   });
+  await step('pivot: agrees with RAND() in its source, and survives merging workbooks', async () => {
+    const res = await S(page, async () => {
+      const s = window.sheetStudio, { createPivot } = await import('./js/pivot-ui.js');
+      const agree = d => d.sheets.flatMap(x => x.pivots.map(p => [p.error || null, p.src.sheet, d.sheets.find(y => y.name === p.src.sheet).cells.get('1:1').value.toPrecision(12) === x.cells.get('1:1').value.toPrecision(12)]));
+      await s.openFile(new File(['K,V\na,1\n'], 'rnd.csv'));
+      const d = s.state.active, out = [];
+      d.change('x', () => d.setCell(1, 1, { raw: '=RAND()', formula: 'RAND()', value: null }));
+      createPivot(d, { sheet: 'rnd', r1: 0, c1: 0, r2: 1, c2: 1 }, { rows: [{ f: 0, g: null }], values: [{ id: 'v', f: 1, agg: 'sum' }] });
+      out.push(agree(d));
+      d.change('x', () => d.setCell(5, 5, { raw: '1', value: 1 }));
+      out.push(agree(d));
+      d.undo(); out.push(agree(d));
+      d.change('x', () => d.setCell(1, 1, { raw: '3', value: 3, formula: null }, d.sheets[0]));
+      const blob = await s.ops.writeXlsx(d), read = async name => ({ name, data: await s.ops.readWorkbook(new File([blob], name)) });
+      const m = new s.WorkbookDoc('m', s.ops.mergeWorkbooks([await read('a.xlsx'), await read('b.xlsx')], 'sheets'));
+      out.push(agree(m));
+      m.change('x', () => m.setCell(1, 1, { raw: '8', value: 8 }, m.sheets[2]));
+      out.push(agree(m), m.sheets[3].cells.get('1:1').value, m.sheets[1].cells.get('1:1').value);
+      return JSON.stringify(out);
+    });
+    const one = '[[null,"rnd",true]]', two = '[[null,"a rnd",true],[null,"b rnd",true]]';
+    eq(res, `[${one},${one},${one},${two},${two},8,3]`, 'pivots agree with their source');
+    assert(!page.errors.length, page.errors.join('\n'));
+  });
+
   await page.context().close();
 
   for (const mobile of [false, true]) {
