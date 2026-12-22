@@ -88,6 +88,7 @@ class Draw {
     if (time) return { mode: 'thin', every: Math.ceil((widest + fs) / slot), h: size * 1.9, size };
     const two = labels.map(l => wrap(l, size, slot - 4, 2));
     if (two.every((l, i) => l.join(' ') === labels[i])) return { mode: 'two', lines: two, h: size * 3.1, size };
+    if (mini && widest > slot * 1.7) return { mode: 'thin', every: Math.ceil((widest + fs) / slot), h: size * 1.9, size };
     if (mini) return { mode: 'cut', h: size * 1.9, size, w: slot - 3 };
     if (slot < size * 1.05) return { mode: 'thin', every: Math.ceil((Math.min(widest, 90) + fs) / slot), h: size * 1.9, size };
     const max = Math.min(widest, this.h * 0.24);
@@ -257,7 +258,7 @@ function lines(d) {
     else if (!mini && spec.labels !== false && f.series.length === 1 && e) {
       // One line: name its last value and its peak.
       const peak = sr.v.reduce((m, v, i) => (v !== null && (m < 0 || v > sr.v[m]) ? i : m), -1), put = i => { const txt = F.short(sr.v[i]), w = tw(txt, size, true) / 2; sc.text(txt, Math.max(d.x0 + w, Math.min(d.w - d.pad - w, xs[i])), d.Y(clamp(sr.v[i])) - fs * 0.75, size, th.ink, { a: 'middle', b: 1 }); };
-      put(e.i); if (peak >= 0 && Math.abs(xs[peak] - xs[e.i]) > fs * 6) { sc.circle(xs[peak], d.Y(clamp(sr.v[peak])), 4.2, sr.color, { stroke: th.bg, sw: 2 }); put(peak); }
+      if (n <= 60) put(e.i); if (peak >= 0 && (n > 60 || Math.abs(xs[peak] - xs[e.i]) > fs * 6)) { sc.circle(xs[peak], d.Y(clamp(sr.v[peak])), 4.2, sr.color, { stroke: th.bg, sw: 2 }); put(peak); }
     }
   }
   if (!mini) for (let i = 0; i < n; i++) {
@@ -423,7 +424,7 @@ function histogram(d) {
   const lo = Math.floor(v[0] / step + 1e-9) * step, n = Math.max(1, Math.floor((v.at(-1) - lo) / step + 1e-9) + 1), bins = new Array(n).fill(0);
   for (const x of v) bins[Math.min(n - 1, Math.floor((x - lo) / step + 1e-9))]++;
   const F = d.fmt(c), N = formatter(null, spec, d.lang, { count: true });
-  d.frame();
+  d.frame({ right: mini ? 8 : fs });
   d.y1 -= fs * (mini ? 1.7 : 3.4);
   const s = scale(0, Math.max(...bins), mini ? 3 : 5); if (s.step < 1) { s.step = 1; s.ticks = s.ticks.filter(Number.isInteger); }
   d.yAxis(s, N.axis(s.step), { title: spec.yTitle || d.T('Number of values') });
@@ -658,7 +659,7 @@ function map(d) {
     if (has && Math.max(r.w, r.h) * g.k < (mini ? 2.4 : 6)) sc.circle(g.X(r.cx), g.Y(r.cy), mini ? 1.4 : 3.6, c, { stroke: th.ink2, sw: 0.8, tip: { t: nm, r: [[what, F.full(v), c]] } });
   }
   if (wide) { const top = d.y1 - labels.length * fs * 1.6 + fs; labels.forEach((l, i) => { const y = top + (labels.length - 1 - i) * fs * 1.6; sc.rect(d.x0, y - fs * 0.85, fs * 1.1, fs * 1.1, paint(i), { r: 2 }); sc.text(l, d.x0 + fs * 1.7, y, fs, th.ink); }); }
-  if (!mini && hit.map !== 'world' && spec.labels !== false) for (const r of g.s.regions) { const v = val.get(r.id); if (v === undefined) continue; const t = F.short(v), size = fs * 0.88, c = paint(cls(v)); if (tw(t, size, true) < r.w * g.k * 0.72 && r.h * g.k > size * 1.8) sc.text(t, g.X(r.cx), g.Y(r.cy) + size * 0.35, size, inkOn(c), { a: 'middle', b: 1 }); }
+  if (!mini && hit.map !== 'world' && spec.labels !== false) for (const r of g.s.regions) { const v = val.get(r.id); if (v === undefined) continue; const t = F.short(v), size = fs * 0.88, c = paint(cls(v)); if (tw(t, size, true) < r.room * g.k * 0.92 && r.h * g.k > size * 1.8) sc.text(t, g.X(r.cx), g.Y(r.cy) + size * 0.35, size, inkOn(c), { a: 'middle', b: 1 }); }
   const miss = hit.of - hit.hits; if (miss) { const names = [...new Set(f.cats.filter(c => !hit.ids.has(c.k)).map(c => c.label))]; if (names.length) d.note(d.T('Not found on the map: {names}', { names: names.slice(0, 6).join(', ') + (names.length > 6 ? ' …' : '') })); }
   sc.mapId = hit.map;
   return sc;

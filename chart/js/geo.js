@@ -133,10 +133,30 @@ export function shapes(map) {
       if (!big || a > big.a) big = { a, b, pts };
       if (map !== 'europe') { box[0] = Math.min(box[0], b[0]); box[1] = Math.min(box[1], b[1]); box[2] = Math.max(box[2], b[2]); box[3] = Math.max(box[3], b[3]); }
     }
-    if (big) { const [cx, cy] = centre(big.pts); regions.push({ id: r.id, rings, cx, cy, w: big.b[2] - big.b[0], h: big.b[3] - big.b[1] }); }
+    if (big) {
+      // The label sits in the middle of the widest free stretch near the centre.
+      let [cx, cy] = centre(big.pts), room = 0; const mid = cy;
+      for (const y of [mid, mid - (big.b[3] - big.b[1]) * 0.08, mid + (big.b[3] - big.b[1]) * 0.08]) { const [x, w] = chord(big.pts, cx, y); if (w > room * 1.15) { room = w; cy = y; big.x = x; } }
+      cx = big.x ?? cx; regions.push({ id: r.id, rings, cx, cy, w: big.b[2] - big.b[0], h: big.b[3] - big.b[1], room }); }
   }
-  if (map === 'europe') box.splice(0, 4, -0.405, -0.34, 0.33, 0.31);
-  return (cache[map] = { box, regions, clip: map === 'europe' });
+  if (map === 'europe') { box.splice(0, 4, -0.405, -0.36, 0.33, 0.315); for (const r of regions) r.rings = r.rings.map(q => clip(q, box)).filter(q => q.length > 2); }
+  return (cache[map] = { box, regions: regions.filter(r => r.rings.length) });
+}
+/** Middle and length of the stretch of a horizontal line that lies inside a ring, nearest to x. */
+function chord(p, x, y) {
+  const xs = []; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > y) !== (p[j][1] > y)) xs.push(p[i][0] + (y - p[i][1]) / (p[j][1] - p[i][1]) * (p[j][0] - p[i][0]));
+  xs.sort((a, b) => a - b); let best = [x, 0];
+  for (let i = 0; i + 1 < xs.length; i += 2) if (xs[i + 1] - xs[i] > best[1]) best = [(xs[i] + xs[i + 1]) / 2, xs[i + 1] - xs[i]];
+  return best;
+}
+/** Cuts a ring at the edges of a box (Sutherland and Hodgman). */
+function clip(ring, [x0, y0, x1, y1]) {
+  for (const [k, v, s] of [[0, x0, 1], [0, x1, -1], [1, y0, 1], [1, y1, -1]]) {
+    const out = [], inside = p => (p[k] - v) * s >= 0;
+    ring.forEach((p, i) => { const q = ring[(i + ring.length - 1) % ring.length]; if (inside(p) !== inside(q)) { const t = (v - q[k]) / (p[k] - q[k]); out.push([q[0] + (p[0] - q[0]) * t, q[1] + (p[1] - q[1]) * t]); } if (inside(p)) out.push(p); });
+    ring = out; if (!ring.length) return ring;
+  }
+  return ring;
 }
 function area(p) { let s = 0; for (let i = 0, j = p.length - 1; i < p.length; j = i++) s += p[j][0] * p[i][1] - p[i][0] * p[j][1]; return Math.abs(s / 2); }
 function centre(p) { let a = 0, x = 0, y = 0; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const c = p[j][0] * p[i][1] - p[i][0] * p[j][1]; a += c; x += (p[j][0] + p[i][0]) * c; y += (p[j][1] + p[i][1]) * c; } return Math.abs(a) < 1e-12 ? p[0] : [x / (3 * a), y / (3 * a)]; }

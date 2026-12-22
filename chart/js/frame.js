@@ -34,6 +34,7 @@ export function dateLabel(t, g, lang) {
 
 const nfs = new Map();
 const nf = (lang, o) => { const k = lang + JSON.stringify(o); if (!nfs.has(k)) nfs.set(k, new Intl.NumberFormat(lang === 'en' ? 'en-US' : lang, o)); return nfs.get(k); };
+const COMPACT = lang => (lang === 'en' || lang === 'fr' ? 1e4 : 1e6);
 /** Writers for one kind of value: full for tooltips, short for axes and labels. col gives unit and currency. */
 export function formatter(col, spec, lang, { share = false, count = false } = {}) {
   const pct = share || (!count && (col?.unit === '%' || col?.fraction)), k = !share && col?.fraction ? 100 : 1;
@@ -46,9 +47,9 @@ export function formatter(col, spec, lang, { share = false, count = false } = {}
   const write = (v, o) => nf(lang, { ...sty, ...o }).format(Object.is(v, -0) ? 0 : v) + tail;
   const full = v => (v === null || v === undefined || Number.isNaN(v) ? '–' : write(v * k, { maximumFractionDigits: digits(v * k), minimumFractionDigits: fixed ?? (cur && !Number.isInteger(v) && max < 1000 ? 2 : 0) }));
   // "k" stays "1.234" in German and Czech below a million, where the short form is not customary.
-  const short = v => { if (v === null || v === undefined) return '–'; v *= k; const a = Math.abs(v); return a >= (lang === 'en' || lang === 'es' || lang === 'fr' ? 10000 : 1e6) && fixed === null ? write(v, { notation: 'compact', maximumSignificantDigits: 3 }) : write(v, { maximumFractionDigits: fixed ?? (a >= 100 ? 0 : a >= 10 ? 1 : 2), minimumFractionDigits: fixed ?? 0 }); };
+  const short = v => { if (v === null || v === undefined) return '–'; v *= k; const a = Math.abs(v); return a >= COMPACT(lang) && fixed === null ? write(v, { notation: 'compact', maximumSignificantDigits: 3 }) : write(v, { maximumFractionDigits: fixed ?? (a >= 100 ? 0 : a >= 10 ? 1 : 2), minimumFractionDigits: fixed ?? 0 }); };
   /** All ticks of one axis in the same style. */
-  const axis = step => { const s = step * k, d = Math.max(0, Math.min(6, -Math.floor(Math.log10(Math.abs(s) || 1) + 1e-9))); const dd = /^[1-9]0*$/.test((s * 10 ** d).toFixed(0)) ? d : d + 1; const big = max * k >= 10000 || Math.abs(s) >= 5000; return v => (big && Math.abs(s) >= 100 ? (v === 0 ? write(0, { maximumFractionDigits: 0 }) : write(v * k, { notation: 'compact', maximumSignificantDigits: 4 })) : write(v * k, { minimumFractionDigits: s >= 1 && Number.isInteger(s) ? 0 : dd, maximumFractionDigits: s >= 1 && Number.isInteger(s) ? 0 : dd })); };
+  const axis = step => { const s = step * k, d = Math.max(0, Math.min(6, -Math.floor(Math.log10(Math.abs(s) || 1) + 1e-9))); const dd = /^[1-9]0*$/.test((s * 10 ** d).toFixed(0)) ? d : d + 1; const big = max * k >= COMPACT(lang) || Math.abs(s) >= COMPACT(lang) / 2; return v => (big && Math.abs(s) >= 100 ? (v === 0 ? write(0, { maximumFractionDigits: 0 }) : write(v * k, { notation: 'compact', maximumSignificantDigits: 4 })) : write(v * k, { minimumFractionDigits: s >= 1 && Number.isInteger(s) ? 0 : dd, maximumFractionDigits: s >= 1 && Number.isInteger(s) ? 0 : dd })); };
   return { full, short, axis };
 }
 

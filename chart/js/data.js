@@ -252,7 +252,7 @@ const RX = {
   year: /\b(year|jahr|annee|ano|rok|an)\b/, id: /(^|\b)(id|nr|no|nummer|number|numero|code|kod|key|index|#|zip|plz|postcode|psc|sku|ean|isbn|phone|telefon|tel)$/,
   code: /\b(zip|plz|postleitzahl|postcode|postal|psc|sku|ean|isbn|phone|telefon|tel)\b/,
   lat: /^(lat|latitude|breite|breitengrad|latitud|zemepisna sirka|szerokosc)( .*)?$/, lon: /^(lon|lng|long|longitude|lange|langengrad|longitud|zemepisna delka|dlugosc)( .*)?$/,
-  mean: /(average|\bavg|mean\b|durchschnitt|mittel|moyenne|promedio|prumer|srednia|price|preis|prix|precio|cena|temp|rate\b|quote\b|score|punkte|rating|grade\b|\bnote\b|\bage\b|alter\b|\bedad|\bvek\b|\bwiek\b|percent|prozent|%|share|anteil|index\b|ratio|height|grosse|\bsize|weight|gewicht|speed|geschwindigkeit|humidity|feuchte|pressure|density|dichte|per |pro |\blevel|stand\b|bmi|duration|dauer|hours per)/,
+  mean: /(average|\bavg|mean\b|durchschnitt|mittel|moyenne|promedio|prumer|srednia|price|preis|prix|precio|cena|temp|rate\b|quote\b|score|punkte|\bpoints|puntos|\bbody\b|punkty|rating|result|ergebnis|grade\b|\bnote\b|\bage\b|alter\b|\bedad|\bvek\b|\bwiek\b|percent|prozent|%|share|anteil|index\b|ratio|height|grosse|\bsize|weight|gewicht|speed|geschwindigkeit|humidity|feuchte|pressure|density|dichte|per |pro |\blevel|stand\b|bmi|\brent\b|miete|loyer|alquiler|najem|czynsz|salary|gehalt|\blohn|salaire|salario|\bplat\b|pensja|duration|dauer|hours per)/,
   share: /(share|anteil|percent|prozent|pourcent|porcent|procent|podil|udzial|%)/,
 };
 export const guessAgg = c => (c.additive ? 'sum' : 'mean');
