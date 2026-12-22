@@ -158,7 +158,7 @@ const sections = {
 
   templates: [async T => {
     const { ok, S, page } = T;
-    for (const id of ['letter', 'report', 'invoice', 'minutes', 'essay', 'cancel', 'notice']) { await T.fresh(id); ok(`${id}: unchanged, fits`, !(await S(() => window.documentStudio.state.active.dirty)) && await T.pages() <= 3); await T.out(`tpl-${id}.docx`, 'docx'); await T.out(`tpl-${id}.pdf`, 'pdf'); fs.writeFileSync(`${dir}/tpl-${id}.pages`, String(await T.pages())); }
+    for (const id of ['letter', 'report', 'invoice', 'minutes', 'essay', 'cancel', 'notice', 'application', 'contract', 'agenda', 'certificate']) { await T.fresh(id); ok(`${id}: unchanged, fits`, !(await S(() => window.documentStudio.state.active.dirty)) && await T.pages() <= 3); await T.out(`tpl-${id}.docx`, 'docx'); await T.out(`tpl-${id}.pdf`, 'pdf'); fs.writeFileSync(`${dir}/tpl-${id}.pages`, String(await T.pages())); }
     for (const d of ['office', 'plain', 'book', 'academic', 'modern', 'warm', 'bold']) { await S(x => window.documentStudio.actions.design(x), d); await page.waitForTimeout(60); } await S(() => window.documentStudio.actions.design('modern')); ok('designs', await S(() => window.documentStudio.state.active.dirty));
     await T.fresh('report'); await S(() => window.documentStudio.updateToc(window.documentStudio.editor)); ok('contents with page numbers', /Results\s*3|Results3/.test(await S(() => document.querySelector('.toc').textContent)), await S(() => document.querySelector('.toc').textContent));
   }],
