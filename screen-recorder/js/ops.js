@@ -4,7 +4,7 @@
 
 import { mediabunny, aacEncoder, mp3Encoder } from './lib.js';
 import { drawFrame, frameSize, layers, sceneOf } from './compose.js';
-import { blobTarget, openInput, PcmReader, RATE } from './media.js';
+import { blobTarget, openInput, lastPicture, PcmReader, RATE } from './media.js';
 
 export const canvasBlob = (c, type = 'image/png', q) => new Promise((res, rej) => c.toBlob(b => (b ? res(b) : rej(new Error('canvas'))), type, q));
 const check = signal => { if (signal?.aborted) throw new DOMException('cancelled', 'AbortError'); };
@@ -21,6 +21,7 @@ export function untouched(doc, format, short) {
   const tr = doc.tracks[kinds[0]];
   const v = doc.edit.volume, look = doc.look;
   if (kinds.length !== 1 || !tr.width || doc.trimmed || short || look.bg !== 'none' || look.aspect !== 'source') return null;
+  if (tr.duration < doc.duration - 0.1) return null;   // a still screen: the last picture has to be held to the end
   if (kinds[0] === 'camera' && look.cam.mirror) return null;
   if (tr.hasAudio && (kinds[0] === 'camera' ? v.voice : v.system) !== 1) return null;
   return tr.type === `video/${format}` ? tr.blob : null;
@@ -214,8 +215,9 @@ export function originals(doc, labels) {
 export const safeName = s => String(s).replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '-').trim().slice(0, 120) || 'recording';
 
 /**
- * The recording as an editable project for Video Studio (openHandoff in video/js/app.js): the files,
- * and where each one goes. Boxes are fractions of the frame, crops fractions of the picture.
+ * The recording as an editable project for Video Studio (receiveHandoff in video/js/app.js): the files,
+ * and where each one goes. hold = { file, start, out } is a still that continues a picture whose file
+ * ends early (a screen on which nothing moves sends no new pictures). Boxes are fractions of the frame, crops fractions of the picture.
  */
 export async function videoProject(doc, labels) {
   const { width: W, height: H } = frameSize(doc.look, doc.tracks);
@@ -236,6 +238,13 @@ export async function videoProject(doc, labels) {
     const clip = { file: i, source: kind, kind: l ? 'video' : 'audio', in: inSec, out: outSec, volume: volume[kind] };
     if (l) Object.assign(clip, { box: { x: l.x / W, y: l.y / H, w: l.w / W, h: l.h / H }, crop: l.crop, flipH: !!l.mirror, radius: Math.min(0.5, l.radius / Math.min(l.w, l.h)) });
     else if (!doc.tracks[kind].hasAudio) { files.pop(); continue; }   // a hidden picture without sound
+    const end = doc.tracks[kind].duration;
+    if (l && end < outSec - 0.1) {
+      const c = await lastPicture(doc.tracks[kind]);
+      if (c) {
+        clip.hold = { file: files.push(new File([await canvasBlob(c)], name.replace(/\.\w+$/, '.png'), { type: 'image/png' })) - 1, start: Math.max(0, end - inSec), out: outSec - Math.max(inSec, end) };
+      }
+    }
     clips.push(clip);
   }
   // Pictures from bottom to top, as the layers are drawn

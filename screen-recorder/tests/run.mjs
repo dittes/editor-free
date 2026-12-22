@@ -227,6 +227,44 @@ const closeAll = page => page.evaluate(async () => { for (const d of [...screenR
   await ctx.close();
 }
 
+// ─── A still screen, and the computer's sound switched off after sharing ──────
+{
+  const { ctx, page, errors } = await session();
+  await page.evaluate(() => {
+    screenRecorder.setSetting('systemAudio', true);
+    const real = navigator.mediaDevices.getDisplayMedia.bind(navigator.mediaDevices);
+    navigator.mediaDevices.getDisplayMedia = async o => {
+      const c = Object.assign(document.createElement('canvas'), { width: 1280, height: 720 }), g = c.getContext('2d');
+      const draw = col => { g.fillStyle = col; g.fillRect(0, 0, 1280, 720); };
+      window.drawScreen = draw; draw('#00f');
+      return new MediaStream([...c.captureStream(30).getVideoTracks(), ...(await real({ video: true, audio: true })).getAudioTracks()]);
+    };
+  });
+  await page.click('[data-task="screen"]');
+  await sources(page, 'screen', 'mic');
+  await page.evaluate(() => screenRecorder.actions.toggleSource('mic', false));
+  await page.locator('#inspector .check, #inspector label').filter({ hasText: 'computer’s sound' }).locator('input').uncheck();
+  check('the sound option shows at once', !/with sound/.test(await page.locator('.src').first().textContent()));
+  await page.click('#recordBtn'); await phase(page, 'recording');
+  await page.evaluate(() => drawScreen('#f00')); await page.waitForTimeout(400); await page.evaluate(() => drawScreen('#0f0'));
+  await page.waitForTimeout(2600);
+  await page.click('#stopBtn'); await phase(page, 'ready');
+  const d = await doc(page);
+  check('computer sound is not recorded when switched off', !d.tracks.screen.hasAudio);
+  const v = await exported(page, 'webm', {}, 'still');
+  check('a still screen exports at full length', d.duration > 2.8 && near(v.d, d.duration, 0.2), `file ${d.tracks.screen.duration}, shown ${d.duration}, export ${v.d}`);
+  const px = pixel(v.file, 2.5, 600, 300);
+  check('the last picture is held', px[1] > 200 && px[0] < 60, px.join());
+  const [video] = await Promise.all([ctx.waitForEvent('page'), page.click('#toVideo')]);
+  await video.waitForSelector('body.has-doc', { timeout: 30000 });
+  const p = await video.evaluate(() => { const x = window.videoStudio.state.active; return { dur: x.duration, clips: x.clips.map(c => [c.kind, c.timelineStart, c.outSec - c.inSec, c.trackId]) }; });
+  check('Video Studio holds the last picture too', near(p.dur, d.duration, 0.05) && p.clips.length === 2 && p.clips[0][3] === p.clips[1][3], JSON.stringify(p));
+  await video.evaluate(() => window.videoStudio.player.seek(2)); await video.waitForTimeout(500);
+  await video.screenshot({ path: path.join(out, 'held.png') });
+  check('no console errors (still screen)', !errors.length, errors.slice(0, 4).join(' | '));
+  await ctx.close();
+}
+
 // ─── No permission ────────────────────────────────────────────────────────────
 {
   const strict = await chromium.launch({ args });   // nobody answers yes here

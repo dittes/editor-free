@@ -87,7 +87,7 @@ export class Session extends EventTarget {
     const f = k => (this.videos[k]?.readyState >= 2 ? this.videos[k] : null);
     return { screen: f('screen'), camera: f('camera') };
   }
-  get hasSystemAudio() { return !!this.streams.screen?.getAudioTracks().length; }
+  get hasSystemAudio() { return SETTINGS.systemAudio && !!this.streams.screen?.getAudioTracks().length; }
   get seconds() { return (this.elapsed + (this.runningSince ? performance.now() - this.runningSince : 0)) / 1000; }
   get any() { return !!(this.streams.screen || this.streams.camera || this.streams.mic); }
   level(kind) { return this.meters[kind]?.read() ?? 0; }
@@ -179,7 +179,7 @@ export class Session extends EventTarget {
   start() {
     const { screen, camera, mic } = this.streams;
     const plan = {};
-    if (screen) plan.screen = screen.getTracks();
+    if (screen) plan.screen = this.hasSystemAudio ? screen.getTracks() : screen.getVideoTracks();   // the option can change after sharing
     if (camera) plan.camera = [...camera.getTracks(), ...(mic?.getTracks() || [])];
     else if (mic) plan.mic = mic.getTracks();
     const boost = SETTINGS.quality === 'high' ? 1.8 : 1;

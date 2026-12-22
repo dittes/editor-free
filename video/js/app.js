@@ -251,18 +251,26 @@ async function receiveHandoff(id) {
       const kind = c.kind === 'audio' ? 'audio' : 'video';
       const i = free.findIndex(tr => tr.kind === kind);
       const track = i >= 0 ? free.splice(i, 1)[0] : doc.addTrack(kind);
+      const place = clip => {
+        if (!clip.transform || !c.box) return;
+        if (c.crop) clip.crop = { ...c.crop };
+        Object.assign(clip.transform, c.box, { flipH: !!c.flipH });
+        clip.fit = 'custom';
+        clip.radius = c.radius || 0;
+      };
+      if (c.hold) {   // the last picture, held where the file ends early
+        const still = doc.makeClip(sources[c.hold.file], { trackId: track.id, start: c.hold.start, inSec: 0, outSec: c.hold.out });
+        place(still);
+        doc.clips.push(still);
+        if (c.hold.start < 0.05) continue;
+      }
       const clip = doc.makeClip(src, { trackId: track.id, inSec: c.in, outSec: src.kind === 'image' ? c.out : Math.min(c.out, src.duration) });
       clip.volume = c.volume ?? 1;
       if (c.kind === 'audio' && clip.kind === 'video') {   // the sound of a picture that is not shown
         clip.kind = 'audio';
         for (const k of ['crop', 'fit', 'blurBg', 'color', 'transform']) delete clip[k];
       }
-      if (clip.transform && c.box) {
-        if (c.crop) clip.crop = { ...c.crop };
-        Object.assign(clip.transform, c.box, { flipH: !!c.flipH });
-        clip.fit = 'custom';
-        clip.radius = c.radius || 0;
-      }
+      place(clip);
       doc.clips.push(clip);
     }
     doc.tracks.sort((a, b) => (b.kind === 'text') - (a.kind === 'text'));   // titles stay in front

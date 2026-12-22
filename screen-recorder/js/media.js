@@ -78,6 +78,16 @@ export async function filmstrip(track, count, height = 96) {
   return out;
 }
 
+/** The last picture of a track at full size, as a canvas. */
+export async function lastPicture(track) {
+  const { mb, input } = await openInput(track.blob);
+  try {
+    const v = await input.getPrimaryVideoTrack();
+    const f = await new mb.CanvasSink(v, { width: track.width, height: track.height, fit: 'fill' }).getCanvas(track.duration);
+    return f?.canvas || null;
+  } finally { input.dispose?.(); }
+}
+
 export const RATE = 48000;
 
 /** Reads a track's sound as a gapless 48 kHz stereo stream, in order and without loading it all. */
