@@ -299,6 +299,29 @@ if (sections.includes('epub2')) {
   await S.save(() => page.keyboard.press('Control+s'), 'phare-modern.epub');
   await S.q(() => window.ebookStudio.closeDoc(window.ebookStudio.state.active, { force: true })); await page.waitForSelector('.start-card');
   for (const [f, re] of [['locked.epub', /DRM/], ['broken.epub', /could not be opened/]]) { await S.pick(() => page.click('.start-drop .btn:not(.primary)'), f); await page.waitForTimeout(500); c(`${f} is refused with a reason`, re.test((await page.locator('.toast').allInnerTexts()).join())); }
+  // Pages outside text/ keep their pictures and links when they are split, duplicated and merged
+  await S.pick(() => page.click('.start-drop .btn:not(.primary)'), 'flat.epub'); await page.waitForSelector('.pg-row'); await S.settle();
+  const broken = () => S.q(async () => { const { checkBook } = await import(new URL('./js/check.js', location.href)); return checkBook(window.ebookStudio.state.active).issues.filter(i => i.level === 'error').map(i => i.text); });
+  const refs = () => S.q(() => window.ebookStudio.state.active.chapters.map(ch => [...ch.html.matchAll(/(?:src|href)="([^"]+)"/g)].map(m => m[1]).join(' ')));
+  await page.frameLocator('#writeFrame').locator('p', { hasText: 'Second part' }).click(); await page.keyboard.press('Home');
+  await S.q(() => window.ebookStudio.actions.splitPage()); await S.settle();
+  c('split keeps pictures and links', (await refs()).join('|') === 'a/photo.png|../b/photo.png ../chapter1.xhtml#top #low ../b/photo.png' && !(await broken()).length, [await refs(), await broken()]);
+  await S.q(() => window.ebookStudio.actions.mergePage(window.ebookStudio.state.chapterId)); await S.settle();
+  c('merge keeps pictures and links', (await refs()).join('|') === 'a/photo.png b/photo.png #top #low b/photo.png' && !(await broken()).length, [await refs(), await broken()]);
+  await S.q(() => window.ebookStudio.actions.duplicatePage(window.ebookStudio.state.chapterId)); await S.settle();
+  c('duplicate keeps pictures and links', (await refs())[1] === '../a/photo.png ../b/photo.png #top #low ../b/photo.png' && !(await broken()).length, [await refs(), await broken()]);
+  const md = await S.q(async () => { const { markdownFile } = await import(new URL('./js/exporters.js', location.href)); const { unzipSync, strFromU8 } = await import(new URL('./vendor/fflate/fflate.js', location.href)); const z = unzipSync((await markdownFile(window.ebookStudio.state.active, 'flat')).data); return { files: Object.keys(z).sort(), same: z['images/photo.png']?.length === z['images/photo-2.png']?.length, text: strFromU8(z['flat.md']) }; });
+  c('markdown: pictures with the same name stay apart', md.files.join() === 'flat.md,images/photo-2.png,images/photo.png' && !md.same && /!\[A\]\(images\/photo\.png\)/.test(md.text) && /!\[B\]\(images\/photo-2\.png\)/.test(md.text), md);
+  // Typing while the file is being written stays unsaved
+  const race = await S.q(async () => {
+    const s = window.ebookStudio, d = s.state.active; let go, bytes, begun; const started = new Promise(r => { begun = r; });
+    d.fileHandle = { name: 'flat.epub', kind: 'file', createWritable: async () => ({ write: async b => { bytes = b; begun(); await new Promise(r => { go = r; }); }, close: async () => {} }) };
+    const saving = s.save(); await started;
+    d.change('Typing', x => { x.meta.title = 'Changed later'; }); go(); await saving;
+    const during = d.dirty; d.fileHandle = { name: 'flat.epub', kind: 'file', createWritable: async () => ({ write: async b => { bytes = b; }, close: async () => {} }) };
+    await s.save(); return { during, after: d.dirty, size: bytes.length };
+  });
+  c('edits made during a save stay unsaved', race.during === true && race.after === false && race.size > 0, race);
   x.errors.splice(0, x.errors.length, ...x.errors.filter(e => !/^warning: (BookError|Error)/.test(e)));
   await finish('epub2', x);
 }

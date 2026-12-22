@@ -15,7 +15,7 @@ import { Sidebar } from './sidebar.js';
 import { Inspector, PARA_STYLES } from './inspector.js';
 import { coverUrl } from './page.js';
 import { shrinkImage } from './exporters.js';
-import { basename, editHtml, headingText, isExternal, parseBody, relativePath, resolvePath } from './xhtml.js';
+import { basename, editHtml, headingText, isExternal, normalize, parseBody, rebase, relativePath, resolvePath, rewriteRefs } from './xhtml.js';
 import * as tools from './tools.js';
 import * as recent from './recent.js';
 import * as drafts from './drafts.js';
@@ -102,7 +102,7 @@ function addDoc(doc) {
     scheduleDraft(doc);
     scheduleThumb(doc);
   });
-  doc.addEventListener('saved', () => { renderChrome(); dropDraft(doc); });
+  doc.addEventListener('saved', () => { renderChrome(); if (!doc.dirty) dropDraft(doc); });
   activate(doc);
   return doc;
 }
@@ -117,7 +117,11 @@ async function closeDoc(doc, { force = false } = {}) {
       buttons: [{ label: "Don't save", value: 'discard' }, { spacer: true }, { label: 'Cancel', value: null }, { label: 'Save', value: 'save', primary: true }],
     });
     if (!res) return false;
-    if (res === 'save' && !(await save())) return false;
+    if (res === 'save') {
+      if (!(await save())) return false;
+      viewer.flush();
+      if (doc.dirty) return closeDoc(doc); // edited while it was being saved
+    }
   }
   const i = state.docs.indexOf(doc);
   if (i < 0) return true;
@@ -241,11 +245,17 @@ async function openThen(fn) {
 
 const epubName = name => (/\.epub$/i.test(name) ? name : `${tools.stem(name)}.epub`);
 
+/** { bytes, snap }: the finished file and the state of the book it holds. */
 async function buildBytes(doc) {
   viewer.flush();
   const big = [...doc.resources.values()].reduce((s, r) => s + r.data.length, 0) > 8e6;
   const p = big ? progress('Saving…') : null;
-  try { if (big) await nextFrame(); return await tools.buildEpub(doc); } catch (err) {
+  try {
+    if (big) await nextFrame();
+    // The book can be edited while the file is made and written, so one fixed state is saved
+    const snap = doc.snapshot();
+    return { snap, bytes: await tools.buildEpub(doc.frozen(snap)) };
+  } catch (err) {
     console.error(err);
     toast(t('The book could not be saved: {msg}', { msg: err.message }), { kind: 'error', timeout: 8000 });
     return null;
@@ -256,12 +266,13 @@ async function save() {
   const doc = state.active;
   if (!doc) return false;
   if (doc.fileHandle?.createWritable) {
-    const bytes = await buildBytes(doc);
-    if (!bytes) return false;
+    const built = await buildBytes(doc);
+    if (!built) return false;
+    const { bytes, snap } = built;
     try {
       const w = await doc.fileHandle.createWritable();
       await w.write(bytes); await w.close();
-      doc.markSaved();
+      doc.markSaved(snap);
       toast(t('Saved'), { kind: 'success', timeout: 1600 });
       remember(doc, bytes, doc.fileHandle);
       return true;
@@ -277,20 +288,21 @@ async function saveAs() {
   const doc = state.active;
   if (!doc) return false;
   // The save window has to open right after the click, so the file is written once it is chosen
-  let handle = null, bytes = null;
+  let handle = null;
   const name = epubName(doc.name);
   if (window.showSaveFilePicker) {
     try { handle = await showSaveFilePicker({ suggestedName: name, types: [{ description: 'EPUB', accept: { [EPUB]: ['.epub'] } }] }); } catch (err) { if (err.name === 'AbortError') return false; console.warn(err); }
   }
-  bytes = await buildBytes(doc);
-  if (!bytes) return false;
+  const built = await buildBytes(doc);
+  if (!built) return false;
+  const { bytes, snap } = built;
   if (handle) {
     try { const w = await handle.createWritable(); await w.write(bytes); await w.close(); toast(t('Saved as {name}', { name: handle.name }), { kind: 'success' }); } catch (err) { console.warn(err); handle = null; }
   }
   if (!handle) download(new Blob([bytes], { type: EPUB }), name);
   doc.fileHandle = handle;
   doc.name = handle ? handle.name : name;
-  doc.markSaved();
+  doc.markSaved(snap);
   remember(doc, bytes, handle);
   return true;
 }
@@ -325,16 +337,7 @@ function remember(doc, bytes, handle) {
 function relink(d, fn) {
   for (const c of d.chapters) {
     if (!/\b(href|src)=/.test(c.html)) continue;
-    c.html = editHtml(c.html, body => {
-      let hit = false;
-      for (const n of body.querySelectorAll('[href], [src]')) {
-        const name = n.hasAttribute('href') ? 'href' : 'src', h = n.getAttribute(name);
-        if (!h || isExternal(h)) continue;
-        const r = resolvePath(c.path, h), to = fn(c, r.path, r.frag);
-        if (to) { n.setAttribute(name, relativePath(c.path, to[0], to[1] || '')); hit = true; }
-      }
-      return hit;
-    });
+    c.html = editHtml(c.html, body => rewriteRefs(body, c.path, (path, frag) => { const to = fn(c, path, frag); return to ? relativePath(c.path, to[0], to[1] || '') : null; }));
   }
   for (const i of d.toc.items) { const to = fn(null, i.path, i.frag); if (to) { [i.path, i.frag] = [to[0], to[1] || '']; } }
 }
@@ -396,7 +399,7 @@ Object.assign(actions, {
     const d = state.active, ch = d.chapter(id);
     viewer.flush();
     let copy;
-    d.change('Duplicate page', x => { copy = { ...x.newChapter({ kind: ch.kind, title: ch.title, css: ch.css, bodyAttrs: ch.bodyAttrs }), html: d.chapter(id).html, inToc: ch.inToc, lang: ch.lang }; x.chapters.splice(x.chapters.findIndex(c => c.id === id) + 1, 0, copy); });
+    d.change('Duplicate page', x => { copy = x.newChapter({ kind: ch.kind, title: ch.title, css: ch.css, bodyAttrs: ch.bodyAttrs }); copy = { ...copy, html: rebase(d.chapter(id).html, ch.path, copy.path), inToc: ch.inToc, lang: ch.lang }; x.chapters.splice(x.chapters.findIndex(c => c.id === id) + 1, 0, copy); });
     emit('open', { id: copy.id });
   },
   splitPage() {
@@ -407,7 +410,8 @@ Object.assign(actions, {
     let next;
     d.change('Split page', x => {
       const cur = x.chapter(ch.id), h = parseBody(cut.tail)?.querySelector('h1,h2,h3');
-      next = x.newChapter({ kind: ['part', 'titlepage', 'copyright', 'dedication', 'epigraph'].includes(cur.kind) ? 'chapter' : cur.kind, title: (h && headingText(h)) || t('New page'), html: cut.tail, css: cur.css, bodyAttrs: cur.bodyAttrs });
+      next = x.newChapter({ kind: ['part', 'titlepage', 'copyright', 'dedication', 'epigraph'].includes(cur.kind) ? 'chapter' : cur.kind, title: (h && headingText(h)) || t('New page'), css: cur.css, bodyAttrs: cur.bodyAttrs });
+      next.html = rebase(normalize(cut.tail) ?? '', cur.path, next.path);
       x.setHtml(cur.id, cut.head);
       x.chapters.splice(x.chapters.indexOf(cur) + 1, 0, next);
       const ids = new Set([...cut.tail.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]));
@@ -425,12 +429,7 @@ Object.assign(actions, {
       const A = x.chapter(a.id), B = x.chapter(b.id), taken = new Set([...A.html.matchAll(/\sid="([^"]+)"/g)].map(m => m[1])), map = new Map();
       const tail = editHtml(B.html, body => {
         for (const n of body.querySelectorAll('[id]')) if (taken.has(n.id)) { let to = `${n.id}b`; while (taken.has(to)) to += 'b'; map.set(n.id, to); n.setAttribute('id', to); }
-        for (const n of body.querySelectorAll('[href], [src]')) {
-          const name = n.hasAttribute('href') ? 'href' : 'src', h = n.getAttribute(name);
-          if (isExternal(h)) continue;
-          const r = resolvePath(B.path, h);
-          n.setAttribute(name, relativePath(A.path, r.path === B.path ? A.path : r.path, r.path === B.path ? map.get(r.frag) || r.frag : r.frag));
-        }
+        rewriteRefs(body, B.path, (path, frag) => (path === B.path ? relativePath(A.path, A.path, map.get(frag) || frag) : relativePath(A.path, path, frag)));
       });
       // Footnotes stay at the end of the page
       let notes = '';

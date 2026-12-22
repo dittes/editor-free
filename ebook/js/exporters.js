@@ -114,7 +114,7 @@ function mdInline(node, ctx) {
       case 's': case 'del': out += mark('~~', inner()); break;
       case 'code': out += `\`${c.textContent}\``; break;
       case 'br': out += '  \n'; break;
-      case 'img': { const p = resolvePath(ctx.ch.path, c.getAttribute('src') || '').path; if (ctx.book.resources.has(p)) { ctx.used.add(p); out += `![${mdEsc(c.getAttribute('alt') || '')}](images/${encodeURIComponent(basename(p))})`; } break; }
+      case 'img': { const p = resolvePath(ctx.ch.path, c.getAttribute('src') || '').path; if (ctx.book.resources.has(p)) out += `![${mdEsc(c.getAttribute('alt') || '')}](images/${encodeURIComponent(imageName(ctx.used, p))})`; break; }
       case 'a': {
         const h = c.getAttribute('href') || '';
         if (c.getAttribute('role') === 'doc-backlink') break;
@@ -154,9 +154,20 @@ function mdBlocks(node, ctx) {
   return out.join('\n\n');
 }
 
-/** { text, images: [path] } */
+/** File name for a picture in the export. Pictures from different folders can share a name. */
+function imageName(used, path) {
+  if (!used.has(path)) {
+    const taken = new Set([...used.values()].map(n => n.toLowerCase())), base = basename(path);
+    let name = base;
+    for (let i = 2; taken.has(name.toLowerCase()); i++) name = base.replace(/(\.[^.]*)?$/, `-${i}$1`);
+    used.set(path, name);
+  }
+  return used.get(path);
+}
+
+/** { text, images: Map(path → file name) } */
 export function toMarkdown(book) {
-  const m = book.meta, used = new Set();
+  const m = book.meta, used = new Map();
   const q = s => `"${String(s).replace(/"/g, '\\"')}"`;
   const front = [`title: ${q(m.title)}`, m.subtitle && `subtitle: ${q(m.subtitle)}`, authors(m) && `author: ${q(authors(m))}`, `language: ${m.language}`].filter(Boolean).join('\n');
   const parts = [];
@@ -165,15 +176,15 @@ export function toMarkdown(book) {
     const body = parseBody(ch.html);
     if (body) parts.push(mdBlocks(body, { book, ch, used, prefix: `${i + 1}-` }));
   });
-  return { text: `---\n${front}\n---\n\n${parts.filter(Boolean).join('\n\n')}\n`, images: [...used] };
+  return { text: `---\n${front}\n---\n\n${parts.filter(Boolean).join('\n\n')}\n`, images: used };
 }
 
 export async function markdownFile(book, name) {
   const { text, images } = toMarkdown(book);
-  if (!images.length) return { data: enc(text), name: `${name}.md`, mime: 'text/markdown' };
+  if (!images.size) return { data: enc(text), name: `${name}.md`, mime: 'text/markdown' };
   const { zipSync } = await fflate();
   const files = { [`${name}.md`]: enc(text) };
-  for (const p of images) files[`images/${basename(p)}`] = [book.resources.get(p).data, { level: 0 }];
+  for (const [p, file] of images) files[`images/${file}`] = [book.resources.get(p).data, { level: 0 }];
   return { data: zipSync(files), name: `${name}-markdown.zip`, mime: 'application/zip' };
 }
 

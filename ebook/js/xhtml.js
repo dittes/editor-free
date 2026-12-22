@@ -274,6 +274,30 @@ export function relativePath(from, to, frag = '') {
   return enc([...a.map(() => '..'), ...b].join('/')) + hash;
 }
 
+const REF_ATTRS = new Set(['href', 'src', 'poster', 'data', 'xlink:href']);
+
+/**
+ * Rewrite the references of a page. fn(path, frag, href) gets where a reference inside the book leads
+ * and returns a new href, or null to keep it. Returns true when something changed.
+ */
+export function rewriteRefs(body, from, fn) {
+  let hit = false;
+  const next = h => { if (!h || isExternal(h)) return null; const r = resolvePath(from, h); return fn(r.path, r.frag, h); };
+  for (const n of body.querySelectorAll('*')) {
+    for (const a of [...n.attributes]) {
+      let to = null;
+      if (REF_ATTRS.has(a.name) && (a.name !== 'data' || n.localName === 'object')) to = next(a.value.trim());
+      else if (a.name === 'srcset') to = a.value.split(/,\s+/).map(c => { const [u, ...size] = c.trim().split(/\s+/); return [next(u) ?? u, ...size].join(' '); }).join(', ');
+      else if (a.name === 'style' && a.value.includes('url(')) to = rewriteCss(a.value, h => next(h));
+      if (to != null && to !== a.value) { a.value = to; hit = true; }
+    }
+  }
+  return hit;
+}
+
+/** The references of a page after its text moves from the file `from` to the file `to`. */
+export const rebase = (html, from, to) => editHtml(html, body => rewriteRefs(body, from, (path, frag, href) => (href.startsWith('#') ? null : path === from && frag ? relativePath(to, to, frag) : relativePath(to, path, frag))));
+
 /** Rewrite every url(...) and @import in a stylesheet. fn(href) → new href or null to keep it. */
 export function rewriteCss(css, fn) {
   return css

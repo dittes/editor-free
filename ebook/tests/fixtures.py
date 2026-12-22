@@ -96,3 +96,16 @@ with zipfile.ZipFile(out / 'locked.epub', 'w') as z:
     z.writestr('mimetype', 'application/epub+zip'); z.writestr('META-INF/container.xml', CONTAINER); z.writestr('OPS/package.opf', opf)
     z.writestr('META-INF/encryption.xml', '<encryption xmlns="urn:oasis:names:tc:opendocument:xmlns:container" xmlns:enc="http://www.w3.org/2001/04/xmlenc#"><enc:EncryptedData><enc:EncryptionMethod Algorithm="http://www.w3.org/2001/04/xmlenc#aes128-cbc"/><enc:CipherData><enc:CipherReference URI="OPS/text/one.xhtml"/></enc:CipherData></enc:EncryptedData></encryption>')
 (out / 'broken.epub').write_bytes(b'not a zip')
+
+# Pages next to the package file, and two different pictures with the same name
+flat = '''<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="id">urn:uuid:3f2b8c1e-7a55-4a6e-9d0b-2f1f5a1c7e11</dc:identifier><dc:title>Flat</dc:title><dc:language>en</dc:language><dc:creator>A. Tester</dc:creator><meta property="dcterms:modified">2026-01-01T00:00:00Z</meta></metadata>
+<manifest><item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/><item id="c1" href="chapter1.xhtml" media-type="application/xhtml+xml" properties="svg"/><item id="a" href="a/photo.png" media-type="image/png"/><item id="b" href="b/photo.png" media-type="image/png"/></manifest><spine><itemref idref="c1"/></spine></package>'''
+xhtml = '<?xml version="1.0"?><html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>Flat</title></head><body>{}</body></html>'
+other = Image.new('RGB', (40, 40), '#b91c1c')
+other.save(out / 'other.png')
+with zipfile.ZipFile(out / 'flat.epub', 'w', zipfile.ZIP_DEFLATED) as z:
+    z.writestr('mimetype', 'application/epub+zip', zipfile.ZIP_STORED)
+    z.writestr('META-INF/container.xml', CONTAINER.replace('OPS/', 'OEBPS/')); z.writestr('OEBPS/package.opf', flat)
+    z.writestr('OEBPS/nav.xhtml', xhtml.format('<nav epub:type="toc"><ol><li><a href="chapter1.xhtml">One</a></li></ol></nav>'))
+    z.writestr('OEBPS/chapter1.xhtml', xhtml.format('<h1>One</h1><p id="top">First part.</p><p><img src="a/photo.png" alt="A"/></p><p>Second part.</p><p><img src="b/photo.png" alt="B"/></p><p id="low"><a href="chapter1.xhtml#top">up</a> <a href="chapter1.xhtml#low">here</a></p><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 40 40"><title>C</title><image width="40" height="40" xlink:href="b/photo.png"/></svg>'))
+    z.writestr('OEBPS/a/photo.png', png); z.write(out / 'other.png', 'OEBPS/b/photo.png')

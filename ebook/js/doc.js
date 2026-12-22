@@ -104,9 +104,13 @@ export class BookDoc extends EventTarget {
   undo() { return this.step(this.undoStack, this.redoStack); }
   redo() { return this.step(this.redoStack, this.undoStack); }
 
-  markSaved() {
-    this.savedSnap = this.snapshot();
-    this.dirty = false;
+  /** This state of the book, for work that takes a while: later edits do not reach it. */
+  frozen(snap = this.snapshot()) { return Object.assign(Object.create(this), snap); }
+
+  /** snap = the state that was written; edits made since then stay unsaved. */
+  markSaved(snap = this.snapshot()) {
+    this.savedSnap = snap;
+    this.dirty = !this.same(this.snapshot(), snap);
     this.dispatchEvent(new CustomEvent('saved'));
   }
 
