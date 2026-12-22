@@ -1,6 +1,6 @@
 # editor-free.com: free online editors that run in your browser
 
-editor-free.com is a 100% free suite of online editors and installable desktop-class web apps (PWA) for editing PDFs, photos, videos, audio, MIDI music, resumes, spreadsheets, presentations, websites, text, code, logos, binary (hex) files and QR codes. Every editor runs locally in the browser (offline and private): files never leave the user's device. There is no sign-up, no payment, no watermark and no usage limit, on Windows, macOS, Linux (for example Ubuntu), Android and iOS. The interface is available in six languages: English, Deutsch, Français, Español, Čeština and Polski.
+editor-free.com is a 100% free suite of online editors and installable desktop-class web apps (PWA) for editing PDFs, photos, drawings, videos, audio, MIDI music, resumes, spreadsheets, presentations, websites, text, code, logos, binary (hex) files and QR codes. Every editor runs locally in the browser (offline and private): files never leave the user's device. There is no sign-up, no payment, no watermark and no usage limit, on Windows, macOS, Linux (for example Ubuntu), Android and iOS. The interface is available in six languages: English, Deutsch, Français, Español, Čeština and Polski.
 
 ## Why editor-free.com
 
@@ -24,6 +24,16 @@ A fast, free online photo editor with no sign-up and unlimited exports, without 
 - Annotate, redact and watermark: text, arrows, rectangles, ellipses, freehand drawing, blur and pixelate boxes, text or logo watermarks.
 - Privacy and batch: view and strip EXIF and GPS metadata; batch convert and resize many photos into a ZIP.
 - Save as PDF (the photo on an A4 page) and Print.
+
+### [Drawing Studio: free online drawing and painting app](https://editor-free.com/drawing/)
+A free online drawing app for sketching, inking and painting with a pen, mouse or finger, with no account and no uploads.
+- 25 brushes in four groups: sketch (pencil, soft pencil, coloured pencil, charcoal, chalk), ink (ink pen, technical pen, brush pen, dry ink, calligraphy, marker, pixel), paint (round, flat, oil that mixes on the canvas, gouache, watercolour, airbrush) and texture (spray, splatter, sponge, clouds, leaves, grass, stars); erasers and smudge tools; every brush can be adjusted, saved as a new brush or created from a picture.
+- Pen pressure and tilt with an adjustable response curve, stroke smoothing, and rough lines, circles, triangles and rectangles that become clean ones when the pen is held still. Once a pen is used, fingers only move the canvas.
+- Layers with 17 blend modes, opacity, clipping, transparency lock and merging; lasso, rectangle, ellipse and magic-wand selections; fill that closes under the lines, gradients, shapes, text, move, scale and rotate.
+- Guides: mirror symmetry, mandala with a chosen number of segments, square and isometric grids, one-point and two-point perspective that strokes can snap to; mirrored and rotated canvas view; a reference picture beside the drawing.
+- Start tasks: trace a photo, turn a scanned sketch into clean lines on a transparent layer, colour in line art, draw a mandala, draw in perspective, make pixel art.
+- Files: saves OpenRaster (.ora), which Krita, GIMP and MyPaint open; opens and writes Photoshop PSD with layers (effects and groups are simplified); exports PNG, JPEG, WebP, every layer as a PNG in a ZIP and a time-lapse video of the drawing.
+- Unsaved drawings are kept in the browser and offered again after a crash. Save as PDF at print size and Print.
 
 ### [Video Studio: free online video editor, no watermark](https://editor-free.com/video/)
 A free online video editor for Windows, Mac and Linux, with no watermark and no account.
@@ -146,7 +156,7 @@ A free, static QR code generator: the content is stored in the code itself, so c
 Yes. Every editor is free to use, with unlimited exports, no watermarks, no account and no payment.
 
 **Are my files uploaded to a server?**
-No. All 13 editors process files on the user's device inside the browser. PDFs, resumes, spreadsheets and photos never leave the computer or phone.
+No. All 14 editors process files on the user's device inside the browser. PDFs, resumes, spreadsheets and photos never leave the computer or phone.
 
 **Does it work on Windows, Mac, Linux and phones?**
 Yes. It runs in current versions of Chrome, Edge, Firefox and Safari on Windows 10/11, macOS, Linux (for example Ubuntu), Android and iOS, and each editor can be installed as an offline app without an installer.
