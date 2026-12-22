@@ -71,9 +71,15 @@ export function split(doc) {
   if (!list.length) return false;
   doc.change('Split', s => { for (const o of list) {
     const l = s.layers.find(x => x.id === o.id), c = structuredClone(l), d = at - l.start;
+    const total = l.type === 'frames' ? totalOf(l) : 0, single = l.once || l.end - l.start <= total + 2;
     c.id = uid('l'); c.start = at; l.end = at; c.anim.in = null; l.anim.out = null;
     for (const k of Object.values(c.keys)) for (const q of k) q.t -= d;
-    if (l.type === 'frames') { const [a, b] = cutFrames(l.frames, d % Math.max(1, totalOf(l))); if (o.end - o.start <= totalOf(o) + 2) { l.frames = a; c.frames = b.map(f => ({ ...f, id: uid('f') })); } }
+    if (total && single) { const [a, b] = cutFrames(l.frames, d); l.frames = a; c.frames = b.map(f => ({ ...f, id: uid('f') })); }
+    else if (total && d % total > 0.5 && d % total < total - 0.5) {
+      // Repeating frames: the second part keeps the whole cycle and starts it where the cut was
+      const [a, b] = cutFrames(l.frames, d % total);
+      c.frames = [...b, ...a].map(f => ({ ...f, id: uid('f') }));
+    }
     s.layers.splice(s.layers.indexOf(l) + 1, 0, c); doc.sel = [c.id];
   } });
   return true;

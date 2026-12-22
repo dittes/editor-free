@@ -86,7 +86,7 @@ export function framesLayer(s, addAsset, frames, w, h, patch = {}) {
 /** A project that consists of the given frames. */
 export function docFromFrames(name, { width, height, loop = 0, frames }, layerName) {
   const doc = new AnimDoc({ name, w: width, h: height, loop, bg: null });
-  const clear = frames.some((f, i) => i < 3 && hasClear(f.canvas));
+  const clear = frames.some(f => hasClear(f.canvas));
   const l = framesLayer(doc.s, c => doc.addAsset(c), frames, width, height, { name: layerName });
   doc.s.bg = clear ? null : '#ffffff';
   doc.s.dur = l.end;
@@ -96,7 +96,7 @@ export function docFromFrames(name, { width, height, loop = 0, frames }, layerNa
   doc.sel = [l.id];
   return doc;
 }
-function hasClear(c) { const s = makeCanvas(Math.min(c.width, 160), Math.min(c.height, 160)), x = s.getContext('2d'); x.drawImage(c, 0, 0, s.width, s.height); const d = x.getImageData(0, 0, s.width, s.height).data; for (let i = 3; i < d.length; i += 4) if (d[i] < 200) return true; return false; }
+function hasClear(c) { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 4) if (d[i] < 250) return true; return false; }
 
 // ─── Video ────────────────────────────────────────────────────────────────────
 

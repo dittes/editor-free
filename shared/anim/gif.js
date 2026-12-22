@@ -158,13 +158,17 @@ export class GifWriter {
 
     // Delays are 1/100 s: carry the rounding over so the total length stays right
     this.clock += f.delay / 10;
-    const cs = Math.max(2, Math.min(65535, Math.round(this.clock - this.written)));
-    this.written += cs;
-    o.u8(0x21); o.u8(0xF9); o.u8(4); o.u8((f.dispose << 2) | (gaps ? 1 : 0)); o.u16(cs); o.u8(gaps ? none : 0); o.u8(0);
-    o.u8(0x2C); o.u16(rect.x); o.u16(rect.y); o.u16(rect.w); o.u16(rect.h);
-    if (local) { o.u8(0x80 | (bits - 1)); this.table(pal, bits); } else o.u8(0);
-    lzw(o, idx, bits);
-    this.frames++;
+    let left = Math.max(2, Math.round(this.clock - this.written));
+    this.written += left;
+    // One frame can last 655 s at most: longer holds repeat the picture
+    for (; left > 0; left -= 65535) {
+      const cs = Math.min(65535, left), dispose = left > 65535 ? 1 : f.dispose;
+      o.u8(0x21); o.u8(0xF9); o.u8(4); o.u8((dispose << 2) | (gaps ? 1 : 0)); o.u16(cs); o.u8(gaps ? none : 0); o.u8(0);
+      o.u8(0x2C); o.u16(rect.x); o.u16(rect.y); o.u16(rect.w); o.u16(rect.h);
+      if (local) { o.u8(0x80 | (bits - 1)); this.table(pal, bits); } else o.u8(0);
+      lzw(o, idx, bits);
+      this.frames++;
+    }
   }
 
   finish() { this.flush(); this.out.u8(0x3B); return this.out.done(); }

@@ -205,6 +205,16 @@ if (sections.includes('frames')) {
   check('choosing several frames', await page.locator('.fr.chosen').count() === 2);
   void page.evaluate(() => { void animationStudio.actions.frameDelay(); }); await page.fill('.dialog input[type=number]', '0.5'); await page.click('.dlg-footer .primary');
   check('duration for two frames', await page.evaluate(() => D().strip.frames.map(f => f.delay).join()) === '500,500,120');
+  check('splitting repeated frames keeps the cycle', await page.evaluate(async () => {
+    const { AnimDoc } = await import('./js/doc.js'), { framesLayer } = await import('./js/formats.js'), { split } = await import('./js/ops.js'), { frameAt } = await import('./js/render.js');
+    const run = (at, once) => {
+      const d = new AnimDoc({ name: 'x', w: 10, h: 10 }), l = framesLayer(d.s, () => 0, [1, 2, 3, 4].map(() => ({ delay: 100 })), 10, 10, { once });
+      l.frames.forEach((f, i) => { f.asset = i; }); d.s.dur = l.end = 1200; d.s.layers.push(l); d.sel = [l.id]; d.t = at;
+      const shown = () => Array.from({ length: 60 }, (_, k) => { const t = k * 20 + 5, q = d.s.layers.find(x => t >= x.start && t < x.end); return q.frames[frameAt(q, t - q.start)].asset; }).join('');
+      const was = shown(); split(d); return d.s.layers.length === 2 && shown() === was;
+    };
+    return [150, 200, 550, 800].every(t => run(t, false)) && [150, 700].every(t => run(t, true));
+  }));
   await page.click('.dk-head [aria-label="Boomerang: play forwards and back"]');
   check('boomerang', await page.evaluate(() => D().strip.frames.length === 4 && D().s.dur === 1620));
   await page.locator('.fr').nth(3).click(); await page.keyboard.press('Delete');
@@ -235,6 +245,11 @@ if (sections.includes('files')) {
   await choose(page, () => page.keyboard.press('Control+o'), f.to); await page.waitForFunction(() => D()?.s.layers.length);
   check('a project opens exactly as saved', await page.evaluate(b => { const drop = s => JSON.stringify(s, (k, v) => (k === 'asset' ? 0 : v)); return drop(D().s) === drop(JSON.parse(b)) && !D().dirty; }, before));
   check('its picture is back', await page.evaluate(() => { const l = D().s.layers.find(x => x.type === 'image'); return D().asset(l.asset)?.width; }) === 200);
+  check('a later transparent frame keeps the background transparent', await page.evaluate(async () => {
+    const { docFromFrames } = await import('./js/formats.js'), pic = hole => { const c = document.createElement('canvas'); c.width = c.height = 400; const x = c.getContext('2d'); x.fillStyle = '#f00'; x.fillRect(0, 0, 400, 400); if (hole) x.clearRect(200, 200, 3, 3); return { canvas: c, delay: 100 }; };
+    const bg = holes => docFromFrames('x', { width: 400, height: 400, frames: holes.map(pic) }, 'x').s.bg;
+    return bg([0, 0, 0, 0, 1]) === null && bg([0, 0, 0, 0, 0]) === '#ffffff';
+  }));
   // A GIF with own timing, made here and read back
   const gif = await toDisk(page, 'in.gif', `(async () => { ${B64} const { encodeGif } = await import('../shared/anim/index.js'); const c = document.createElement('canvas'); c.width = 120; c.height = 80; const x = c.getContext('2d'); return b64(await encodeGif({ width: 120, height: 80, loop: 3, count: 5, transparent: true, frame: async i => { x.clearRect(0, 0, 120, 80); x.fillStyle = ['#ff0000', '#00ff00', '#0000ff', '#ffff00', '#ff00ff'][i]; x.fillRect(i * 20, 20, 30, 40); return { canvas: c, delay: 100 + i * 50 }; } })); })()`);
   await page.evaluate(() => animationStudio.closeDoc(D())); await page.waitForSelector('.start-card');

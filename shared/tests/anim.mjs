@@ -31,8 +31,16 @@ const res = await p.evaluate(async origin => {
     }
     files[`${kind}.src`] = await b64(new Blob(src.map(px)));
   }
-  return { files, report };
+  // Holds longer than one frame of the format can last
+  const holds = [];
+  for (const delays of [[120000], [500, 120000, 700], [500, 1500000, 700]]) for (const name of ['encodeGif', 'encodeApng', 'encodeWebp']) {
+    const back = await A.decodeAnimation(await A[name]({ width: W, height: H, count: delays.length, frame: async i => ({ canvas: draw('flat', i), delay: delays[i] }) }));
+    const want = delays.reduce((n, d) => n + d, 0), ms = back ? back.frames.reduce((n, f) => n + f.delay, 0) : 0;
+    holds.push({ name, want, ms, frames: back?.frames.length });
+  }
+  return { files, report, holds };
 }, origin);
 for (const [n, d] of Object.entries(res.files)) fs.writeFileSync(`${out}/${n}`, Buffer.from(d, 'base64'));
 for (const r of res.report) { const ok = r.frames === 12 && Math.abs(r.ms - 400) <= 10 && (r.alpha === 0 || r.file.startsWith('flat')) && r.err < (/two|pattern/.test(r.file) ? 80 : r.file.startsWith("photo") ? 12 : 6); if (!ok) process.exitCode = 1; console.log(ok ? '✓' : '✗', JSON.stringify(r)); }
+for (const h of res.holds) { const ok = Math.abs(h.want - h.ms) <= 10; if (!ok) process.exitCode = 1; console.log(ok ? '✓' : '✗', 'long hold', JSON.stringify(h)); }
 await b.close();
