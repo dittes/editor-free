@@ -1,7 +1,7 @@
 // inspector.js
 // The panel on the right: properties of the selected layer, the drawing tools or the whole animation.
 
-import { state, on, setBrush, DRAW_TOOLS } from './store.js';
+import { state, on, setBrush, afterRelease, DRAW_TOOLS } from './store.js';
 import { el, selectEl, slider, colorRow, checkboxEl, PALETTE } from './ui.js';
 import { icon } from './icons.js';
 import { t } from './i18n.js';
@@ -30,7 +30,8 @@ export class Inspector {
     doc.addEventListener('change', this.onDoc); doc.addEventListener('time', this.onTime);
     this.render();
   }
-  later() { this.frame ||= requestAnimationFrame(() => { this.frame = 0; if (this.root.contains(document.activeElement) && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName) && document.activeElement.type !== 'checkbox' && this.sig === this.signature()) this.sync(); else this.render(); }); }
+  later() { this.frame ||= requestAnimationFrame(() => { this.frame = 0; afterRelease(this.root, () => this.refresh()); }); }
+  refresh() { if (this.root.contains(document.activeElement) && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName) && document.activeElement.type !== 'checkbox' && this.sig === this.signature()) this.sync(); else this.render(); }
   signature() { const d = this.doc, l = d?.active; return `${d?.sel.join()}|${state.tool}|${l ? [l.shape, !!l.box, !!l.shadow, !!l.fill2, !!l.strokeW, l.fill === null, l.locked, l.anim.in?.id, l.anim.out?.id, l.anim.loop?.id, Object.keys(l.keys).filter(k => l.keys[k].length), JSON.stringify(d.key)].join() : ''}`; }
   /** Update numbers without rebuilding the panel, so sliders and fields keep the focus. */
   sync() { for (const f of this.watch || []) f(); }

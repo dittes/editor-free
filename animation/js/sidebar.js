@@ -1,6 +1,7 @@
 // sidebar.js
 // The panel on the left: add things, choose ready-made movements, start from a template.
 
+import { afterRelease } from './store.js';
 import { el } from './ui.js';
 import { icon } from './icons.js';
 import { t } from './i18n.js';
@@ -41,7 +42,7 @@ export class Sidebar {
     this.doc?.removeEventListener('change', this.onDoc);
     this.doc = doc;
     if (!doc) return;
-    this.onDoc = () => { const k = `${doc.sel.join()}|${JSON.stringify(doc.active?.anim || null)}`; if (this.tab === 'move' && k !== this.key) { this.key = k; this.render(); } };
+    this.onDoc = () => { const k = `${doc.sel.join()}|${JSON.stringify(doc.active?.anim || null)}`; if (this.tab === 'move' && k !== this.key) { this.key = k; afterRelease(this.panel, () => this.render()); } };
     doc.addEventListener('change', this.onDoc);
     this.show(this.tab || 'add');
   }
@@ -133,13 +134,15 @@ const stills = new Map();
 export function templateGrid(use) {
   return el('div.tp-grid', ...TEMPLATES.map(q => {
     const pic = el(`div.tp-pic${q.clear ? '.clear' : ''}`), b = el('button.tp', { dataset: { template: q.id }, onclick: () => use(q) }, pic, el('span.tp-name', t(q.name)), el('span.tp-size', q.size));
-    let raf = 0, doc = null;
+    let raf = 0, doc = null, over = false;
     const load = async () => { doc ||= q.build(); await ensureFonts(doc); return doc; }, big = 220;
-    const show = (c) => pic.replaceChildren(c);
-    const still = async () => { if (!stills.has(q.id)) { const d = await load(); stills.set(q.id, snapshot(d, d.s.dur * 0.55, Math.min(1, big / Math.max(d.s.w, d.s.h)))); } const s = stills.get(q.id), c = document.createElement('canvas'); c.width = s.width; c.height = s.height; c.getContext('2d').drawImage(s, 0, 0); show(c); };
+    // Always the same canvas: a picture that is replaced while the button is pressed swallows the click
+    const c = pic.appendChild(document.createElement('canvas'));
+    const show = s => { if (c.width !== s.width || c.height !== s.height) { c.width = s.width; c.height = s.height; } const x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height); x.drawImage(s, 0, 0); };
+    const still = async () => { if (!stills.has(q.id)) { const d = await load(); stills.set(q.id, snapshot(d, d.s.dur * 0.55, Math.min(1, big / Math.max(d.s.w, d.s.h)))); } if (!over) show(stills.get(q.id)); };
     void still();
-    const go = async () => { const d = await load(), t0 = performance.now(), k = Math.min(1, big / Math.max(d.s.w, d.s.h)); cancelAnimationFrame(raf); const step = n => { if (!b.isConnected) return; show(snapshot(d, (n - t0) % d.s.dur, k)); raf = requestAnimationFrame(step); }; raf = requestAnimationFrame(step); };
-    const halt = () => { cancelAnimationFrame(raf); raf = 0; void still(); };
+    const go = async () => { over = true; const d = await load(), t0 = performance.now(), k = Math.min(1, big / Math.max(d.s.w, d.s.h)); if (!over) return; cancelAnimationFrame(raf); const step = n => { if (!b.isConnected) return; show(snapshot(d, Math.max(0, n - t0) % d.s.dur, k)); raf = requestAnimationFrame(step); }; raf = requestAnimationFrame(step); };
+    const halt = () => { over = false; cancelAnimationFrame(raf); raf = 0; void still(); };
     b.addEventListener('pointerenter', e => { if (e.pointerType !== 'touch') void go(); }); b.addEventListener('pointerleave', halt);
     return b;
   }));
