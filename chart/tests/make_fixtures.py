@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Tables that tests/run.mjs opens. Usage: python3 tests/make_fixtures.py [dir]   Needs: pip install openpyxl"""
-import datetime as dt, sys
+import datetime as dt, shutil, subprocess, sys
 from pathlib import Path
 from openpyxl import Workbook
 
@@ -21,6 +21,10 @@ for n, v in [("Bayern", 13.2), ("Hessen", 6.3), ("Sachsen", 4.0), ("NRW", 18.0),
 s3 = wb.create_sheet("Geheim"); s3.append(["x", "y"]); s3.append(["versteckt", 1]); s3.sheet_state = "hidden"
 wb.create_sheet("Leer")
 wb.save(D / "umsatz.xlsx")
+# The same workbook as LibreOffice writes it; run.mjs leaves these two out when LibreOffice is missing.
+if shutil.which("soffice"):
+    for kind in ("ods", "xls"):
+        subprocess.run(["soffice", "--headless", "--convert-to", kind, "--outdir", str(D), str(D / "umsatz.xlsx")], check=True, capture_output=True)
 
 wb = Workbook(); wb.active.append(["Team", "2023", "2024", "2025"])
 for r in [("Nord", 4, 6, 9), ("Süd", 8, 7, 5), ("West", 3, 3, 4)]: wb.active.append(r)

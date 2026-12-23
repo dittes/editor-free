@@ -143,7 +143,7 @@ details.insp-sec summary:hover h3 { color: var(--text); }
 .mobile .idea-grid { grid-template-columns: 1fr; gap: 12px; }
 .mobile .start-pics { grid-template-columns: 1fr 1fr; }
 .mobile #toolbar .m-only { order: -3; } .mobile #toolbar [data-id^="view-"] { order: -2; }
-.mobile .page-chart { padding: 14px 10px; } .mobile .stage { width: 100%; }
+.mobile .page-chart { padding: 14px 10px; justify-content: flex-start; } .mobile .stage { width: 100%; }
 .mobile .add-title { opacity: 1; }
 .mobile .exp { grid-template-columns: 1fr; } .mobile .exp-list { display: flex; overflow-x: auto; } .mobile .exp-list button { white-space: nowrap; } .mobile .exp-prev { height: 34dvh; } .mobile .exp-prev svg { max-height: 33dvh; }
 .mobile .kinds { grid-template-columns: repeat(8, 1fr); }

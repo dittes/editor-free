@@ -49,7 +49,8 @@ export function formatter(col, spec, lang, { share = false, count = false } = {}
   // "k" stays "1.234" in German and Czech below a million, where the short form is not customary.
   const short = v => { if (v === null || v === undefined) return '–'; v *= k; const a = Math.abs(v); return a >= COMPACT(lang) && fixed === null ? write(v, { notation: 'compact', maximumSignificantDigits: 3 }) : write(v, { maximumFractionDigits: fixed ?? (a >= 100 ? 0 : a >= 10 ? 1 : 2), minimumFractionDigits: fixed ?? 0 }); };
   /** All ticks of one axis in the same style. */
-  const axis = step => { const s = step * k, d = Math.max(0, Math.min(6, -Math.floor(Math.log10(Math.abs(s) || 1) + 1e-9))); const dd = /^[1-9]0*$/.test((s * 10 ** d).toFixed(0)) ? d : d + 1; const big = max * k >= COMPACT(lang) || Math.abs(s) >= COMPACT(lang) / 2; return v => (big && Math.abs(s) >= 100 ? (v === 0 ? write(0, { maximumFractionDigits: 0 }) : write(v * k, { notation: 'compact', maximumSignificantDigits: 4 })) : write(v * k, { minimumFractionDigits: s >= 1 && Number.isInteger(s) ? 0 : dd, maximumFractionDigits: s >= 1 && Number.isInteger(s) ? 0 : dd })); };
+  const axis = step => { const s = step * k, d = Math.max(0, Math.min(6, -Math.floor(Math.log10(Math.abs(s) || 1) + 1e-9))); let dd = d; while (dd < 6 && Math.abs(s * 10 ** dd - Math.round(s * 10 ** dd)) > 1e-6) dd++;   // 2.5 needs one place, 0.25 two
+    const big = max * k >= COMPACT(lang) || Math.abs(s) >= COMPACT(lang) / 2; return v => (big && Math.abs(s) >= 100 ? (v === 0 ? write(0, { maximumFractionDigits: 0 }) : write(v * k, { notation: 'compact', maximumSignificantDigits: 4 })) : write(v * k, { minimumFractionDigits: s >= 1 && Number.isInteger(s) ? 0 : dd, maximumFractionDigits: s >= 1 && Number.isInteger(s) ? 0 : dd })); };
   return { full, short, axis };
 }
 

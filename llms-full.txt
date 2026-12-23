@@ -148,6 +148,16 @@ A free online spreadsheet editor for Excel and OpenDocument files on Windows, Ma
 - Charts and templates: live SVG bar, column, line, area, pie, donut and scatter charts (export as SVG or PNG), and 8 formula-driven templates: monthly budget, invoice, project tracker, business P&L, expense log, inventory, sales pipeline, grade and habit tracker.
 - Print-ready PDF with orientation, paper size, fit to page, gridlines and headings.
 
+### [Chart Studio: free chart and graph maker](https://editor-free.com/chart/)
+A free tool that turns a table into charts, with no account and no upload. It looks at the data first and proposes charts that fit.
+- Data: Excel (XLSX, XLS), OpenDocument (ODS), CSV, TSV and JSON files, a pasted table, or numbers typed in by hand. Finds the separator, decimal comma, date format, title rows and total rows by itself.
+- Suggestions: recognises dates, categories, amounts with currency, shares, start and end dates, flows and places, then shows several finished charts of the user's own data, best first, each with a one-sentence reason.
+- 24 kinds of chart: columns and bars (side by side, stacked, 100%), line, area, slope, pie, donut, treemap, scatter with trend line, bubble, heatmap, histogram, box plot, calendar, waterfall, funnel, Sankey, Gantt, region map and city map.
+- Maps: world, Europe, and the regions of Germany, Austria, Switzerland, France, Spain, Italy, Czechia, Poland and the USA. Place names are understood in English, German, French, Spanish, Czech and Polish. The maps are part of the app, so no map service sees the data.
+- Editing: titles directly on the chart, colors by clicking a bar or line, 8 looks, sizes for slides, social media and A4, grouping of dates by week, month, quarter or year, and a table to correct values or leave rows out.
+- Export: SVG, PNG and WebP (also with a transparent background), PDF with selectable text, an interactive web page in a single file that works offline, and the values as CSV.
+- 12 example data sets to try, all made up or in the public domain.
+
 ### [Presentation Studio: free online PowerPoint (PPTX) and ODP editor](https://editor-free.com/presentation/)
 A free online presentation editor compatible with PowerPoint (.pptx) and LibreOffice Impress (.odp).
 - Files: opens PPTX, PPSX, POTX and ODP; saves PPTX.
@@ -290,7 +300,7 @@ Each page takes a file and opens the right editor and tool with it. The file sta
 Yes. Every editor is free to use, with unlimited exports, no watermarks, no account and no payment.
 
 **Are my files uploaded to a server?**
-No. All 24 editors process files on the user's device inside the browser. PDFs, resumes, spreadsheets and photos never leave the computer or phone.
+No. All 25 editors process files on the user's device inside the browser. PDFs, resumes, spreadsheets and photos never leave the computer or phone.
 
 **Does it work on Windows, Mac, Linux and phones?**
 Yes. It runs in current versions of Chrome, Edge, Firefox and Safari on Windows 10/11, macOS, Linux (for example Ubuntu), Android and iOS, and each editor can be installed as an offline app without an installer.

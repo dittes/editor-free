@@ -655,7 +655,8 @@ function map(d) {
   else { cuts = [...new Set([0.2, 0.4, 0.6, 0.8].map(q => { const v = quantile(nums, q), e = 10 ** (Math.floor(Math.log10(Math.abs(v) || 1)) - 1); return +(Math.round(v / e) * e).toPrecision(6); }))].filter(c => c > lo && c < hi); }
   const lim = [lo, ...cuts, hi], cls = v => cuts.filter(c => v >= c).length, m = Math.max(-lo, hi), paint = i => (div ? th.diverge((lim[i] + lim[i + 1]) / 2 / m) : th.ramp(cuts.length ? 0.08 + 0.88 * i / cuts.length : 0.5));
   d.frame();
-  const labels = lim.slice(1).map((_, i) => (cuts.length ? (i === 0 ? `< ${F.short(cuts[0])}` : i === cuts.length ? `≥ ${F.short(cuts.at(-1))}` : `${F.short(lim[i])} – ${F.short(lim[i + 1])}`) : F.short(lo)));
+  const wr = cuts.length && cuts.every(c => even.ticks.includes(c)) ? F.axis(even.step) : F.short;
+  const labels = lim.slice(1).map((_, i) => (cuts.length ? (i === 0 ? `< ${wr(cuts[0])}` : i === cuts.length ? `≥ ${wr(cuts.at(-1))}` : `${wr(lim[i])} – ${wr(lim[i + 1])}`) : F.short(lo)));
   const lw = mini ? 0 : maxOf(labels.map(l => tw(l, fs))) + fs * 2.4, wide = d.w > d.h * 1.15 && !mini;
   if (!wide && !mini) { let lx = d.x0, ly = d.y0 + fs * 0.4; labels.forEach((l, i) => { const w = fs * 1.9 + tw(l, fs) + fs; if (lx + w > d.x1) { lx = d.x0; ly += fs * 1.6; } sc.rect(lx, ly - fs * 0.8, fs, fs, paint(i), { r: 2 }); sc.text(l, lx + fs * 1.5, ly, fs, th.ink); lx += w; }); d.y0 = ly + fs * 1.2; }
   const g = land(d, hit.map, wide && !['world'].includes(hit.map) ? lw : 0), blank = th.dark ? mix(th.bg, '#ffffff', 0.13) : mix(th.bg, th.ink, 0.1), what = f.col ? colName(f.col, d.T) : d.T('Number of rows');
