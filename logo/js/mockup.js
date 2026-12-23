@@ -23,7 +23,7 @@ const STEP = 8, SCALE = 12000, NONE = -32768;
 export const SCENES = [
   { id: 'cards', name: 'Business cards',
     zones: [{ ch: 0, label: 'Front colour', color: '#ffffff' }, { ch: 1, label: 'Back colour', color: 'brand' }, { ch: 2, label: 'Table colour', color: '#d8d3ca' }],
-    areas: [{ label: 'Front', zone: 0, aspect: 85 / 55, size: 0.62 }, { label: 'Back', zone: 1, aspect: 85 / 55, size: 0.5 }] },
+    areas: [{ label: 'Front', zone: 0, aspect: 85 / 55, size: 0.7 }, { label: 'Back', zone: 1, aspect: 85 / 55, size: 0.62 }] },
   { id: 'shirt', name: 'T-shirt',
     zones: [{ ch: 0, label: 'Shirt colour', color: '#2b2f36' }, { ch: 2, label: 'Background colour', color: '#cfc9bf' }],
     areas: [{ label: 'Shirt', zone: 0, aspect: 0.31 / 0.355, size: 0.72, y: 0.62, spots: [['Chest', 0.5, 0.62, 1], ['Left chest', 0.8, 0.8, 0.32], ['Large', 0.5, 0.5, 1.3]] }] },
@@ -32,7 +32,7 @@ export const SCENES = [
     areas: [{ label: 'Sign', zone: 0, aspect: 1, size: 0.78, round: true }] },
   { id: 'wall', name: 'Office wall',
     zones: [{ ch: 2, label: 'Wall colour', color: '#e9e5dd' }],
-    areas: [{ label: 'Wall', zone: 0, aspect: 26 / 11, size: 0.78, raise: 0.02 }] },
+    areas: [{ label: 'Wall', zone: 0, aspect: 26 / 11, size: 0.78, raise: 0.009 }] },
   { id: 'mug', name: 'Mug',
     zones: [{ ch: 0, label: 'Mug colour', color: '#ffffff' }, { ch: 2, label: 'Background colour', color: 'tint' }],
     areas: [{ label: 'Mug', zone: 0, aspect: (0.41 * 124 * Math.PI / 180) / 0.74, size: 0.72 }] },
@@ -105,7 +105,7 @@ function sceneFiles(id) {
       const v = new Int16Array(n);
       for (let i = 0; i < n; i++) v[i] = raw[i] | (raw[i + n] << 8);
       let at = 0;
-      const areas = info[id].map(a => {
+      const areas = info[id].areas.map(a => {
         const size = a.w * a.h;
         const read = () => {
           const out = new Float32Array(size);
@@ -114,7 +114,7 @@ function sceneFiles(id) {
         };
         return { ...a, u: read(), v: read() };
       });
-      return { light, gloss, mask, areas };
+      return { light, gloss, mask, areas, gain: info[id].gain };
     })();
     p.catch(() => files.delete(id));
     files.set(id, p);
@@ -126,7 +126,7 @@ function sceneFiles(id) {
 export async function loadScene(scene, width) {
   const f = await sceneFiles(scene.id);
   const w = width, h = Math.round(width * FULL.height / FULL.width);
-  return { scene, w, h, light: pixels(f.light, w, h), gloss: pixels(f.gloss, w, h), mask: pixels(f.mask, w, h), areas: f.areas };
+  return { scene, w, h, light: pixels(f.light, w, h), gloss: pixels(f.gloss, w, h), mask: pixels(f.mask, w, h), areas: f.areas, gain: f.gain };
 }
 
 // ─── The logo as a texture ────────────────────────────────────────────────────
@@ -156,15 +156,16 @@ function drawArt(art, tw, th, pad) {
 }
 
 /**
- * Would the logo's outside melt into this colour? Walks in from the edge through everything that is empty or
- * hard to tell from the background, and counts how much of the logo gets lost. White lettering inside a dark
- * badge is not reached and does not count.
+ * How much of the logo would melt into this colour? Walks in from every empty spot through everything that is
+ * hard to tell from the background. White lettering inside a solid badge is not reached and does not count.
+ * Pale decoration that is hardly visible on white paper either counts little, unless nothing else remains.
  */
 function lostShare(art, bg) {
   const s = 120, w = art.aspect >= 1 ? s : Math.max(4, Math.round(s * art.aspect)), h = art.aspect >= 1 ? Math.max(4, Math.round(s / art.aspect)) : s;
   const { c, g } = drawArt(art, w, h, 1);
   const W = c.width, H = c.height, d = g.getImageData(0, 0, W, H).data;
   const kind = new Uint8Array(W * H);          // 0 empty, 1 hard to see, 2 clear
+  const weight = new Float32Array(W * H);
   let ink = 0;
   const bl = lum(bg);
   for (let i = 0; i < W * H; i++) {
@@ -172,21 +173,22 @@ function lostShare(art, bg) {
     ink++;
     const col = [LIN[d[i * 4]], LIN[d[i * 4 + 1]], LIN[d[i * 4 + 2]]];
     const away = Math.abs(Math.cbrt(col[0]) - Math.cbrt(bg[0])) + Math.abs(Math.cbrt(col[1]) - Math.cbrt(bg[1])) + Math.abs(Math.cbrt(col[2]) - Math.cbrt(bg[2]));
-    kind[i] = contrast(lum(col), bl) < 1.7 && away < 0.95 ? 1 : 2;
+    kind[i] = contrast(lum(col), bl) < 1.35 || (contrast(lum(col), bl) < 2.2 && away < 0.95) ? 1 : 2;
+    weight[i] = Math.min(1, (contrast(lum(col), 1) - 1) / 2);
   }
-  let lost = 0;
-  const seen = new Uint8Array(W * H), stack = [0];
-  seen[0] = 1;
+  let lost = 0, gone = 0;
+  const seen = new Uint8Array(W * H), stack = [];
+  for (let i = 0; i < W * H; i++) if (!kind[i]) { seen[i] = 1; stack.push(i); }
   while (stack.length) {
     const i = stack.pop(), x = i % W, y = (i - x) / W;
-    if (kind[i] === 1) lost++;
+    if (kind[i] === 1) { lost += weight[i]; gone++; }
     for (const [nx, ny] of [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]]) {
       const j = ny * W + nx;
       if (nx < 0 || ny < 0 || nx >= W || ny >= H || seen[j] || kind[j] === 2) continue;
       seen[j] = 1; stack.push(j);
     }
   }
-  return ink ? lost / ink : 0;
+  return !ink ? 0 : gone > ink * 0.8 ? 1 : lost / ink;
 }
 
 /** 'color', 'black' or 'white': what reads best on a product of this colour. */
@@ -215,7 +217,7 @@ function texture(art, def, set, ink, raised, density) {
   const share = def.size * set.scale;
   const k = def.round ? share * D / Math.hypot(art.aspect, 1) : Math.min((def.aspect * share) / art.aspect, D * share);
   const lh = k, lw = k * art.aspect;                   // size of the logo in area heights
-  const px = Math.min(2200, density * 1.15);
+  const px = Math.min(2200, density * 1.6);
   const tw = Math.max(2, Math.min(2600, Math.round(lw * px))), th = Math.max(2, Math.min(2600, Math.round(lh * px)));
   const depth = raised ? def.raise * th / lh : 0;
   const pad = 2 + Math.ceil(depth * 4);
@@ -231,7 +233,7 @@ function texture(art, def, set, ink, raised, density) {
     const sg = side.getContext('2d');
     sg.drawImage(c, 0, 0);
     sg.globalCompositeOperation = 'source-atop';
-    sg.fillStyle = ink === 'white' ? 'rgba(120,120,125,.62)' : 'rgba(0,0,0,.45)';
+    sg.fillStyle = 'rgba(112,109,104,.55)';
     sg.fillRect(0, 0, W, H);
     g.clearRect(0, 0, W, H);
     const n = Math.max(2, Math.ceil(depth));
@@ -373,7 +375,7 @@ export function compose(data, settings, arts) {
     seed = (seed * 16807) % 2147483647;
     const noise = seed / 2147483647 * 1.6 - 0.3;       // a breath of grain keeps soft gradients free of bands
     for (let k = 0; k < 3; k++) {
-      let v = LIN[gloss[p + k]] * m + LIN[light[p + k]] * alb[i * 3 + k];
+      let v = data.gain * (LIN[gloss[p + k]] * m + LIN[light[p + k]] * alb[i * 3 + k]);
       if (v > 0.8) v = 0.8 + 0.2 * (1 - Math.exp(-(v - 0.8) / 0.2));   // highlights fade out softly
       D[p + k] = OUT[(v * OUT_N) | 0] + noise;
     }

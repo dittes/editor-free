@@ -76,13 +76,15 @@ def pack(src, dst, name):
     gfull = cv2.resize(g, (w, h), interpolation=cv2.INTER_LINEAR)
     albedo = (mask * ALBEDO).sum(-1, keepdims=True) + (1 - total)
     L = np.maximum(light - gfull * total, 0) / albedo
-    # brightness: a white product reaches 93 % in its brightest part
+    # brightness: a white product reaches 93 % in most of its brighter parts
     zone = (mask[..., 0] > 0.99) if name != 'wall' else (mask[..., 2] > 0.99)
-    k = 0.93 / np.percentile((L + gfull)[zone].max(-1), 97)
+    k = 0.93 / np.percentile((L + gfull)[zone].max(-1), 88)
+    k = float(k)
+    gain = float(max(1, np.percentile(L.max(-1), 99.8) * k))      # files hold values up to 1, brighter places need headroom
     d = f'{dst}/{name}'
     os.makedirs(d, exist_ok=True)
-    save(f'{d}/light.webp', srgb(L * k), 88)
-    save(f'{d}/gloss.webp', srgb(g * k), 80)
+    save(f'{d}/light.webp', srgb(L * k / gain), 88)
+    save(f'{d}/gloss.webp', srgb(g * k / gain), 80)
     save(f'{d}/mask.webp', mask, 101)
     ids = np.round(uv[..., 2]).astype(int)
     parts, areas = [], []
@@ -100,7 +102,7 @@ def pack(src, dst, name):
     b = np.frombuffer(raw, np.uint8).reshape(-1, 2).T.tobytes()             # low bytes first, then high bytes
     open(f'{d}/print.bin', 'wb').write(zlib.compress(b, 9))
     print(name, areas, {f: os.path.getsize(f'{d}/{f}') // 1024 for f in os.listdir(d)})
-    return areas
+    return {'gain': round(gain, 4), 'areas': areas}
 
 
 if __name__ == '__main__':

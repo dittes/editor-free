@@ -212,7 +212,7 @@ for (const theme of ['light', 'dark']) {
     await page.waitForSelector('.mockup-dialog .mock-canvas[data-scene="cards"]');
     await page.waitForFunction(() => document.querySelectorAll('.mock-thumb canvas[data-ready]').length === 8, null, { timeout: 30000 });
     check('8 mockups with thumbnails', (await page.locator('.mock-thumb').count()) === 8);
-    const pic = () => L(page, () => { const c = document.querySelector('.mock-canvas'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let h = 0; for (let i = 0; i < d.length; i += 97) h = (h * 31 + d[i]) | 0; return h; });
+    const pic = () => L(page, () => { const src = document.querySelector('.mock-canvas'), c = document.createElement('canvas'); c.width = src.width; c.height = src.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(src, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data; let h = 0; for (let i = 0; i < d.length; i += 97) h = (h * 31 + d[i]) | 0; return h; });
     await page.screenshot({ path: `${out}/${tag}-mockups.png` });
     await page.locator('.mock-thumb[data-id="shirt"]').click();
     await page.waitForSelector('.mock-canvas[data-scene="shirt"]');
