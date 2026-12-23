@@ -92,7 +92,7 @@ S: Wähle die Seitengröße: A4, Letter oder so groß wie das Bild.
 S: Sortiere bei Bedarf die Seiten und speichere das PDF.
 F: Quer aufgenommene Fotos werden richtig herum gedreht.
 F: Vor dem Speichern kannst du Text, eine Unterschrift oder Seitenzahlen ergänzen.
-F: Die Texterkennung (OCR) für Deutsch und Englisch macht gescannte Seiten durchsuchbar.
+F: Die Texterkennung (OCR) für Deutsch, Englisch, Französisch, Spanisch, Tschechisch und Polnisch macht gescannte Seiten durchsuchbar.
 F: Wird das PDF zu groß, komprimierst du es gleich im selben Fenster.
 Q: Kann ich mehrere Bilder in ein PDF packen?
 A: Ja, wähle sie einfach alle auf einmal aus. Jedes Bild bekommt eine eigene Seite.
