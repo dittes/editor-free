@@ -20,6 +20,8 @@ async function run(lang) {
   const wait = ms => page.waitForTimeout(ms);
   const phase = p => page.waitForFunction(x => screenRecorder.state.active?.phase === x, p, { timeout: 30000 });
   const esc = async () => { await wait(250); await page.keyboard.press('Escape'); await wait(150); };
+  /** Closes the question an action asks, once it is there: an Escape before that would leave it open for good. */
+  const decline = async (fn, arg) => { const done = Q(fn, arg); await page.waitForSelector('.backdrop.show .dialog'); await esc(); await done; };
   const menus = async () => {
     const n = await page.locator('#menubar .menubar-item').count();
     for (let i = 0; i < n; i++) {
@@ -48,7 +50,7 @@ async function run(lang) {
   // Recording, paused, discard question
   await page.click('#recordBtn'); await phase('recording'); await menus();
   await page.click('#pauseBtn'); await wait(150);
-  const ask = Q(() => screenRecorder.actions.discardRecording()); await esc(); await ask;
+  await decline(() => screenRecorder.actions.discardRecording());
   await page.click('#pauseBtn'); await wait(500);
   await page.click('#stopBtn'); await phase('ready'); await wait(600);
   // Finished: every layout, tab, menu and dialog
@@ -67,9 +69,9 @@ async function run(lang) {
   await page.click('.titlebar-right button >> nth=0'); await wait(100); await page.keyboard.press('Escape');
   await Promise.all([page.waitForEvent('download'), Q(() => screenRecorder.tools.runExport(screenRecorder.app, 'wav', {}))]);
   await page.keyboard.press('?'); await esc();
-  for (const f of ['renameTake', 'deleteTake']) { const p = Q(x => screenRecorder.actions[x](screenRecorder.state.active.id), f); await esc(); await p; }
+  for (const f of ['renameTake', 'deleteTake']) await decline(x => screenRecorder.actions[x](screenRecorder.state.active.id), f);
   await Q(() => { const d = screenRecorder.state.active; d.stored = false; d.dispatchEvent(new Event('phase')); });
-  const close = Q(() => screenRecorder.closeDoc(screenRecorder.state.active)); await esc(); await close;
+  await decline(() => screenRecorder.closeDoc(screenRecorder.state.active));
   await Q(() => { screenRecorder.state.active.stored = true; return screenRecorder.closeDoc(screenRecorder.state.active); });
   await wait(300); await tips();
   // Voice only, without sound options
