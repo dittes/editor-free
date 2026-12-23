@@ -43,6 +43,7 @@ export function cleanSpec(o = {}, cols = 0) {
   for (const k of NUMS) if (Number.isFinite(o[k])) s[k] = o[k];
   for (const k of TEXTS) if (typeof o[k] === 'string') s[k] = o[k].slice(0, 400);
   for (const k of FLAGS) if (typeof o[k] === 'boolean') s[k] = o[k];
+  for (const k of ['agg', 'bucket', 'sort', 'legend', 'map', 'align', 'stack', 'look', 'palette', 'steps']) if (s[k] in {}) delete s[k];   // names such as "constructor"
   if (!LOOKS[s.look]) s.look = 'clean';
   if (s.palette && !PALETTES[s.palette]) delete s.palette;
   for (const k of ['w', 'h']) if (Number.isFinite(o[k])) s[k] = Math.round(Math.min(2400, Math.max(240, o[k])));

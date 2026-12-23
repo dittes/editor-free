@@ -11,6 +11,7 @@ Each map is {"regions": [{"id", "n": [names in en de fr es cs pl], "a": [other s
 A ring is a flat list of whole numbers: the first point, then steps, in units of 1/"q" degree.
 """
 import json, math, re, subprocess, sys
+from city_names import complete, write as write_cities
 from pathlib import Path
 
 SRC, MS = Path(sys.argv[1]), sys.argv[2]
@@ -178,7 +179,6 @@ for f in load("ne_10m_populated_places"):
     for n in [p["NAME_EN"], p["NAME"], p["NAME_DE"], p["NAME_FR"], p["NAME_ES"], p["NAME_PL"], p["NAMEASCII"], *(p["NAMEALT"] or "").split("|")]:
         if n and n.lower() not in seen: seen.add(n.lower()); names.append(n)
     cities.append(["|".join(names), round(p["LATITUDE"], 2), round(p["LONGITUDE"], 2), cc, pop // 1000])
-cities.sort(key=lambda c: -c[4])
 p = OUT / "cities.json"
-p.write_text(json.dumps(cities, ensure_ascii=False, separators=(",", ":")) + "\n", "utf-8")
+write_cities(p, complete(cities))
 print("cities", len(cities), p.stat().st_size // 1024, "KB", [c[0] for c in cities if c[3] == "DE"])

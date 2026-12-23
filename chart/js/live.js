@@ -36,7 +36,10 @@ export function live(box, svg) {
     if (!pinned) light(leg ? leg.dataset.leg : null);
     if (el) show(el, e); else hide();
   });
-  svg.addEventListener('pointerleave', () => { hide(); if (!pinned) light(null); });
+  svg.addEventListener('pointerleave', e => {
+    if (e.pointerType === 'touch') return;   // the finger is lifted, the hint stays
+    hide(); if (!pinned) light(null);
+  });
   // On touch screens a tap shows the hint of the nearest mark.
   svg.addEventListener('pointerdown', e => {
     if (e.pointerType !== 'touch') return;

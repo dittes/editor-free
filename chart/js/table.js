@@ -117,7 +117,7 @@ export class TableView {
     const [r, c] = this.at, input = el('input.dt-edit', { type: 'text', value: text ?? show(this.doc.table.rows[r].c[c]), spellcheck: 'false', 'aria-label': t('Value') });
     this.editor = { input, r, c };
     node.replaceChildren(input); input.focus({ preventScroll: true });
-    if (text === null) input.select();
+    if (text === null) input.select(); else input.setSelectionRange(text.length, text.length);
     input.addEventListener('keydown', e => {
       e.stopPropagation();
       const go = { Enter: [e.shiftKey ? -1 : 1, 0], Tab: [0, e.shiftKey ? -1 : 1] }[e.key];

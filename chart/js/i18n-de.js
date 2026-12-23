@@ -124,6 +124,7 @@ export default {
   "No values to draw. Choose another column.": "Keine Werte zum Zeichnen. Wähle eine andere Spalte.",
   "{n} smaller entries are not shown.": "{n} kleinere Einträge sind nicht zu sehen.",
   "Negative values cannot be shown as parts of a whole.": "Negative Werte lassen sich nicht als Teile eines Ganzen zeigen.",
+  "Sum": "Summe",
   "Total": "Summe",
   "Average": "Durchschnitt",
   "Median": "Median",

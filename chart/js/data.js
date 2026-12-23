@@ -6,6 +6,9 @@
 // A cell is a string or a number; numbers come from spreadsheets, where the type is known.
 
 export const LANGS = ['en', 'de', 'fr', 'es', 'cs', 'pl'];
+// Written as loops: Math.max(...list) fails on tables with more than about 100,000 rows.
+export const maxOf = l => { let m = -Infinity; for (const v of l) if (v > m) m = v; return m; };
+export const minOf = l => { let m = Infinity; for (const v of l) if (v < m) m = v; return m; };
 export const norm = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
   .replace(/ł/g, 'l').replace(/ß/g, 'ss').replace(/ø/g, 'o').replace(/[^\p{L}\p{N}%]+/gu, ' ').trim();
 
@@ -71,7 +74,7 @@ export function fromJSON(data) {
     const lists = Object.values(data).filter(v => Array.isArray(v) && v.length && typeof v[0] === 'object');
     if (lists.length) return fromJSON(lists.sort((a, b) => b.length - a.length)[0]);
     const cols = Object.entries(data).filter(([, v]) => Array.isArray(v));
-    if (cols.length > 1) return [cols.map(c => c[0]), ...Array.from({ length: Math.max(...cols.map(c => c[1].length)) }, (_, i) => cols.map(c => cell(c[1][i])))];
+    if (cols.length > 1) return [cols.map(c => c[0]), ...Array.from({ length: maxOf(cols.map(c => c[1].length)) }, (_, i) => cols.map(c => cell(c[1][i])))];
     return [['Name', 'Value'], ...Object.entries(data).map(([k, v]) => [k, cell(v)])];
   }
   if (!Array.isArray(data)) return [];
@@ -213,7 +216,7 @@ export function cleanGrid(grid, meta = []) {
   const filled = r => r.reduce((n, c) => n + (c !== ''), 0);
   g = g.filter(filled);
   if (!g.length) return { title, source, columns: [], rows: [] };
-  let width = Math.max(...g.map(r => r.length));
+  let width = maxOf(g.map(r => r.length));
   const used = Array.from({ length: width }, (_, i) => g.some(r => r[i] !== undefined && r[i] !== ''));
   g = g.map(r => used.flatMap((u, i) => (u ? [r[i] ?? ''] : [])));
   width = used.filter(Boolean).length;
@@ -295,7 +298,7 @@ function dated(vals, name, lang) {
   if (!n) return null;
   if (text.every(v => v === null || isYear(v))) {
     const u = new Set(text), ys = text.filter(Boolean).map(Number);
-    if (RX.year.test(norm(name)) || (u.size > 1 && Math.max(...ys) - Math.min(...ys) < 200 && ys.every((y, i) => !i || y >= ys[i - 1]) && Math.max(...ys) <= new Date().getUTCFullYear() + 80 && u.size >= Math.min(3, n))) return { values: text.map(v => (v === null ? null : Date.UTC(+v, 0, 1))), grain: 'year' };
+    if (RX.year.test(norm(name)) || (u.size > 1 && maxOf(ys) - minOf(ys) < 200 && ys.every((y, i) => !i || y >= ys[i - 1]) && maxOf(ys) <= new Date().getUTCFullYear() + 80 && u.size >= Math.min(3, n))) return { values: text.map(v => (v === null ? null : Date.UTC(+v, 0, 1))), grain: 'year' };
     return null;
   }
   // 13/04 proves day first, 04/13 month first; otherwise the reading that runs in order, then the language.
@@ -310,7 +313,7 @@ function dated(vals, name, lang) {
   const parsed = text.map(v => (v === null ? null : parseDate(v, order)));
   if (parsed.filter(Boolean).length < n * 0.85) return null;
   const grains = parsed.filter(Boolean).map(p => p.g), order2 = ['year', 'quarter', 'month', 'week', 'day', 'time'];
-  let grain = order2[Math.max(...grains.map(g => order2.indexOf(g)))];
+  let grain = order2[maxOf(grains.map(g => order2.indexOf(g)))];
   const values = parsed.map(p => p && p.t);
   // Daily dates that always name the first of a month are months.
   if (grain === 'day' && n > 2) {

@@ -2,7 +2,7 @@
 // Between the table and the picture: grouping, adding up, sorting, and writing numbers and dates.
 // frame(p, spec, lang) turns a profiled table (data.js) and a chart description into categories and series.
 
-import { norm } from './data.js';
+import { norm, maxOf, minOf } from './data.js';
 
 const DAY = 864e5;
 export const GRAINS = ['time', 'day', 'week', 'month', 'quarter', 'year'];
@@ -129,7 +129,7 @@ export function frame(p, spec, lang, T, { band = false, maxSeries = 8 } = {}) {
   return finish({ cats, series: series.map(s => ({ ...s, v: cats.map(c => val(c, s)) })), time, grain, natural: time || !!X?.ordinal || X?.type === 'number' });
 
   function finish(f) {
-    f.agg = agg; f.col = ys[0] ? { ...ys[0], ...(ys.length > 1 ? { min: Math.min(...ys.map(y => y.min)), max: Math.max(...ys.map(y => y.max)) } : {}) } : null;
+    f.agg = agg; f.col = ys[0] ? { ...ys[0], ...(ys.length > 1 ? { min: minOf(ys.map(y => y.min)), max: maxOf(ys.map(y => y.max)) } : {}) } : null;
     if (ys.length > 1 && new Set(ys.map(y => `${y.unit}|${y.currency}`)).size > 1) { f.col.unit = ''; f.col.currency = ''; }
     // More series than colours: the smallest ones become one.
     if (f.series.length > maxSeries) {

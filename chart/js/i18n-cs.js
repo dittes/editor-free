@@ -124,6 +124,7 @@ export default {
   "No values to draw. Choose another column.": "Žádné hodnoty k vykreslení. Vyberte jiný sloupec.",
   "{n} smaller entries are not shown.": "Nezobrazené menší položky: {n}.",
   "Negative values cannot be shown as parts of a whole.": "Záporné hodnoty nelze zobrazit jako části celku.",
+  "Sum": "Součet",
   "Total": "Celkem",
   "Average": "Průměr",
   "Median": "Medián",

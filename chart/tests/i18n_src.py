@@ -135,6 +135,7 @@ Number of rows|Anzahl der Zeilen|Nombre de lignes|Número de filas|Počet řádk
 No values to draw. Choose another column.|Keine Werte zum Zeichnen. Wähle eine andere Spalte.|Aucune valeur à représenter. Choisissez une autre colonne.|No hay valores que dibujar. Elige otra columna.|Žádné hodnoty k vykreslení. Vyberte jiný sloupec.|Brak wartości do narysowania. Wybierz inną kolumnę.
 {n} smaller entries are not shown.|{n} kleinere Einträge sind nicht zu sehen.|{n} entrées plus petites ne sont pas affichées.|No se muestran {n} entradas más pequeñas.|Nezobrazené menší položky: {n}.|Niepokazane mniejsze pozycje: {n}.
 Negative values cannot be shown as parts of a whole.|Negative Werte lassen sich nicht als Teile eines Ganzen zeigen.|Les valeurs négatives ne peuvent pas être des parts d’un tout.|Los valores negativos no se pueden mostrar como partes de un todo.|Záporné hodnoty nelze zobrazit jako části celku.|Wartości ujemnych nie można pokazać jako części całości.
+Sum|Summe|Somme|Suma|Součet|Suma
 Total|Summe|Total|Total|Celkem|Suma
 Average|Durchschnitt|Moyenne|Media|Průměr|Średnia
 Median|Median|Médiane|Mediana|Medián|Mediana

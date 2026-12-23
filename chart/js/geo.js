@@ -2,7 +2,7 @@
 // Maps and place names: which map a column belongs to, and how to draw it.
 // Shapes and cities come from Natural Earth (public domain), see tests/make_maps.py.
 
-import { norm, LANGS } from './data.js';
+import { norm, LANGS, maxOf, minOf } from './data.js';
 
 export const MAPS = { world: 'World', europe: 'Europe', de: 'Germany', at: 'Austria', ch: 'Switzerland', us: 'United States', fr: 'France', es: 'Spain', it: 'Italy', pl: 'Poland', cz: 'Czechia' };
 const FILES = ['world', 'de', 'at', 'ch', 'us', 'fr', 'es', 'it', 'pl', 'cz'];
@@ -12,6 +12,9 @@ const maps = {};                // id -> { q, regions }
 let cities = null, index = null, cityIndex = null, loading = null;
 // "Kanton Zug", "State of Texas", "Jihočeský kraj" and "Woj. śląskie" name the same places without the extra word.
 const plain = s => norm(s).replace(/^(the|kanton|canton|cantone|state of|bundesland|land|freistaat|freie und hansestadt|freie hansestadt|region|provincia|region de|comunidad de|wojewodztwo|woj|kraj)\s+/, '').replace(/\s+(kraj|voivodeship|region|state|canton|province)$/, '').trim();
+
+// Short names people write in their tables
+const SHORT = { de: { 'DE-NW': 'NRW', 'DE-BW': 'BaWü|BaWue', 'DE-MV': 'Meck-Pomm|MeckPomm', 'DE-SH': 'S-H', 'DE-ST': 'LSA', 'DE-RP': 'RLP' }, at: { 'AT-3': 'NÖ', 'AT-4': 'OÖ' } };
 
 export function loadPlaces(base = new URL('../maps/', import.meta.url)) {
   return (loading ||= (async () => {
@@ -24,7 +27,7 @@ export function loadPlaces(base = new URL('../maps/', import.meta.url)) {
     const names = LANGS.map(l => new Intl.DisplayNames([l], { type: 'region' }));
     for (const id of FILES) for (const r of maps[id].regions) {
       if (id === 'world') r.n = names.map(d => { try { return d.of(r.id); } catch { return r.a[1]; } });
-      for (const n of [...r.n, ...r.a, r.id]) add(n, id, r.id);
+      for (const n of [...r.n, ...r.a, r.id, ...(SHORT[id]?.[r.id]?.split('|') || [])]) add(n, id, r.id);
     }
     cities.forEach((c, i) => { for (const n of c[0].split('|')) { const k = norm(n); if (!cityIndex.has(k)) cityIndex.set(k, []); cityIndex.get(k).push(i); } });
   })().catch(err => { loading = null; throw err; }));
@@ -128,7 +131,7 @@ export function shapes(map) {
       let far = 0;
       for (let i = 0; i < flat.length; i += 2) { x += flat[i]; y += flat[i + 1]; const lon = x / src.q, lat = y / src.q; if (map === 'europe' && (lon > 70 || lon < -40 || lat < 25)) far++; pts.push(f(lon, lat)); }
       if (far && far === pts.length) continue;
-      const xs = pts.map(q => q[0]), ys = pts.map(q => q[1]), b = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], a = area(pts);
+      const xs = pts.map(q => q[0]), ys = pts.map(q => q[1]), b = [minOf(xs), minOf(ys), maxOf(xs), maxOf(ys)], a = area(pts);
       rings.push(pts);
       if (!big || a > big.a) big = { a, b, pts };
       if (map !== 'europe') { box[0] = Math.min(box[0], b[0]); box[1] = Math.min(box[1], b[1]); box[2] = Math.max(box[2], b[2]); box[3] = Math.max(box[3], b[3]); }

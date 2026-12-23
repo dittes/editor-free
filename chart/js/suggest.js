@@ -9,7 +9,7 @@ import { matchPlaces, MAPS } from './geo.js';
 
 const START = /\b(start|begin|beginn|von|from|anfang|debut|inicio|desde|zacatek|od|poczatek|rozpoczecie)\b/, END = /\b(end|ende|finish|bis|to|until|due|fin|hasta|konec|do|koniec|deadline|fallig)\b/;
 const FROM = /\b(from|source|origin|von|quelle|herkunft|de|origine|origen|desde|odkud|zdroj|skad|zrodlo)\b/, TO = /\b(to|target|destination|nach|ziel|an|vers|cible|destino|hacia|kam|cil|dokad|cel)\b/;
-const STAGE = /\b(stage|step|phase|funnel|stufe|schritt|etape|etapa|krok|faze|etap)\b/;
+const STAGE = /\b(stages?|steps?|phasen?|phases?|funnel|stufen?|schritte?|etapes?|etapas?|pasos?|fases?|kroky?|kroki|faze|etapy?|etap|trichter)\b/;
 const pairsOf = l => l.flatMap((a, i) => l.slice(i + 1).map(b => [a, b]));
 
 /** Finds the place columns once; the drawing code uses the result too. */

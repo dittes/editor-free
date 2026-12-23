@@ -3,6 +3,7 @@
 // description (see DEFAULTS in doc.js). Every chart type is one function that fills the plot area.
 
 import { Scene, textWidth as tw, fit, wrap, poly, curve, ringPath } from './scene.js';
+import { maxOf, minOf } from './data.js';
 import { theme, inkOn, mix } from './theme.js';
 import { frame, formatter, dateLabel, dateText, floorDate, nextDate, regression, quantile, colName, isTotal, AGGS } from './frame.js';
 import { shapes, projector, matchPlaces, lookup, regionName, placesReady, areaFor, cityPoint } from './geo.js';
@@ -54,7 +55,7 @@ class Draw {
     if (legend?.length > 1 && !mini && pos !== 'none') {
       const sw = fs * 0.85, item = l => sw + fs * 0.5 + Math.min(tw(l.name, fs), W * 0.4) + fs * 1.3;
       if (pos === 'right') {
-        const lw = Math.min(this.w * 0.3, Math.max(...legend.map(l => item(l) - fs * 0.6))), lx = this.w - pad - lw; let ly = y + fs;
+        const lw = Math.min(this.w * 0.3, maxOf(legend.map(l => item(l) - fs * 0.6))), lx = this.w - pad - lw; let ly = y + fs;
         for (const l of legend) { if (ly > bottom) break; this.key(l, lx, ly, sw, lw - sw - fs * 0.5); ly += fs * 1.65; }
         x1 = lx - fs * 1.4;
       } else {
@@ -77,14 +78,14 @@ class Draw {
   yAxis(s, write, { title = '', grid = true } = {}) {
     const { sc, th, fs, spec, mini } = this, labels = s.ticks.map(write), size = fs * 0.92;
     if (title && !mini) { sc.text(fit(title, size, this.x1 - this.x0), this.x0, this.y0 + size * 0.4, size, th.ink2, { edit: 'yTitle' }); this.y0 += size * 1.9; }
-    const w = Math.max(...labels.map(l => tw(l, size))) + fs * 0.7;
+    const w = maxOf(labels.map(l => tw(l, size))) + fs * 0.7;
     this.x0 += w;
     this.Y = v => this.y1 - (v - s.lo) / (s.hi - s.lo) * (this.y1 - this.y0);
     s.ticks.forEach((v, i) => { const y = this.Y(v); if (grid && spec.grid !== false) sc.line(this.x0, y, this.x1, y, v === 0 ? mix(th.grid, th.ink2, 0.45) : th.grid); sc.text(labels[i], this.x0 - fs * 0.6, y + size * 0.35, size, th.ink2, { a: 'end' }); });
   }
   /** Room under the plot for band labels: decides between straight, two-line, thinned and slanted. */
   bandPlan(labels, slot, time) {
-    const { fs, mini } = this, size = fs * 0.92, widest = Math.max(...labels.map(l => tw(l, size)));
+    const { fs, mini } = this, size = fs * 0.92, widest = maxOf(labels.map(l => tw(l, size)));
     if (widest <= slot - 4) return { mode: 'flat', h: size * 1.9, size };
     if (time) return { mode: 'thin', every: Math.ceil((widest + fs) / slot), h: size * 1.9, size };
     const two = labels.map(l => wrap(l, size, slot - 4, 2));
@@ -153,11 +154,11 @@ function bars(d) {
   const n = f.cats.length, m = stack ? 1 : f.series.length, r = mini ? Math.min(2, th.radius) : th.radius, gap = m > 1 ? 1.5 : 0;
   const tip = (s, i) => ({ t: f.cats[i].label, r: [[single && !f.col ? d.T('Number of rows') : s.name, tipF.full(s.v[i]) + (full ? ` (${F.short(at(s, i))})` : ''), s.color]] });
   if (flat) {
-    const size = fs * (n > 22 ? 0.85 : 1), want = Math.max(...f.cats.map(c => tw(c.label, size))), lw = Math.min(want, (d.x1 - d.x0) * 0.36);
+    const size = fs * (n > 22 ? 0.85 : 1), want = maxOf(f.cats.map(c => tw(c.label, size))), lw = Math.min(want, (d.x1 - d.x0) * 0.36);
     const x0 = d.x0 + lw + fs * 0.7;
     const vals = show && !stack ? f.series.map(s => s.v.map(v => (v === null ? '' : F.short(v)))) : null;
     const axis = !show || stack || m > 1, s = scale(lo, hi, mini ? 3 : 6, { zero: true });
-    const wide = vals ? Math.max(...vals.flat().map(v => tw(v, size * 0.95))) + fs * 0.6 : 0;
+    const wide = vals ? maxOf(vals.flat().map(v => tw(v, size * 0.95))) + fs * 0.6 : 0;
     if (axis && !mini) d.y1 -= fs * 1.6;
     const px = (d.x1 - x0 - wide - (lo < 0 && vals ? wide : 0)), a = axis ? s.lo : lo, b = axis ? s.hi : hi || 1, off = lo < 0 && vals ? wide : 0;
     const X = v => x0 + off + (v - a) / (b - a || 1) * px, slot = (d.y1 - d.y0) / n, bh = Math.min(slot * (n > 25 ? 0.82 : 0.72), (mini ? 26 : fs * 3) * m), one = bh / m;
@@ -229,7 +230,7 @@ function lines(d) {
   const size = fs * 0.98, ends = f.series.map((sr, k) => { let i = n - 1; while (i >= 0 && !lay[k][i]) i--; return i < 0 ? null : { k, i, v: stack ? (lay[k][i][0] + lay[k][i][1]) / 2 : lay[k][i][1] }; }).filter(Boolean);
   const px = (d.h - 190) / (s.hi - s.lo), sorted = [...ends].sort((a, b) => a.v - b.v), gapOk = sorted.every((e, i) => !i || (e.v - sorted[i - 1].v) * px > size * 1.15);
   const direct = !mini && f.series.length > 1 && f.series.length <= 8 && (spec.legend || 'auto') === 'auto' && gapOk && ends.length === f.series.length && ends.every(e => e.i === n - 1);
-  const rw = direct ? Math.min(d.w * 0.22, Math.max(...f.series.map(x => tw(x.name, size, x.name === spec.focus)))) + fs * 0.8 : mini ? 4 : fs * 0.8;
+  const rw = direct ? Math.min(d.w * 0.22, maxOf(f.series.map(x => tw(x.name, size, x.name === spec.focus)))) + fs * 0.8 : mini ? 4 : fs * 0.8;
   d.frame({ legend: direct ? null : f.series.map(x => ({ name: x.name, color: x.color, line: !area })), right: rw });
   const w0 = d.x1 - d.x0 - fs * 3.4;
   let plan = null;
@@ -289,7 +290,7 @@ function pie(d) {
   const F = d.fmt(d.f.col), P = formatter(null, spec, d.lang, { share: true }), pct = c => P.short(c.v / l.total * 100), isPct = d.f.col?.unit === '%' || d.f.col?.fraction;
   d.frame({ legend: (spec.legend || 'auto') === 'auto' ? null : l.map(c => ({ name: c.label, color: c.color })) });
   const out = (spec.legend || 'auto') === 'auto' && !mini, W = d.x1 - d.x0, H = d.y1 - d.y0;
-  const side = out ? Math.min(W * 0.3, Math.max(...l.map(c => tw(c.label, fs))) + fs * 1.8) : 0, R = Math.min(H / 2 - (out ? fs * 0.8 : 0), W / 2 - side), cx = (d.x0 + d.x1) / 2, cy = (d.y0 + d.y1) / 2, r0 = spec.hole === 0 ? 0 : R * (spec.hole ?? 0.6);
+  const side = out ? Math.min(W * 0.3, maxOf(l.map(c => tw(c.label, fs))) + fs * 1.8) : 0, R = Math.min(H / 2 - (out ? fs * 0.8 : 0), W / 2 - side), cx = (d.x0 + d.x1) / 2, cy = (d.y0 + d.y1) / 2, r0 = spec.hole === 0 ? 0 : R * (spec.hole ?? 0.6);
   let a = 0; const tags = [];
   for (const c of l) {
     const b = a + c.v / l.total * Math.PI * 2;
@@ -301,7 +302,8 @@ function pie(d) {
   if (out) {
     // Names beside the ring, pushed apart where they would touch.
     for (const right of [true, false]) {
-      const set = tags.filter(q => (q.m < Math.PI) === right).map(q => ({ ...q, y: cy - (R + fs * 0.9) * Math.cos(q.m) })).sort((p, q) => p.y - q.y), lh = fs * 1.35;
+      const lh = fs * 1.35, side = tags.filter(q => (q.m < Math.PI) === right), room4 = Math.max(1, Math.floor((d.y1 - d.y0) / lh)), least = side.map(q => q.c.v).sort((p, q) => q - p)[room4 - 1] ?? 0;
+      const set = side.filter(q => q.c.v >= least).slice(0, room4).map(q => ({ ...q, y: cy - (R + fs * 0.9) * Math.cos(q.m) })).sort((p, q) => p.y - q.y);
       set.forEach((q, i) => { if (i) q.y = Math.max(q.y, set[i - 1].y + lh); });
       const over = set.length ? set.at(-1).y - (d.y1 - fs * 0.3) : 0;
       if (over > 0) for (let i = set.length - 1; i >= 0; i--) set[i].y = Math.min(set[i].y, i === set.length - 1 ? d.y1 - fs * 0.3 : set[i + 1].y - lh);
@@ -373,12 +375,12 @@ function heatmap(d) {
   d.frame();
   const div = lo < 0 && hi > 0, m = Math.max(-lo, hi), paint = v => (div ? th.diverge(v / m) : th.ramp(hi === lo ? 0.5 : (v - lo) / (hi - lo)));
   if (!mini) { rampKey(d, div ? -m : lo, div ? m : hi, paint, F.short, d.y0 - fs * 0.2); d.y0 += fs * 2.5; }
-  const size = fs * (f.series.length > 26 ? 0.8 : 0.95), lw = Math.min(Math.max(...f.series.map(s => tw(s.name, size))), (d.x1 - d.x0) * 0.3) + fs * 0.7;
+  const size = fs * (f.series.length > 26 ? 0.8 : 0.95), lw = Math.min(maxOf(f.series.map(s => tw(s.name, size))), (d.x1 - d.x0) * 0.3) + fs * 0.7;
   d.x0 += lw;
   const n = f.cats.length, slot = (d.x1 - d.x0) / n, plan = d.bandPlan(f.cats.map(c => c.label), slot, f.time);
   d.y1 -= plan.h;
   const rh = Math.min((d.y1 - d.y0) / f.series.length, Math.max(slot * 1.4, fs * 3.2)); d.y1 = d.y0 + rh * f.series.length;
-  const gap = Math.min(2, slot * 0.08), show = !mini && spec.labels !== false && Math.max(...all.map(v => tw(F.short(v), fs * 0.88))) < slot - 6 && rh > fs * 1.3;
+  const gap = Math.min(2, slot * 0.08), show = !mini && spec.labels !== false && maxOf(all.map(v => tw(F.short(v), fs * 0.88))) < slot - 6 && rh > fs * 1.3;
   f.series.forEach((s, k) => {
     const y = d.y0 + rh * k, every = Math.ceil(size * 1.05 / rh);
     if (k % every === 0) sc.text(fit(s.name, size, lw - fs * 0.6), d.x0 - fs * 0.5, y + rh / 2 + size * 0.35, size, th.ink, { a: 'end' });
@@ -395,7 +397,7 @@ function calendar(d) {
   const { spec, sc, th, fs, mini, lang } = d, f = frame(d.p, { ...spec, s: null, y: (spec.y || []).slice(0, 1), bucket: 'day' }, lang, d.T, {});
   if (!f.cats.length || !f.time) return d.empty(d.T('This chart needs a column with days.'));
   d.f = f;
-  const v = new Map(f.cats.map((c, i) => [c.t, f.series[0].v[i]])), all = [...v.values()].filter(x => x !== null), lo = Math.min(0, ...all) < 0 ? Math.min(...all) : Math.min(...all), hi = Math.max(...all), F = d.fmt(f.col), paint = x => th.ramp(hi === lo ? 0.6 : (x - lo) / (hi - lo));
+  const v = new Map(f.cats.map((c, i) => [c.t, f.series[0].v[i]])), all = [...v.values()].filter(x => x !== null), lo = Math.min(0, minOf(all)) < 0 ? minOf(all) : minOf(all), hi = maxOf(all), F = d.fmt(f.col), paint = x => th.ramp(hi === lo ? 0.6 : (x - lo) / (hi - lo));
   let y0 = new Date(f.cats[0].t).getUTCFullYear(); const y1 = new Date(f.cats.at(-1).t).getUTCFullYear();
   if (y1 - y0 > 5) { d.note(d.T('Only the last six years are shown.')); y0 = y1 - 5; }
   d.frame();
@@ -428,7 +430,7 @@ function histogram(d) {
   const F = d.fmt(c), N = formatter(null, spec, d.lang, { count: true });
   d.frame({ right: mini ? 8 : fs });
   d.y1 -= fs * (mini ? 1.7 : 3.4);
-  const s = scale(0, Math.max(...bins), mini ? 3 : 5); if (s.step < 1) { s.step = 1; s.ticks = s.ticks.filter(Number.isInteger); }
+  const s = scale(0, maxOf(bins), mini ? 3 : 5); if (s.step < 1) { s.step = 1; s.ticks = s.ticks.filter(Number.isInteger); }
   d.yAxis(s, N.axis(s.step), { title: spec.yTitle || d.T('Number of values') });
   const bw = (d.x1 - d.x0) / n, X = x => d.x0 + (x - lo) / (step * n) * (d.x1 - d.x0), wr = F.axis(step), r = th.radius, whole = c.int && step === 1;
   bins.forEach((b, i) => { const a = lo + step * i, e = a + step; const label = whole ? F.full(a) : `${F.full(+a.toPrecision(12))} – ${F.full(+e.toPrecision(12))}`; sc.rect(d.x0 + bw * i + 0.75, d.Y(b), bw - 1.5, d.y1 - d.Y(b), th.pal[0], { r: [r, r, 0, 0].map(q => Math.min(q, bw / 4)), tip: { t: label, r: [[d.T('Number of values'), N.full(b), th.pal[0]]] } }); if (spec.labels === true && b && bw > fs * 2) sc.text(b, d.x0 + bw * (i + 0.5), d.Y(b) - fs * 0.4, fs * 0.9, th.ink, { a: 'middle' }); });
@@ -449,7 +451,7 @@ function box(d) {
   if (!groups.length) return d.empty(d.T('No values to draw. Choose another column.'));
   if (!G?.ordinal && G?.type !== 'date' && spec.sort !== 'data') groups.sort((a, b) => b.q[1] - a.q[1]);
   if (groups.length > 24) { d.note(d.T('{n} smaller entries are not shown.', { n: groups.length - 24 })); groups = groups.slice(0, 24); }
-  const lo = Math.min(...groups.map(g => g.v[0])), hi = Math.max(...groups.map(g => g.v.at(-1))), c0 = { ...ys[0], min: lo, max: hi }, F = d.fmt(c0), N = formatter(null, spec, d.lang, { count: true });
+  const lo = minOf(groups.map(g => g.v[0])), hi = maxOf(groups.map(g => g.v.at(-1))), c0 = { ...ys[0], min: lo, max: hi }, F = d.fmt(c0), N = formatter(null, spec, d.lang, { count: true });
   d.frame();
   const n = groups.length, plan = d.bandPlan(groups.map(g => g.name), (d.x1 - d.x0 - fs * 3) / n, false); d.y1 -= plan.h;
   const s = scale(lo, hi, mini ? 3 : 6, { zero: spec.zero === true || (spec.zero !== false && lo >= 0 && lo < hi * 0.3), min: spec.min ?? null, max: spec.max ?? null });
@@ -488,7 +490,7 @@ function scatter(d) {
   const X = v => d.x0 + (v - sx.lo) / (sx.hi - sx.lo) * (d.x1 - d.x0), wx = FX.axis(sx.step);
   for (const v of sx.ticks) { if (spec.grid !== false) sc.line(X(v), d.y0, X(v), d.y1, th.grid); sc.text(wx(v), X(v), d.y1 + fs * 1.4, fs * 0.92, th.ink2, { a: 'middle' }); }
   if (!mini) sc.text(fit(spec.xTitle || d.name(A), fs, d.x1 - d.x0), d.x1, d.y1 + fs * 2.9, fs * 0.95, th.ink2, { a: 'end', edit: 'xTitle' });
-  const zm = Z ? Math.max(...pts.map(p => p.z || 0)) : 0, R0 = Math.min(d.w, d.h) * (mini ? 0.07 : 0.06), rad = p => (Z ? Math.max(2, R0 * Math.sqrt(Math.max(0, p.z || 0) / (zm || 1))) : mini ? 2 : pts.length > 800 ? 2.4 : pts.length > 200 ? 3.4 : 4.8);
+  const zm = Z ? maxOf(pts.map(p => p.z || 0)) : 0, R0 = Math.min(d.w, d.h) * (mini ? 0.07 : 0.06), rad = p => (Z ? Math.max(2, R0 * Math.sqrt(Math.max(0, p.z || 0) / (zm || 1))) : mini ? 2 : pts.length > 800 ? 2.4 : pts.length > 200 ? 3.4 : 4.8);
   if (Z) pts.sort((a, b) => (b.z || 0) - (a.z || 0));
   if (spec.trend && pts.length > 2) { const g = regression(pts.map(p => [p.x, p.y])); if (Number.isFinite(g.k)) { let a = ex[0], b = ex[1]; const y = v => g.k * v + g.d, cl = v => Math.max(sy.lo, Math.min(sy.hi, v)); if (y(a) !== cl(y(a))) a = (cl(y(a)) - g.d) / g.k; if (y(b) !== cl(y(b))) b = (cl(y(b)) - g.d) / g.k; sc.line(X(a), d.Y(y(a)), X(b), d.Y(y(b)), th.ink2, mini ? 1.2 : 2, { dash: '6 4', tip: { t: d.T('Trend line'), r: [['r', formatter({ max: 1, min: -1 }, {}, d.lang).full(+g.r.toFixed(2))]] } }); } }
   for (const p of pts) sc.circle(X(p.x), d.Y(p.y), rad(p), color[p.g], { op: Z ? 0.72 : pts.length > 300 ? 0.55 : 0.82, stroke: th.bg, sw: mini ? 0.5 : 1, s: p.g || undefined, tip: { t: p.l ?? (p.g || d.name(B)), r: [...(p.l && p.g ? [[d.name(S), p.g, color[p.g]]] : []), [d.name(A), FX.full(p.x)], [d.name(B), FY.full(p.y)], ...(Z ? [[d.name(Z), FZ.full(p.z)]] : [])] } });
@@ -510,7 +512,7 @@ function waterfall(d) {
   const steps = []; let run = 0;
   f.cats.forEach((c, i) => { const v = f.series[0].v[i] || 0; steps.push({ label: c.label, a: run, b: run + v, v, first: i === 0 && v > 0 && f.cats.length > 2 }); run += v; });
   if (spec.total !== false) steps.push({ label: d.T('Total'), a: 0, b: run, v: run, sum: true });
-  const F = d.fmt({ ...f.col, max: Math.max(...steps.map(q => Math.abs(q.b))) }), lo = Math.min(0, ...steps.map(q => q.b)), hi = Math.max(...steps.map(q => Math.max(q.a, q.b)));
+  const F = d.fmt({ ...f.col, max: maxOf(steps.map(q => Math.abs(q.b))) }), lo = Math.min(0, minOf(steps.map(q => q.b))), hi = maxOf(steps.map(q => Math.max(q.a, q.b)));
   d.frame({ legend: mini ? null : [{ name: d.T('Increase'), color: th.up }, { name: d.T('Decrease'), color: th.down }] });
   const n = steps.length, plan = d.bandPlan(steps.map(q => q.label), (d.x1 - d.x0 - fs * 3) / n, f.time); d.y1 -= plan.h; d.y0 += mini ? 0 : fs * 0.8;
   const s = scale(lo, hi, mini ? 3 : 5); d.yAxis(s, F.axis(s.step), { title: d.yName(f) });
@@ -530,7 +532,7 @@ function funnel(d) {
   const l = f.cats.map((c, i) => ({ label: c.label, v: f.series[0]?.v[i] || 0 })).filter(c => c.v > 0).slice(0, 14);
   if (!l.length) return d.empty(d.T('No values to draw. Choose another column.'));
   d.f = f; d.frame();
-  const F = d.fmt(f.col), P = formatter(null, spec, d.lang, { share: true }), m = Math.max(...l.map(c => c.v)), lw = Math.min(Math.max(...l.map(c => tw(c.label, fs))), (d.x1 - d.x0) * 0.32) + fs, rw = mini ? 0 : tw(P.short(100), fs) + fs * 6;
+  const F = d.fmt(f.col), P = formatter(null, spec, d.lang, { share: true }), m = maxOf(l.map(c => c.v)), lw = Math.min(maxOf(l.map(c => tw(c.label, fs))), (d.x1 - d.x0) * 0.32) + fs, rw = mini ? 0 : tw(P.short(100), fs) + fs * 6;
   const x0 = d.x0 + lw, W = d.x1 - x0 - rw, cx = x0 + W / 2, slot = Math.min((d.y1 - d.y0) / l.length, fs * 7), bh = slot * 0.74, top = d.y0 + (d.y1 - d.y0 - slot * l.length) / 2;
   l.forEach((c, i) => {
     const w = Math.max(2, W * c.v / m), y = top + slot * i, color = spec.colors?.[c.label] || (spec.focus && spec.focus !== c.label ? th.mute : th.ramp(0.86 - 0.5 * i / Math.max(1, l.length - 1))), t = F.short(c.v), keep = i ? c.v / l[i - 1].v * 100 : 100;
@@ -559,10 +561,10 @@ function sankey(d) {
   if (loops) d.note(d.T('{n} flows that lead back in a circle are not shown.', { n: loops }));
   if (!used.length) return d.empty(d.T('No values to draw. Choose another column.'));
   for (let i = 0, ch = true; ch && i < 60; i++) { ch = false; for (const l of used) { const a = nodes.get(l.a), b = nodes.get(l.b); if (b.level < a.level + 1) { b.level = a.level + 1; ch = true; } } }
-  const N = [...nodes.values()], depth = Math.max(...N.map(q => q.level)); for (const q of N) { q.v = Math.max(sum(q.in.map(l => l.v)), sum(q.out.map(l => l.v))); q.name = q.k.slice(1); if (!q.out.length && q.level < depth && q.in.length) q.end = true; }
+  const N = [...nodes.values()], depth = maxOf(N.map(q => q.level)); for (const q of N) { q.v = Math.max(sum(q.in.map(l => l.v)), sum(q.out.map(l => l.v))); q.name = q.k.slice(1); if (!q.out.length && q.level < depth && q.in.length) q.end = true; }
   d.frame();
-  const cols = Array.from({ length: depth + 1 }, (_, i) => N.filter(q => q.level === i)), most = Math.max(...cols.map(c => c.length)), gap = Math.min(mini ? 5 : fs * 1.3, (d.y1 - d.y0) * 0.5 / Math.max(1, most - 1)), k = Math.min(...cols.map(c => (d.y1 - d.y0 - gap * (c.length - 1)) / sum(c.map(q => q.v)))), nw = mini ? 6 : fs * 1.1;
-  const F = d.fmt(V), left = 0, lastW = Math.min((d.x1 - d.x0) * 0.24, Math.max(...cols.at(-1).map(q => tw(q.name, fs)))) + (mini ? 0 : fs * 4.6), xw = mini ? d.x1 - d.x0 - nw - 46 : d.x1 - d.x0 - nw - lastW;
+  const cols = Array.from({ length: depth + 1 }, (_, i) => N.filter(q => q.level === i)), most = maxOf(cols.map(c => c.length)), gap = Math.min(mini ? 5 : fs * 1.3, (d.y1 - d.y0) * 0.5 / Math.max(1, most - 1)), k = minOf(cols.map(c => (d.y1 - d.y0 - gap * (c.length - 1)) / sum(c.map(q => q.v)))), nw = mini ? 6 : fs * 1.1;
+  const F = d.fmt(V), left = 0, lastW = Math.min((d.x1 - d.x0) * 0.24, maxOf(cols.at(-1).map(q => tw(q.name, fs)))) + (mini ? 0 : fs * 4.6), xw = mini ? d.x1 - d.x0 - nw - 46 : d.x1 - d.x0 - nw - lastW;
   for (const c of cols) { c.sort((a, b) => b.v - a.v); let y = d.y0 + (d.y1 - d.y0 - sum(c.map(q => q.v)) * k - gap * (c.length - 1)) / 2; for (const q of c) { q.y = y; q.h = q.v * k; y += q.h + gap; } }
   // Let every node drift towards its neighbours, then push overlaps apart.
   const settle = c => { c.sort((a, b) => a.y - b.y); let y = d.y0; for (const q of c) { q.y = Math.max(q.y, y); y = q.y + q.h + gap; } y = d.y1; for (let i = c.length - 1; i >= 0; i--) { c[i].y = Math.min(c[i].y, y - c[i].h); y = c[i].y - gap; } };
@@ -590,8 +592,8 @@ function gantt(d) {
   const max = Math.floor((d.h - 110) / (mini ? 7 : 13)); if (rows.length > max) { d.note(d.T('{n} smaller entries are not shown.', { n: rows.length - max })); rows = rows.slice(0, max); }
   const color = Object.fromEntries(names.map((g, i) => [g, d.color(g, i, i > 7)]));
   d.frame({ legend: S ? names.map(g => ({ name: g, color: color[g] })) : null, right: mini ? 0 : fs });
-  const size = fs * (rows.length > 24 ? 0.85 : 1), lw = Math.min(Math.max(...rows.map(r => tw(r.l, size))), (d.x1 - d.x0) * 0.32); d.x0 += lw + fs * 0.8; d.y1 -= fs * (mini ? 1.6 : 2.8);
-  const lo = Math.min(...rows.map(r => r.a)), hi = Math.max(...rows.map(r => r.b)), X = t => d.x0 + (t - lo) / (hi - lo || 1) * (d.x1 - d.x0), slot = Math.min((d.y1 - d.y0) / rows.length, fs * 4.2), bh = Math.min(slot * 0.62, fs * 2.2);
+  const size = fs * (rows.length > 24 ? 0.85 : 1), lw = Math.min(maxOf(rows.map(r => tw(r.l, size))), (d.x1 - d.x0) * 0.32); d.x0 += lw + fs * 0.8; d.y1 -= fs * (mini ? 1.6 : 2.8);
+  const lo = minOf(rows.map(r => r.a)), hi = maxOf(rows.map(r => r.b)), X = t => d.x0 + (t - lo) / (hi - lo || 1) * (d.x1 - d.x0), slot = Math.min((d.y1 - d.y0) / rows.length, fs * 4.2), bh = Math.min(slot * 0.62, fs * 2.2);
   d.y1 = d.y0 + slot * rows.length;
   rows.forEach((r, i) => { const y = d.y0 + slot * i; if (i % 2 === 0) sc.rect(d.x0, y, d.x1 - d.x0, slot, mix(th.bg, th.soft, 0.55)); });
   if (mini) { sc.text(dateLabel(lo, 'month', d.lang), d.x0, d.y1 + fs * 1.3, 9, th.ink2); sc.text(dateLabel(hi, 'month', d.lang), d.x1, d.y1 + fs * 1.3, 9, th.ink2, { a: 'end' }); } else { d.timeAxis(lo, hi, A.grain, X); }
@@ -611,7 +613,7 @@ function slope(d) {
   const a = 0, b = f.cats.length - 1, l = f.series.map((s, i) => ({ name: s.name, a: s.v[a], b: s.v[b], i, other: s.other })).filter(s => s.a !== null && s.b !== null), F = d.fmt(f.col);
   if (!l.length) return d.empty(d.T('No values to draw. Choose another column.'));
   d.frame();
-  const lo = Math.min(...l.flatMap(s => [s.a, s.b])), hi = Math.max(...l.flatMap(s => [s.a, s.b])), size = mini ? 9 : fs, lw = Math.min((d.x1 - d.x0) * 0.32, Math.max(...l.map(s => tw(s.name, size) + tw(F.short(s.a), size)))) + size * 1.5;
+  const lo = minOf(l.flatMap(s => [s.a, s.b])), hi = maxOf(l.flatMap(s => [s.a, s.b])), size = mini ? 9 : fs, lw = Math.min((d.x1 - d.x0) * 0.32, maxOf(l.map(s => tw(s.name, size) + tw(F.short(s.a), size)))) + size * 1.5;
   d.y0 += size * 2; const Y = v => d.y1 - size - (v - lo) / (hi - lo || 1) * (d.y1 - d.y0 - size * 2), xa = d.x0 + lw, xb = d.x1 - lw;
   for (const [x, c] of [[xa, f.cats[a]], [xb, f.cats[b]]]) { sc.line(x, d.y0, x, d.y1, th.grid, 1.5); sc.text(c.label, x, d.y0 - size * 0.8, size, th.ink, { a: 'middle', b: 1 }); }
   const place = key => { const o = l.map(s => ({ s, y: Y(s[key]) })).sort((p, q) => p.y - q.y); o.forEach((p, i) => { if (i) p.y = Math.max(p.y, o[i - 1].y + size * 1.2); }); let m = d.y1 + size * 0.3; for (let i = o.length - 1; i >= 0; i--) { o[i].y = Math.min(o[i].y, m); m = o[i].y - size * 1.2; } for (const p of o) p.s[`${key}y`] = p.y; };
@@ -649,12 +651,12 @@ function map(d) {
   // Even steps while the values are spread evenly; equal groups when a few large ones would swallow the rest.
   const n = nums.length < 5 ? Math.max(1, nums.length - 1) : 5; let cuts;
   const even = scale(lo, hi, n, { zero: false }), counts = even.ticks.slice(1).map((t, i) => nums.filter(v => v >= even.ticks[i] && (v < t || i === even.ticks.length - 2)).length);
-  if (spec.steps === 'even' || (spec.steps !== 'groups' && (div || nums.length < 8 || Math.max(...counts) < nums.length * 0.6))) cuts = even.ticks.slice(1, -1);
+  if (spec.steps === 'even' || (spec.steps !== 'groups' && (div || nums.length < 8 || maxOf(counts) < nums.length * 0.6))) cuts = even.ticks.slice(1, -1);
   else { cuts = [...new Set([0.2, 0.4, 0.6, 0.8].map(q => { const v = quantile(nums, q), e = 10 ** (Math.floor(Math.log10(Math.abs(v) || 1)) - 1); return +(Math.round(v / e) * e).toPrecision(6); }))].filter(c => c > lo && c < hi); }
   const lim = [lo, ...cuts, hi], cls = v => cuts.filter(c => v >= c).length, m = Math.max(-lo, hi), paint = i => (div ? th.diverge((lim[i] + lim[i + 1]) / 2 / m) : th.ramp(cuts.length ? 0.08 + 0.88 * i / cuts.length : 0.5));
   d.frame();
   const labels = lim.slice(1).map((_, i) => (cuts.length ? (i === 0 ? `< ${F.short(cuts[0])}` : i === cuts.length ? `≥ ${F.short(cuts.at(-1))}` : `${F.short(lim[i])} – ${F.short(lim[i + 1])}`) : F.short(lo)));
-  const lw = mini ? 0 : Math.max(...labels.map(l => tw(l, fs))) + fs * 2.4, wide = d.w > d.h * 1.15 && !mini;
+  const lw = mini ? 0 : maxOf(labels.map(l => tw(l, fs))) + fs * 2.4, wide = d.w > d.h * 1.15 && !mini;
   if (!wide && !mini) { let lx = d.x0, ly = d.y0 + fs * 0.4; labels.forEach((l, i) => { const w = fs * 1.9 + tw(l, fs) + fs; if (lx + w > d.x1) { lx = d.x0; ly += fs * 1.6; } sc.rect(lx, ly - fs * 0.8, fs, fs, paint(i), { r: 2 }); sc.text(l, lx + fs * 1.5, ly, fs, th.ink); lx += w; }); d.y0 = ly + fs * 1.2; }
   const g = land(d, hit.map, wide && !['world'].includes(hit.map) ? lw : 0), blank = th.dark ? mix(th.bg, '#ffffff', 0.13) : mix(th.bg, th.ink, 0.1), what = f.col ? colName(f.col, d.T) : d.T('Number of rows');
   for (const r of g.s.regions) {
@@ -686,7 +688,7 @@ function points(d) {
   d.frame({ legend: S ? names.map(g => ({ name: g, color: color[g] })) : null });
   const g = land(d, area), pr = projector(area), blank = th.dark ? mix(th.bg, '#ffffff', 0.13) : mix(th.bg, th.ink, 0.1);
   for (const r of g.s.regions) sc.path(outline(r.rings, g.X, g.Y), { fill: blank, stroke: th.bg, sw: mini ? 0.4 : 1, join: 'round', even: true });
-  const m = Math.max(...pts.map(q => Math.abs(q.v))), R = Math.min(d.w, d.h) * (V ? 0.05 : 0.012) * (mini ? 1.2 : 1); pts.sort((a, b) => Math.abs(b.v) - Math.abs(a.v));
+  const m = maxOf(pts.map(q => Math.abs(q.v))), R = Math.min(d.w, d.h) * (V ? 0.05 : 0.012) * (mini ? 1.2 : 1); pts.sort((a, b) => Math.abs(b.v) - Math.abs(a.v));
   const boxes = [];
   for (const q of pts) { const [x, y] = pr.point(q.lon, q.lat); q.x = g.X(x); q.y = g.Y(y); q.r = V ? Math.max(mini ? 1.6 : 2.6, R * Math.sqrt(Math.abs(q.v) / (m || 1))) : Math.max(2, R); boxes.push([q.x - q.r, q.y - q.r, q.x + q.r, q.y + q.r]);
     sc.circle(q.x, q.y, q.r, q.v < 0 ? th.down : color[q.g], { op: 0.76, stroke: th.bg, sw: mini ? 0.5 : 1.2, s: q.g || undefined, tip: { t: q.name || `${q.lat}, ${q.lon}`, r: [...(q.g ? [[d.name(S), q.g, color[q.g]]] : []), [V ? d.name(V) : d.T('Number of rows'), F.full(q.v), color[q.g]]] } }); }
