@@ -92,7 +92,7 @@ S: Wybierz rozmiar strony: A4, Letter lub taki jak obraz.
 S: W razie potrzeby ułóż strony i zapisz PDF.
 F: Zdjęcia zrobione bokiem są obracane do właściwej pozycji.
 F: Przed zapisaniem możesz dodać tekst, podpis lub numery stron.
-F: Rozpoznawanie tekstu (OCR) dla angielskiego i niemieckiego pozwala przeszukiwać zeskanowane strony.
+F: Rozpoznawanie tekstu (OCR) dla polskiego, angielskiego, niemieckiego, francuskiego, hiszpańskiego i czeskiego pozwala przeszukiwać zeskanowane strony.
 F: Jeśli PDF jest za duży, zmniejszysz go w tym samym oknie.
 Q: Czy mogę umieścić kilka obrazów w jednym pliku PDF?
 A: Tak, wybierz je wszystkie naraz. Każdy obraz dostanie własną stronę.
@@ -412,20 +412,22 @@ B: Zacznij od szablonu
 
 == templates | szablony | Szablony
 T: Darmowe szablony – list, faktura, CV, budżet, slajdy
-D: Darmowe szablony listów, faktur, CV, budżetów, prezentacji, diagramów i logo. Otwórz i pisz, bez rejestracji.
+D: Darmowe szablony listów, formularzy, planerów, budżetów, prezentacji, diagramów, stron i muzyki. Otwórz i pisz, bez rejestracji.
 H: Darmowe szablony
 L: Wybierz szablon. Otworzy się we właściwym edytorze, gotowy do wypełnienia, a Ty zapiszesz go jako zwykły plik Word, Excel, PowerPoint lub PDF.
 Q: Czy szablony coś kosztują?
 A: Nie. Wszystkie szablony są darmowe, bez konta i bez znaku wodnego.
 Q: W jakich formatach mogę je zapisać?
-A: Dokumenty jako DOCX i PDF, arkusze jako XLSX, ODS, CSV i PDF, slajdy jako PPTX i PDF, diagramy jako SVG, PNG i PDF.
+A: Dokumenty jako DOCX i PDF, arkusze jako XLSX, ODS, CSV i PDF, slajdy jako PPTX i PDF, diagramy jako SVG, PNG i PDF, strony jako HTML lub ZIP, utwory jako MIDI i WAV.
 G: document | Listy i dokumenty
+G: pdf | Formularze, planery i papier w linie
 G: spreadsheet | Arkusze
 G: presentation | Prezentacje
 G: diagram | Diagramy
-G: more | CV, logo, strony WWW i inne
+G: website | Strony WWW
+G: midi | Muzyka
+G: more | CV, logo, czcionki i e-booki
 M: resume | CV | 10 projektów, które odczytają systemy rekrutacyjne
 M: logo | Logo | Napisy, monogramy, odznaki i układy z ikoną
-M: website | Strona WWW | Strona docelowa, portfolio, strona z linkami i inne
 M: font | Czcionka | 9 gotowych projektów do dopasowania i przerysowania
 M: ebook | E-book | Powieść z rozdziałami, spisem treści i okładką

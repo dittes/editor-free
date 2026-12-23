@@ -92,7 +92,7 @@ S: Zvolte velikost stránky: A4, Letter nebo stejnou jako obrázek.
 S: Podle potřeby seřaďte stránky a uložte PDF.
 F: Fotky pořízené na bok se otočí správně.
 F: Před uložením můžete přidat text, podpis nebo čísla stránek.
-F: Díky rozpoznání textu (OCR) pro angličtinu a němčinu lze v naskenovaných stránkách hledat.
+F: Díky rozpoznání textu (OCR) pro češtinu, angličtinu, němčinu, francouzštinu, španělštinu a polštinu lze v naskenovaných stránkách hledat.
 F: Když je PDF moc velké, zmenšíte ho ve stejném okně.
 Q: Mohu dát do jednoho PDF více obrázků?
 A: Ano, vyberte je všechny najednou. Každý obrázek dostane vlastní stránku.
@@ -412,20 +412,22 @@ B: Začít se šablonou
 
 == templates | sablony | Šablony
 T: Šablony zdarma – dopis, faktura, životopis, rozpočet
-D: Šablony dopisů, faktur, životopisů, rozpočtů, prezentací, diagramů a log zdarma. Otevřete a pište, bez registrace.
+D: Šablony dopisů, formulářů, plánovačů, rozpočtů, prezentací, diagramů, webů a hudby zdarma. Otevřete a pište, bez registrace.
 H: Šablony zdarma
 L: Vyberte šablonu. Otevře se ve správném editoru připravená k vyplnění a uložíte ji jako běžný soubor Word, Excel, PowerPoint nebo PDF.
 Q: Stojí šablony něco?
 A: Ne. Všechny šablony jsou zdarma, bez účtu a bez vodoznaku.
 Q: V jakých formátech je mohu uložit?
-A: Dokumenty jako DOCX a PDF, tabulky jako XLSX, ODS, CSV a PDF, prezentace jako PPTX a PDF, diagramy jako SVG, PNG a PDF.
+A: Dokumenty jako DOCX a PDF, tabulky jako XLSX, ODS, CSV a PDF, prezentace jako PPTX a PDF, diagramy jako SVG, PNG a PDF, weby jako HTML nebo ZIP, skladby jako MIDI a WAV.
 G: document | Dopisy a dokumenty
+G: pdf | Formuláře, plánovače a linkovaný papír
 G: spreadsheet | Tabulky
 G: presentation | Prezentace
 G: diagram | Diagramy
-G: more | Životopisy, loga, weby a další
+G: website | Weby
+G: midi | Hudba
+G: more | Životopisy, loga, písma a e-knihy
 M: resume | Životopis | 10 designů, které přečtou náborové systémy
 M: logo | Logo | Nápisy, monogramy, odznaky a rozvržení s ikonou
-M: website | Web | Vstupní stránka, portfolio, stránka s odkazy a další
 M: font | Písmo | 9 hotových designů k úpravě a překreslení
 M: ebook | E-kniha | Román s kapitolami, obsahem a obálkou

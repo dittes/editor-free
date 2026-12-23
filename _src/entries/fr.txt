@@ -92,7 +92,7 @@ S: Choisissez le format de page : A4, Letter ou la taille de l'image.
 S: Triez les pages si besoin et enregistrez le PDF.
 F: Les photos prises de côté sont remises à l'endroit.
 F: Vous pouvez ajouter du texte, une signature ou des numéros de page avant d'enregistrer.
-F: La reconnaissance de texte (OCR), en anglais et en allemand, permet de chercher dans les pages numérisées.
+F: La reconnaissance de texte (OCR), en français, anglais, allemand, espagnol, tchèque et polonais, permet de chercher dans les pages numérisées.
 F: Si le PDF devient trop lourd, compressez-le dans la même fenêtre.
 Q: Puis-je mettre plusieurs images dans un seul PDF ?
 A: Oui, choisissez-les toutes en une fois. Chaque image a sa propre page.
@@ -412,20 +412,22 @@ B: Commencer avec un modèle
 
 == templates | modeles | Modèles
 T: Modèles gratuits – lettre, facture, CV, budget, slides
-D: Modèles gratuits de lettres, factures, CV, budgets, présentations, organigrammes et logos. Ouvrez et écrivez, sans inscription.
+D: Modèles gratuits de lettres, formulaires, plannings, budgets, présentations, diagrammes, sites web et musique. Sans inscription.
 H: Modèles gratuits
 L: Choisissez un modèle. Il s'ouvre dans le bon éditeur, prêt à remplir, et vous l'enregistrez comme un fichier Word, Excel, PowerPoint ou PDF normal.
 Q: Les modèles sont-ils payants ?
 A: Non. Tous les modèles sont gratuits, sans compte et sans filigrane.
 Q: Dans quels formats puis-je les enregistrer ?
-A: Les documents en DOCX et PDF, les tableaux en XLSX, ODS, CSV et PDF, les diapositives en PPTX et PDF, les diagrammes en SVG, PNG et PDF.
+A: Les documents en DOCX et PDF, les tableaux en XLSX, ODS, CSV et PDF, les diapositives en PPTX et PDF, les diagrammes en SVG, PNG et PDF, les sites web en HTML ou ZIP, les morceaux en MIDI et WAV.
 G: document | Lettres et documents
+G: pdf | Formulaires, plannings et papier ligné
 G: spreadsheet | Tableurs
 G: presentation | Présentations
 G: diagram | Diagrammes
-G: more | CV, logos, sites web et plus
+G: website | Sites web
+G: midi | Musique
+G: more | CV, logos, polices et e-books
 M: resume | CV | 10 designs lisibles par les logiciels de recrutement
 M: logo | Logo | Noms, monogrammes, badges et mises en page avec icône
-M: website | Site web | Page d'accueil, portfolio, page de liens et plus
 M: font | Police | 9 designs finis à ajuster et à redessiner
 M: ebook | E-book | Roman avec chapitres, sommaire et couverture

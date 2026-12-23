@@ -48,16 +48,22 @@ BY_ID = {x["id"]: x for x in ENTRIES}
 # Templates that open directly (?new=<id>). Names come from the editors' own tables.
 TEMPLATES = {
     "document": [("letter", "Business letter"), ("report", "Report"), ("invoice", "Invoice"), ("minutes", "Meeting minutes"),
-                 ("essay", "Essay"), ("cancel", "Cancellation letter"), ("notice", "Notice")],
+                 ("essay", "Essay"), ("cancel", "Cancellation letter"), ("notice", "Notice"), ("application", "Job application"),
+                 ("contract", "Service contract"), ("agenda", "Meeting agenda"), ("certificate", "Certificate")],
 }
-MORE = {"resume": "/resume/?task=new", "logo": "/logo/?task=templates", "website": "/website/?task=new",
+MORE = {"resume": "/resume/?task=new", "logo": "/logo/?task=templates",
         "font": "/font/?task=template", "ebook": "/ebook/?new=novel"}
 
 
 def _js_templates(app):
     """Reads id, name and description of the templates from the editor, so the page never lists one that is gone."""
-    s = (ROOT / app / "js" / "templates.js").read_text(encoding="utf-8")
-    return re.findall(r"\{ id: '([\w-]+)', name: '([^']+)', desc: '([^']+)'", s)
+    if app == "website":  # the first starters are in blocks.js, the complete sites in a file of their own
+        old, new = ((ROOT / app / "js" / f).read_text(encoding="utf-8") for f in ("blocks.js", "site-templates.js"))
+        s = new.split("export const SITE_TEMPLATES")[1] + old.split("export const TEMPLATES")[1].split("export const EMAIL")[0]
+    else:
+        s = (ROOT / app / "js" / "templates.js").read_text(encoding="utf-8")
+    found = re.findall(r"^\s*(?:\{ )?id: '([\w-]+)',(?: group: '\w+',)? name: '([^']+)', desc: '([^']+)'", s, re.M)
+    return [x for x in found if x[0] != "blank"]
 
 
 def _table(app, lang):

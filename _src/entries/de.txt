@@ -92,7 +92,7 @@ S: Wähle die Seitengröße: A4, Letter oder so groß wie das Bild.
 S: Sortiere bei Bedarf die Seiten und speichere das PDF.
 F: Quer aufgenommene Fotos werden richtig herum gedreht.
 F: Vor dem Speichern kannst du Text, eine Unterschrift oder Seitenzahlen ergänzen.
-F: Die Texterkennung (OCR) für Deutsch und Englisch macht gescannte Seiten durchsuchbar.
+F: Die Texterkennung (OCR) für Deutsch, Englisch, Französisch, Spanisch, Tschechisch und Polnisch macht gescannte Seiten durchsuchbar.
 F: Wird das PDF zu groß, komprimierst du es gleich im selben Fenster.
 Q: Kann ich mehrere Bilder in ein PDF packen?
 A: Ja, wähle sie einfach alle auf einmal aus. Jedes Bild bekommt eine eigene Seite.
@@ -412,20 +412,22 @@ B: Mit einer Vorlage beginnen
 
 == templates | vorlagen | Vorlagen
 T: Kostenlose Vorlagen – Brief, Rechnung, Lebenslauf, Budget
-D: Kostenlose Vorlagen für Briefe, Rechnungen, Lebensläufe, Budgets, Präsentationen, Diagramme und Logos. Öffnen und losschreiben.
+D: Kostenlose Vorlagen für Briefe, Formulare, Planer, Budgets, Präsentationen, Diagramme, Websites und Musik. Öffnen und losschreiben.
 H: Kostenlose Vorlagen
 L: Wähle eine Vorlage. Sie öffnet sich im passenden Editor, fertig zum Ausfüllen, und du speicherst sie als normale Word-, Excel-, PowerPoint- oder PDF-Datei.
 Q: Kosten die Vorlagen etwas?
 A: Nein. Alle Vorlagen sind kostenlos, ohne Konto und ohne Wasserzeichen.
 Q: In welchen Formaten kann ich sie speichern?
-A: Dokumente als DOCX und PDF, Tabellen als XLSX, ODS, CSV und PDF, Folien als PPTX und PDF, Diagramme als SVG, PNG und PDF.
+A: Dokumente als DOCX und PDF, Tabellen als XLSX, ODS, CSV und PDF, Folien als PPTX und PDF, Diagramme als SVG, PNG und PDF, Websites als HTML oder ZIP, Songs als MIDI und WAV.
 G: document | Briefe und Dokumente
+G: pdf | Formulare, Planer und Linienpapier
 G: spreadsheet | Tabellen
 G: presentation | Präsentationen
 G: diagram | Diagramme
-G: more | Lebensläufe, Logos, Websites und mehr
+G: website | Websites
+G: midi | Musik
+G: more | Lebensläufe, Logos, Schriften und E-Books
 M: resume | Lebenslauf | 10 Designs, die Bewerbermanagement-Systeme lesen können
 M: logo | Logo | Schriftzüge, Monogramme, Abzeichen und Icon-Layouts
-M: website | Website | Landingpage, Portfolio, Linkseite und mehr
 M: font | Schrift | 9 fertige Designs zum Anpassen und Umzeichnen
 M: ebook | E-Book | Roman mit Kapiteln, Inhalt und Cover

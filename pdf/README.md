@@ -34,7 +34,7 @@ To put it on a website, upload the whole folder to any static host. No server co
   - Merge, split and crop.
   - Compress, watermark, page numbers, and header and footer.
   - Redaction: content is really removed.
-  - Password protection (AES-256), and OCR in English and German.
+  - Password protection (AES-256), and OCR in English, German, French, Spanish, Czech and Polish.
   - Remove blank pages and edit metadata.
   - Export to images, text, Word or Excel, and create a PDF from images.
 - **More tools:** export to PowerPoint, extract the images contained in a PDF, repair damaged files, optimise for the web, remove a known password, compare two documents side by side, convert to greyscale, several pages per sheet, change the page size, reverse the page order, and scan pages with the phone or laptop camera.
@@ -45,4 +45,4 @@ To put it on a website, upload the whole folder to any static host. No server co
 
 - `index.html`, `css/` and `js/` contain the app.
 - `js/ops.js` holds the PDF operations, taken from the ohfis tools.
-- `vendor/` contains the bundled libraries: PDF.js, pdf-lib, qpdf (WebAssembly), Tesseract with English and German data, fflate, and DejaVu fonts.
+- `vendor/` contains the bundled libraries: PDF.js, pdf-lib, qpdf (WebAssembly), Tesseract with data for English, German, French, Spanish, Czech and Polish (`tesseract/lang/`, the `4.0.0_best_int` files of the npm packages `@tesseract.js-data/<lang>`), fflate, and DejaVu fonts.

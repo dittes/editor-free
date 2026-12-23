@@ -92,7 +92,7 @@ S: Elige el tamaño de página: A4, Carta o igual que la imagen.
 S: Ordena las páginas si hace falta y guarda el PDF.
 F: Las fotos tomadas de lado se ponen derechas.
 F: Antes de guardar puedes añadir texto, una firma o números de página.
-F: El reconocimiento de texto (OCR) para inglés y alemán permite buscar en páginas escaneadas.
+F: El reconocimiento de texto (OCR) para español, inglés, alemán, francés, checo y polaco permite buscar en páginas escaneadas.
 F: Si el PDF queda muy grande, comprímelo en la misma ventana.
 Q: ¿Puedo poner varias imágenes en un solo PDF?
 A: Sí, elígelas todas a la vez. Cada imagen tendrá su propia página.
@@ -412,20 +412,22 @@ B: Empezar con una plantilla
 
 == templates | plantillas | Plantillas
 T: Plantillas gratis – carta, factura, currículum, slides
-D: Plantillas gratis de cartas, facturas, currículums, presupuestos, presentaciones, diagramas y logos. Abre y escribe, sin registro.
+D: Plantillas gratis de cartas, formularios, planificadores, presupuestos, presentaciones, diagramas, webs y música. Sin registro.
 H: Plantillas gratis
 L: Elige una plantilla. Se abre en el editor adecuado, lista para rellenar, y la guardas como un archivo normal de Word, Excel, PowerPoint o PDF.
 Q: ¿Cuestan algo las plantillas?
 A: No. Todas las plantillas son gratis, sin cuenta y sin marca de agua.
 Q: ¿En qué formatos puedo guardarlas?
-A: Los documentos en DOCX y PDF, las hojas de cálculo en XLSX, ODS, CSV y PDF, las diapositivas en PPTX y PDF, los diagramas en SVG, PNG y PDF.
+A: Los documentos en DOCX y PDF, las hojas de cálculo en XLSX, ODS, CSV y PDF, las diapositivas en PPTX y PDF, los diagramas en SVG, PNG y PDF, los sitios web en HTML o ZIP, las canciones en MIDI y WAV.
 G: document | Cartas y documentos
+G: pdf | Formularios, planificadores y papel rayado
 G: spreadsheet | Hojas de cálculo
 G: presentation | Presentaciones
 G: diagram | Diagramas
-G: more | Currículums, logos, sitios web y más
+G: website | Sitios web
+G: midi | Música
+G: more | Currículums, logos, fuentes y e-books
 M: resume | Currículum | 10 diseños que los sistemas de selección pueden leer
 M: logo | Logo | Nombres, monogramas, insignias y diseños con icono
-M: website | Sitio web | Página de aterrizaje, portafolio, página de enlaces y más
 M: font | Fuente | 9 diseños terminados para ajustar y redibujar
 M: ebook | E-book | Novela con capítulos, índice y portada
