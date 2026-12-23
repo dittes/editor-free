@@ -30,6 +30,12 @@ wb = Workbook(); wb.active.append(["Team", "2023", "2024", "2025"])
 for r in [("Nord", 4, 6, 9), ("Süd", 8, 7, 5), ("West", 3, 3, 4)]: wb.active.append(r)
 wb.save(D / "years.xlsx")
 
+# Old Mac workbooks count their days from 1904
+from openpyxl.utils.datetime import CALENDAR_MAC_1904
+wb = Workbook(); wb.epoch = CALENDAR_MAC_1904; wb.active.append(["Tag", "Wert"])
+for d in range(1, 6): wb.active.append([dt.date(2025, 3, d), d * 2])
+wb.save(D / "mac1904.xlsx")
+
 (D / "german.csv").write_bytes("Datum;Größe;Preis\r\n01.02.2025;Größe M;1.234,50 €\r\n02.02.2025;Größe L;2.345,75 €\r\n15.02.2025;Größe M;999,00 €\r\n".encode("cp1252"))
 (D / "utf16.tsv").write_bytes("Město\tPočet\nPraha\t5\nBrno\t3\nOstrava\t2\n".encode("utf-16"))
 (D / "data.json").write_text('{"items":[{"name":"A","n":3},{"name":"B","n":5},{"name":"C","n":1}]}', "utf-8")

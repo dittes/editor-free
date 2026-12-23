@@ -18,7 +18,7 @@ export function decode(bytes) {
 const CUR = [[/€|EUR/, 'EUR'], [/£|GBP/, 'GBP'], [/¥|JPY/, 'JPY'], [/CHF/, 'CHF'], [/Kč|CZK/, 'CZK'], [/zł|PLN/, 'PLN'], [/\$|USD/, 'USD']];
 const pad = n => String(n).padStart(2, '0');
 
-function sheetGrid(X, ws) {
+function sheetGrid(X, ws, date1904) {
   if (!ws['!ref']) return null;
   const range = X.utils.decode_range(ws['!ref']), grid = [], marks = [];
   range.e.r = Math.min(range.e.r, range.s.r + MAX); range.e.c = Math.min(range.e.c, range.s.c + 300);
@@ -30,7 +30,7 @@ function sheetGrid(X, ws) {
       if (cell.t === 'n') {
         const z = String(cell.z || cell.w || ''), m = (marks[k] ||= { n: 0, pct: 0, cur: {} });
         if (cell.z && X.SSF.is_date(z)) {
-          const d = X.SSF.parse_date_code(cell.v);
+          const d = X.SSF.parse_date_code(cell.v, { date1904 });
           if (d && (d.y > 1900 || d.m)) {
             const day = `${d.y}-${pad(d.m)}-${pad(d.d)}`, clock = `${pad(d.H)}:${pad(d.M)}`;
             // Pure times and durations have no day.
@@ -62,7 +62,7 @@ export async function readFile(bytes, name) {
     // OpenDocument files come without a number format for money and percent, only with the text shown in the cell.
     const wb = X.read(bytes, { type: 'array', dense: true, cellNF: true, cellText: ext === '.ods', cellHTML: false, cellFormula: false });
     const hidden = wb.Workbook?.Sheets || [];
-    const sheets = wb.SheetNames.filter((_, i) => !hidden[i]?.Hidden).map(n => ({ name: n, ...(wb.Sheets[n] ? sheetGrid(X, wb.Sheets[n]) : null) })).filter(s => s.grid);
+    const sheets = wb.SheetNames.filter((_, i) => !hidden[i]?.Hidden).map(n => ({ name: n, ...(wb.Sheets[n] ? sheetGrid(X, wb.Sheets[n], !!wb.Workbook?.WBProps?.date1904) : null) })).filter(s => s.grid);
     return { sheets };
   }
   const text = decode(bytes);

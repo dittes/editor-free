@@ -58,7 +58,7 @@ export function formatter(col, spec, lang, { share = false, count = false } = {}
 
 export const AGGS = { sum: 'Total', mean: 'Average', median: 'Median', min: 'Smallest', max: 'Largest', count: 'Number of rows' };
 export const quantile = (s, q) => { const i = (s.length - 1) * q, a = Math.floor(i); return s[a] + (s[Math.min(a + 1, s.length - 1)] - s[a]) * (i - a); };
-function fold(list, agg) {
+export function fold(list, agg) {
   if (agg === 'count') return list.length;
   if (!list.length) return null;
   if (agg === 'sum') { let s = 0; for (const v of list) s += v; return +s.toPrecision(14); }
@@ -93,7 +93,9 @@ export function frame(p, spec, lang, T, { band = false, maxSeries = 8 } = {}) {
     if (spec.bucket && spec.bucket !== 'auto' && GRAINS.indexOf(spec.bucket) >= GRAINS.indexOf(grain)) grain = spec.bucket;
     else for (const g of GRAINS.slice(GRAINS.indexOf(grain))) { grain = g; if (span(g) <= (band ? 40 : 400)) break; }
   }
-  const catOf = k => { const v = X ? X.values[k] : null; if (!X) return ''; if (v === null) return time ? undefined : NOTHING; return time ? floorDate(v, grain) : X.type === 'number' ? v : v; };
+  // One column of numbers and nothing else: every row is its own entry, unless a way to sum up was chosen.
+  const byRow = !X && !S && ys.length === 1 && !spec.agg && p.keep.length <= 60;
+  const catOf = k => { const v = X ? X.values[k] : null; if (!X) return byRow ? k + 1 : ''; if (v === null) return time ? undefined : NOTHING; return time ? floorDate(v, grain) : X.type === 'number' ? v : v; };
   const add = (c, s, v) => { const id = `${catKey.get(c)}|${serKey.get(s)}`; let l = cells.get(id); if (!l) cells.set(id, (l = [])); l.push(v); };
   const reg = (m, k) => { if (!m.has(k)) m.set(k, m.size); };
   for (const k of p.keep) {
@@ -127,11 +129,12 @@ export function frame(p, spec, lang, T, { band = false, maxSeries = 8 } = {}) {
     for (let t = cats[0].k, n = 0; t <= cats.at(-1).k && n < 500; t = nextDate(t, grain), n++) all.push(have.get(t) || { k: t, i: -1, label: label(t), t });
     if (all.length <= 60) cats = all;
   }
-  return finish({ cats, series: series.map(s => ({ ...s, v: cats.map(c => val(c, s)) })), time, grain, natural: time || !!X?.ordinal || X?.type === 'number' });
+  return finish({ cats, series: series.map(s => ({ ...s, v: cats.map(c => val(c, s)) })), time, grain, natural: time || byRow || !!X?.ordinal || X?.type === 'number' });
 
   function finish(f) {
-    f.agg = agg; f.col = ys[0] ? { ...ys[0], ...(ys.length > 1 ? { min: minOf(ys.map(y => y.min)), max: maxOf(ys.map(y => y.max)) } : {}) } : null;
-    if (ys.length > 1 && new Set(ys.map(y => `${y.unit}|${y.currency}`)).size > 1) { f.col.unit = ''; f.col.currency = ''; }
+    f.agg = agg; f.col = ys[0] && agg !== 'count' ?   // a number of rows has no currency or unit
+      { ...ys[0], ...(ys.length > 1 ? { min: minOf(ys.map(y => y.min)), max: maxOf(ys.map(y => y.max)) } : {}) } : null;
+    if (f.col && ys.length > 1 && new Set(ys.map(y => `${y.unit}|${y.currency}`)).size > 1) { f.col.unit = ''; f.col.currency = ''; }
     // More series than colours: the smallest ones become one.
     if (f.series.length > maxSeries) {
       const size = s => s.v.reduce((a, v) => a + Math.abs(v || 0), 0), rank = [...f.series].sort((a, b) => size(b) - size(a)), keep = new Set(rank.slice(0, maxSeries - 1));

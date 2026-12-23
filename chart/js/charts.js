@@ -5,7 +5,7 @@
 import { Scene, textWidth as tw, fit, wrap, poly, curve, ringPath } from './scene.js';
 import { maxOf, minOf } from './data.js';
 import { theme, inkOn, mix } from './theme.js';
-import { frame, formatter, dateLabel, dateText, floorDate, nextDate, regression, quantile, colName, isTotal, AGGS } from './frame.js';
+import { frame, formatter, dateLabel, dateText, floorDate, nextDate, regression, quantile, colName, isTotal, AGGS, fold } from './frame.js';
 import { shapes, projector, matchPlaces, lookup, regionName, placesReady, areaFor, cityPoint } from './geo.js';
 
 const DAY = 864e5, sum = a => a.reduce((x, y) => x + y, 0);
@@ -674,7 +674,7 @@ function map(d) {
 function points(d) {
   const { spec, sc, th, fs, mini } = d, V = d.col(spec.y?.[0]), S = d.col(spec.s), A = d.col(spec.lat), B = d.col(spec.lon), X = d.col(spec.x);
   if (!placesReady()) return d.empty(d.T('Loading the maps…'));
-  const at = new Map(); let miss = new Set();
+  const at = new Map(), agg = V ? spec.agg || (V.additive ? 'sum' : 'mean') : 'count'; let miss = new Set();
   const hit = !A || !B ? X && matchPlaces(d.p.keep.map(k => X.values[k] === null ? null : String(X.values[k]))) : null;
   for (const k of d.p.keep) {
     const name = X ? X.values[k] : null; let q = null;
@@ -683,16 +683,16 @@ function points(d) {
     const id = A ? `${q.lat}|${q.lon}` : String(name); if (!at.has(id)) at.set(id, { ...q, name: name === null ? '' : String(name), l: [], g: S ? String(S.values[k] ?? '') : '' });
     const v = V ? V.values[k] : 1; if (v !== null) at.get(id).l.push(v);
   }
-  const pts = [...at.values()].filter(q => q.l.length).map(q => ({ ...q, v: V && !V.additive && !spec.agg || spec.agg === 'mean' ? sum(q.l) / q.l.length : sum(q.l) }));
+  const pts = [...at.values()].filter(q => q.l.length).map(q => ({ ...q, v: fold(q.l, agg) }));
   if (!pts.length) return d.empty(d.T('This chart needs cities, or columns with latitude and longitude.'));
-  const area = spec.map && spec.map !== 'auto' ? spec.map : areaFor(pts), names = [...new Set(pts.map(q => q.g))], color = Object.fromEntries(names.map((g, i) => [g, d.color(g, i, i > 7)])), F = d.fmt(V);
+  const area = spec.map && spec.map !== 'auto' ? spec.map : areaFor(pts), names = [...new Set(pts.map(q => q.g))], color = Object.fromEntries(names.map((g, i) => [g, d.color(g, i, i > 7)])), F = d.fmt(agg === 'count' ? null : V);
   d.frame({ legend: S ? names.map(g => ({ name: g, color: color[g] })) : null });
   const g = land(d, area), pr = projector(area), blank = th.dark ? mix(th.bg, '#ffffff', 0.13) : mix(th.bg, th.ink, 0.1);
   for (const r of g.s.regions) sc.path(outline(r.rings, g.X, g.Y), { fill: blank, stroke: th.bg, sw: mini ? 0.4 : 1, join: 'round', even: true });
   const m = maxOf(pts.map(q => Math.abs(q.v))), R = Math.min(d.w, d.h) * (V ? 0.05 : 0.012) * (mini ? 1.2 : 1); pts.sort((a, b) => Math.abs(b.v) - Math.abs(a.v));
   const boxes = [];
   for (const q of pts) { const [x, y] = pr.point(q.lon, q.lat); q.x = g.X(x); q.y = g.Y(y); q.r = V ? Math.max(mini ? 1.6 : 2.6, R * Math.sqrt(Math.abs(q.v) / (m || 1))) : Math.max(2, R); boxes.push([q.x - q.r, q.y - q.r, q.x + q.r, q.y + q.r]);
-    sc.circle(q.x, q.y, q.r, q.v < 0 ? th.down : color[q.g], { op: 0.76, stroke: th.bg, sw: mini ? 0.5 : 1.2, s: q.g || undefined, tip: { t: q.name || `${q.lat}, ${q.lon}`, r: [...(q.g ? [[d.name(S), q.g, color[q.g]]] : []), [V ? d.name(V) : d.T('Number of rows'), F.full(q.v), color[q.g]]] } }); }
+    sc.circle(q.x, q.y, q.r, q.v < 0 ? th.down : color[q.g], { op: 0.76, stroke: th.bg, sw: mini ? 0.5 : 1.2, s: q.g || undefined, tip: { t: q.name || `${q.lat}, ${q.lon}`, r: [...(q.g ? [[d.name(S), q.g, color[q.g]]] : []), [agg !== 'count' ? d.name(V) : d.T('Number of rows'), F.full(q.v), color[q.g]]] } }); }
   if (!mini && spec.labels !== false) for (const q of pts.slice(0, 40)) { if (!q.name) continue; const size = fs * 0.92, w = tw(q.name, size); for (const [x, y, a] of [[q.x + q.r + 4, q.y + size * 0.35, 'start'], [q.x - q.r - 4, q.y + size * 0.35, 'end'], [q.x, q.y - q.r - 4, 'middle'], [q.x, q.y + q.r + size, 'middle']]) { const l = a === 'start' ? x : a === 'end' ? x - w : x - w / 2, b = [l, y - size, l + w, y + 2]; if (b[0] < 2 || b[2] > d.w - 2 || boxes.some(o => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1])) continue; boxes.push(b); sc.text(q.name, x, y, size, th.ink, { a }); break; } }
   if (miss.size) { miss = [...miss]; d.note(d.T('Not found on the map: {names}', { names: miss.slice(0, 6).join(', ') + (miss.length > 6 ? ' …' : '') })); }
   sc.mapId = area;

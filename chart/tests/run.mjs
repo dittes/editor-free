@@ -176,6 +176,7 @@ jobs.push(async () => {
     await open(page, f); await page.click('.dialog .btn.primary'); await page.waitForSelector('.idea.first'); await settle(page);
     check(say(`${f} reads like the Excel file`), await page.evaluate(() => { const p = chartStudio.state.active.p; return p.cols.map(c => c.type + (c.currency || c.unit)).join() === 'date,numberEUR,number%' && p.n === 12 && p.cols[1].max === 12006 && p.cols[2].max === 22; }), await page.evaluate(() => JSON.stringify(chartStudio.state.active.p.cols.map(c => [c.name, c.type, c.unit, c.currency, c.max, c.count]))));
   }
+  await open(page, 'mac1904.xlsx'); check(say('days counted from 1904'), await page.evaluate(() => chartStudio.state.active.p.cols[0].values.map(v => new Date(v).toISOString().slice(0, 10)).join()) === '2025-03-01,2025-03-02,2025-03-03,2025-03-04,2025-03-05', await page.evaluate(() => chartStudio.state.active.p.cols[0].values.join()));
   let n = await page.evaluate(() => chartStudio.state.docs.length);
   await open(page, 'empty.csv'); await open(page, 'picture.png');
   check(say('empty and wrong files are refused with a message'), await page.evaluate(() => chartStudio.state.docs.length) === n && await page.locator('.toast').count() >= 2);
@@ -221,6 +222,24 @@ jobs.push(async () => {
     check(`${id}: every kind, look and size draws`, !bad.length, [...new Set(bad)].join('; '));
   }
   check('kinds: console clean', !errors.length, errors.join('\n'));
+  await ctx.close();
+});
+
+// How several rows become one value
+jobs.push(async () => {
+  const { ctx, page, errors } = await session({ viewport: { width: 1300, height: 850 } });
+  const one = await page.evaluate(async () => { const d = await chartStudio.openText('5\n7\n9\n4\n6'), f = chartStudio.draw(d).f; return [d.spec.type, f.cats.map(c => c.label).join(), f.series[0].v.join()].join(' '); });
+  check('one column of numbers: one bar per row', one === 'column 1,2,3,4,5 5,7,9,4,6', one);
+  const got = await page.evaluate(async () => {
+    const d = await chartStudio.openText('City;Sales (€)\nBerlin;1\nBerlin;10\nBerlin;100\nParis;7'), out = {};
+    for (const type of ['points', 'column']) for (const agg of ['sum', 'mean', 'median', 'min', 'max', 'count']) {
+      const sc = chartStudio.draw(d, { ...d.spec, type, x: 0, y: [1], s: null, agg }), tip = sc.items.map(i => i.tip).find(q => q?.t === 'Berlin');
+      (out[type] ||= []).push(tip.r[0].slice(0, 2).join('='));
+    }
+    return out;
+  });
+  for (const [type, l] of Object.entries(got)) check(`${type}: every way to sum up`, l.map(s => s.replace(/.*=|\.00/g, '')).join() === '€111,€37,€10,€1,€100,3' && /^Number of rows/.test(l[5]), l.join());
+  check('sums: console clean', !errors.length, errors.join());
   await ctx.close();
 });
 
