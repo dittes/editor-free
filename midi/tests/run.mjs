@@ -378,6 +378,33 @@ if (run('desktop')) {
     await page.screenshot({ path: path.join(OUT, 'shot-drums-light.png') });
   });
 
+  await step('all 14 templates survive writing and reading; 12 drum patterns go into the drum track', async () => {
+    const r = await page.evaluate(async () => {
+      const T = await import('./js/templates.js'), { ops } = window.midiStudio, bad = [];
+      const flat = tracks => tracks.flatMap(k => k.notes.map(n => `${k.channel}:${n.pitch}:${n.startTick}:${n.velocity}`)).sort().join();
+      for (const x of T.TEMPLATES) {
+        const song = x.make(), back = ops.smfToSong(ops.parseSMF(ops.writeSMF(song, { format: 1 })));
+        if (!song.tracks.every(k => k.notes.length)) bad.push(`${x.id}: empty track`);
+        if (flat(song.tracks) !== flat(back.tracks)) bad.push(`${x.id}: notes differ`);
+      }
+      return { bad, n: T.TEMPLATES.length, p: T.DRUM_PATTERNS.map(q => q.id) };
+    });
+    assert(r.n === 14 && r.p.length === 12 && !r.bad.length, JSON.stringify(r));
+    await page.evaluate(() => void window.midiStudio.newFromTemplate('ballad'));
+    await page.click('.rail-btn[data-tab="templates"]');
+    const tracks = (await S(page)).tracks;
+    await page.click('[data-drums="house"]');
+    let s = await S(page);
+    assert(s.tracks === tracks + 1 && s.active.channel === 9 && s.notes.filter(n => n.pitch === 36).length === 8, `${s.tracks} tracks, ${s.notes.length} notes`);
+    const n = s.notes.length;
+    await page.click('[data-drums="house"]');
+    s = await S(page);
+    assert(s.notes.length === n && s.tracks === tracks + 1, 'a second click doubled the notes');
+    await page.keyboard.press('Control+z'); await page.keyboard.press('Control+z');
+    assert((await S(page)).tracks === tracks, 'undo keeps the drum track');
+    await page.click('.rail-btn[data-tab="tracks"]');
+  });
+
   await step('Export button: menu has MIDI, WAV, Save as PDF and Print; PDF downloads', async () => {
     await page.evaluate(() => void window.midiStudio.newFromTemplate('etude'));
     const btn = page.locator('.ef-export').first();

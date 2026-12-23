@@ -8,7 +8,7 @@ import { el, showMenu } from './ui.js';
 import { icon } from './icons.js';
 import { t } from './i18n.js';
 import * as ops from './ops.js';
-import { TEMPLATES, PROGRESSIONS } from './templates.js';
+import { TEMPLATES, PROGRESSIONS, DRUM_PATTERNS } from './templates.js';
 import { CC_NAMES } from './viewer.js';
 
 export class Sidebar {
@@ -141,9 +141,16 @@ export class Sidebar {
     const types = [['maj', 'Major'], ['min', 'Minor'], ['7', '7'], ['maj7', 'maj7'], ['m7', 'm7'], ['sus2', 'sus2'], ['sus4', 'sus4'], ['dim', 'dim'], ['aug', 'aug'], ['add9', 'add9']];
     const chordBtns = types.map(([k, l]) => el('button.btn.sm.chord-btn', { dataset: { chord: k }, onclick: () => { c.type = k; saveToolOpts(); this.actions.insertChord(c.root + (c.octave + 1) * 12, k, c.length); } }, t(l)));
     const progs = PROGRESSIONS.map(pg => el('button.btn.sm.block.prog-btn', { onclick: () => this.actions.insertProgression(pg, c.root + (c.octave + 1) * 12, c.length) }, pg.name));
+    const bars = el('select.input', { 'aria-label': t('Length') }, ...[[1, '1 bar'], [2, '2 bars'], [4, '4 bars'], [8, '8 bars']].map(([b, l]) => el('option', { value: b, selected: b === (c.drumBars || 2) }, t(l))));
+    bars.addEventListener('change', () => { c.drumBars = +bars.value; saveToolOpts(); });
+    const beats = DRUM_PATTERNS.map(p => el('button.btn.sm.drum-btn', { dataset: { drums: p.id }, onclick: () => this.actions.insertDrums(p.id, +bars.value) }, t(p.name), el('span', `${p.bpm} BPM`)));
     v.replaceChildren(el('div.tpl-wrap',
       el('div.info-h', t('Starter projects')),
       el('div.tpl-list', ...tpls),
+      el('div.info-h', t('Drum patterns')),
+      el('p.scope', t('Adds the pattern to the drum track, from the bar with the playhead. The tempo next to it is a suggestion.')),
+      el('label.tfield.drum-len', el('span', t('Length')), bars),
+      el('div.drum-list', ...beats),
       el('div.info-h', t('Insert a chord')),
       el('p.scope', t('Adds the chord at the playhead on the selected track.')),
       el('div.chord-opts', el('label.tfield', el('span', t('Root')), rootSel), el('label.tfield', el('span', t('Octave')), octSel), el('label.tfield', el('span', t('Length')), lenSel)),
