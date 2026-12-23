@@ -7,7 +7,7 @@ Everything runs on this computer: nothing is uploaded. No build step, plain ES m
 Double-click `start.command` (macOS), or run `python3 -m http.server 8123` in this folder and open http://localhost:8123/.
 
 ## What it does
-- Start from a template (SaaS product, portfolio, link-in-bio, coming soon, blank) with your name,
+- Start from a template (SaaS product, portfolio, link-in-bio, coming soon, restaurant, event, craft business, club, wedding, blank) with your name,
   brand colour and heading font, or open any `.html` file or a website `.zip`.
 - Visual editing on the real page: click selects, double-click edits text (bold, italic, link toolbar),
   drag the grip or use the arrows to reorder sections, Delete, Ctrl+D, copy/paste, undo/redo.
@@ -30,7 +30,7 @@ Double-click `start.command` (macOS), or run `python3 -m http.server 8123` in th
 
 ## Files
 `js/doc.js` site model and undo · `js/ops.js` pure HTML/CSS parsing, formatting, inlining, import and
-export · `js/blocks.js` blocks and templates · `js/viewer.js` preview, selection, text editing, code view ·
+export · `js/blocks.js` blocks and templates · `js/site-templates.js` the five complete sites (translated) · `js/site-art.js` their drawings · `js/viewer.js` preview, selection, text editing, code view ·
 `js/code.js` code editor · `js/sidebar.js`, `js/inspector.js` panels · `js/tools.js` dialogs ·
 `js/app.js` shell. Shared shell modules (`ui.js`, `store.js`, `i18n.js`, `icons.js`, `recent.js`,
 `lib.js`, `css/app.css`) are copies from PDF Studio; `css/website.css` holds the orange theme and layout.

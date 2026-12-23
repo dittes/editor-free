@@ -410,22 +410,271 @@ Q: ¿Puedo empezar una página nueva sin archivo?
 A: Sí, con una plantilla o en blanco. El botón de debajo de la zona de archivos te lleva allí.
 B: Empezar con una plantilla
 
+== meme-maker | crear-meme | Crear un meme
+T: Crear memes gratis – con tus imágenes y sin marca de agua
+D: Haz memes con tus imágenes, GIF o vídeos, añade texto y stickers y guárdalos como PNG, JPG o GIF. Gratis, sin marca de agua.
+H: Crear un meme
+L: Pon texto en tu propia imagen o empieza con un dibujo original.
+S: Elige una imagen, un GIF o un vídeo, o toma una plantilla.
+S: Escribe el texto directamente sobre la imagen. Se encoge hasta caber en su cuadro.
+S: Copia el meme terminado o guárdalo como PNG, JPG, WebP o GIF.
+F: Sin marca de agua y sin cuenta. La imagen se queda en tu dispositivo.
+F: 50 stickers, emojis, tus propias imágenes encima y barras para tapar una cara o un nombre.
+F: Los 29 dibujos se hicieron para este sitio y son de uso libre, también comercial.
+Q: ¿Dónde están las fotos de memes famosos?
+A: No están incluidas porque los derechos son de otros. En su lugar puedes abrir tu propia imagen.
+Q: ¿Puedo hacer muchos memes a la vez?
+A: Sí. Escribe un texto por línea y descarga todas las imágenes juntas en un ZIP.
+B: Empezar con una plantilla
+
+== gif-caption | texto-en-gif | Texto en GIF
+T: Añadir texto a un GIF gratis, sin marca de agua
+D: Escribe un texto encima de un GIF o convierte parte de un vídeo en un GIF con texto. Gratis, sin marca de agua, sin subir nada.
+H: Añadir texto a un GIF
+L: Escribe un texto encima de tu GIF o en cualquier parte y vuelve a guardarlo como GIF.
+S: Elige un GIF o un vídeo del que quieras usar una parte.
+S: Escribe tu texto en la barra blanca de arriba o añade más texto sobre la imagen.
+S: Guarda el resultado como GIF, PNG animado o, en algunos navegadores, WebP animado.
+F: Diez estilos de texto, desde blanco con borde negro hasta bocadillo.
+F: Un texto puede aparecer en un momento concreto en vez de verse todo el tiempo.
+F: Puedes usar hasta 15 segundos de un vídeo. El sonido no se incluye.
+Q: ¿Qué pasa si mi archivo no se mueve?
+A: Una imagen fija tiembla un poco para que aun así salga un GIF. Puedes cambiar o quitar el movimiento.
+Q: ¿Puedo también cortar o recortar el GIF?
+A: Para eso usa nuestro editor de GIF. Cambia fotogramas sueltos, velocidad y tamaño.
+
+== gif-editor | editar-gif | Editar GIF
+T: Editar GIF gratis – cortar, velocidad, texto
+D: Edita un GIF fotograma a fotograma: cortar, recortar, cambiar la velocidad, invertir y añadir texto. Gratis, sin marca de agua.
+H: Editar un GIF
+L: Corta, recorta, acelera o invierte un GIF animado, hasta el último fotograma.
+S: Elige un GIF, un WebP animado o un PNG animado.
+S: Borra, ordena o cambia la duración de los fotogramas, recorta la imagen o pon texto y formas encima.
+S: Exporta como GIF, WebP, APNG, MP4 o WebM y mira antes el tamaño real del archivo.
+F: La duración de cada fotograma se conserva mientras no la cambies.
+F: Reprodúcelo al revés o de ida y vuelta, o quita los fotogramas repetidos.
+F: Los ajustes de exportación dan el tamaño correcto a stickers y emojis para WhatsApp, Telegram, Discord y Slack.
+Q: ¿Puedo convertir un GIF en vídeo?
+A: Sí, elige MP4 o WebM al exportar. Depende de lo que tu navegador pueda crear.
+Q: ¿Puedo seguir más tarde?
+A: Sí. Guarda el trabajo como proyecto .anim con todas las capas y ábrelo de nuevo cuando quieras.
+
+== images-to-gif | imagenes-a-gif | Imágenes a GIF
+T: Imágenes a GIF gratis – crea un GIF con tus fotos
+D: Une varias imágenes JPG o PNG en un GIF animado. Elige la duración y la transición. Gratis, sin marca de agua, sin subir nada.
+H: Crear un GIF con imágenes
+L: Muestra varias fotos o dibujos uno tras otro en un GIF animado.
+S: Elige tus imágenes. Se ordenan por nombre de archivo.
+S: Ajusta los segundos por imagen, el tamaño y la transición.
+S: Crea la animación y expórtala como GIF.
+F: Las imágenes cambian de golpe, con fundido, deslizándose o con zoom.
+F: Las imágenes con otra forma se muestran enteras o llenan el área, como prefieras.
+F: Puedes poner texto, emojis y formas encima.
+Q: ¿Cómo cambio el orden?
+A: Numera los nombres de archivo antes de elegirlos, por ejemplo 1.jpg, 2.jpg, 3.jpg. Con el cambio directo también puedes mover los fotogramas después.
+Q: ¿Puedo exportar un vídeo en su lugar?
+A: Sí, como MP4 o WebM si tu navegador puede crearlo.
+
+== compress-gif | comprimir-gif | Comprimir GIF
+T: Comprimir GIF gratis – hasta el tamaño que necesitas
+D: Reduce un GIF y fija el tamaño máximo, de 100 KB a 10 MB. Mira el resultado antes de guardar. Gratis, sin subir nada.
+H: Comprimir un GIF
+L: Haz un GIF animado lo bastante pequeño para chats, foros y páginas web.
+S: Elige el GIF.
+S: Fija el tamaño máximo del archivo o cambia tú mismo el ancho y el número de colores.
+S: Mira el resultado con su tamaño real y guárdalo.
+F: Con un límite, la calidad baja paso a paso hasta que el archivo cabe.
+F: Quitar uno de cada dos fotogramas o los repetidos suele ahorrar mucho.
+F: El WebP animado suele pesar mucho menos que el GIF y conserva todos los colores.
+Q: ¿Por qué pesan tanto los GIF?
+A: El formato es antiguo y guarda hasta 256 colores por imagen sin compresión moderna. Lo que más ayuda es usar menos fotogramas y un ancho menor.
+Q: ¿Y si no se puede alcanzar el límite?
+A: Un aviso te lo dice. Entonces acorta la animación o recórtala.
+
+== record-screen | grabar-pantalla | Grabar pantalla
+T: Grabar pantalla gratis – con webcam y voz
+D: Graba tu pantalla en el navegador, con cámara y micrófono. Sin límite de tiempo, sin marca de agua, sin cuenta, sin subir nada.
+H: Grabar tu pantalla
+L: Graba una pestaña, una ventana o toda la pantalla, junto con tu cámara y tu voz.
+S: Pulsa el botón y permite la pantalla, la cámara y el micrófono que quieras usar.
+S: Graba, haz pausas y para cuando quieras.
+S: Recorta el principio y el final, coloca la imagen de la cámara y guarda el vídeo.
+F: La cámara y la pantalla se graban por separado. Después puedes mover, agrandar u ocultar la cámara.
+F: Guarda como MP4 o WebM, o solo el sonido como MP3 o WAV.
+F: El sonido del ordenador se puede grabar en Chrome y Edge, según el sistema operativo.
+Q: ¿Funciona en el móvil?
+A: Los navegadores móviles no dejan que las páginas web graben la pantalla. La cámara y la voz sí funcionan.
+Q: ¿Hay un límite de tiempo?
+A: No hay uno fijo. La grabación se guarda en tu dispositivo, así que el límite es el espacio libre.
+B: Empezar a grabar
+
+== record-webcam | grabar-webcam | Grabar webcam
+T: Grabar webcam gratis – vídeo directo en tu navegador
+D: Graba un vídeo con tu webcam y micrófono, recórtalo y guárdalo como MP4 o WebM. Gratis, sin marca de agua, sin subir nada.
+H: Grabar con tu webcam
+L: Graba un mensaje en vídeo o una charla con tu cámara, sin instalar nada.
+S: Pulsa el botón y permite la cámara y el micrófono.
+S: Comprueba imagen y sonido en la vista previa y graba.
+S: Recorta el principio y el final y guarda el vídeo.
+F: Funciona en ordenadores, móviles y tabletas.
+F: Elige 16:9, 9:16, 1:1 o 4:5, por ejemplo para redes sociales.
+F: Una grabación interrumpida al cerrar la pestaña se recupera la próxima vez que empieces.
+Q: ¿Alguien ve mi grabación?
+A: No. Se guarda en el navegador de tu dispositivo y no se envía a ningún sitio.
+Q: ¿Puedo seguir editándola?
+A: Sí. La grabación se puede abrir en Video Studio, donde puedes añadir texto, música y más clips.
+B: Encender la cámara
+
+== open-zip | abrir-zip | Abrir ZIP
+T: Abrir archivos ZIP gratis – descomprimir en el navegador
+D: Abre archivos ZIP, TAR y GZ, mira qué contienen y extrae todo o solo una parte. Gratis, sin instalar ni subir nada.
+H: Abrir un archivo ZIP
+L: Mira qué hay en un archivo ZIP y saca lo que necesites.
+S: Elige el archivo ZIP.
+S: Recorre las carpetas. Imágenes, vídeos, sonido y texto se abren en una vista previa.
+S: Extrae todo o solo los archivos seleccionados.
+F: También abre TAR, TAR.GZ y GZ, y archivos con una contraseña que conozcas.
+F: Chrome y Edge escriben en la carpeta que elijas. Firefox y Safari descargan los archivos.
+F: También puedes cambiar nombres, borrar o añadir archivos sin descomprimir el ZIP.
+Q: ¿Puede abrir RAR o 7z?
+A: No. Abre ZIP, TAR, TAR.GZ y GZ, y formatos que por dentro son ZIP, como EPUB o DOCX.
+Q: Mi ZIP está dañado. ¿Puedo abrirlo igualmente?
+A: A menudo sí. Los archivos que aún se encuentran se recuperan en la medida de lo posible.
+
+== create-zip | crear-zip | Crear ZIP
+T: Crear un archivo ZIP gratis, sin subir nada ni registrarte
+D: Mete varios archivos en un ZIP en tu navegador, con o sin contraseña. Gratis, sin instalar nada y sin subir tus archivos.
+H: Crear un archivo ZIP
+L: Mete varios archivos en un ZIP para enviarlos o guardarlos juntos.
+S: Elige los archivos que quieras comprimir.
+S: Añade más archivos o carpetas enteras y cambia nombres si quieres.
+S: Guarda el archivo ZIP.
+F: Los archivos ocultos del sistema, como .DS_Store, se dejan fuera.
+F: Puedes proteger el ZIP con una contraseña.
+F: Un ZIP grande se puede dividir en varios pequeños, por ejemplo para el correo.
+Q: ¿Puedo añadir una carpeta entera?
+A: Sí. Usa la orden para añadir una carpeta en el editor o arrastra la carpeta a su ventana.
+Q: ¿Cuánto se reducen mis archivos?
+A: Los textos y las tablas se reducen mucho. Las fotos, los vídeos y los PDF ya están comprimidos y apenas cambian.
+
+== zip-password | zip-con-contrasena | ZIP con contraseña
+T: Poner contraseña a un ZIP gratis – AES-256
+D: Crea un ZIP con contraseña o protege uno existente con AES-256. Gratis, en tu navegador, y tus archivos nunca se suben.
+H: Proteger un archivo ZIP con contraseña
+L: Guarda archivos en un ZIP que solo se abre con la contraseña.
+S: Elige un archivo ZIP o los archivos que quieras comprimir.
+S: Escribe una contraseña o deja que el editor te proponga una.
+S: Guarda el ZIP protegido y comparte la contraseña por separado.
+F: AES-256 es seguro y se abre con programas como 7-Zip, WinZip, WinRAR y Keka.
+F: El método antiguo ZipCrypto es débil, pero también se abre en el Explorador de Windows.
+F: Si conoces la contraseña, puedes cambiarla o quitarla.
+Q: ¿Pueden otros ver los nombres de los archivos?
+A: Sí. La contraseña de un ZIP protege el contenido, no los nombres.
+Q: He olvidado mi contraseña. ¿Qué hago?
+A: Una contraseña perdida no se puede recuperar, y esta herramienta no descifra contraseñas.
+
+== create-invoice | crear-factura | Crear factura
+T: Crear una factura gratis – PDF y factura electrónica
+D: Escribe una factura con tu logo en el navegador y guárdala como PDF. Gratis, sin cuenta, sin marca de agua, sin subir nada.
+H: Crear una factura
+L: Escribe una factura directamente en la página y guárdala como PDF o factura electrónica.
+S: Pulsa el botón y elige una de las 7 plantillas.
+S: Rellena tus datos, el cliente y los conceptos. Los totales y el IVA se calculan solos.
+S: Comprueba qué falta y guarda la factura.
+F: También presupuestos y facturas rectificativas. Un presupuesto pasa a ser factura con un clic.
+F: Clientes, productos y los datos de tu empresa se guardan en tu navegador.
+F: Los documentos pueden estar en español, inglés, alemán, francés, checo o polaco.
+Q: ¿Puedo crear facturas electrónicas?
+A: Sí, en los formatos ZUGFeRD / Factur-X, un PDF con los datos dentro, y XRechnung para la administración alemana. Los formatos españoles, como Facturae, no están incluidos.
+Q: ¿Sustituye a un asesor fiscal?
+A: No. Una comprobación avisa de los datos que faltan, pero no es asesoramiento fiscal.
+B: Escribir una factura
+
+== open-xrechnung | abrir-xrechnung | Abrir XRechnung
+T: Abrir XRechnung gratis – visor de facturas electrónicas
+D: Abre facturas XRechnung (XML) y ZUGFeRD (PDF), léelas como una factura normal y guárdalas como PDF. Gratis, sin subir nada.
+H: Abrir y leer una XRechnung
+L: Convierte el XML de una factura electrónica en una página que puedes leer, imprimir y guardar.
+S: Elige la XRechnung (XML) o el PDF ZUGFeRD.
+S: Lee la factura como una página normal.
+S: Imprímela o guárdala como PDF.
+F: Lee las dos formas de XRechnung, UBL y CII.
+F: Los totales se vuelven a calcular y se señalan las diferencias con el archivo.
+F: La factura no sale de tu dispositivo.
+Q: ¿Qué archivo cuenta, el XML o el PDF?
+A: En una XRechnung, la factura es el archivo XML. Guarda el original y usa el PDF solo para leer.
+Q: ¿Se muestran los adjuntos?
+A: No. Los archivos incluidos dentro de la factura no se toman, y una nota te lo indica.
+
+== palette-from-image | paleta-de-imagen | Paleta de una imagen
+T: Paleta de colores de una imagen gratis – códigos hex
+D: Obtén los colores principales de una foto en códigos hex o haz clic en un punto para leer su color exacto. Gratis, sin subir nada.
+H: Sacar una paleta de colores de una imagen
+L: Encuentra los colores principales de una foto y copia sus códigos.
+S: Elige una imagen.
+S: Toma un ambiente o arrastra un anillo al punto cuyo color quieres.
+S: Copia los códigos o guarda la paleta.
+F: Seis ambientes, de vivo a apagado, dan paletas distintas de la misma imagen.
+F: Códigos en hex, RGB, HSL, OKLCH o CMYK.
+F: Exporta como CSS, Tailwind CSS, Adobe ASE, Photoshop ACO, GIMP GPL, PNG o PDF.
+Q: ¿Cómo leo el color de un solo píxel?
+A: Haz clic en el punto. Una lupa te ayuda a acertar.
+Q: ¿Puedo imprimir con estos colores?
+A: Los valores CMYK se calculan sin perfil de color. Úsalos como guía y pide los valores exactos a tu imprenta.
+
+== contrast-checker | comprobar-contraste | Comprobar contraste
+T: Comprobar el contraste de colores gratis – WCAG AA y AAA
+D: Comprueba si un texto se lee bien sobre su fondo según WCAG AA y AAA y obtén un color que sí cumple. Gratis, en tu navegador.
+H: Comprobar el contraste de colores
+L: Mira si el color de tu texto se lee bien sobre su fondo.
+S: Introduce el color del texto y el del fondo.
+S: Lee la relación de contraste y qué niveles WCAG cumple.
+S: Si no basta, toma el color propuesto.
+F: Una tabla muestra el contraste entre todos los colores de tu paleta.
+F: Mira tus colores como los ven las personas con daltonismo.
+F: WCAG AA pide 4,5:1 para texto normal y 3:1 para texto grande.
+Q: ¿Qué significa la relación?
+A: Compara la luminosidad de dos colores, desde 1:1 para el mismo color hasta 21:1 para negro sobre blanco.
+Q: ¿Qué versión de WCAG se usa?
+A: La fórmula de contraste de WCAG 2.
+B: Comprobar dos colores
+
+== gradient-generator | degradado-css | Degradado CSS
+T: Generador de degradados CSS gratis – lineal, radial, cónico
+D: Crea degradados lineales, radiales y cónicos, copia el CSS o guárdalos como SVG o imagen. Gratis, en tu navegador, sin cuenta.
+H: Crear un degradado CSS
+L: Mezcla colores en un degradado y copia el CSS listo para usar.
+S: Pulsa el botón para empezar con colores que combinan.
+S: Elige lineal, radial o cónico y cambia los colores.
+S: Copia el CSS o guarda el degradado como SVG o imagen.
+F: Los colores salen de un círculo cromático con siete armonías, por eso combinan entre sí.
+F: También puedes partir de los colores de una foto o de 48 paletas de ejemplo.
+F: La paleta se puede guardar como CSS, SCSS, Tailwind CSS o JSON.
+Q: ¿Funciona el CSS en todos los navegadores?
+A: Sí, todos los navegadores actuales admiten los tres tipos de degradado.
+Q: ¿Puedo usar el degradado como imagen de fondo?
+A: Sí. Guárdalo como SVG o imagen, o pega el CSS en tu hoja de estilos.
+B: Crear un degradado
+
 == templates | plantillas | Plantillas
 T: Plantillas gratis – carta, factura, currículum, slides
-D: Plantillas gratis de cartas, facturas, currículums, presupuestos, presentaciones, diagramas y logos. Abre y escribe, sin registro.
+D: Plantillas gratis de cartas, formularios, planificadores, presupuestos, presentaciones, diagramas, webs y música. Sin registro.
 H: Plantillas gratis
 L: Elige una plantilla. Se abre en el editor adecuado, lista para rellenar, y la guardas como un archivo normal de Word, Excel, PowerPoint o PDF.
 Q: ¿Cuestan algo las plantillas?
 A: No. Todas las plantillas son gratis, sin cuenta y sin marca de agua.
 Q: ¿En qué formatos puedo guardarlas?
-A: Los documentos en DOCX y PDF, las hojas de cálculo en XLSX, ODS, CSV y PDF, las diapositivas en PPTX y PDF, los diagramas en SVG, PNG y PDF.
+A: Los documentos en DOCX y PDF, las hojas de cálculo en XLSX, ODS, CSV y PDF, las diapositivas en PPTX y PDF, los diagramas en SVG, PNG y PDF, los sitios web en HTML o ZIP, las canciones en MIDI y WAV.
 G: document | Cartas y documentos
+G: pdf | Formularios, planificadores y papel rayado
 G: spreadsheet | Hojas de cálculo
 G: presentation | Presentaciones
 G: diagram | Diagramas
-G: more | Currículums, logos, sitios web y más
+G: website | Sitios web
+G: midi | Música
+G: photo | Fotos, redes sociales y collages
+G: more | Currículums, logos, fuentes y e-books
 M: resume | Currículum | 10 diseños que los sistemas de selección pueden leer
 M: logo | Logo | Nombres, monogramas, insignias y diseños con icono
-M: website | Sitio web | Página de aterrizaje, portafolio, página de enlaces y más
 M: font | Fuente | 9 diseños terminados para ajustar y redibujar
 M: ebook | E-book | Novela con capítulos, índice y portada

@@ -19,6 +19,7 @@ export const state = {
   docs: [],
   active: null,           // WorkbookDoc
   opts: Object.fromEntries(Object.entries(DEFAULTS).map(([k, v]) => [k, { ...v, ...(saved[k] || {}) }])),
+  pivotTab: 'pivot',      // what the format panel shows on a pivot table: 'pivot' or 'cells'
   clipboard: null,        // internal copy: {clip, text, cut, sheetId, range, docId}
 };
 

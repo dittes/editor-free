@@ -38,7 +38,8 @@ export function sanitize(d) {
     words(q, { look: /^(soft|solid|outline|plain)$/, dash: /^(dash|dot)$/, align: /^(left|center|right)$/, valign: /^(top|middle|bottom)$/, side: /^[lr]$/, group: /^[\w-]{1,60}$/, img: /^[\w-]{1,60}$/, parent: /^[\w-]{1,60}$/ });
     if (q.tree) { q.tree = { layout: 'right', look: 'tree', line: 'elbow', ...q.tree }; if (!/^(mind|right|left|down|up)$/.test(q.tree.layout)) q.tree.layout = 'right'; if (!/^(mind|org|tree)$/.test(q.tree.look)) q.tree.look = 'tree'; if (!/^(curve|elbow|straight)$/.test(q.tree.line)) q.tree.line = 'elbow'; if (!/^(compact|normal|wide)$/.test(q.tree.gap)) delete q.tree.gap; }
     for (const k of ['fill', 'stroke', 'color']) if (q[k] !== undefined && color(q[k]) === undefined) delete q[k];
-    for (const [k, lo, hi] of [['size', 4, 200], ['sw', 0, 40], ['c', 0, 63], ['mw', 40, 4000]]) if (q[k] !== undefined) { if (Number.isFinite(+q[k])) q[k] = Math.max(lo, Math.min(hi, +q[k])); else delete q[k]; }
+    for (const [k, lo, hi] of [['size', 4, 200], ['sw', 0, 40], ['c', 0, 63], ['mw', 40, 4000], ['turn', 0, 3]]) if (q[k] !== undefined) { if (Number.isFinite(+q[k])) q[k] = Math.max(lo, Math.min(hi, +q[k])); else delete q[k]; }
+    if (q.turn !== undefined) q.turn = Math.round(q.turn);
     if (q.icon !== undefined && !/^[\d\s.,\-+eMmLlHhVvCcSsQqTtAaZz]*$/.test(q.icon)) delete q.icon;
     out.nodes.push(q);
   }
@@ -305,12 +306,18 @@ const htmlText = s => {
 };
 const hex = c => { if (!c || c === 'default') return undefined; if (c === 'none') return 'none'; if (/^#[0-9a-f]{6}$/i.test(c)) return c.toLowerCase(); if (/^#[0-9a-f]{3}$/i.test(c)) return '#' + [...c.slice(1)].map(x => x + x).join('').toLowerCase(); return undefined; };
 
+/** Names of the floor plan shapes in draw.io. */
+const PLAN = { wall: 'wall', window: 'window', door: 'doorLeft', stairs: 'stairs', bed: 'bed_double', sofa: 'sofa', chair: 'chair', desk: 'workstation', wardrobe: 'dresser', stove: 'range_1', sink: 'sink_1', basin: 'sink_2', toilet: 'toilet', bath: 'bathtub', plant: 'plant' };
+const DIRECTION = ['east', 'south', 'west', 'north'];
+
 function drawioShape(s) {
   if (s.shape === 'image') return 'image';
   if (s.swimlane === true && s.horizontal === '0') return 'lane';
   const by = { ellipse: 'ellipse', rhombus: 'decision', triangle: 'triangle', hexagon: 'hexagon', cloud: 'cloud', cylinder: 'database', cylinder3: 'database', parallelogram: 'data', document: 'document', process: 'subprocess', step: 'step', note: 'note', umlActor: 'actor', actor: 'actor', callout: 'callout', singleArrow: 'arrow', manualInput: 'manual', delay: 'delay', offPageConnector: 'offpage', swimlane: 'container', text: 'text' };
   for (const [k, v] of Object.entries(by)) if (s[k] === true || s.shape === k) return v;
   if (s.shape === 'mxgraph.basic.star') return 'star';
+  const plan = String(s.shape || '').match(/^mxgraph\.floorplan\.(\w+)/)?.[1];
+  if (plan) return Object.keys(PLAN).find(k => PLAN[k] === plan) || 'rect';
   const m = String(s.shape || '').match(/^mxgraph\.flowchart\.(\w+)/)?.[1];
   const flow = { terminator: 'terminator', start_1: 'terminator', start_2: 'ellipse', decision: 'decision', process: 'process', data: 'data', document: 'document', database: 'database', predefined_process: 'subprocess', manual_input: 'manual', preparation: 'prep', delay: 'delay', 'off-page_reference': 'offpage', 'on-page_reference': 'connector' };
   if (m && flow[m]) return flow[m];
@@ -410,6 +417,7 @@ function modelToData(model) {
     const n = { id: uid(), shape, text: htmlText(q.value), x: px + q.x, y: py + q.y, w: Math.max(8, q.w), h: Math.max(8, q.h), look: 'outline', c: 7, fill: hex(s.fillColor) ?? (shape === 'text' ? 'none' : '#ffffff'), stroke: hex(s.strokeColor) ?? (shape === 'text' ? 'none' : '#1f2933'), ...font(s) };
     if (+s.strokeWidth) n.sw = +s.strokeWidth;
     if (s.dashed === '1') n.dash = 'dash';
+    if (SHAPES[shape]?.turns && DIRECTION.indexOf(s.direction) > 0) n.turn = DIRECTION.indexOf(s.direction);
     if (['left', 'right', 'center'].includes(s.align)) n.align = s.align;
     if (['top', 'bottom', 'middle'].includes(s.verticalAlign) && shape !== 'container') n.valign = s.verticalAlign;
     if (shape === 'image') {
@@ -457,7 +465,8 @@ export function writeDrawio(doc) {
     let extra = '';
     if (n.img && doc.assets[n.img]) extra = `;image=${doc.assets[n.img].replace(/;base64,/, ',')}`;
     if (st.shape === 'icon') extra = `;image=data:image/svg+xml,${btoa(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><path fill="${n.color || st.base}"${n.rule ? ` fill-rule="${n.rule}"` : ''} d="${n.icon || ''}"/></svg>`)}`;
-    const style = `${shapeStyle[st.shape] ?? ''};html=1;whiteSpace=wrap;fillColor=${st.fill || 'none'};strokeColor=${st.def.underline ? 'none' : st.stroke || 'none'};fontColor=${st.color};fontSize=${st.size};fontStyle=${(st.bold || st.card ? 1 : 0) + (st.italic ? 2 : 0)};align=${st.align}${['actor', 'icon', 'image'].includes(st.shape) ? '' : `;verticalAlign=${st.valign}`};strokeWidth=${st.sw}${st.dash ? ';dashed=1' : ''}${st.align === 'left' ? ';spacingLeft=10' : ''}${extra};`.replace(/^;/, '');
+    const plan = PLAN[st.shape] ? `shape=mxgraph.floorplan.${PLAN[st.shape]};direction=${DIRECTION[n.turn || 0]}` : null;
+    const style = `${plan ?? shapeStyle[st.shape] ?? ''};html=1;whiteSpace=wrap;fillColor=${st.fill || 'none'};strokeColor=${st.def.underline ? 'none' : st.stroke || 'none'};fontColor=${st.color};fontSize=${st.size};fontStyle=${(st.bold || st.card ? 1 : 0) + (st.italic ? 2 : 0)};align=${st.align}${['actor', 'icon', 'image'].includes(st.shape) ? '' : `;verticalAlign=${st.valign}`};strokeWidth=${st.sw}${st.dash ? ';dashed=1' : ''}${st.align === 'left' ? ';spacingLeft=10' : ''}${extra};`.replace(/^;/, '');
     const label = html(n.text);
     const iconH = st.shape === 'icon' && n.text ? 24 : 0;
     out.push(`<mxCell id="${name.get(n.id)}" value="${xmlAttr(label)}" style="${xmlAttr(style)}" vertex="1" parent="1"><mxGeometry x="${Math.round(n.x)}" y="${Math.round(n.y)}" width="${Math.round(n.w)}" height="${Math.round(n.h - iconH)}" as="geometry"/></mxCell>`);

@@ -10,6 +10,7 @@ import * as ops from './ops.js';
 import { sceneSVG } from './render.js';
 import { TEMPLATES, buildTemplate, buildMonogram, buildEmblem, MONO_FRAMES, EMBLEM_RINGS, EMBLEM_CENTERS, initials } from './templates.js';
 import { LOGO_PALETTE } from './inspector.js';
+import * as mock from './mockup.js';
 import { FAMILIES, familyFonts, cssFamily, ensureFont } from './text.js';
 
 let app;
@@ -215,6 +216,154 @@ export async function brandKitTool() {
   const name = `${ops.slug(o.name)}-brand-kit.zip`;
   await app.saveFile(await ops.zip(files), name, 'application/zip');
   toast(t('{n} files saved as {name}', { n: files.length, name }), { kind: 'success' });
+}
+
+// ─── Mockups ──────────────────────────────────────────────────────────────────
+
+const mockMemory = new WeakMap();   // settings per open logo, for as long as it is open
+
+export async function mockupTool() {
+  const doc = state.active;
+  if (!doc) return;
+  if (!doc.objects.some(o => !o.hidden)) { toast(t('Draw or add something first, then see it on products.'), { kind: 'warn' }); return; }
+  const hasBg = !!doc.artboard.bgType && doc.artboard.bgType !== 'transparent';
+  const colors = ops.docColors(doc);
+  const arts = { plain: await mock.logoArt(doc), withBackground: hasBg ? await mock.logoArt(doc, { background: true }) : null };
+  if (!arts.plain) { toast(t('Draw or add something first, then see it on products.'), { kind: 'warn' }); return; }
+  const mem = mockMemory.get(doc) || { id: mock.SCENES[0].id, sets: {} };
+  mockMemory.set(doc, mem);
+  const settingsOf = s => (mem.sets[s.id] ||= mock.defaults(s, colors, hasBg));
+  let scene = mock.SCENES.find(s => s.id === mem.id), set = settingsOf(scene), area = 0, data = null, format = prefs('mockupFormat') || 'jpeg', open = true;
+
+  const canvas = el('canvas.mock-canvas', { tabindex: 0, role: 'img', 'data-w': '' });
+  const wait = el('div.mock-wait', t('Preparing preview…'));
+  const stage = el('div.mock-stage', canvas, wait);
+  const controls = el('div.stack.mock-controls');
+  const thumbs = el('div.mock-thumbs', { role: 'group', 'aria-label': t('Mockups') }, ...mock.SCENES.map(s => el('button.mock-thumb', { type: 'button', dataset: { id: s.id }, 'aria-pressed': String(s === scene), onclick: () => choose(s) }, el('canvas', { width: 240, height: 180 }), el('span', t(s.name)))));
+
+  // The preview is drawn at half size, at most once per frame
+  let queued = false;
+  const draw = () => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => {
+      queued = false;
+      if (!data || !open) return;
+      mock.toCanvas(mock.compose(data, set, arts), canvas);
+      canvas.dataset.scene = scene.id;
+      canvas.setAttribute('aria-label', `${t(scene.name)}: ${stem(doc.name)}`);
+      refreshThumb(scene);
+    });
+  };
+  const small = new Map();
+  const drawThumb = async s => {
+    if (!small.has(s.id)) small.set(s.id, mock.loadScene(s, 240));
+    const d = await small.get(s.id);
+    if (open) mock.toCanvas(mock.compose(d, settingsOf(s), arts), thumbs.querySelector(`[data-id="${s.id}"] canvas`)).dataset.ready = '1';
+  };
+  const refreshThumb = debounce(s => drawThumb(s).catch(() => {}), 250);
+
+  const palette = [...new Set(['#ffffff', ...colors.filter(c => c !== '#ffffff').slice(0, 4), '#23262b', '#e7e1d6', '#c99f72', '#1e3a5f', '#2f5d50'])].slice(0, 9);
+  const buildControls = () => {
+    const def = scene.areas[area], a = set.areas[area];
+    const tab = label => el('div.mock-h', t(label));
+    controls.replaceChildren(...[
+      tab('Logo'),
+      scene.areas.length > 1 ? field('Print on', segmented(scene.areas.map((x, i) => [i, x.label]), area, v => { area = v; buildControls(); })) : null,
+      field('Logo colour', segmented([['auto', 'Automatic'], ['color', 'Full colour'], ['black', 'Black'], ['white', 'White']], a.ink, v => { a.ink = v; draw(); })),
+      field('Size', slider(20, 160, 1, Math.round(a.scale * 100), v => { a.scale = v / 100; draw(); }, v => `${v} %`)),
+      el('div.row.wrap',
+        ...(def.spots || [['Centre', def.x ?? 0.5, def.y ?? 0.5, null]]).map(([label, x, y, k]) => el('button.chip', { type: 'button', onclick: () => { a.x = x; a.y = y; if (k) a.scale = k; buildControls(); draw(); } }, t(label)))),
+      el('p.field-hint', t('Drag the logo in the picture to move it.')),
+      hasBg ? checkboxEl('With the logo\'s background', a.background, v => { a.background = v; draw(); }) : null,
+      def.raise ? checkboxEl('Raised letters', set.raised, v => { set.raised = v; draw(); }) : null,
+      tab('Colours'),
+      ...scene.zones.map((z, i) => field(z.label, colorRow(set.zones[i], c => { set.zones[i] = c || '#ffffff'; draw(); }, { palette: palette.includes(set.zones[i]) ? palette : [set.zones[i], ...palette.slice(0, 8)] }))),
+      el('button.link-btn', { type: 'button', onclick: () => { set = mem.sets[scene.id] = mock.defaults(scene, colors, hasBg); buildControls(); draw(); } }, t('Reset this mockup')),
+      field('File format', segmented([['jpeg', 'JPG'], ['png', 'PNG']], format, v => { format = v; prefs('mockupFormat', v); })),
+    ].filter(Boolean));
+  };
+  async function choose(s) {
+    scene = s; mem.id = s.id; set = settingsOf(s); area = 0; data = null;
+    thumbs.querySelectorAll('.mock-thumb').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.id === s.id)));
+    buildControls();
+    wait.textContent = t('Preparing preview…');
+    stage.classList.add('loading');
+    try {
+      const d = await mock.loadScene(s, 1000);
+      if (s !== scene) return;
+      data = d;
+      stage.classList.remove('loading');
+      draw();
+    } catch (err) {
+      console.warn(err);
+      if (s === scene) wait.textContent = t('This mockup could not be loaded. Check your connection and try again.');
+    }
+  }
+
+  // Dragging the logo; arrow keys do the same
+  const at = e => { const r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
+  const move = (k, x, y) => { const a = set.areas[k]; a.x = Math.max(0, Math.min(1, x)); a.y = Math.max(0, Math.min(1, y)); draw(); };
+  let grab = null;
+  canvas.addEventListener('pointerdown', e => {
+    const h = data && e.button === 0 && mock.hit(data, ...at(e));
+    if (!h) return;
+    e.preventDefault();
+    canvas.focus({ preventScroll: true });
+    canvas.setPointerCapture(e.pointerId);
+    if (h.area !== area) { area = h.area; buildControls(); }
+    grab = { k: h.area, dx: set.areas[h.area].x - h.u, dy: set.areas[h.area].y - h.v };
+    canvas.classList.add('grabbing');
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!data) return;
+    if (!grab) { canvas.style.cursor = mock.hit(data, ...at(e)) ? 'grab' : ''; return; }
+    const p = mock.locate(data, grab.k, ...at(e));
+    if (p) move(grab.k, p.u + grab.dx, p.v + grab.dy);
+  });
+  const drop = () => { grab = null; canvas.classList.remove('grabbing'); };
+  canvas.addEventListener('pointerup', drop);
+  canvas.addEventListener('pointercancel', drop);
+  canvas.addEventListener('keydown', e => {
+    const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
+    if (!d) return;
+    e.preventDefault();
+    const a = set.areas[area], n = e.shiftKey ? 0.05 : 0.01;
+    move(area, a.x + d[0] * n, a.y + d[1] * n);
+  });
+
+  const ext = () => (format === 'png' ? 'png' : 'jpg');
+  const saveOne = async () => {
+    const bytes = await busy('Creating image…', () => mock.renderFile(scene, set, arts, format));
+    await app.saveFile(bytes, `${ops.slug(doc.name)}-${mock.fileName(scene)}.${ext()}`, `image/${format}`);
+  };
+  const saveAll = async () => {
+    const files = await busy('Creating mockups…', async p => {
+      const out = [];
+      for (const s of mock.SCENES) {
+        out.push({ name: `${ops.slug(doc.name)}-${mock.fileName(s)}.${ext()}`, bytes: await mock.renderFile(s, settingsOf(s), arts, format) });
+        p(out.length / mock.SCENES.length);
+      }
+      return out;
+    });
+    const name = `${ops.slug(doc.name)}-mockups.zip`;
+    if (await app.saveFile(await ops.zip(files), name, 'application/zip') !== false) toast(t('{n} files saved as {name}', { n: files.length, name }), { kind: 'success' });
+  };
+  let saving = false;
+  const validate = async v => {                       // saving leaves the window open
+    if (saving) return false;
+    saving = true;
+    try { await (v === 'all' ? saveAll() : saveOne()); } catch (err) { console.error(err); toast(t('Something went wrong: {msg}', { msg: err.message }), { kind: 'error' }); } finally { saving = false; }
+    return false;
+  };
+  const p = dialog({ title: 'Mockups', width: 1080, className: 'mockup-dialog', validate,
+    body: el('div.mock', el('div.mock-main', stage, thumbs), controls),
+    buttons: [{ label: 'Close', value: null }, { label: 'All mockups as ZIP', value: 'all' }, { label: 'Save image', value: 'one', primary: true }] });
+  choose(scene).then(async () => {
+    for (const s of mock.SCENES) if (open) await drawThumb(s).catch(err => console.warn(err));
+  });
+  await p;
+  open = false;
 }
 
 // ─── New document ─────────────────────────────────────────────────────────────

@@ -14,7 +14,10 @@ export const uid = () => Math.random().toString(36).slice(2, 10);
 
 export const clipDur = c => Math.max(0, (c.outSec - c.inSec) / (c.speed || 1));
 export const clipEnd = c => c.timelineStart + clipDur(c);
-export const isVisual = c => c.kind === 'video' || c.kind === 'image' || c.kind === 'text';
+export const isPicture = c => c.kind === 'video' || c.kind === 'image' || c.kind === 'color';
+export const isVisual = c => isPicture(c) || c.kind === 'text';
+/** Clips without a source of limited length: they can be made as long as you like. */
+export const isStill = c => c.kind === 'image' || c.kind === 'color' || c.kind === 'text';
 export const hasSound = (c, src) => (c.kind === 'audio' || (c.kind === 'video' && src?.hasAudio));
 
 export const ASPECTS = {
@@ -37,6 +40,7 @@ export function aspectOf(w, h) {
 }
 
 export const DEFAULT_COLOR = { brightness: 1, contrast: 1, saturation: 1 };
+const TOUCH = 0.02;   // clips closer than this (in seconds) count as touching
 const FULL = { x: 0, y: 0, w: 1, h: 1 };
 
 export class VideoDoc extends EventTarget {
@@ -134,6 +138,76 @@ export class VideoDoc extends EventTarget {
   subtitleTrack() { return this.tracks.find(t => t.role === 'subs'); }
   firstTrack(kind) { return this.tracks.find(t => t.kind === kind && !t.role); }
 
+  // ─── Transitions ────────────────────────────────────────────────────────────
+
+  /** The clip that ends exactly where c starts, on the same track. */
+  clipBefore(c) { return this.clips.find(o => o !== c && o.trackId === c.trackId && Math.abs(clipEnd(o) - c.timelineStart) < TOUCH); }
+  clipAfter(c) { const e = clipEnd(c); return this.clips.find(o => o !== c && o.trackId === c.trackId && Math.abs(o.timelineStart - e) < TOUCH); }
+
+  /** The transition that opens clip c: {prev, type, dir, dur}, or null when nothing touches c. */
+  transitionInto(c) {
+    if (!c.transition || !isPicture(c)) return null;
+    const prev = this.clipBefore(c);
+    if (!prev) return null;
+    return { prev, type: c.transition.type, dir: c.transition.dir, dur: Math.min(c.transition.dur, clipDur(c)) };
+  }
+
+  /** Seconds that clip c stays visible after its end because of the transition into the next clip. */
+  tailOf(c) {
+    if (!isPicture(c)) return 0;
+    const next = this.clipAfter(c);
+    return (next && this.transitionInto(next)?.dur) || 0;
+  }
+
+  /** Source time of clip c at timeline time tt. After its end it runs on as far as the footage goes. */
+  sourceTime(c, tt) {
+    const at = c.inSec + (tt - c.timelineStart) * (c.speed || 1);
+    if (c.kind !== 'video' || tt < clipEnd(c) - 1e-6) return at;
+    return Math.max(Math.min(at, c.outSec - 0.02), Math.min(at, this.sourceEnd(c)));
+  }
+  sourceEnd(c) { const s = this.source(c.sourceId); return s ? s.duration - 1 / Math.max(10, s.fps || 30) : c.outSec; }
+
+  /** Loudness factor of clip c at time tt from its fades and from the transitions at its ends. */
+  soundLevel(c, tt) {
+    const f = fadeFactor(c, tt);
+    if (f <= 0 || c.kind !== 'video') return f;
+    const end = clipEnd(c);
+    if (tt >= end) {   // running on under the next clip
+      const tail = this.soundTail(c);
+      return tail > 0 && tt < end + tail ? f * (1 - (tt - end) / tail) : 0;
+    }
+    const tr = this.transitionInto(c);
+    if (tr && tt < c.timelineStart + tr.dur) {
+      const tail = this.soundTail(tr.prev);
+      if (tail > 0) return f * Math.max(0, Math.min(1, (tt - c.timelineStart) / tail));
+    }
+    return f;
+  }
+
+  /** How long the sound of clip c can run on into the next clip. */
+  soundTail(c) {
+    if (c.kind !== 'video' || !this.source(c.sourceId)?.hasAudio) return 0;
+    const spare = (this.sourceEnd(c) - c.outSec) / (c.speed || 1);
+    return spare > 0.05 ? Math.min(this.tailOf(c), spare) : 0;
+  }
+
+  setTransition(c, transition) {
+    if (!transition) { delete c.transition; return; }
+    const prev = this.clipBefore(c);
+    c.transition = { ...transition };
+    // A fade to the background at the same cut would hide the transition
+    c.fadeIn = 0;
+    if (prev) prev.fadeOut = 0;
+  }
+
+  /** Every place where a transition can go: the clips that touch the clip before them. */
+  cuts() {
+    return this.tracks.filter(tr => tr.kind === 'video').flatMap(tr => {
+      const list = this.clipsOn(tr.id);
+      return list.filter((c, i) => i && isPicture(c) && Math.abs(clipEnd(list[i - 1]) - c.timelineStart) < TOUCH);
+    });
+  }
+
   /** Clips under time t, in drawing order (bottom track first). */
   clipsAt(t) {
     const order = [...this.tracks].reverse();
@@ -203,6 +277,41 @@ export class VideoDoc extends EventTarget {
     return c;
   }
 
+  /** A coloured background (see backdrops.js). With slot: true it stands in for a picture or video to come. */
+  makeColor({ look = 'plain', colors = ['#7c3aed', '#1e1b4b'], start = 0, dur = 5, trackId, slot = false } = {}) {
+    return {
+      id: uid(), kind: 'color', sourceId: null, name: slot ? 'Your picture or video' : 'Background',
+      trackId: trackId || this.trackFor('video').id, look, colors: [...colors], ...(slot ? { slot: true } : {}),
+      inSec: 0, outSec: dur, timelineStart: Math.max(0, start), speed: 1, volume: 1, muted: false, fadeIn: 0, fadeOut: 0,
+      crop: { ...FULL }, fit: 'cover', blurBg: false, color: { ...DEFAULT_COLOR },
+      transform: { x: 0, y: 0, w: 1, h: 1, rotation: 0, opacity: 1, flipH: false, flipV: false },
+    };
+  }
+
+  /** Put another source into a clip and keep its place, length, frame, effects and transition. */
+  replaceMedia(c, src) {
+    const dur = clipDur(c), old = c.transform.w * this.settings.width / (c.transform.h * this.settings.height), wasSlot = !!c.slot, speed = src.kind === 'video' && c.kind === 'video' ? c.speed || 1 : 1;
+    const box = { ...c.transform };
+    c.kind = src.kind === 'image' ? 'image' : 'video';
+    c.sourceId = src.id; c.name = src.name;
+    for (const k of ['slot', 'look', 'colors', 'cropRatio', 'cropRatioName']) delete c[k];
+    c.speed = speed;
+    c.inSec = 0;
+    c.outSec = src.kind === 'image' ? dur : Math.min(src.duration, dur * speed);
+    if (src.kind !== 'image') c.motion = null;
+    c.crop = { ...FULL };
+    if (c.fit === 'custom') this.cropToAspect(c, old);     // a placed picture keeps its frame
+    else { this.fitClip(c, wasSlot ? 'cover' : c.fit); return; }
+    c.transform = box;
+  }
+
+  /** Crop the source of c around its centre to a display aspect (w/h). */
+  cropToAspect(c, aspect) {
+    c.crop = { ...FULL };
+    const a = this.clipAspect(c);
+    if (a > aspect) { c.crop.w = aspect / a; c.crop.x = (1 - c.crop.w) / 2; } else { c.crop.h = a / aspect; c.crop.y = (1 - c.crop.h) / 2; }
+  }
+
   makeText(text, style, { start = 0, dur = 4, trackId, y = 0.5 } = {}) {
     return {
       id: uid(), kind: 'text', text, style: { ...style },
@@ -214,6 +323,7 @@ export class VideoDoc extends EventTarget {
 
   /** Display aspect (w/h) of the cropped source. */
   clipAspect(c) {
+    if (c.kind === 'color') return this.settings.width / this.settings.height;
     const src = this.source(c.sourceId);
     const sw = (src?.width || 16) * (c.crop?.w ?? 1), sh = (src?.height || 9) * (c.crop?.h ?? 1);
     return sw / sh;
@@ -234,6 +344,7 @@ export class VideoDoc extends EventTarget {
   /** After a crop or aspect change, keep a custom clip's centre and width and fix its height. */
   keepAspect(c) {
     if (c.fit !== 'custom') return this.fitClip(c);
+    if (c.kind === 'color') return;
     const frameA = this.settings.width / this.settings.height;
     const tr = c.transform;
     const cy = tr.y + tr.h / 2;
@@ -279,6 +390,9 @@ export class VideoDoc extends EventTarget {
     right.timelineStart = t;
     // Fades belong to the outer ends
     right.fadeIn = 0;
+    delete right.transition;
+    if (right.anim) right.anim = { ...right.anim, in: 'none' };
+    if (c.anim) c.anim = { ...c.anim, out: 'none' };
     c.fadeOut = 0;
     this.clips.splice(this.clips.indexOf(c) + 1, 0, right);
     return right;
@@ -316,7 +430,7 @@ export class VideoDoc extends EventTarget {
     const c = visual[0];
     const src = this.source(c.sourceId);
     if (!src || c.kind !== 'video') return null;
-    const plain = c.speed === 1 && !c.muted && c.volume === 1 && !c.fadeIn && !c.fadeOut && !c.radius && c.timelineStart === 0
+    const plain = c.speed === 1 && !c.muted && c.volume === 1 && !c.fadeIn && !c.fadeOut && !c.radius && !c.motion && c.timelineStart === 0
       && c.crop.x === 0 && c.crop.y === 0 && c.crop.w === 1 && c.crop.h === 1 && !c.blurBg
       && c.color.brightness === 1 && c.color.contrast === 1 && c.color.saturation === 1
       && c.transform.rotation === 0 && c.transform.opacity === 1 && !c.transform.flipH && !c.transform.flipV
@@ -347,13 +461,22 @@ export function trimClipStart(c, src, t) {
   const minStart = c.timelineStart - (c.kind === 'video' || c.kind === 'audio' ? c.inSec / (c.speed || 1) : Infinity);
   t = Math.max(minStart, Math.max(0, Math.min(t, clipEnd(c) - 0.05)));
   trimStart(c, t);
-  if (c.kind === 'image' || c.kind === 'text') { const d = c.outSec - c.inSec; c.inSec = 0; c.outSec = d; }
+  if (isStill(c)) { const d = c.outSec - c.inSec; c.inSec = 0; c.outSec = d; }
 }
 
 export function trimClipEnd(c, src, t) {
   const maxEnd = c.kind === 'video' || c.kind === 'audio' ? c.timelineStart + ((src?.duration ?? Infinity) - c.inSec) / (c.speed || 1) : Infinity;
   t = Math.min(maxEnd, Math.max(t, c.timelineStart + 0.05));
   trimEnd(c, t);
+}
+
+/** Opacity factor of a clip at time t from its fade-in and fade-out. */
+export function fadeFactor(c, t) {
+  const local = t - c.timelineStart, rest = clipEnd(c) - t;
+  let f = 1;
+  if (c.fadeIn > 0) f = Math.min(f, Math.max(0, local / c.fadeIn));
+  if (c.fadeOut > 0) f = Math.min(f, Math.max(0, rest / c.fadeOut));
+  return f;
 }
 
 /** "01:02.25" style timecode, or with frames when fps is given (hh:mm:ss:ff). */

@@ -16,6 +16,7 @@ import { Sidebar } from './sidebar.js';
 import { Inspector } from './inspector.js';
 import * as tools from './tools.js';
 import * as ops from './ops.js';
+import { pivotMenu, showDetails, lockedNote } from './pivot-ui.js';
 import * as recent from './recent.js';
 import { FORMATS, adjustDecimals, render as formatRender } from './format.js';
 import { MAX_ROWS, MAX_COLS, key, colName, rangeAddr, todaySerial, shiftFormula } from './formula.js';
@@ -32,7 +33,7 @@ const inspector = new Inspector($('#inspector'), viewer, actions);
 const app = {
   viewer, actions,
   get doc() { return viewer.doc || state.active; },
-  addDoc, openFile, saveBytesAs, renderChrome,
+  addDoc, openFile, saveBytesAs, renderChrome, undo: () => undo(),
   pickFiles: pick,
 };
 tools.initTools(app);
@@ -103,7 +104,7 @@ function renderTabs() {
 
 function addDoc(doc, { background = false } = {}) {
   state.docs.push(doc);
-  doc.addEventListener('change', () => { if (doc === state.active) renderChrome(); });
+  doc.addEventListener('change', e => { if (doc === state.active) renderChrome(); if (e.detail?.pivotLocked) lockedNote(); });
   doc.addEventListener('saved', () => renderChrome());
   if (background) renderChrome(); else activate(doc);
   return doc;
@@ -202,11 +203,15 @@ async function blobFor(doc, format) {
   return (await tools.exportAs(doc, fmt)).blob;
 }
 
+/** A text file would lose the pivot table, or worse, put it in place of the data it was made from. */
+const needsXlsx = doc => ['csv', 'tsv', 'json'].includes(doc.format) && doc.sheets.some(s => s.pivots.length);
+
 async function save() {
   const doc = state.active;
   if (!doc) return false;
   if (viewer.editing) viewer.commitEdit(0, 0);
   const fmt = doc.format === 'xlsm' ? 'xlsx' : doc.format;
+  if (needsXlsx(doc)) return saveAs();
   if (doc.fileHandle?.createWritable && !doc.isNew && WRITABLE.includes(fmt)) {
     if ((fmt === 'csv' || fmt === 'tsv') && doc.sheets.length > 1 && !doc.csvWarned) {
       doc.csvWarned = true;
@@ -218,6 +223,7 @@ async function save() {
       const w = await doc.fileHandle.createWritable();
       await w.write(blob); await w.close();
       doc.markSaved();
+      if (fmt === 'ods') odsNote(doc);
       toast(t('Saved'), { kind: 'success', timeout: 1600 });
       return true;
     } catch (err) {
@@ -232,7 +238,8 @@ async function saveAs(format = null) {
   const doc = state.active;
   if (!doc) return false;
   if (viewer.editing) viewer.commitEdit(0, 0);
-  const fmt = format || (WRITABLE.includes(doc.format) ? doc.format : 'xlsx');
+  const keepPivot = !format && needsXlsx(doc);
+  const fmt = format || (WRITABLE.includes(doc.format) && !keepPivot ? doc.format : 'xlsx');
   const p = progress('Saving…');
   let blob;
   try { blob = await blobFor(doc, fmt); } catch (err) { p.done(); toast(t('Saving failed: {msg}', { msg: err.message }), { kind: 'error' }); return false; } finally { p.done(); }
@@ -241,6 +248,8 @@ async function saveAs(format = null) {
   if (handle) { doc.fileHandle = handle; doc.name = handle.name; doc.isNew = false; doc.format = ops.extOf(handle.name) || fmt; }
   else { doc.name = `${ops.stem(doc.name)}.${fmt}`; doc.format = fmt; }
   doc.markSaved();
+  if (fmt === 'ods') odsNote(doc);
+  if (keepPivot) toast(t('Saved as an .xlsx file, because a text file cannot hold a pivot table.'), { timeout: 5000 });
   return true;
 }
 
@@ -253,6 +262,12 @@ async function exportFile(format) {
   let out;
   try { out = await tools.exportAs(doc, format); } catch (err) { p.done(); toast(t('Export failed: {msg}', { msg: err.message }), { kind: 'error' }); return; } finally { p.done(); }
   await saveBytesAs(out.blob, out.name);
+  if (format === 'ods') odsNote(doc);
+}
+
+/** .ods files keep what a pivot table shows, not the pivot itself. */
+function odsNote(doc) {
+  if (doc.sheets.some(s => s.pivots.length)) toast(t('OpenDocument files keep the values of a pivot table only. Save as .xlsx to keep it live.'), { kind: 'warn', timeout: 7000 });
 }
 
 function exportSheetCsv(sheet) {
@@ -577,6 +592,8 @@ on('chart-delete', deleteChart);
 on('chart-edit', id => tools.chartDialog({ id }));
 on('define-name', p => tools.defineNameDialog(p));
 on('insert-function', () => tools.insertFunctionDialog());
+on('pivot-locked', lockedNote);
+on('pivot-open', ({ r, c }) => { const p = D()?.pivotAt(r, c); if (p && !showDetails(p, r, c)) lockedNote(); });
 on('filtermenu', p => tools.filterMenu(p));
 
 function revealChart(id) {
@@ -676,7 +693,7 @@ on('copy', ({ cut, clipboardData }) => copySelection(cut, clipboardData));
 on('paste', ({ text, html }) => pasteText(text, html));
 on('escape', () => { closeSheets(); });
 
-Object.assign(actions, { undo, redo, style, toggle, setFormat, decimals, borders, mergeToggle, quickCF, quickCheckbox, pasteInternal, exportSheetCsv, revealChart, insert, remove });
+Object.assign(actions, { undo, redo, style, toggle, setFormat, decimals, borders, mergeToggle, quickCF, quickCheckbox, pasteInternal, exportSheetCsv, revealChart, insert, remove, toggleInspector: () => toggleInspector() });
 
 // ─── Menus ────────────────────────────────────────────────────────────────────
 
@@ -797,6 +814,7 @@ function menus() {
       '-',
       { label: 'Function…', icon: 'fx', key: 'Shift+F3', action: tools.insertFunctionDialog, disabled: noDoc },
       { label: 'AutoSum', icon: 'sigma', key: 'Alt+=', action: () => tools.autoSum('SUM'), disabled: noDoc },
+      { label: 'Pivot table…', icon: 'pivot', action: () => tools.pivotDialog(), disabled: noDoc },
       { label: 'Chart…', icon: 'chartBar', action: () => tools.chartDialog(), disabled: noDoc },
       { label: 'Checkboxes', icon: 'check', action: quickCheckbox, disabled: noDoc },
       { label: 'Dropdown list…', icon: 'dropdown', action: tools.validationDialog, disabled: noDoc },
@@ -830,6 +848,7 @@ function menus() {
       { label: 'Clean & deduplicate this sheet…', icon: 'broom', action: () => tools.cleanDialog('sheet'), disabled: noDoc },
       { label: 'Clean & deduplicate a CSV file…', icon: 'dedupe', action: () => tools.cleanDialog() },
       '-',
+      { label: 'Create pivot table…', icon: 'pivot', action: () => tools.pivotDialog(), disabled: noDoc },
       { label: 'Create chart…', icon: 'chartBar', action: () => tools.chartDialog(), disabled: noDoc },
       { label: 'Named ranges', icon: 'name', action: () => openSidebarTab('sheets'), disabled: noDoc },
       { label: 'Recalculate', key: 'F9', action: () => { const d = D(); if (d) { d.engine.rebuildAll(); d.emitChange({ structural: true }); toastStatus(t('Recalculated')); } }, disabled: noDoc },
@@ -913,6 +932,7 @@ const TOOLBAR = [
   '|',
   { id: 'sum', icon: 'sigma', tip: 'AutoSum', key: 'Alt+=', menu: sumItems },
   { id: 'chart', icon: 'chartBar', tip: 'Create chart', run: () => tools.chartDialog(), label: 'Chart' },
+  { id: 'pivot', icon: 'pivot', tip: 'Create pivot table', run: () => tools.pivotDialog(), label: 'Pivot' },
   { id: 'cf', icon: 'condFormat', tip: 'Conditional formatting', run: () => tools.cfDialog(), desk: true },
   '~',
   { id: 'pdf', icon: 'sheetPdf', tip: 'Export print-ready PDF', key: 'Mod+Alt+P', run: () => tools.pdfDialog(), desk: true },
@@ -1088,6 +1108,8 @@ on('ctxmenu', ({ x, y, kind, id }) => {
     ], x, y);
     return;
   }
+  const pv = doc.pivotAt(doc.activeCell.r, doc.activeCell.c);
+  if (pv) { showMenu([common[1], '-', ...pivotMenu(pv, doc.activeCell.r, doc.activeCell.c)], x, y); return; }
   showMenu([...common,
     { label: 'Insert', icon: 'plus', submenu: [
       { label: 'Rows above', icon: 'rowInsert', action: () => insert('row') },
@@ -1105,6 +1127,7 @@ on('ctxmenu', ({ x, y, kind, id }) => {
     { label: 'Sort Z to A', icon: 'sortDesc', action: () => tools.quickSort(true) },
     { label: 'Filter', icon: 'filter', action: tools.toggleFilter, checked: !!doc.sheet.filter },
     '-',
+    { label: 'Create pivot table…', icon: 'pivot', action: () => tools.pivotDialog() },
     { label: 'Create chart…', icon: 'chartBar', action: () => tools.chartDialog() },
     { label: 'Conditional formatting…', icon: 'condFormat', action: () => tools.cfDialog() },
     { label: 'Dropdown list…', icon: 'dropdown', action: tools.validationDialog },
@@ -1286,7 +1309,7 @@ async function renderStart() {
       el('div.sd-privacy', el('span', { html: icon('shield', 14) }), t('Offline · private: your data never leaves this device.'))),
     el('div.start-grid',
       card('filePlus', 'New blank spreadsheet', 'An empty workbook with live formulas', tools.newBlank),
-      card('template', 'Start from a template', 'Budget, invoice, tracker, P&L and more', tools.templateGallery),
+      card('template', 'Start from a template', 'Budget, invoice, timesheet, loan, calendar and more', tools.templateGallery),
       card('open', 'Open Excel, ODS or CSV', '.xlsx, .xls, .ods, .csv and .tsv files', openDialog),
       card('convert', 'Convert format', 'XLSX ↔ ODS ↔ CSV ↔ JSON, or to PDF', () => tools.convertDialog()),
       card('broom', 'Clean & deduplicate CSV', 'Remove duplicates, trim spaces, split columns', () => tools.cleanDialog()),

@@ -11,6 +11,7 @@ export const DEFAULTS = {
   // Text sizes are fractions of the frame height, so they look the same at every resolution
   text: { font: 'sans', size: 0.075, color: '#ffffff', bg: null, bold: true, italic: false, align: 'center', outline: true },
   subtitle: { font: 'sans', size: 0.05, color: '#ffffff', bg: '#000000', bold: false, italic: false, align: 'center', outline: false },
+  transition: { type: 'fade', dur: 0.6, dir: 'left' },
   timeline: { snap: true, zoom: 60 },
 };
 

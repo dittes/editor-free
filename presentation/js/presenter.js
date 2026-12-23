@@ -7,8 +7,17 @@ import { el } from './ui.js';
 import { icon } from './icons.js';
 import { t } from './i18n.js';
 import { slideElement } from './render.js';
+import { mediaUrl } from './media.js';
+import { createPlayer, playerOptions, isPlayerKey, PLAYER_CSS } from './player.js';
 
 let current = null;
+
+export const playerLabels = () => ({ play: t('Play'), pause: t('Pause'), mute: t('Mute'), unmute: t('Unmute'), seek: t('Position') });
+
+export function addPlayerStyles() {
+  if (document.getElementById('vpStyles')) return;
+  document.head.append(el('style', { id: 'vpStyles' }, PLAYER_CSS));
+}
 
 export function isPresenting() { return !!current; }
 
@@ -29,7 +38,7 @@ export function present(doc, { from = 0, presenterView = false } = {}) {
   const ctrl = el('div.pr-ctrl',
     el('button.pr-btn', { 'aria-label': t('Previous slide'), 'data-tip': 'Previous slide', html: icon('chevronLeft', 20), onclick: e => { e.stopPropagation(); go(i - 1); } }),
     counter,
-    el('button.pr-btn', { 'aria-label': t('Next slide'), 'data-tip': 'Next slide', html: icon('chevronRight', 20), onclick: e => { e.stopPropagation(); go(i + 1); } }),
+    el('button.pr-btn', { 'aria-label': t('Next slide'), 'data-tip': 'Next slide', html: icon('chevronRight', 20), onclick: e => { e.stopPropagation(); next(); } }),
     el('span.pr-sep'),
     el('button.pr-btn', { 'aria-label': t('Presenter view'), 'data-tip': 'Presenter view (S)', html: icon('note', 18), onclick: e => { e.stopPropagation(); togglePV(); } }),
     el('button.pr-btn', { 'aria-label': t('End show'), 'data-tip': 'End show (Esc)', html: icon('close', 18), onclick: e => { e.stopPropagation(); close(); } }));
@@ -63,6 +72,39 @@ export function present(doc, { from = 0, presenterView = false } = {}) {
     return Math.max(50, Math.min(r.width, r.height * size.w / size.h));
   };
 
+  // Videos of the slide on screen
+  let players = [], playersFor = null;
+  const stopVideos = () => { players.forEach(p => p.destroy()); players = []; playersFor = null; };
+  function mountVideos(slide, node) {
+    const same = playersFor === slide.id;
+    if (!same) stopVideos();
+    for (const o of slide.objects) {
+      if (o.type !== 'video' || !o.playable || !mediaUrl(o.media)) continue;
+      const box = node.querySelector(`.sobj[data-id="${CSS.escape(o.id)}"]`);
+      const old = same && players.find(p => p.id === o.id);
+      // The slide was only redrawn (window size, presenter view): keep the running video
+      if (old) { box.replaceWith(old.box); if (old.wanted) old.play(); continue; }
+      const p = createPlayer(box, playerOptions(o), mediaUrl(o.media), playerLabels());
+      p.id = o.id;
+      players.push(p);
+      if (p.auto) p.play();
+    }
+    playersFor = slide.id;
+  }
+  /** Next click: start the slide's next waiting video first, as PowerPoint does. */
+  function next() {
+    const p = blank.className === 'pr-blank' && !ended && players.find(x => !x.auto && !x.started);
+    if (p) p.play(); else go(i + 1);
+  }
+  /** A black or white screen holds the videos; coming back continues them. */
+  let held = [];
+  function setBlank(color) {
+    const on = color && !blank.classList.contains(color);
+    blank.className = on ? `pr-blank on ${color}` : 'pr-blank';
+    if (on) { if (!held.length) held = players.filter(p => p.wanted); held.forEach(p => p.pause()); }
+    else { held.filter(p => players.includes(p)).forEach(p => p.play()); held = []; }
+  }
+
   let layer = null;
   function show(idx, dir = 1, animate = true) {
     const slide = slides[idx];
@@ -74,6 +116,7 @@ export function present(doc, { from = 0, presenterView = false } = {}) {
     stage.style.width = `${w}px`;
     stage.style.height = `${w * size.h / size.w}px`;
     stage.append(node);
+    mountVideos(slide, node);
     if (tr !== 'none' && old && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       node.classList.add(`in-${tr}`, dir < 0 ? 'back' : 'fwd');
       old.classList.add(`out-${tr}`, dir < 0 ? 'back' : 'fwd');
@@ -83,18 +126,18 @@ export function present(doc, { from = 0, presenterView = false } = {}) {
     counter.textContent = `${idx + 1} / ${slides.length}`;
     bar.firstChild.style.width = `${((idx + 1) / slides.length) * 100}%`;
     // presenter view
-    const next = slides[idx + 1];
-    pvNext.replaceChildren(next ? slideElement(next, doc, Math.max(120, pvNext.clientWidth || 280)) : el('div.pv-end', t('End of slideshow')));
+    const after = slides[idx + 1];
+    pvNext.replaceChildren(after ? slideElement(after, doc, Math.max(120, pvNext.clientWidth || 280)) : el('div.pv-end', t('End of slideshow')));
     pvNotes.textContent = slide.notes || t('No notes for this slide.');
     root.dataset.slide = String(idx + 1);
   }
 
   let ended = false;
   function go(n) {
-    if (blank.className !== 'pr-blank') { blank.className = 'pr-blank'; return; }
+    if (blank.className !== 'pr-blank') { setBlank(null); return; }
     if (n >= slides.length) {
       if (state.opts.present.loop) n = 0;
-      else if (!ended) { ended = true; layer?.remove(); layer = null; stage.append(el('div.pr-layer.pr-end', t('End of slideshow. Click to exit.'))); return; }
+      else if (!ended) { ended = true; stopVideos(); layer?.remove(); layer = null; stage.append(el('div.pr-layer.pr-end', t('End of slideshow. Click to exit.'))); return; }
       else return close();
     }
     if (ended) { ended = false; stage.replaceChildren(); layer = null; if (n >= slides.length) n = slides.length - 1; }
@@ -113,18 +156,20 @@ export function present(doc, { from = 0, presenterView = false } = {}) {
   let typed = '';
   function onKey(e) {
     const k = e.key;
+    if (isPlayerKey(e)) return;
     if (/^\d$/.test(k)) { typed += k; return; }
     if (k === 'Enter' && typed) { go(+typed - 1); typed = ''; e.preventDefault(); return; }
     typed = '';
-    const next = ['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter', 'n', 'N'];
+    const fwd = ['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter', 'n', 'N'];
     const prev = ['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace', 'p', 'P'];
-    if (next.includes(k)) { e.preventDefault(); go(i + 1); }
+    if (fwd.includes(k)) { e.preventDefault(); next(); }
     else if (prev.includes(k)) { e.preventDefault(); go(i - 1); }
     else if (k === 'Home') { e.preventDefault(); go(0); }
     else if (k === 'End') { e.preventDefault(); go(slides.length - 1); }
     else if (k === 'Escape') { e.preventDefault(); close(); }
-    else if (k === 'b' || k === 'B' || k === '.') blank.className = blank.className.includes('black') ? 'pr-blank' : 'pr-blank on black';
-    else if (k === 'w' || k === 'W' || k === ',') blank.className = blank.className.includes('white') ? 'pr-blank' : 'pr-blank on white';
+    else if (k === 'b' || k === 'B' || k === '.') setBlank('black');
+    else if (k === 'w' || k === 'W' || k === ',') setBlank('white');
+    else if (k === 'k' || k === 'K') (players.find(p => p.wanted) || players.find(p => !p.started) || players[0])?.toggle();
     else if (k === 's' || k === 'S') togglePV();
     else if (k === 'f' || k === 'F') { if (!document.fullscreenElement) root.requestFullscreen?.().catch(() => {}); }
     else return;
@@ -133,16 +178,16 @@ export function present(doc, { from = 0, presenterView = false } = {}) {
 
   // Click: next; right click: previous; swipe on touch screens
   let sx = null, sy = null, st = 0;
-  main.addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; st = Date.now(); });
+  main.addEventListener('pointerdown', e => { if (e.target.closest('.vp-bar')) return; sx = e.clientX; sy = e.clientY; st = Date.now(); });
   main.addEventListener('pointerup', e => {
     if (sx === null) return;
     const dx = e.clientX - sx, dy = e.clientY - sy;
     sx = null;
     if (e.button === 2) return;
     if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) && Date.now() - st < 800) { go(dx < 0 ? i + 1 : i - 1); return; }
-    if (Math.abs(dx) < 8 && Math.abs(dy) < 8) go(i + 1);
+    if (Math.abs(dx) < 8 && Math.abs(dy) < 8 && !e.target.closest('.vp')) next(); // a click on a video plays or pauses it
   });
-  blank.addEventListener('click', () => { blank.className = 'pr-blank'; });
+  blank.addEventListener('click', () => setBlank(null));
   root.addEventListener('contextmenu', e => { e.preventDefault(); go(i - 1); });
 
   // Hide the cursor and controls while idle
@@ -161,6 +206,7 @@ export function present(doc, { from = 0, presenterView = false } = {}) {
   function close() {
     if (!current) return;
     current = null;
+    stopVideos();
     clearInterval(timer);
     clearTimeout(idle);
     removeEventListener('resize', onResize);
@@ -173,7 +219,8 @@ export function present(doc, { from = 0, presenterView = false } = {}) {
     if (s && doc.slideById(s.id)) doc.goto(s.id);
   }
 
-  current = { close, go, root, get index() { return i; } };
+  addPlayerStyles();
+  current = { close, go, next, root, get index() { return i; }, get players() { return players; } };
   root.requestFullscreen?.().catch(() => {});
   root.focus({ preventScroll: true });
   requestAnimationFrame(() => show(i, 1, false));

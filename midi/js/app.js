@@ -14,7 +14,7 @@ import { PianoRoll, CC_NAMES } from './viewer.js';
 import { Sidebar } from './sidebar.js';
 import { Inspector } from './inspector.js';
 import { NoteInput } from './input.js';
-import { TEMPLATES, blankSong } from './templates.js';
+import { TEMPLATES, DRUM_PATTERNS, blankSong, drumNotes } from './templates.js';
 import * as tools from './tools.js';
 import * as ops from './ops.js';
 import * as recent from './recent.js';
@@ -591,6 +591,25 @@ Object.assign(actions, {
     });
     player.seek(doc.tickToSec(start));
     roll.scrollToTick(start);
+  },
+
+  /** A drum pattern from the playhead's bar on, on the drum track (a new one if the song has none). */
+  insertDrums(id, bars = 2) {
+    const doc = docOrNull(); if (!doc) return;
+    const pattern = DRUM_PATTERNS.find(p => p.id === id);
+    let tr = ops.isDrumTrack(doc.activeTrack) ? doc.activeTrack : doc.tracks.find(x => ops.isDrumTrack(x));
+    const bar = pattern.beats ? pattern.beats * doc.ppq : doc.ticksPerBar(), start = Math.floor(player.tick() / doc.ticksPerBar()) * doc.ticksPerBar();
+    doc.change('Insert drum pattern', () => {
+      tr ||= doc.newTrack(t('Drums'), { channel: ops.DRUM_CH });
+      doc.activeTrackId = tr.id;
+      const notes = drumNotes(pattern, { start, beats: bar * bars / doc.ppq, ppq: doc.ppq });
+      const taken = new Set(tr.notes.map(n => `${n.pitch}:${n.startTick}`));
+      doc.selectedNoteIds = notes.filter(n => !taken.has(`${n.pitch}:${n.startTick}`)).map(n => doc.addNote(tr.id, n).id);
+      doc.sortNotes();
+    });
+    player.seek(doc.tickToSec(start));
+    roll.scrollToTick(start);
+    if (doc.selectedNotes[0]) roll.scrollToNote(doc.selectedNotes.find(n => n.pitch < 40) || doc.selectedNotes[0]);
   },
 
   splitByPitch(at) {
@@ -1323,7 +1342,7 @@ async function renderStart() {
       el('div.sd-keys', `${keyLabel('Mod+O')} · ${t('MID, MIDI, KAR · Type 0 and Type 1')}`),
       el('div.sd-privacy', el('span', { html: icon('shield', 14) }), t('Offline · private: your music never leaves this device.'))),
     el('div.start-grid',
-      card('filePlus', 'New MIDI project', 'Blank piano roll or one of 6 starter songs', () => runTool('new')),
+      card('filePlus', 'New MIDI project', 'Blank piano roll or one of 14 starter songs', () => runTool('new')),
       card('midiFile', 'Open & edit a .mid file', 'Type 0 and Type 1 MIDI files, every track and channel', openDialog),
       card('drum', 'Drum & beat maker', 'A General MIDI drum grid on channel 10', drumMaker),
       card('quantize', 'Quantize & humanize', 'Snap notes to the grid or add a natural groove', () => withFile(() => runTool('quantize'))),
@@ -1546,3 +1565,9 @@ registerExport({
     return { name: doc.name, images: pages };
   },
 });
+
+// Links to one template: ?new=<id>
+{
+  const id = new URLSearchParams(location.search).get('new');
+  if (id) newFromTemplate(id);
+}

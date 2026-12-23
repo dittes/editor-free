@@ -22,6 +22,12 @@ ES modules need an http server, so opening `index.html` directly from disk does 
   before and after (`\`).
 - **Annotate & redact:** text, arrows, rectangles, ellipses, freehand drawing, blur and pixelate boxes. Each one
   is a layer that can be moved, restyled, hidden, reordered or deleted.
+- **Remove background:** cuts out people, animals and products with an AI model on the device. Refine the edges with a
+  brush, keep the result transparent or put a colour, gradient, the blurred original or another picture behind it.
+- **Remove objects:** paint over something and a second model fills the area from its surroundings.
+- **Templates:** 12 social posts, 12 collage layouts, 6 product pictures (these cut out the product). A design is an
+  empty canvas with picture frames, text and shapes; `?new=<template id>` opens one directly.
+- **Passport photo:** sizes per country with a head guide, 600 dpi in the file, and a print sheet for photo paper or A4.
 - **Watermark:** text or logo image, in a corner or tiled, with opacity and angle.
 - **Resize:** pixels or percent, locked proportions, social media presets.
 - **Compress:** the dialog shows the real file size for each level before you save, or finds the best quality
@@ -48,12 +54,25 @@ ES modules need an http server, so opening `index.html` directly from disk does 
 | `js/objects.js` | Drawing, hit-testing and geometry of overlay objects |
 | `js/ops.js` | Decoding, full-resolution rendering, encoders (JPG/PNG/WebP/AVIF/ICO), EXIF cleaning, batch conversion |
 | `js/viewer.js`, `js/sidebar.js`, `js/inspector.js` | Canvas view with tools, side panels, properties panel |
+| `js/templates.js`, `js/gallery.js` | Template definitions and sizes; gallery, passport photo, print sheet, filling frames |
+| `js/ai.js`, `js/ai-worker.js` | Download, cache and run the models; cutout edges and patches |
 | `js/tools.js` | Dialogs: resize, compress, convert/save as, watermark, batch |
 | `js/app.js` | Menus, toolbar, files, shortcuts, start screen, phone layout |
 | `js/i18n-xx.js` | Translations; keys are the English text used in the code |
-| `vendor/` | exifr, UPNG.js + pako, fflate, libheif (each with its licence) |
+| `vendor/` | exifr, UPNG.js + pako, fflate, libheif, ONNX Runtime Web, fonts for templates (each with its licence) |
+| `vendor/models/` | The two AI models, see [vendor/models/README.md](vendor/models/README.md) |
 | `sw.js`, `manifest.webmanifest`, `icons/` | Offline support and app install |
 | `tests/` | Playwright tests (see below) |
+
+## AI models
+
+Nothing is loaded until somebody uses the feature and agrees to the download. The models and ONNX Runtime come from this
+site, never from another host. They are kept in their own cache (`photomodels-1`), so an app update does not download
+them again; raise that name when a model file changes. WebGPU is used on computers that have it;
+without it a background takes 10 to 20 seconds. If WebGPU fails, the app switches to WebAssembly by itself.
+
+`PhotoDoc` stores a cutout as a mask plus brush strokes and a removed object as a patch, all in pixels of the original
+photo. The photo itself is never changed, so every step can be undone.
 
 ## Tests
 
@@ -65,7 +84,7 @@ python3 -m http.server 8765 &      # in this folder
 cd tests && ./run_all.sh
 ```
 
-They cover opening JPG/PNG/HEIC with EXIF orientation, crop, rotate, filters, every overlay type, undo/redo,
+`t_cutout.py` runs the real models and takes about a minute. The tests cover opening JPG/PNG/HEIC with EXIF orientation, crop, rotate, filters, every overlay type, undo/redo,
 every tool dialog, exported dimensions and formats, GPS and EXIF removal, transparency, ICO sizes, the batch
 ZIP, no missing translations in all five languages, the phone layout on a Pixel 7, light and dark themes, and
 no console errors anywhere.

@@ -7,6 +7,7 @@ import { $, el, showMenu, closeMenus, toast, dialog, progress, download, pickFil
 import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
 import { registerExport, pdfPrintItems } from '../../shared/export.js';
+import { registerEntry } from '../../shared/entry.js';
 import { getTheme, setTheme, onThemeChange } from '../../shared/theme.js';
 import { InvoiceDoc, blankData, newItem, uid, taxNote } from './doc.js';
 import { Viewer, prepareLayout, pageSvg } from './viewer.js';
@@ -954,6 +955,16 @@ $('#sidebar').addEventListener('click', e => { if (isMobile() && e.target.closes
 buildStatus();
 activate(null);
 registerExport({ enabled: () => !!state.active, ownPrintKey: true, print: printDoc, savePdf: () => exportAs('pdf'), items: exportItems });
+
+// ─── Entry pages: ?task=<name>, with files chosen there (see shared/entry.js) ───
+registerEntry({
+  active: () => state.active,
+  noFile: ['new'],
+  tasks: {
+    open: files => openFiles(files),
+    new: () => newDoc('invoice'),
+  },
+});
 
 // For debugging and tests
 window.invoiceStudio = { state, viewer, sidebar, inspector, actions, contacts, openBytes, openFiles, save, exportAs, create, derive, closeDoc, addDoc, InvoiceDoc, sampleData, blankData, prepareLayout, buildPdf, output, toCii, toUbl, check, blockers, findings, undo, redo, menus, taxNote };

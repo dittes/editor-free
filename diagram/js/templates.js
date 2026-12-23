@@ -6,7 +6,7 @@ import { SHAPES } from './shapes.js';
 import { normalize } from './tree.js';
 import { layered } from './arrange.js';
 import { outlineToData } from './formats.js';
-import { t } from './i18n.js';
+import { t, LANG } from './i18n.js';
 
 /** Small builder: n(shape, text, x, y, extra) adds a node, e(a, b, text, extra) a connector. */
 function builder(theme = 'fresh') {
@@ -21,6 +21,9 @@ function builder(theme = 'fresh') {
   return { data, n, e };
 }
 const flow = (b, dir) => { normalize(b.data); layered(b.data.nodes, b.data.edges, dir); return b.data; };
+
+/** A line that is not attached to anything. */
+const rule = (b, x1, y1, x2, y2, extra = {}) => b.data.edges.push({ id: uid('e'), a: { x: x1, y: y1 }, b: { x: x2, y: y2 }, route: 'straight', end: 'none', sw: 0.6, ...extra });
 
 export const TEMPLATES = [
   { id: 'flowchart', name: 'Flowchart', desc: 'Steps, decisions and a loop back', build() {
@@ -96,6 +99,91 @@ export const TEMPLATES = [
       n('step', `${i + 1}. ${t(s)}`, i * 158, 0, { w: 170, h: 60, c: i, look: 'solid', bold: true });
       n('text', t('Describe this step'), i * 158 + 12, 74, { w: 134, h: 44, valign: 'top' });
     });
+    return b.data;
+  } },
+  { id: 'gantt', name: 'Gantt chart', desc: 'Tasks, dates and milestones of a project', build() {
+    const b = builder(), { n, e } = b, X = 210, W = 74, H = 36, weeks = 10;
+    const from = new Date(); from.setDate(from.getDate() + ((8 - from.getDay()) % 7 || 7));
+    const day = i => { const d = new Date(from); d.setDate(d.getDate() + i * 7); return new Intl.DateTimeFormat(LANG, { day: 'numeric', month: 'short' }).format(d); };
+    n('text', t('Project plan'), 0, -8, { w: 190, h: 34, size: 19, bold: true, align: 'left' });
+    for (let i = 0; i < weeks; i++) n('rect', day(i), X + i * W, 0, { w: W, h: 30, c: 7, size: 12 });
+    // [task, colour, start and length in weeks, starts after]; no length: a milestone
+    const rows = [['Planning'], ['Goals and budget', 1, 0, 1], ['Requirements', 1, 1, 1.5, 1], ['Plan approved', 1, 2.5, 0, 2], ['Realisation'], ['Design', 0, 3, 1.5, 3], ['Development', 0, 4, 3], ['Content', 0, 4.5, 2, 5], ['Launch'], ['Tests', 2, 7, 1.5, 6], ['Training', 2, 7, 2], ['Go-live', 2, 9, 0, 10]];
+    const bars = rows.map(([name, c, s, len], i) => {
+      const y = 42 + i * H, head = c === undefined;
+      n('text', t(name), head ? 0 : 12, y, { w: X - 22, h: H - 4, align: 'left', bold: head, size: head ? 14 : 13 });
+      if (head) return null;
+      return len ? n('round', '', X + s * W, y + 5, { w: len * W, h: H - 14, c, look: 'solid' }) : n('diamond', '', X + s * W - 12, y + 4, { w: 24, h: 24, c: 6, look: 'solid' });
+    });
+    for (let i = 0; i <= weeks; i++) rule(b, X + i * W, 30, X + i * W, 42 + rows.length * H, { dash: 'dot' });
+    for (let i = 0; i <= rows.length; i++) rule(b, 0, 40 + i * H, X + weeks * W, 40 + i * H, { sw: rows[i] && rows[i].length === 1 ? 1.2 : 0.4 });
+    rows.forEach(([, , , , after], i) => { if (after !== undefined) e(bars[after], bars[i], '', { a: { id: bars[after].id, p: 's' }, b: { id: bars[i].id, p: 'w' }, sw: 1.2 }); });
+    return b.data;
+  } },
+  { id: 'uml', name: 'UML class diagram', desc: 'Classes with attributes, operations and relations', build() {
+    const b = builder(), { n, e } = b;
+    const k = (text, x, y, c) => n('table', text, x, y, { w: 230, c, size: 13 });
+    const cu = k('Customer\n+ name: String\n+ email: String\n+ orders(): Order[]', 0, 24, 1), o = k('Order\n- number: Integer\n- date: Date\n- status: Status\n+ total(): Decimal\n+ cancel(): void', 350, 0, 0), i = k('OrderItem\n- quantity: Integer\n- price: Decimal\n+ subtotal(): Decimal', 350, 290, 0), p = k('Product\n+ name: String\n+ price: Decimal\n+ inStock(): Boolean', 0, 290, 4);
+    const pay = k('«interface» Payment\n+ amount: Decimal\n+ pay(): Boolean', 775, 36, 2), card = k('CardPayment\n- cardNumber: String\n+ pay(): Boolean', 640, 290, 2), sepa = k('BankTransfer\n- iban: String\n+ pay(): Boolean', 910, 290, 2);
+    e(cu, o, '1   *', { end: 'open', route: 'straight', a: { id: cu.id, p: 'e' }, b: { id: o.id, p: 'w' } });
+    e(o, i, '1..*', { start: 'diamond', end: 'none' }); e(i, p, '1', { end: 'open' }); e(o, pay, '1', { end: 'open', a: { id: o.id, p: 'e' }, b: { id: pay.id, p: 'w' } });
+    for (const q of [card, sepa]) e(q, pay, '', { end: 'triangle', dash: 'dash', a: { id: q.id, p: 'n' }, b: { id: pay.id, p: 's' } });
+    return b.data;
+  } },
+  { id: 'floorplan', name: 'Floor plan', desc: 'Walls, doors, windows and furniture from above', build() {
+    const b = builder(), { n } = b;
+    const put = (shape, x, y, w, h, c = 7, turn = 0, extra = {}) => n(shape, '', x, y, { w, h, c, look: 'outline', ...(turn ? { turn } : {}), ...extra });
+    const wall = (x, y, w, h) => put('wall', x, y, w, h, 7, 0, { look: 'solid' });
+    const m = v => `${new Intl.NumberFormat(LANG).format(v)} m`;
+    // Walls: 60 px are one metre
+    wall(0, 0, 620, 10); wall(610, 10, 10, 430); wall(130, 430, 480, 10); wall(0, 430, 60, 10); wall(0, 10, 10, 420);
+    wall(369, 10, 8, 160); wall(369, 230, 8, 70); wall(369, 355, 8, 75); wall(377, 249, 233, 8);
+    put('window', 110, -1, 170, 12, 1); put('window', 450, -1, 110, 12, 1); put('window', 609, 310, 12, 70, 1);
+    put('door', 60, 370, 70, 70, 0, 3); put('door', 372, 170, 60, 60, 0, 3); put('door', 372, 300, 55, 55, 0, 0);
+    // Living room and kitchen
+    put('sofa', 12, 60, 68, 160, 2, 3); put('round', 100, 108, 46, 66, 2); put('plant', 14, 14, 38, 38, 0); put('rect', 338, 60, 30, 130, 2);
+    put('ellipse', 205, 232, 90, 90, 2); put('chair', 231, 192, 38, 36, 2, 0); put('chair', 299, 258, 36, 38, 2, 1); put('chair', 231, 326, 38, 36, 2, 2); put('chair', 165, 258, 36, 38, 2, 3);
+    put('sink', 176, 380, 74, 50, 1, 2); put('stove', 250, 380, 60, 50, 1); put('rect', 310, 380, 58, 50, 1);
+    // Bedroom and bathroom
+    put('bed', 440, 12, 130, 150, 4); put('wardrobe', 454, 198, 154, 50, 4); put('plant', 572, 14, 34, 34, 0);
+    put('bath', 540, 262, 66, 158, 1, 1); put('toilet', 450, 368, 40, 60, 1, 2); put('basin', 450, 258, 56, 40, 1);
+    const label = (name, area, x, y) => n('text', `${t(name)}\n${new Intl.NumberFormat(LANG).format(area)} m²`, x, y, { w: 130, h: 40, bold: true, size: 13 });
+    label('Living room', 42, 190, 74); label('Bedroom', 15.6, 440, 158); label('Bathroom', 11.3, 424, 312);
+    const size = (x1, y1, x2, y2, v) => rule(b, x1, y1, x2, y2, { start: 'open', end: 'open', sw: 1, text: m(v) });
+    size(0, -34, 620, -34, 10.3); size(-34, 0, -34, 440, 7.3);
+    return b.data;
+  } },
+  { id: 'journey', name: 'Customer journey', desc: 'What customers do and feel, step by step', icons: ['smiley', 'smiley-sad'], build(ic) {
+    const b = builder(), { n, e } = b, X = 124, W = 178;
+    const phases = [['Discover', 0], ['Compare', 1], ['Buy', 2], ['Use', 4], ['Recommend', 3]];
+    const lanes = [['Steps', 88, ['Sees an ad', 'Reads reviews', 'Orders online', 'Sets up the product', 'Tells friends']], ['Contact points', 70, ['Social media', 'Website', 'Shop', 'Help pages', 'Review']], ['Feelings', 190, [1, 0, -1, 0.3, 1.1]], ['Ideas', 116, ['Show a short video', 'Add a comparison', 'Fewer steps to pay', 'Send a welcome mail', 'Offer a reward']]];
+    phases.forEach(([s, c], i) => n('step', t(s), X + i * W - (i ? 4 : 0), 0, { w: W + 4, h: 52, c, look: 'solid', bold: true, size: 15 }));
+    let y = 62;
+    for (const [name, h, cells] of lanes) {
+      n('lane', t(name), 0, y, { w: X + phases.length * W + 6, h, c: 7 });
+      let last = null;
+      cells.forEach((v, i) => {
+        const cx = X + i * W + W / 2, c = phases[i][1];
+        if (name === 'Feelings') {
+          const f = n('icon', '', cx - 20, y + h / 2 - 20 - v * 52, { icon: ic[v < 0 ? 'smiley-sad' : 'smiley']?.d, w: 40, h: 40, c: v < 0 ? 6 : 0 });
+          if (last) e(last, f, '', { route: 'curve', end: 'none', sw: 2.4, a: { id: last.id, p: 'e' }, b: { id: f.id, p: 'w' } });
+          last = f;
+        } else if (name === 'Ideas') n('note', t(v), cx - 72, y + 14, { w: 144, h: 88, c: 2, size: 13 });
+        else n(name === 'Steps' ? 'round' : 'pill', t(v), cx - 76, y + (h - (name === 'Steps' ? 58 : 38)) / 2, { w: 152, h: name === 'Steps' ? 58 : 38, c, size: 13, ...(name === 'Steps' ? {} : { look: 'outline' }) });
+      });
+      y += h;
+    }
+    return b.data;
+  } },
+  { id: 'family', name: 'Family tree', desc: 'Three generations with couples and children', build() {
+    const b = builder('forest'), { n, e } = b;
+    const p = (name, years, x, y, c) => n('card', `${name}\n${years}`, x, y, { w: 164, h: 58, c });
+    const pair = (a, c) => { const d = n('connector', '', (a.x + a.w + c.x) / 2 - 7, a.y + 22, { w: 14, h: 14, c: 3, look: 'solid' }); e(a, d, '', { end: 'none', route: 'straight', a: { id: a.id, p: 'e' }, b: { id: d.id, p: 'w' } }); e(d, c, '', { end: 'none', route: 'straight', a: { id: d.id, p: 'e' }, b: { id: c.id, p: 'w' } }); return d; };
+    const kids = (d, list) => list.forEach(k => e(d, k, '', { end: 'none', a: { id: d.id, p: 's' }, b: { id: k.id, p: 'n' } }));
+    const g1 = pair(p('Karl Berger', '1938 – 2012', 0, 0, 0), p('Rosa Berger', '* 1941', 204, 0, 0)), g2 = pair(p('Pavel Novak', '* 1940', 488, 0, 2), p('Marie Novak', '1943 – 2020', 692, 0, 2));
+    const aunt = p('Helen Berger', '* 1965', 0, 150, 0), dad = p('Thomas Berger', '* 1968', 204, 150, 0), mum = p('Eva Berger', '* 1970', 488, 150, 2), uncle = p('Jan Novak', '* 1974', 692, 150, 2);
+    kids(g1, [aunt, dad]); kids(g2, [mum, uncle]);
+    kids(pair(dad, mum), [p('Anna', '* 1996', 142, 300, 1), p('Paul', '* 1999', 346, 300, 1), p('Lena', '* 2004', 550, 300, 1)]);
     return b.data;
   } },
 ];

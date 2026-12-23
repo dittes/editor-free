@@ -14,10 +14,9 @@ export function once(factory) {
 export const mediabunny = once(() => import(`${V}/mediabunny/mediabunny.min.mjs`));
 export const mp3Encoder = once(async () => {
   const mb = await mediabunny();
-  if (!(await mb.canEncodeAudio('mp3'))) {
-    const { registerMp3Encoder } = await import(`${V}/mediabunny/mp3-encoder.min.mjs`);
-    registerMp3Encoder();
-  }
+  // Always the encoder that comes with the app: the few browsers that have their own lose the end of the sound
+  const { registerMp3Encoder } = await import(`${V}/mediabunny/mp3-encoder.min.mjs`);
+  registerMp3Encoder();
   return mb;
 });
 

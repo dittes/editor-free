@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Small files for entries.mjs:  python3 _src/tests/make-fixtures.py <folder>  (needs reportlab, Pillow, python-docx, ffmpeg)"""
-import shutil, subprocess, sys
+import shutil, subprocess, sys, zipfile
 from pathlib import Path
 import docx
 from PIL import Image
@@ -21,5 +21,10 @@ for name, text in {"d.xml": '<a id="1"><b>x</b></a>', "d.json": '{"a":[1,2]}', "
 src = ["-f", "lavfi", "-i", "testsrc=d=3:s=320x240", "-f", "lavfi", "-i", "sine=d=3"]
 subprocess.run(["ffmpeg", "-loglevel", "error", "-y", *src, str(out / "v.webm")], check=True)
 subprocess.run(["ffmpeg", "-loglevel", "error", "-y", *src[4:], str(out / "s.mp3")], check=True)
+frames = [Image.new("RGB", (240, 180), (25 * i, 80, 200)) for i in range(10)]
+frames[0].save(out / "g.gif", save_all=True, append_images=frames[1:], duration=100, loop=0)
+with zipfile.ZipFile(out / "z.zip", "w", zipfile.ZIP_DEFLATED) as z:
+    z.writestr("a.txt", "hello " * 100); z.writestr("folder/b.txt", "world")
+shutil.copy(Path(__file__).with_name("xrechnung.xml"), out / "xr.xml")
 shutil.copy(Path(__file__).resolve().parents[2] / "photo/tests/fixtures/photo.heic", out / "p.heic")
 shutil.copy(out / "p.heic", out / "q.heic")

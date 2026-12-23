@@ -1,13 +1,13 @@
 // sw.js — offline support. App files are served network-first (so updates
 // show up at once) and fall back to the cache when offline.
 
-const CACHE = 'slidestudio-v7';
+const CACHE = 'slidestudio-v8';
 const CORE = [
   '../shared/app.css', '../shared/ui.js', '../shared/i18n.js', '../shared/theme.js', '../shared/recent.js', '../shared/suite.js', '../shared/suite.css', '../shared/export.js', '../shared/stats.js', '../shared/entry.js',
   './', 'index.html', 'manifest.webmanifest', 'icons/icon.svg',
   'css/app.css', 'css/deck.css',
   'js/app.js', 'js/doc.js', 'js/layouts.js', 'js/themes.js', 'js/render.js', 'js/viewer.js', 'js/presenter.js', 'js/sidebar.js', 'js/inspector.js', 'js/tools.js',
-  'js/ops.js', 'js/charts.js', 'js/templates.js', 'js/ui.js', 'js/store.js', 'js/icons.js', 'js/lib.js', 'js/recent.js',
+  'js/ops.js', 'js/media.js', 'js/player.js', 'js/pptx-video.js', 'js/charts.js', 'js/templates.js', 'js/ui.js', 'js/store.js', 'js/icons.js', 'js/lib.js', 'js/recent.js',
   'js/i18n.js', 'js/i18n-de.js', 'js/i18n-fr.js', 'js/i18n-es.js', 'js/i18n-cs.js', 'js/i18n-pl.js',
 ];
 

@@ -192,6 +192,7 @@ export class Viewer {
       const p = this.local(e);
       const hit = this.hitTest(p.x, p.y);
       if (hit?.kind === 'text') this.startEditing(hit.id);
+      else if (hit?.slot) this.actions.chooseMedia(hit.id);
       else if (!hit) this.player.toggle();
     });
     this.preview.addEventListener('contextmenu', e => {
@@ -376,8 +377,8 @@ export class Viewer {
       Object.assign(ta.style, {
         left: `${b.x}px`, top: `${b.y + L2.pad * this.k}px`, width: `${b.w}px`, height: `${Math.max(L2.lineH, L2.height) * this.k + 4}px`,
         font: `${st.italic ? 'italic ' : ''}${st.bold ? 700 : 400} ${L2.px * this.k}px/${L2.lineH * this.k}px ${FONTS[st.font] || FONTS.sans}`,
-        color: st.color, textAlign: st.align || 'center', transform: c.transform.rotation ? `rotate(${c.transform.rotation}deg)` : '',
-        background: st.bg ? hexA(st.bg, 0.6) : 'transparent',
+        color: st.look ? '#fff' : st.color, textAlign: st.align || 'center', transform: c.transform.rotation ? `rotate(${c.transform.rotation}deg)` : '',
+        background: st.look ? 'rgba(20, 21, 25, .82)' : st.bg ? hexA(st.bg, 0.6) : 'transparent',
       });
     };
     void L;

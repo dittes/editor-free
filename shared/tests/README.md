@@ -51,3 +51,6 @@ WebKit is the engine inside Safari, not Safari itself. These still need a real M
 | Firefox | H.264 frames arrive out of order, and the header has doubled bytes | Video Studio uses the Baseline profile and repairs the header |
 | Firefox | `OfflineAudioContext` has no `suspend` | MIDI Studio schedules the whole song at once |
 | Both | Canvas rounds the colours of half-transparent pixels | Drawing Studio writes its own PNG (`drawing/js/png.js`) |
+| WebKit | Unloading a video that is still opening freezes the page, and muting it during a seek stops the seek | Video Studio waits with the first and mutes only while playing |
+| WebKit | Its own MP3 encoder loses the last 0.2 seconds | Video Studio always uses the encoder in `vendor/` |
+| Firefox | Exported video is converted by BT.601 but labelled BT.709, so colours shift slightly | Nothing yet, Video Studio's test takes it into account |

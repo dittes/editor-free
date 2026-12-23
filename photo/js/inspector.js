@@ -7,15 +7,16 @@ import { state, emit, on, saveToolOpts, select, setTool } from './store.js';
 import { el, colorRow, slider, selectEl, segmented, checkboxEl, formatBytes } from './ui.js';
 import { icon } from './icons.js';
 import { t } from './i18n.js';
-import { describe, FONTS, bounds } from './objects.js';
+import { describe, FONTS, bounds, loadFonts } from './objects.js';
 import { ADJUST_KEYS } from './doc.js';
 import { PRESETS } from './pixels.js';
 import { renderDoc, FORMATS, formatFromMime } from './ops.js';
 import { ASPECTS } from './viewer.js';
+import { emptySlots } from './templates.js';
 
 const TOOL_NAMES = {
   select: 'Select', hand: 'Hand', crop: 'Crop & rotate', text: 'Text', rect: 'Rectangle', ellipse: 'Ellipse',
-  arrow: 'Arrow', pen: 'Draw', redact: 'Blur & pixelate',
+  arrow: 'Arrow', pen: 'Draw', redact: 'Blur & pixelate', erase: 'Remove objects', refine: 'Refine cutout',
 };
 
 const TOOL_HELP = {
@@ -25,6 +26,8 @@ const TOOL_HELP = {
   arrow: 'Drag from the tail to the tip. Hold Shift to snap to 45°.',
   pen: 'Draw freehand on the photo.',
   redact: 'Drag a box over faces, number plates or anything private. The pixels are really scrambled in the saved file, not just covered.',
+  erase: 'Paint over a person, a cable or a stain and press Remove. The area is filled in to match its surroundings. Small areas work best; for large ones, go step by step.',
+  refine: 'Erase what is left of the background, or bring back parts of the subject that are missing.',
   crop: 'Drag the corners or edges, or drag inside the box to move it. Press Enter to apply, Escape to cancel.',
 };
 
@@ -33,6 +36,10 @@ const ADJUST_LABELS = {
   saturation: ['Saturation', 'Change saturation', 'palette'], temperature: ['Temperature', 'Change temperature', 'sun'],
   sharpness: ['Sharpness', 'Change sharpness', 'sparkle'], vignette: ['Vignette', 'Change vignette', 'canvas'],
 };
+
+// Backgrounds behind a cutout or a design
+const BACK_COLORS = ['#ffffff', '#f1f3f5', '#1f2328', '#ffd43b', '#fde8e4', '#d1fae5', '#dbeafe', '#e9d5ff', '#0d9488', '#e03131'];
+const BACK_GRADIENTS = [['#fafafa', '#c9ced6', 90], ['#ffe4e6', '#fdba74', 90], ['#d1fae5', '#a7d8f0', 135], ['#dbeafe', '#818cf8', 135], ['#fde68a', '#f97316', 135], ['#f5d0fe', '#a855f7', 135], ['#0f172a', '#2563eb', 135], ['#1a1040', '#5b21b6', 100]];
 
 export class Inspector {
   constructor(root, viewer, actions) {
@@ -98,6 +105,7 @@ export class Inspector {
       presetGrid.append(tile);
       queueThumb(doc, id, c);
     }
+    const design = !!doc.template;
 
     const sliders = ADJUST_KEYS.map(k => {
       const [label, undoLabel] = ADJUST_LABELS[k];
@@ -108,7 +116,8 @@ export class Inspector {
     });
 
     this.root.replaceChildren(
-      this.title('Photo', 'photo'),
+      this.title(design ? 'Design' : 'Photo', design ? 'templates' : 'photo'),
+      ...(design ? this.designSections() : [this.cutoutSection()]),
       this.section('Filters', presetGrid),
       this.section('Adjust',
         el('div.row.gap.adj-head',
@@ -127,17 +136,107 @@ export class Inspector {
           qbtn('resize', 'Resize', () => this.actions.run('resize'), true))),
       this.section('Image',
         el('dl.info.small',
-          el('dt', t('Original')), el('dd', `${doc.naturalWidth} × ${doc.naturalHeight} px`),
+          design ? null : el('dt', t('Original')), design ? null : el('dd', `${doc.naturalWidth} × ${doc.naturalHeight} px`),
           el('dt', t('Output')), el('dd', `${out.w} × ${out.h} px`),
-          el('dt', t('Format')), el('dd', fmt ? FORMATS[fmt].label : (doc.mime.split('/')[1] || '?').toUpperCase()),
-          el('dt', t('File size')), el('dd', formatBytes(doc.sourceBytes.length)),
+          doc.dpi ? el('dt', t('Print size')) : null, doc.dpi ? el('dd', printSize(doc)) : null,
+          design ? null : el('dt', t('Format')), design ? null : el('dd', fmt ? FORMATS[fmt].label : (doc.mime.split('/')[1] || '?').toUpperCase()),
+          design ? null : el('dt', t('File size')), design ? null : el('dd', formatBytes(doc.sourceBytes.length)),
           doc.gps ? el('dt', t('Location')) : null, doc.gps ? el('dd.warn-text', t('Included')) : null),
         el('div.quick',
           qbtn('compress', 'Compress', () => this.actions.run('compress'), true),
           qbtn('convert', 'Convert', () => this.actions.run('convert'), true),
           qbtn('watermark', 'Watermark', () => this.actions.run('watermark'), true),
-          qbtn('shield', 'Strip EXIF', () => this.actions.stripExif(), true))),
+          design ? null : qbtn('shield', 'Strip EXIF', () => this.actions.stripExif(), true))),
     );
+  }
+
+  // ─── Cutout, retouching and backgrounds ─────────────────────────────────────
+
+  cutoutSection() {
+    const doc = this.doc;
+    if (!doc.cutout) {
+      return this.section('Cut out & retouch', el('div.quick',
+        qbtn('cutout', 'Remove background', () => this.actions.removeBackground(), true),
+        qbtn('eraser', 'Remove objects', () => setTool('erase'), true)));
+    }
+    return el('div', this.section('Background', ...this.backdropControls(),
+      checkboxEl('Shadow around the subject', !!doc.cutout.shadow, v => doc.change('Change shadow', () => { doc.cutout.shadow = v; })),
+      el('div.quick',
+        qbtn('pen', 'Refine cutout', () => setTool('refine'), true),
+        qbtn('eraser', 'Remove objects', () => setTool('erase'), true),
+        qbtn('history', 'Restore background', () => this.actions.restoreBackground(), true))));
+  }
+
+  /** None, colour, gradient, own picture, or the blurred photo itself. */
+  backdropControls() {
+    const doc = this.doc, b = doc.backdrop, set = v => this.actions.setBackdrop(v);
+    const kinds = [['none', 'None'], ['color', 'Colour'], ['gradient', 'Gradient'], ...(doc.template ? [] : [['blur', 'Blur']]), ['image', 'Picture']];
+    const pick = v => {
+      if (v === 'none') set(null);
+      if (v === 'color') set({ type: 'color', color: '#ffffff' });
+      if (v === 'gradient') { const [from, to, angle] = BACK_GRADIENTS[2]; set({ type: 'gradient', from, to, angle }); }
+      if (v === 'blur') set({ type: 'blur', amount: 0.4 });
+      if (v === 'image') { this.render(); this.actions.backdropImage(); }
+    };
+    const out = [selectEl(kinds, b?.type || 'none', pick)];
+    if (b?.type === 'color') out.push(colorRow(b.color, color => { this.busy = true; set({ type: 'color', color }); this.busy = false; }, { palette: BACK_COLORS }));
+    if (b?.type === 'gradient') {
+      out.push(el('div.grads', ...BACK_GRADIENTS.map(([from, to, angle]) => el(`button.grad${b.from === from && b.to === to ? '.on' : ''}`, { type: 'button', 'aria-label': `${from} ${to}`, style: { background: `linear-gradient(135deg, ${from}, ${to})` }, onclick: () => set({ type: 'gradient', from, to, angle }) }))));
+    }
+    if (b?.type === 'blur') out.push(this.prop('Strength', this.liveSlider(0.05, 1, 0.05, b.amount, 'Change background', v => { doc.backdrop = { ...doc.backdrop, amount: v }; }, v => `${Math.round(v * 100)} %`)));
+    if (b?.type === 'image') out.push(el('button.btn.block', { onclick: () => this.actions.backdropImage() }, t('Choose another picture…')));
+    return out;
+  }
+
+  designSections() {
+    const doc = this.doc, out = [], empty = emptySlots(doc);
+    const passport = doc.guide && doc.objects.find(o => o.type === 'image' && o.slot);
+    if (empty.length) out.push(this.section(null, el('button.btn.primary.block', { onclick: () => this.actions.choosePhoto(empty[0].id) }, el('span', { html: icon('photo', 15) }), t(empty.length > 1 ? 'Choose photos…' : 'Choose photo…'))));
+    if (passport?.asset) {
+      out.push(this.section('Passport photo',
+        el('p.insp-help.flush', t(doc.guide.max ? 'Drag the photo and set the zoom so that the head fills the oval, with crown and chin on the lines.' : 'Drag the photo and set the zoom.')),
+        this.prop('Zoom', this.zoomSlider(passport)),
+        el('button.btn.primary.block', { onclick: () => this.actions.printSheet() }, el('span', { html: icon('print', 15) }), t('Print sheet…'))));
+    }
+    if (doc.collage) {
+      const pct = v => `${Math.round(v * 100)} %`;
+      out.push(this.section('Collage',
+        this.prop('Spacing', this.liveSlider(0, 0.1, 0.002, doc.collage.gap, 'Change spacing', v => { doc.collage.gap = v; this.actions.relayout(); }, v => `${(v * 100).toFixed(1)} %`)),
+        this.prop('Round corners', this.liveSlider(0, 1, 0.02, doc.collage.radius, 'Change corners', v => { doc.collage.radius = v; this.actions.relayout(); }, pct))));
+    }
+    out.push(this.section('Background', ...this.backdropControls()));
+    return out;
+  }
+
+  zoomSlider(o) {
+    return this.liveSlider(o.fit === 'contain' ? 0.3 : 1, 4, 0.01, o.zoom || 1, 'Zoom photo', v => { o.zoom = v; }, v => `${Math.round(v * 100)} %`);
+  }
+
+  /** Controls of a picture or photo frame. */
+  imageSections(o) {
+    const doc = this.doc, set = (label, fn) => doc.change(label, fn);
+    if (o.copy) return [];
+    const pick = el('button.btn.block', { onclick: () => this.actions.choosePhoto(o.id) }, el('span', { html: icon('photo', 15) }), t(o.asset ? 'Replace photo…' : 'Choose photo…'));
+    if (!o.asset) return [this.section('Photo', el('p.insp-help.flush', t('This frame is empty. Choose a photo, or drop one on it.')), pick)];
+    const turn = dir => set(dir > 0 ? 'Rotate right' : 'Rotate left', () => { o.rot = (((o.rot || 0) + (!!o.flipH !== !!o.flipV ? -dir : dir) * 90) % 360 + 360) % 360; o.px = o.py = 0; });
+    return [
+      this.section('Photo', pick,
+        o.slot ? el('p.insp-help.flush', t('Drag to choose the part that shows.')) : null,
+        this.prop('Zoom', this.zoomSlider(o)),
+        el('div.quick.q4',
+          qbtn('rotateLeft', 'Rotate left', () => turn(-1)), qbtn('rotateRight', 'Rotate right', () => turn(1)),
+          qbtn('flipH', 'Flip horizontal', () => set('Flip horizontal', () => { o.flipH = !o.flipH; o.px = -(o.px || 0); })),
+          qbtn('flipV', 'Flip vertical', () => set('Flip vertical', () => { o.flipV = !o.flipV; o.py = -(o.py || 0); }))),
+        el('div.quick', o.original
+          ? qbtn('history', 'Restore background', () => this.actions.restorePicture(o.id), true)
+          : qbtn('cutout', 'Remove background', () => this.actions.removeBackground(), true))),
+      doc.guide ? null : this.section('Frame',
+        o.polaroid ? null : this.prop('Shape', segmented([['rect', 'Rectangle'], ['ellipse', 'Ellipse'], ['arch', 'Arch']], o.shape || 'rect', v => set('Change shape', () => { o.shape = v; }))),
+        o.polaroid || (o.shape && o.shape !== 'rect') ? null : this.prop('Round corners', this.liveSlider(0, 1, 0.02, o.radius || 0, 'Change corners', v => { o.radius = v; }, v => `${Math.round(v * 100)} %`)),
+        this.prop('Tilt', this.liveSlider(-45, 45, 1, o.angle || 0, 'Tilt photo', v => { o.angle = v; }, v => `${v}°`)),
+        checkboxEl('Drop shadow', !!o.shadow, v => set('Change shadow', () => { o.shadow = v; })),
+        doc.template ? checkboxEl('Move the frame when dragging', !o.slot, v => set('Change frame', () => { o.slot = !v; })) : null),
+    ];
   }
 
   // ─── Crop tool ──────────────────────────────────────────────────────────────
@@ -184,15 +283,16 @@ export class Inspector {
     const body = [];
     if (opts) body.push(...this.styleControls(key, opts, (k, v) => set(k, v), true));
     this.root.replaceChildren(
-      this.title(TOOL_NAMES[tool] || tool, tool === 'redact' ? 'pixelate' : tool),
+      this.title(TOOL_NAMES[tool] || tool, { redact: 'pixelate', erase: 'eraser', refine: 'cutout' }[tool] || tool),
       TOOL_HELP[tool] ? el('p.insp-help', t(TOOL_HELP[tool])) : null,
-      body.length ? this.section('Options', ...body) : null,
+      ...(body.length ? [this.section('Options', ...body)] : []),
     );
   }
 
   /** Controls shared by tool options and selected overlays. */
   styleControls(type, o, set, forTool = false) {
     const doc = this.doc;
+    if (type === 'image') return [this.prop('Opacity', this.liveSlider(0.1, 1, 0.05, o.opacity ?? 1, 'Change opacity', v => { o.opacity = v; }, v => `${Math.round(v * 100)} %`))];
     const px = f => `${Math.max(1, Math.round(f * doc.unit * doc.scale.x))} px`;
     const live = (label, k, min, max, step, fmt) => (forTool
       ? slider(min, max, step, o[k], v => set(k, v), fmt)
@@ -200,7 +300,7 @@ export class Inspector {
     const out = [];
     switch (type) {
       case 'text':
-        out.push(this.prop('Font', selectEl(FONTS.map(f => [f[0], f[1]]), o.font, v => set('font', v))));
+        out.push(this.prop('Font', selectEl(FONTS.map(f => [f[0], f[1]]), o.font, async v => { await loadFonts([v]); set('font', v); })));
         out.push(this.prop('Size', live('Change size', 'size', 0.01, 0.3, 0.002, px)));
         out.push(el('div.row.gap',
           segmented([['b', 'Bold', 'bold']], o.bold ? 'b' : '', () => set('bold', !o.bold)),
@@ -254,12 +354,13 @@ export class Inspector {
       el('button.icon-btn.sm', { 'data-tip': 'Delete', 'data-key': 'Delete', html: icon('trash', 16), onclick: () => this.actions.deleteObject(o.id) }));
     if (o.type === 'watermark') return this.renderWatermark(o, head);
     const parts = [head];
+    if (o.type === 'image') parts.push(...this.imageSections(o).filter(Boolean));
     if (o.type === 'text') {
       parts.push(this.section('Text',
         el('button.btn.block', { onclick: () => this.viewer.startEditing(o.id) }, el('span', { html: icon('text', 15) }), t('Edit text'))));
     }
-    parts.push(this.section('Style', ...this.styleControls(o.type, o, set)));
-    parts.push(this.section('Arrange',
+    if (o.type !== 'image' || (o.asset && !doc.guide)) parts.push(this.section('Style', ...this.styleControls(o.type, o, set)));
+    if (!(doc.guide && o.slot)) parts.push(this.section('Arrange',
       el('div.quick',
         qbtn('bringFront', 'Bring to front', () => this.actions.arrange('front'), true),
         qbtn('sendBack', 'Send to back', () => this.actions.arrange('back'), true))));
@@ -297,12 +398,18 @@ function remember(o, k, v) {
 }
 
 function iconFor(o) {
-  return { text: 'text', rect: 'rect', ellipse: 'ellipse', arrow: 'arrow', pen: 'pen', redactBlur: 'blur', redactPixelate: 'pixelate', watermark: 'watermark' }[o.type] || 'layers';
+  return { image: 'photo', text: 'text', rect: 'rect', ellipse: 'ellipse', arrow: 'arrow', pen: 'pen', redactBlur: 'blur', redactPixelate: 'pixelate', watermark: 'watermark' }[o.type] || 'layers';
 }
 
 function qbtn(ic, label, fn, withLabel = false) {
   return el('button.quick-btn', { type: 'button', 'data-tip': withLabel ? null : label, 'aria-label': t(label), onclick: fn },
     el('span', { html: icon(ic, 20) }), withLabel ? el('span', t(label)) : null);
+}
+
+/** Real size on paper, for documents with a print resolution. */
+function printSize(doc) {
+  const c = doc.cropPx(), mm = v => (v / doc.dpi * 25.4).toFixed(1).replace(/\.0$/, '');
+  return `${mm(c.w)} × ${mm(c.h)} mm`;
 }
 
 function aspectIcon(id, doc) {
@@ -335,7 +442,7 @@ function pumpThumbs() {
         if (preset === 'none') Object.assign(adj, { levels: null });
         if (preset === 'auto') Object.assign(adj, doc.autoParams || {});
         doc.adjustments = adj;
-        try { renderDoc(doc, { width: s.w * k, height: s.h * k, overlays: false, canvas }); } finally { doc.adjustments = keep; }
+        try { renderDoc(doc, { width: s.w * k, height: s.h * k, overlays: !!doc.template, canvas }); } finally { doc.adjustments = keep; }
       }
     } catch { /* ignore */ }
     pumpThumbs();

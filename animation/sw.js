@@ -4,7 +4,7 @@
 
 const CACHE = 'animationstudio-v4';
 const CORE = [
-  '../shared/app.css', '../shared/ui.js', '../shared/i18n.js', '../shared/theme.js', '../shared/recent.js', '../shared/suite.js', '../shared/suite.css', '../shared/export.js', '../shared/stats.js',
+  '../shared/app.css', '../shared/ui.js', '../shared/i18n.js', '../shared/theme.js', '../shared/recent.js', '../shared/entry.js', '../shared/suite.js', '../shared/suite.css', '../shared/export.js', '../shared/stats.js',
   './', 'index.html', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
   'css/app.css', 'css/animation.css',
   '../shared/anim/index.js', '../shared/anim/gif.js', '../shared/anim/png.js', '../shared/anim/webp.js', '../shared/anim/quant.js', '../shared/anim/worker.js',

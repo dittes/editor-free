@@ -3,7 +3,7 @@
 // fonts come from the cache first. All of them are stored on install, so
 // importing, exporting and the cover designer work offline from the start.
 
-const CACHE = 'ebookstudio-v3';
+const CACHE = 'ebookstudio-v4';
 const CORE = [
   '../shared/app.css', '../shared/ui.js', '../shared/i18n.js', '../shared/theme.js', '../shared/recent.js', '../shared/suite.js', '../shared/suite.css', '../shared/export.js', '../shared/stats.js',
   './', 'index.html', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',

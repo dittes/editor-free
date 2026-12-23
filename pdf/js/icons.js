@@ -92,6 +92,7 @@ const P = {
   camera: '<path d="M4 8h3l1.5-2.5h7L17 8h3a1 1 0 011 1v9a1 1 0 01-1 1H4a1 1 0 01-1-1V9a1 1 0 011-1z"/><circle cx="12" cy="13" r="3.5"/>',
   compare: '<rect x="3" y="4" width="7.5" height="16" rx="1"/><rect x="13.5" y="4" width="7.5" height="16" rx="1"/><path d="M5.5 9h2.5M5.5 12h2.5M16 9h2.5M16 12h2.5M16 15h2.5"/>',
   slides: '<rect x="3" y="4" width="18" height="13" rx="1.5"/><path d="M12 17v3M8.5 20h7M7 13l3-3 2.5 2 4.5-4"/>',
+  template: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 8h16M8 12h2M13 12h3M8 16h2M13 16h3"/>',
   field: '<rect x="3" y="7" width="18" height="10" rx="1.5"/><path d="M7 10v4"/>',
   checkbox: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12.5l3 3 5-6"/>',
   sigField: '<rect x="3" y="6" width="18" height="12" rx="1.5"/><path d="M6 14c1.5-3 2.5-3 3 0s1.5 1 2.5-1M14 15h4"/>',

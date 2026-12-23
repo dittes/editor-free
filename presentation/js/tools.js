@@ -7,13 +7,14 @@ import { state, saveToolOpts, emit } from './store.js';
 import { el, dialog, toast, progress, selectEl, segmented, checkboxEl, field, formatBytes, plainSelect } from './ui.js';
 import { icon } from './icons.js';
 import { t } from './i18n.js';
-import { DeckDoc, newSlide, newTable, newChart, newImage, uid } from './doc.js';
+import { DeckDoc, newSlide, newTable, newChart, newImage, newVideo, uid } from './doc.js';
 import { slideFromLayout } from './layouts.js';
 import { TEMPLATES, buildTemplate } from './templates.js';
 import { THEMES, THEME_KEYS, FONTS, cloneTheme, themeById } from './themes.js';
 import { CHART_TYPES } from './charts.js';
 import { slideElement } from './render.js';
 import { dataGrid } from './inspector.js';
+import { addMedia, probeVideo, isVideoFile, VIDEO_ACCEPT, VIDEO_LIMIT } from './media.js';
 import * as ops from './ops.js';
 
 let app = null;
@@ -171,7 +172,7 @@ export async function exportHtml(doc = D()) {
 
 export async function exportJson(doc = D()) {
   if (!doc) return;
-  await app.saveBytesAs(ops.writeJson(doc), `${ops.stem(doc.name)}.json`);
+  await app.saveBytesAs(await ops.writeJson(doc), `${ops.stem(doc.name)}.json`);
 }
 
 export async function exportPptx(doc = D()) {
@@ -392,17 +393,60 @@ export async function insertImages(files = null, { replace = null, at = null } =
       }
       continue;
     }
-    // Fit within 60 % of the slide, keeping the aspect ratio
-    const maxW = 0.6 * S.w, maxH = 0.6 * S.h;
-    const k = Math.min(maxW / w, maxH / h, 1.5);
-    const ww = w * k / S.w, hh = h * k / S.h;
-    const c = at || app.viewer.visibleCenter();
-    const off = added.length * 0.03;
-    const img = newImage(src, { x: Math.max(0, Math.min(1 - ww, c.x - ww / 2 + off)), y: Math.max(0, Math.min(1 - hh, c.y - hh / 2 + off)), w: ww, h: hh, fit: 'cover' });
+    const img = newImage(src, { ...placeBox(S, w, h, at, added.length), fit: 'cover' });
     doc.change('Insert image', () => doc.addObject(img));
     added.push(img.id);
   }
   if (added.length) doc.select(added);
+}
+
+/** A box for something of w × h: within 60 % of the slide, keeping the aspect ratio. */
+function placeBox(S, w, h, at, n) {
+  const k = Math.min(0.6 * S.w / w, 0.6 * S.h / h, 1.5);
+  const ww = w * k / S.w, hh = h * k / S.h;
+  const c = at || app.viewer.visibleCenter();
+  const off = n * 0.03;
+  return { x: Math.max(0, Math.min(1 - ww, c.x - ww / 2 + off)), y: Math.max(0, Math.min(1 - hh, c.y - hh / 2 + off)), w: ww, h: hh };
+}
+
+/** Insert videos from files, or replace a video. A selected picture placeholder is filled. */
+export async function insertVideos(files = null, { replace = null, at = null } = {}) {
+  const doc = D();
+  if (!doc) return;
+  const slide = doc.slide;
+  if (!replace && !at && doc.selected.length === 1 && doc.selected[0].role === 'image' && doc.selected[0].type === 'shape') replace = doc.selected[0].id;
+  files = [...(files || await app.pickFiles({ accept: VIDEO_ACCEPT, multiple: !replace }) || [])].filter(isVideoFile);
+  if (!files.length) return;
+  const added = [];
+  const p = progress('Adding video…');
+  try {
+    for (const f of files) {
+      if (f.size > VIDEO_LIMIT) { toast(t('"{name}" is too large (over 500 MB).', { name: f.name }), { kind: 'warn', timeout: 6000 }); continue; }
+      let v;
+      try {
+        // A copy, so the deck does not depend on the file staying where it is
+        const media = addMedia(new Blob([await f.arrayBuffer()], { type: f.type }), f.name);
+        v = { media, name: f.name, playable: true, ...await probeVideo(media) };
+      } catch (err) {
+        console.warn(err);
+        toast(t('This browser cannot play "{name}". MP4 videos (H.264) work everywhere.', { name: f.name }), { kind: 'error', timeout: 8000 });
+        continue;
+      }
+      const old = replace && slide.objects.find(o => o.id === replace);
+      if (old?.type === 'video') doc.change('Replace video', () => { Object.assign(slide.objects.find(o => o.id === replace), v, { start: 0, end: null, crop: null, tail: undefined }); });
+      else if (old) {
+        const o = newVideo({ ...v, x: old.x, y: old.y, w: old.w, h: old.h });
+        doc.change('Insert video', () => slide.objects.splice(slide.objects.findIndex(x => x.id === replace), 1, o));
+        added.push(o.id);
+      } else {
+        const o = newVideo({ ...v, ...placeBox(doc.size, v.vw, v.vh, at, added.length) });
+        doc.change('Insert video', () => doc.addObject(o, slide));
+        added.push(o.id);
+      }
+      replace = null;
+    }
+  } finally { p.done(); }
+  if (added.length && doc.slide === slide) doc.select(added);
 }
 
 /** Large photos are scaled down to 2400 px so decks stay light. */

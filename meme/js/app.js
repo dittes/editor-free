@@ -7,6 +7,7 @@ import { $, el, showMenu, closeMenus, toast, dialog, confirmDialog, promptDialog
 import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
 import { registerExport, pdfPrintItems } from '../../shared/export.js';
+import { registerEntry } from '../../shared/entry.js';
 import { getTheme, setTheme, onThemeChange } from '../../shared/theme.js';
 import { MemeDoc, uid, makeText, makePanel, U } from './doc.js';
 import { Viewer } from './viewer.js';
@@ -848,7 +849,7 @@ async function renderStart() {
     el('div.start-grid',
       card('meme', 'Classic meme', 'Bold white text at the top and bottom of your picture', () => withPicture('classic'), 'classic'),
       card('captionAbove', 'Caption above', 'Black text in a white bar above the picture', () => withPicture('above'), 'above'),
-      card('film', 'GIF meme', 'Put a caption on a GIF or on a part of a video', gifTask, 'gif'),
+      card('film', 'GIF meme', 'Put a caption on a GIF or on a part of a video', () => gifTask(), 'gif'),
       card('sparkle', 'Deep fry a picture', 'Too much colour, sharpness and JPEG, on purpose', fryTask, 'fry'),
       card('compare', 'Before and after', 'Two pictures side by side with a label each', () => newFrom('beforeafter'), 'compare'),
       card('grid', 'Starter pack', 'Six pictures and a title', () => newFrom('starter'), 'starter'),
@@ -858,8 +859,8 @@ async function renderStart() {
     recentCache.length ? el('div.start-recent', el('div.start-h', el('span', t('Recent memes')), el('div.grow'), el('button.link-btn', { onclick: async () => { await recent.clear(); renderStart(); } }, t('Clear list'))), el('div.recent-grid', ...recentCache.slice(0, 12).map(r => tile(r, () => openRecent(r), () => recent.forget(r.id))))) : null));
 }
 
-async function gifTask() {
-  const [f] = await pick({ accept: 'image/gif,image/webp,image/png,video/*' });
+async function gifTask(file) {
+  const f = file || (await pick({ accept: 'image/gif,image/webp,image/png,video/*' }))[0];
   if (!f) return;
   const d = await memeFromFile(f, 'above');
   if (d && !timing(d).dur) { d.change('Movement', x => { x.motion.kind = 'shake'; }); toast(t('This picture does not move, so Meme Studio shakes it. Change it under Movement.'), { timeout: 6000 }); }
@@ -959,5 +960,16 @@ renderStart();
 
 if ('launchQueue' in window) launchQueue.setConsumer(async params => { for (const h of params.files || []) openFile(await h.getFile(), { handle: /\.meme$/i.test(h.name) ? h : null }); });
 if ('serviceWorker' in navigator && !navigator.webdriver && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+
+// ─── Entry pages: ?task=<name>, with files chosen there (see shared/entry.js) ───
+registerEntry({
+  active: () => state.active,
+  noFile: ['templates'],
+  tasks: {
+    open: async files => { for (const f of files) await openFile(f); },
+    gif: files => gifTask(files[0]),
+    templates: async () => { await newFrom('classic'); showTab('templates'); },
+  },
+});
 
 window.memeStudio = { state, app, viewer, sidebar, inspector, actions, tools, library, recent, newFrom, openFile, memeFromFile, save, saveAs, undo, redo, setTool, closeDoc, copyMeme, writeMeme, readMeme, stillBlob, timing, renderStart };

@@ -95,6 +95,10 @@
 .chord-opts .input { height: 28px; font-size: 12px; }
 .chord-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
 .chord-grid .btn { padding: 0 4px; justify-content: center; }
+.drum-list { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.drum-list .drum-btn { flex-direction: column; align-items: flex-start; gap: 0; height: auto; min-height: 42px; padding: 5px 9px; line-height: 1.3; justify-content: center; }
+.drum-btn span { font-size: 10.5px; color: var(--text-3); font-weight: 400; }
+.drum-len .input { height: 28px; font-size: 12px; }
 .prog-list { display: flex; flex-direction: column; gap: 4px; }
 .prog-btn { justify-content: flex-start; font-family: var(--mono); font-size: 12px; }
 
