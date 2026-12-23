@@ -32,7 +32,7 @@ layers (`text`, `shape`, `image`, `frames`). Undo keeps copies of that data. Pic
 
 Serve the repository root on port 8140, then:
 
-    node animation/tests/run.mjs            # SECTIONS=edit,motion,frames,files,export,phone,lang  LANGS=de,fr
+    node animation/tests/run.mjs            # SECTIONS=press,edit,motion,frames,files,export,phone,lang  LANGS=de,fr
     python3 animation/tests/verify.py       # opens the exported files with Pillow and ffprobe
     node shared/tests/anim.mjs && python3 shared/tests/anim_verify.py
 

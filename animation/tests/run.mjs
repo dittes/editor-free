@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const url = process.argv[2] || 'http://localhost:8140/animation/', out = process.argv[3] || '/tmp/animation-out';
-const sections = (process.env.SECTIONS || 'edit,motion,frames,files,export,phone,lang').split(',');
+const sections = (process.env.SECTIONS || 'press,edit,motion,frames,files,export,phone,lang').split(',');
 fs.mkdirSync(out, { recursive: true });
 let failed = 0, passed = 0;
 const check = (name, ok, info = '') => { ok ? passed++ : failed++; console.log(`${ok ? '✓' : '✗'} ${name}${info !== '' ? ` (${typeof info === 'string' ? info : JSON.stringify(info)})` : ''}`); };
@@ -43,6 +43,49 @@ const save = async (page, name, run) => { const wait = page.waitForEvent('downlo
 const choose = async (page, run, files) => { const wait = page.waitForEvent('filechooser'); await run(); await (await wait).setFiles(files); };
 const toDisk = async (page, name, expr) => { const b = await page.evaluate(expr), to = path.join(out, name); fs.writeFileSync(to, Buffer.from(b, 'base64')); return to; };
 const B64 = 'const b64 = async b => { const a = new Uint8Array(await b.arrayBuffer()); let s = ""; for (let i = 0; i < a.length; i += 8192) s += String.fromCharCode(...a.subarray(i, i + 8192)); return btoa(s); };';
+
+// ─── Clicks at human speed ────────────────────────────────────────────────────
+// A person holds the button for about 100 ms. If the element under the pointer is replaced meanwhile, the browser sends no click.
+if (sections.includes('press')) {
+  const { page, close } = await session();
+  const press = async (x, y, rest = 60) => { await page.mouse.move(x, y, { steps: 3 }); await page.waitForTimeout(rest); await page.mouse.down(); await page.waitForTimeout(120); await page.mouse.up(); };
+  for (const id of ['hello', 'countdown']) {
+    await page.waitForSelector('.start-card'); const tile = page.locator(`.start .tp[data-template=${id}]`); await tile.scrollIntoViewIfNeeded(); const r = await tile.boundingBox();
+    await press(r.x + r.width / 2, r.y + 50, 400);
+    check(`a normal click opens a template (${id})`, await page.waitForFunction(() => animationStudio.state.active, null, { timeout: 3000 }).then(() => true, () => false));
+    await page.goto(url);
+  }
+  // Every button: does the press arrive as a click? The click itself is held back, so nothing else changes.
+  await page.evaluate(() => { window.arrived = null; window.hold = false; addEventListener('click', e => { if (!window.hold) return; window.arrived = e.target; e.stopImmediatePropagation(); e.preventDefault(); }, true); });
+  const sweep = async (root, before = null) => {
+    const lost = [], n = await page.locator(`${root} button:visible`).count();
+    for (let i = 0; i < n; i++) {
+      const b = page.locator(`${root} button:visible`).nth(i); if (await b.isDisabled().catch(() => true)) continue;
+      await b.scrollIntoViewIfNeeded().catch(() => {}); if (before) await before(i);
+      const r = await b.boundingBox(); if (!r) continue;
+      await page.evaluate(() => { window.arrived = null; window.hold = true; });
+      await press(r.x + r.width / 2, r.y + r.height / 2, 20);
+      if (!await page.evaluate(() => !!window.arrived)) lost.push(await b.evaluate(x => x.getAttribute('aria-label') || x.innerText || x.className).catch(() => `#${i}`));
+      await page.evaluate(() => { window.hold = false; }); if (before) await page.waitForTimeout(120); // panels redraw shortly after the release
+    }
+    return { n, lost };
+  };
+  const report = (name, { n, lost }) => check(`${name}: every press is a click`, n > 0 && !lost.length, lost.length ? lost : n);
+  report('start screen', await sweep('#start'));
+  await page.evaluate(async () => { const { TEMPLATES } = await import('./js/templates.js'); animationStudio.actions.useTemplate(TEMPLATES.find(x => x.id === 'title')); const d = animationStudio.state.active; d.select(d.s.layers.at(-1).id); });
+  for (const tab of ['add', 'move', 'templates']) { await page.evaluate(x => animationStudio.sidebar.show(x), tab); report(`panel "${tab}" while playing`, await sweep('#sidePanel')); }
+  await page.evaluate(() => { animationStudio.sidebar.show('add'); if (!animationStudio.state.playing) animationStudio.viewer.play(0); });
+  report('toolbar while playing', await sweep('#toolbar')); report('timeline while playing', await sweep('#dock')); report('properties while playing', await sweep('#inspector'));
+  // Leaving a changed field redraws the panels just when the next button goes down
+  await page.evaluate(() => animationStudio.viewer.stop());
+  const edit = async i => { const f = page.locator('#inspector input[type=number]:visible').first(); await f.scrollIntoViewIfNeeded(); await f.fill(String(60 + i % 20)); };
+  report('properties after changing a field', await sweep('#inspector', async i => { await edit(i); await page.locator('#inspector button:visible').nth(i).scrollIntoViewIfNeeded(); }));
+  report('timeline after changing a field', await sweep('#dock', edit)); report('toolbar after changing a field', await sweep('#toolbar', edit));
+  const l = () => page.evaluate(() => { const q = animationStudio.state.active.active; return [q.size, q.bold]; }), [, bold] = await l();
+  await page.evaluate(() => { window.hold = false; }); await edit(17); const r = await page.locator('#inspector button[aria-label="Bold"]').boundingBox(); await press(r.x + r.width / 2, r.y + r.height / 2); await page.waitForTimeout(200);
+  check('change the size, then click Bold: both count', JSON.stringify(await l()) === JSON.stringify([77, !bold]) && await page.locator('#inspector button[aria-label="Bold"]').getAttribute('aria-pressed') === String(!bold), await l());
+  await close('press');
+}
 
 // ─── Selecting, moving, text, undo ────────────────────────────────────────────
 if (sections.includes('edit')) {

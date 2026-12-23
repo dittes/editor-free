@@ -12,6 +12,14 @@ export function prefs(key, value) {
   return value;
 }
 
+// A click only happens when the same element is still there on release. While a button in a panel is held down,
+// the panel must not be rebuilt: afterRelease() waits for the click, or runs at once when nothing is held.
+let held = null, waiting = new Map();
+const release = () => { if (!held) return; held = null; setTimeout(() => { const list = [...waiting.values()]; waiting = new Map(); list.forEach(fn => fn()); }, 60); };
+addEventListener('pointerdown', e => { held = e.target.closest?.('button, label, select'); }, true);
+for (const type of ['pointerup', 'pointercancel', 'dragend', 'blur']) window.addEventListener(type, release, type !== 'blur');
+export function afterRelease(root, fn) { if (held && root.contains(held)) waiting.set(root, fn); else fn(); }
+
 export const DRAW_TOOLS = ['brush', 'eraser', 'fill'];
 
 export const state = {

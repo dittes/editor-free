@@ -1,7 +1,7 @@
 // timeline.js
 // The area below the canvas: transport buttons, the layer timeline with keyframes, and the frame strip.
 
-import { state, on, emit, prefs, DRAW_TOOLS } from './store.js';
+import { state, on, emit, prefs, afterRelease, DRAW_TOOLS } from './store.js';
 import { el, showMenu } from './ui.js';
 import { icon } from './icons.js';
 import { t } from './i18n.js';
@@ -37,7 +37,7 @@ export class Dock {
     this.doc = doc; this.zoom = 1; this.sig = '';
     this.root.hidden = !doc;
     if (!doc) return;
-    this.onDoc = e => { if (e.detail?.text) return; this.frame ||= requestAnimationFrame(() => { this.frame = 0; if (this.doc) this.renderBody(); }); };
+    this.onDoc = e => { if (e.detail?.text) return; this.frame ||= requestAnimationFrame(() => { this.frame = 0; afterRelease(this.root, () => { if (this.doc) this.renderBody(); }); }); };
     this.onTime = () => this.time();
     doc.addEventListener('change', this.onDoc); doc.addEventListener('time', this.onTime);
     this.show(doc.strip && doc.s.layers.length === 1 ? 'frames' : 'timeline');
