@@ -45,7 +45,7 @@ async function check(lang) {
   await wait(300); await shot('picture');
   const tabs = async n => { for (const tab of ['text', 'page', 'doc']) { await page.evaluate(t => window.documentStudio.inspector.show(t), tab); await wait(90); await shot(`${n}-${tab}`); } };
   await tabs('insp');
-  await page.evaluate(() => { const e = window.documentStudio.editor, i = e.flow.querySelector('img,.pic'); if (i) void window.documentStudio.tools.cropTool(i); }); await wait(300); await shot('crop'); await esc();
+  await page.evaluate(() => { const e = window.documentStudio.editor, i = e.flow.querySelector('img,.pic'); if (i) void window.documentStudio.tools.cropTool(i); }); await page.waitForSelector('.backdrop.show .crop-box'); await wait(300); await shot('crop'); await esc(); await page.waitForSelector('.backdrop.show', { state: 'detached' });
   if (docx && existsSync(docx)) {
     const [fc] = await Promise.all([page.waitForEvent('filechooser'), page.keyboard.press('Control+o')]);
     await fc.setFiles(docx); await wait(1200); await page.evaluate(() => window.documentStudio.editor.job); await shot('docx');

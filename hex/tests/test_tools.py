@@ -94,7 +94,7 @@ with sync_playwright() as p:
     pg.locator('.backdrop.show .dialog select').first.select_option('dump'); pg.wait_for_timeout(150)
     dump = pg.locator('.code-out').input_value()
     xxd = subprocess.run(['xxd', '-g1', '-s', '0x40', '-l', '44', f'{DATA}/a.bin'], capture_output=True, text=True).stdout if subprocess.run(['which', 'xxd'], capture_output=True).returncode == 0 else None
-    if xxd: c([l.split('  ')[0].strip() for l in dump.splitlines()] == [l.split('  ')[0].strip() for l in xxd.splitlines()], 'hex dump matches xxd -g1')
+    if xxd: c([l.split('  ')[0].strip() for l in dump.lower().splitlines()] == [l.split('  ')[0].strip() for l in xxd.splitlines()], 'hex dump matches xxd -g1')
     pg.keyboard.press('Escape')
 
     # ── Intel HEX / S-Record export, verified with bincopy ──

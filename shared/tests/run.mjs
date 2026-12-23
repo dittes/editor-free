@@ -10,6 +10,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
+import readline from 'node:readline';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -90,10 +91,15 @@ const CHROMIUM = (await import(PLAYWRIGHT)).chromium.executablePath();
 function run(command, env, log) {
   return new Promise(resolve => {
     const child = spawn('bash', ['-c', command], { cwd: ROOT, env, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
-    const file = fs.createWriteStream(log);
-    for (const s of [child.stdout, child.stderr]) s.on('data', d => { process.stdout.write(d); file.write(d); });
+    // With DEBUG=pw:browser the browser's own messages go into the log only, they would bury the results
+    const file = fs.createWriteStream(log), browser = [];
+    for (const s of [child.stdout, child.stderr]) readline.createInterface({ input: s }).on('line', line => {
+      file.write(`${line}\n`);
+      if (!/ pw:browser /.test(line)) console.log(line);
+      else if (!/:CONSOLE:|<launch|command: /.test(line)) browser.push(line);
+    });
     const timer = setTimeout(() => { console.log(`Stopped after ${TIMEOUT / 60e3} minutes`); try { process.kill(-child.pid, 'SIGKILL'); } catch {} }, TIMEOUT);
-    child.on('close', code => { clearTimeout(timer); file.end(); resolve(code === 0); });
+    child.on('close', code => { clearTimeout(timer); file.end(); if (code !== 0 && browser.length) console.log(`\nThe browser's last messages:\n${browser.slice(-15).join('\n')}`); resolve(code === 0); });
   });
 }
 

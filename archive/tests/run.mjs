@@ -20,7 +20,7 @@ async function section(name, fn, { pickers = false, ...opts } = {}) {
     window.showOpenFilePicker = async () => [await (await root()).getFileHandle(window.openName)];
     window.showDirectoryPicker = async () => (await root()).getDirectoryHandle(window.dirName || 'target', { create: true });
   }, pickers);
-  page.on('pageerror', e => errors.push(e.stack));
+  page.on('pageerror', e => errors.push(e.stack)); page.on('crash', () => errors.push('the page crashed'));
   page.on('console', m => { if (['error', 'warning'].includes(m.type())) errors.push(m.text()); });
   page.on('request', r => { if (!r.url().startsWith(new URL(url).origin) && !/^(blob|data):/.test(r.url()) && !/goatcounter/.test(r.url())) errors.push(`outside request: ${r.url()}`); });
   const ok = (what, good, info) => { if (good) passed++; else failed.push(`${name}: ${what}`); log.push(`  ${good ? '✓' : '✗'} ${what}${good || info === undefined ? '' : `  ${JSON.stringify(info).slice(0, 500)}`}`); };
@@ -40,7 +40,7 @@ async function section(name, fn, { pickers = false, ...opts } = {}) {
     accept: async () => { await page.click('.backdrop.show .dlg-footer .primary'); await page.waitForTimeout(200); },
     idle: async () => { await page.waitForTimeout(80); await page.waitForFunction(() => !document.querySelector('.progress-backdrop')); await page.waitForTimeout(80); },
   };
-  try { await page.goto(url); await page.waitForSelector('.start-card'); await fn(T); } catch (e) { ok(`runs to the end (${e.stack.split('\n').filter(x => /Error|run\.mjs|evaluate/.test(x)).slice(0, 4).join(' | ')})`, false); await page.screenshot({ path: `${dir}/fail-${name}.png` }); }
+  try { await page.goto(url); await page.waitForSelector('.start-card'); await fn(T); } catch (e) { ok(`runs to the end (${e.stack.split('\n').filter(x => /Error|run\.mjs|evaluate/.test(x)).slice(0, 4).join(' | ')})`, false); await page.screenshot({ path: `${dir}/fail-${name}.png` }).catch(e2 => log.push(`    no picture: ${e2.message.split('\n')[0]}`)); }
   ok('no errors in the console', !errors.length, errors);
   await ctx.close();
   console.log(`${name}\n${log.join('\n')}`);

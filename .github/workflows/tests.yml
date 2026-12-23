@@ -61,13 +61,18 @@ jobs:
           key: playwright-${{ env.PLAYWRIGHT_VERSION }}-${{ runner.os }}
       - name: Install Playwright and the checking tools
         run: |
+          # A slow package mirror is dropped after 20 seconds instead of holding up the run
+          echo 'Acquire::Retries "5"; Acquire::http::Timeout "20"; Acquire::https::Timeout "20";' | sudo tee /etc/apt/apt.conf.d/99-tests
           pip install -q -r shared/tests/requirements.txt
           npm install -g --no-fund --no-audit "playwright@$PLAYWRIGHT_VERSION"
           playwright install --with-deps chromium
-          sudo apt-get install -y -q --no-install-recommends ffmpeg poppler-utils libimage-exiftool-perl libzbar0 xxd unzip
+          sudo apt-get install -y -q --no-install-recommends poppler-utils libimage-exiftool-perl libzbar0
           # Several tests look for Playwright at this path
           sudo mkdir -p /opt/node22/lib
           sudo ln -s "$(npm root -g)" /opt/node22/lib/node_modules
+      - name: Install ffmpeg
+        if: contains(fromJSON('["animation", "audio", "drawing", "screen-recorder", "site", "video"]'), matrix.suite)
+        run: sudo apt-get install -y -q --no-install-recommends ffmpeg
       - name: Install LibreOffice
         if: matrix.suite == 'document'
         run: sudo apt-get install -y -q --no-install-recommends libreoffice-writer
