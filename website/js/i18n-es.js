@@ -808,4 +808,8 @@ export default {
   "Restaurant, event, club, portfolio, wedding and more": "Restaurante, evento, club, portfolio, boda y más",
   "Standard": "Estándar",
   "{name} – Sport for everyone": "{name} – Deporte para todos",
+  "A headline on top of a picture": "Un titular sobre una imagen",
+  "One or two sentences that say what visitors can expect here.": "Una o dos frases que digan qué encontrarán aquí los visitantes.",
+  "Background picture": "Imagen de fondo",
+  "Learn more": "Más información",
 };

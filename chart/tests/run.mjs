@@ -16,6 +16,8 @@ async function session(opts, theme = 'light', lang = 'en', query = '') {
   const ctx = await browser.newContext({ ...opts, colorScheme: theme, acceptDownloads: true, permissions: ['clipboard-read', 'clipboard-write'] });
   await ctx.addInitScript(l => { localStorage.setItem('editorfree.lang', l); delete window.showSaveFilePicker; delete window.showOpenFilePicker; }, lang);
   const page = await ctx.newPage(), errors = [];
+  // Playwright starts to catch file dialogs with the first listener. Added only at Ctrl+O, it can come too late.
+  page.on('filechooser', () => {});
   page.setDefaultTimeout(8000);
   page.on('console', m => { if (['error', 'warning'].includes(m.type())) errors.push(m.text()); });
   page.on('pageerror', e => errors.push(`pageerror: ${e.stack}`));

@@ -808,4 +808,8 @@ export default {
   "Restaurant, event, club, portfolio, wedding and more": "Restaurace, akce, spolek, portfolio, svatba a další",
   "Standard": "Standard",
   "{name} – Sport for everyone": "{name} – Sport pro všechny",
+  "A headline on top of a picture": "Nadpis na obrázku",
+  "One or two sentences that say what visitors can expect here.": "Jedna nebo dvě věty o tom, co tu návštěvníky čeká.",
+  "Background picture": "Obrázek na pozadí",
+  "Learn more": "Zjistit více",
 };

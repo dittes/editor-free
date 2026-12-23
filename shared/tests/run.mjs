@@ -44,7 +44,7 @@ const SUITES = {
   'screen-recorder': [`${node}/run.mjs $URL $OUT`, `${node}/i18n.mjs $URL`],
   spreadsheet: [`${node}/run.mjs $URL`],
   text: [`${node}/run.mjs $URL`],
-  video: ['sh video/tests/fixtures.sh $OUT/fx', `${node}/run.mjs $URL $OUT $OUT/fx`, `${node}/i18n.mjs $URL`],
+  video: ['sh video/tests/fixtures.sh $OUT/fx', `${node}/run.mjs $URL $OUT $OUT/fx`, `${node}/i18n.mjs $URL de,fr,es,cs,pl "" $OUT/fx`],
   website: [`${py}/make-fixtures.py`, `${node}/run.mjs $URL $OUT`, `${py}/verify.py $OUT`, `${node}/i18n.mjs $URL`],
   // Not an editor: what all of them share, the generated pages and the entry pages
   site: ['node shared/tests/site.mjs', 'node shared/tests/theme.mjs $ORIGIN', 'node shared/tests/anim.mjs $ORIGIN $OUT', 'python3 shared/tests/anim_verify.py $OUT', 'python3 _src/tests/make-fixtures.py $OUT/entries', 'node _src/tests/entries.mjs $OUT/entries'],
