@@ -146,6 +146,7 @@ A free online spreadsheet editor for Excel and OpenDocument files on Windows, Ma
 - Files: opens and saves Excel (.xlsx, .xlsm, .xls), OpenDocument (.ods), CSV, TSV and JSON, keeping formulas, number formats, styles, merged cells, frozen panes, data validation and conditional formatting where the format allows.
 - Formulas: 180 functions with live dependency-graph recalculation, including SUM, IF, VLOOKUP, XLOOKUP, INDEX/MATCH, SUMIFS, PMT and NPV, date and text functions, cross-sheet references and named ranges.
 - Data tools: sort, filter, conditional formatting, dropdown lists and checkboxes; clean and deduplicate CSV files, merge workbooks, convert formats in bulk.
+- Pivot tables: suggested layouts from your data, drag-and-drop fields for rows, columns, values and filters; sum, count, average, min, max and more; share of total, row or column; dates by year, quarter and month; sorting, filters, subtotals, the source rows behind a value, pivot charts. They update when the data changes and are saved in and opened from .xlsx (some advanced Excel pivot options open as plain values).
 - Charts and templates: live SVG bar, column, line, area, pie, donut and scatter charts (export as SVG or PNG), and 12 formula-driven templates: monthly budget, invoice, project tracker, business P&L, expense log, inventory, sales pipeline, grade and habit tracker, timesheet, loan calculator with payment plan, shift plan and year calendar.
 - Print-ready PDF with orientation, paper size, fit to page, gridlines and headings.
 

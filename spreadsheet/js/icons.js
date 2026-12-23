@@ -150,6 +150,7 @@ const P = {
   colInsert: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M6.5 12h3M8 10.5v3"/>',
   rowDelete: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 12h18M10 8h4"/>',
   colDelete: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M8 10v4"/>',
+  pivot: '<rect x="3" y="3.5" width="18" height="17" rx="2"/><path d="M3 9h18M9 3.5v17"/><path d="M12.5 17h2.8a2 2 0 0 0 2-2v-2.6M15.6 14l1.7-1.8 1.7 1.8"/>',
   chartBar: '<path d="M4 20h16"/><rect x="5" y="11" width="3.2" height="9" rx=".6"/><rect x="10.4" y="6" width="3.2" height="14" rx=".6"/><rect x="15.8" y="13" width="3.2" height="7" rx=".6"/>',
   chartHBar: '<path d="M4 4v16"/><rect x="4" y="5" width="12" height="3.2" rx=".6"/><rect x="4" y="10.4" width="16" height="3.2" rx=".6"/><rect x="4" y="15.8" width="8" height="3.2" rx=".6"/>',
   chartLine: '<path d="M4 20V4M4 20h16"/><path d="M6.5 16l4-5 3 3 6-7.5"/>',
