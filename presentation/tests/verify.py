@@ -6,11 +6,33 @@
   verify.py zip <file>         image files in a zip and their pixel sizes
   verify.py image <file>       one image's size
   verify.py fixture <dir>      writes sample.pptx (python-pptx) and sample.odp
+  verify.py videos <dir>       writes test clips (needs ffmpeg) and movies.pptx
 """
 import json, sys, zipfile, io, os
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'shared', 'tests'))
 from pdf_ink import describe, missing_letters
+
+def video_info(sh):
+    """A video on a slide: its file, trim, crop, frame and how it starts, from the raw XML."""
+    import hashlib
+    ns = {'a': 'http://schemas.openxmlformats.org/drawingml/2006/main', 'p': 'http://schemas.openxmlformats.org/presentationml/2006/main',
+          'p14': 'http://schemas.microsoft.com/office/powerpoint/2010/main', 'r': 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'}
+    el = sh._element
+    link = el.find('.//a:videoFile', ns)
+    if link is None:
+        return None
+    media = el.find('.//p14:media', ns)
+    part = sh.part.related_part(media.get('{%s}embed' % ns['r']))
+    trim, crop = media.find('p14:trim', ns), el.find('.//a:srcRect', ns)
+    timing = sh.part._element.find('p:timing', ns)
+    ids = [t.get('id') for t in timing.iter('{%s}cTn' % ns['p'])] if timing is not None else []
+    node = next(n for n in timing.iter('{%s}cMediaNode' % ns['p']) if n.find('.//p:spTgt', ns).get('spid') == str(sh.shape_id))
+    plays = [c for c in timing.iter('{%s}cmd' % ns['p']) if c.get('cmd', '').startswith('play') and c.find('.//p:spTgt', ns).get('spid') == str(sh.shape_id)]
+    return {'name': sh.name, 'type': part.content_type, 'part': str(part.partname), 'sha1': hashlib.sha1(part.blob).hexdigest(), 'poster': sh.part.related_part(el.find('.//a:blip', ns).get('{%s}embed' % ns['r'])).content_type,
+            'linked': sh.part.related_part(link.get('{%s}link' % ns['r'])) is part, 'trim': dict(trim.attrib) if trim is not None else {}, 'crop': dict(crop.attrib) if crop is not None else {},
+            'geom': el.find('.//a:prstGeom', ns).get('prst'), 'box': [sh.left, sh.top, sh.width, sh.height], 'mute': node.get('mute') == '1', 'loop': node.find('p:cTn', ns).get('repeatCount') == 'indefinite',
+            'start': [c.getparent().getparent().get('nodeType') for c in plays], 'unique_ids': len(ids) == len(set(ids))}
 
 def pptx_info(path):
     from pptx import Presentation
@@ -18,7 +40,7 @@ def pptx_info(path):
     prs = Presentation(path)
     out = {'width': prs.slide_width, 'height': prs.slide_height, 'slides': []}
     for s in prs.slides:
-        info = {'texts': [], 'tables': [], 'charts': [], 'pictures': 0, 'shapes': 0, 'notes': '', 'hidden': s._element.get('show') == '0'}
+        info = {'texts': [], 'tables': [], 'charts': [], 'pictures': 0, 'videos': [], 'shapes': 0, 'notes': '', 'hidden': s._element.get('show') == '0'}
         for sh in s.shapes:
             info['shapes'] += 1
             if sh.has_text_frame and sh.text_frame.text.strip():
@@ -29,6 +51,9 @@ def pptx_info(path):
                 ch = sh.chart
                 plot = ch.plots[0]
                 info['charts'].append({'type': str(ch.chart_type), 'categories': [str(c) for c in plot.categories], 'series': [[s.name, list(s.values)] for s in plot.series]})
+            movie = video_info(sh)
+            if movie:
+                info['videos'].append(movie)
             if sh.shape_type == 13:
                 info['pictures'] += 1
         if s.has_notes_slide:
@@ -71,6 +96,25 @@ def image_info(path):
     from PIL import Image
     im = Image.open(path)
     return {'size': list(im.size), 'format': im.format}
+
+def videos(d):
+    """Clips made with ffmpeg (red, then green, then blue) and a python-pptx deck holding three of them."""
+    import subprocess
+    from pptx import Presentation
+    from pptx.util import Inches
+    src = ['-f', 'lavfi', '-i', 'color=red:s=640x360:r=25:d=1.5[a];color=lime:s=640x360:r=25:d=1.5[b];color=blue:s=640x360:r=25:d=1[c];[a][b][c]concat=n=3', '-f', 'lavfi', '-i', 'sine=440:d=4']
+    out = lambda n: os.path.join(d, n)
+    for name, args in {'clip.webm': ['-c:v', 'libvpx-vp9', '-c:a', 'libopus'], 'clip.mp4': ['-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac'], 'clip.wmv': ['-c:v', 'wmv2', '-c:a', 'wmav2'], 'clip-av1.mp4': ['-c:v', 'libsvtav1', '-c:a', 'libopus'],
+                       'fade.webm': ['-vf', 'fade=in:0:20', '-c:v', 'libvpx', '-c:a', 'libvorbis']}.items():
+        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', *src, *args, '-t', '4', out(name)], check=True, stderr=subprocess.DEVNULL)
+    prs = Presentation()
+    prs.slide_width, prs.slide_height = Inches(13.333), Inches(7.5)
+    s = prs.slides.add_slide(prs.slide_layouts[6])
+    s.shapes.add_movie(out('clip.webm'), Inches(1), Inches(1), Inches(6.4), Inches(3.6), mime_type='video/webm')
+    s.shapes.add_movie(out('clip.wmv'), Inches(8), Inches(1), Inches(3.2), Inches(1.8), mime_type='video/x-ms-wmv')
+    s.shapes.add_movie(out('clip.mp4'), Inches(8), Inches(4), Inches(3.2), Inches(1.8), mime_type='video/mp4')
+    prs.save(out('movies.pptx'))
+    return {'ok': True}
 
 def fixture(d):
     from pptx import Presentation
@@ -127,5 +171,5 @@ def fixture(d):
 
 if __name__ == '__main__':
     kind, path = sys.argv[1], sys.argv[2]
-    fn = {'pptx': pptx_info, 'pdf': pdf_info, 'zip': zip_info, 'image': image_info, 'fixture': fixture}[kind]
+    fn = {'pptx': pptx_info, 'pdf': pdf_info, 'zip': zip_info, 'image': image_info, 'fixture': fixture, 'videos': videos}[kind]
     print(json.dumps(fn(path), default=str))

@@ -8,6 +8,7 @@ import { renderChart, PALETTES } from './charts.js';
 import { PLACEHOLDER_TEXT } from './layouts.js';
 import { t } from './i18n.js';
 import { fontDataUrl, FONT_FILES } from './lib.js';
+import { videoRect } from './media.js';
 
 export const PX = 4 / 3; // points → design pixels
 
@@ -180,6 +181,13 @@ export function objectHTML(obj, theme, size, { edit = false } = {}) {
     Object.assign(box, { borderRadius: r, overflow: 'hidden', border: stroke && obj.strokeW ? `${obj.strokeW}px solid ${stroke}` : null });
     const crop = obj.crop ? `object-position:${obj.crop.x * 100}% ${obj.crop.y * 100}%;` : '';
     inner = `<img src="${esc(obj.src)}" alt="" draggable="false" style="width:100%;height:100%;display:block;object-fit:${obj.fit || 'cover'};${crop}"/>`;
+  } else if (obj.type === 'video') {
+    const stroke = resolveColor(obj.stroke, theme);
+    const sw = stroke && obj.strokeW ? obj.strokeW : 0;
+    Object.assign(box, { borderRadius: obj.radius ? `${obj.radius * Math.min(W, H) / 2}px` : null, overflow: 'hidden', border: sw ? `${sw}px solid ${stroke}` : null });
+    const r = videoRect(obj, Math.max(1, W - sw * 2), Math.max(1, H - sw * 2));
+    inner = `<img src="${esc(obj.poster || '')}" alt="${esc(obj.name)}" draggable="false" style="position:absolute;max-width:none;left:${r.x.toFixed(2)}px;top:${r.y.toFixed(2)}px;width:${r.w.toFixed(2)}px;height:${r.h.toFixed(2)}px"/>`;
+    if (edit) inner += '<div class="vid-badge"><svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div>';
   } else if (obj.type === 'table') {
     inner = tableHTML(obj, theme);
   } else if (obj.type === 'chart') {
@@ -257,6 +265,12 @@ export async function slidePNG(slide, deck, { scale = 1, fonts = null, type = 'i
     const g = c.getContext('2d');
     g.fillStyle = '#ffffff'; g.fillRect(0, 0, c.width, c.height);
     g.drawImage(img, 0, 0, c.width, c.height);
+    // Safari leaves out pictures and videos the first time it draws them inside an SVG
+    if (/<img/.test(svg) && /AppleWebKit/.test(navigator.userAgent) && !/Chrom(e|ium)/.test(navigator.userAgent)) {
+      await new Promise(r => setTimeout(r, 120));
+      g.fillRect(0, 0, c.width, c.height);
+      g.drawImage(img, 0, 0, c.width, c.height);
+    }
     const blob = await new Promise(r => c.toBlob(r, type, 0.92));
     if (!blob) throw new Error('Slide could not be drawn');
     return new Uint8Array(await blob.arrayBuffer());

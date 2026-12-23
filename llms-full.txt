@@ -153,6 +153,7 @@ A free online spreadsheet editor for Excel and OpenDocument files on Windows, Ma
 A free online presentation editor compatible with PowerPoint (.pptx) and LibreOffice Impress (.odp).
 - Files: opens PPTX, PPSX, POTX and ODP; saves PPTX.
 - Editing: drag, resize, rotate, align and distribute with smart guides; rich text in place; shapes, lines, images, tables, editable charts; speaker notes; transitions (fade, slide, zoom).
+- Videos on slides: insert, crop, trim, loop and mute; start by click or automatically; kept in PPTX files (MP4, MOV, WebM and others) and played in the slideshow and the HTML export.
 - Design: 8 themes, brand colours and fonts for the whole deck; 8 templates: startup pitch deck, project proposal, quarterly KPI report, product launch keynote, portfolio, workshop, roadmap and event deck.
 - Present: F5 full-screen slideshow with a presenter view (timer, notes, next slide).
 - Export: PPTX, PDF (fonts embedded, optional notes pages), PNG/JPEG/SVG slide images as a ZIP, standalone HTML slideshow; convert PowerPoint or ODP files to PDF in bulk.

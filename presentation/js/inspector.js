@@ -11,6 +11,7 @@ import { t } from './i18n.js';
 import { LAYOUTS } from './layouts.js';
 import { FONTS, THEME_KEYS, resolveColor } from './themes.js';
 import { CHART_TYPES, PALETTES } from './charts.js';
+import { mediaUrl, getMedia, frameOf } from './media.js';
 
 export const FONT_SIZES = [10, 12, 14, 16, 18, 20, 24, 28, 32, 36, 40, 44, 48, 54, 60, 72, 88, 96];
 const EXTRA_COLORS = ['#ffffff', '#000000', '#64748b', '#dc2626', '#f97316', '#eab308', '#16a34a', '#0ea5e9', '#2563eb', '#7c3aed', '#db2777'];
@@ -180,8 +181,68 @@ export class Inspector {
     if (one?.type === 'image') out.push(this.section('Image',
       el('div.field', el('span.field-label', t('Fit')), segmented([['cover', 'Fill box'], ['contain', 'Fit inside'], ['fill', 'Stretch']], one.fit || 'cover', v => a.patch({ fit: v }, 'Image fit'))),
       el('button.btn.sm', { onclick: () => emit('insert', { kind: 'image', replace: one.id }) }, el('span', { html: icon('image', 14) }), t('Replace image…'))));
+    if (one?.type === 'video') out.push(...this.videoPanel(one));
     out.push(this.appearance(sel));
     return out;
+  }
+
+  // ─── Video ─────────────────────────────────────────────────────────────────
+
+  /** One player per video, kept across redraws so it stays at the same moment. */
+  clip(o) {
+    if (this.clipFor !== o.media) {
+      this.clipNode?.pause();
+      this.clipFor = o.media;
+      this.clipNode = el('video.vid-clip', { controls: true, playsInline: true, preload: 'metadata', src: mediaUrl(o.media) });
+    }
+    return this.clipNode;
+  }
+
+  videoPanel(o) {
+    const a = this.actions;
+    const replace = el('button.btn.sm', { onclick: () => emit('insert', { kind: 'video', replace: o.id }) }, el('span', { html: icon('video', 14) }), t('Replace video…'));
+    const playback = [
+      el('div.field', el('span.field-label', t('Start in the slideshow')), segmented([['click', 'On click'], ['auto', 'Automatically']], o.play || 'click', v => a.patch({ play: v }, 'Video playback'))),
+      el('div.check-col',
+        checkboxEl('Repeat until the next slide', !!o.loop, v => a.patch({ loop: v }, 'Video playback')),
+        checkboxEl('No sound', !!o.muted, v => a.patch({ muted: v }, 'Video playback'))),
+    ];
+    if (!o.playable || !mediaUrl(o.media)) return [this.section('Video',
+      el('p.dlg-hint', t('This browser cannot play this video. It stays in the file, and PowerPoint can still play it.')), ...playback, replace)];
+
+    const clip = this.clip(o);
+    const end = o.end || o.dur;
+    const round = v => Math.round(v * 100) / 100;
+    const setTrim = (from, to) => {
+      from = Math.max(0, Math.min(round(from), o.dur - 0.1)); to = Math.min(o.dur, round(to));
+      if (to - from < 0.1) { emit('status', t('The end must come after the start.')); this.render(); return; }
+      a.patch({ start: from, end: to >= o.dur - 0.02 ? null : to }, 'Trim video');
+    };
+    const num = (label, v, set) => {
+      const i = el('input.input.sm', { type: 'number', min: 0, max: round(o.dur), step: 0.1, value: round(v), 'aria-label': t(label) });
+      i.addEventListener('change', () => { if (i.value !== '') { i.blur(); set(+i.value); } });
+      return el('label.field', el('span.field-label', t(label)), i);
+    };
+    const crop = { x: 0.5, y: 0.5, zoom: 1, ...o.crop };
+    const cropSlider = (label, key, min, max, k, fmt) => el('div.field', el('span.field-label', t(label)),
+      slider(min, max, 1, Math.round(crop[key] * k), (v, done) => { crop[key] = v / k; a.patch({ crop: { ...crop } }, 'Crop video', !done); }, fmt));
+    return [
+      this.section('Video', clip,
+        el('div.row2', num('Start (seconds)', o.start || 0, v => setTrim(v, end)), num('End (seconds)', end, v => setTrim(o.start || 0, v))),
+        el('div.row2',
+          el('button.btn.sm', { 'data-tip': 'Start at the moment shown above', onclick: () => setTrim(clip.currentTime, end) }, t('Start here')),
+          el('button.btn.sm', { 'data-tip': 'End at the moment shown above', onclick: () => setTrim(o.start || 0, clip.currentTime) }, t('End here'))),
+        el('button.btn.sm', { 'data-tip': 'The picture shown before the video starts, and in PDFs', onclick: () => { if (clip.readyState > 1) a.patch({ poster: frameOf(clip) }, 'Preview picture'); } }, el('span', { html: icon('image', 14) }), t('Use this frame as preview picture')),
+        ...playback,
+        /mp4|m4v|quicktime/.test(getMedia(o.media).mime) ? null : el('p.dlg-hint', t('PowerPoint may not play this video. MP4 (H.264) works there.'))),
+      this.section('Crop',
+        el('div.field', el('span.field-label', t('Fit')), segmented([['cover', 'Fill box'], ['contain', 'Fit inside'], ['fill', 'Stretch']], o.fit || 'cover', v => a.patch({ fit: v }, 'Crop video'))),
+        ...((o.fit || 'cover') === 'cover' ? [
+          cropSlider('Zoom', 'zoom', 100, 400, 100, v => `${v} %`),
+          cropSlider('Horizontal position', 'x', 0, 100, 100, v => `${v} %`),
+          cropSlider('Vertical position', 'y', 0, 100, 100, v => `${v} %`)] : []),
+        replace),
+    ];
   }
 
   typography(sel) {
@@ -231,7 +292,7 @@ export class Inspector {
     const o = sel[0];
     const isLine = o.type === 'shape' && (o.shape === 'line' || o.shape === 'arrow');
     const canFill = o.type === 'text' || (o.type === 'shape' && !isLine);
-    const canRadius = o.type === 'image' || o.type === 'text' || (o.type === 'shape' && (o.shape === 'rect' || o.shape === 'roundRect'));
+    const canRadius = o.type === 'image' || o.type === 'video' || o.type === 'text' || (o.type === 'shape' && (o.shape === 'rect' || o.shape === 'roundRect'));
     const kids = [];
     if (canFill) kids.push(el('div.field', el('span.field-label', t('Fill')), this.colors(o.fill, c => a.patch({ fill: c }, 'Fill colour'), { none: true })));
     if (o.type !== 'chart' && o.type !== 'table') {
@@ -301,6 +362,7 @@ export class Inspector {
 function typeName(o) {
   if (o.type === 'text') return 'Text box';
   if (o.type === 'image') return 'Image';
+  if (o.type === 'video') return 'Video';
   if (o.type === 'table') return 'Table';
   if (o.type === 'chart') return 'Chart';
   if (o.shape === 'line') return 'Line';

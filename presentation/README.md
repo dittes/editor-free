@@ -15,6 +15,7 @@ Chrome or Edge give the best experience. There, Ctrl/Cmd+S saves straight back t
 
 - **Files:** opens PowerPoint (.pptx, .ppsx, .potx) and OpenDocument (.odp) decks with text, bullets, shapes, pictures, tables, charts, backgrounds, hidden slides, transitions and speaker notes. Saves PowerPoint (.pptx) and exports PDF (fonts embedded, optional notes pages), PNG, JPEG or SVG images (zipped), a standalone HTML slideshow and JSON.
 - **Editor:** select, move, resize and rotate objects with handles, smart guides and snapping; marquee selection, arrow-key nudging, align and distribute, z-order, copy and paste, undo and redo for every change. Rich text editing in place with bold, italic, underline, colour, size, alignment, bullets, numbering and indent levels. Text boxes, eight shapes, lines and arrows, images (drag, paste or pick), editable tables and charts (column, bar, line, area, pie, donut, scatter) with a data editor.
+- **Videos:** insert, drop or paste a video, move and resize it, crop, trim, loop or mute it, and choose the preview picture. It starts on the next click or by itself, and plays in the slideshow and in the HTML export. PowerPoint files keep the original video file with its trim, crop and playback settings, also when the browser cannot play its format. PDF and image exports show the preview picture.
 - **Slides:** thumbnails you drag to reorder, eight layouts, backgrounds (theme, colour, gradient or picture), transitions (fade, slide, zoom), hidden slides, 16:9 or 4:3, speaker notes.
 - **Design:** eight themes and a theme & brand colours dialog that recolours and refonts the whole deck (Inter, Plus Jakarta Sans and Source Serif 4, self-hosted).
 - **Templates:** startup pitch deck, project proposal, quarterly KPI report, product launch keynote, portfolio, workshop, roadmap and event deck.
@@ -25,7 +26,7 @@ Chrome or Edge give the best experience. There, Ctrl/Cmd+S saves straight back t
 
 ## Tests
 
-`tests/run.mjs` drives the app with Playwright on desktop and a Pixel 7, in light and dark mode and in all six languages. Every exported file is checked independently with Python (`tests/verify.py`: python-pptx for slides, text, tables, charts and notes; pypdf for PDF pages, text and fonts; zipfile and Pillow for images).
+`tests/run.mjs` drives the app with Playwright on desktop and a Pixel 7, in light and dark mode and in all six languages. The video tests make their clips with ffmpeg. Every exported file is checked independently with Python (`tests/verify.py`: python-pptx for slides, text, tables, charts and notes; pypdf for PDF pages, text and fonts; zipfile and Pillow for images).
 
 ```
 python3 -m http.server 8130 &          # in the editor-free folder
