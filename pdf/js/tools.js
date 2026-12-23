@@ -341,15 +341,23 @@ export async function flattenTool() {
 
 // ─── OCR ──────────────────────────────────────────────────────────────────────
 
+// Each entry needs its data file in vendor/tesseract/lang/.
+const OCR_LANGS = [['eng', 'English'], ['deu', 'German'], ['fra', 'French'], ['spa', 'Spanish'], ['ces', 'Czech'], ['pol', 'Polish']];
+const OCR_BY_UI = { de: 'deu', fr: 'fra', es: 'spa', cs: 'ces', pl: 'pol' };
+
 export async function ocrTool() {
-  let lang = document.documentElement.lang === 'de' ? 'deu+eng' : 'eng';
+  let lang = OCR_BY_UI[document.documentElement.lang.slice(0, 2)] || 'eng';
+  let second = lang === 'eng' ? '' : 'eng';
   const body = el('div.stack',
     el('p.dlg-text', t('Recognises text in scanned pages and adds an invisible text layer, so you can search, select and copy. The pages look exactly the same.')),
-    field('Language', selectEl([['eng', 'English'], ['deu', 'German'], ['deu+eng', 'German + English']], lang, v => { lang = v; })),
+    el('div.row',
+      field('Language', selectEl(OCR_LANGS, lang, v => { lang = v; })),
+      field('Second language', selectEl([['', 'No second language'], ...OCR_LANGS], second, v => { second = v; }))),
     el('p.field-hint', t('Runs on your computer. Takes a few seconds per page.')));
-  if (!await dialog({ title: 'Recognise text (OCR)', body, width: 460, buttons: [{ label: 'Cancel', value: null }, { label: 'Start', value: true, primary: true }] })) return;
+  if (!await dialog({ title: 'Recognise text (OCR)', body, width: 460, buttons: [{ label: 'Cancel', value: null }, { label: 'Recognise text', value: true, primary: true }] })) return;
   const bytes = await app.exportForTool();
-  const { pdf } = await withProgress('Recognising text…', p => ops.ocrPdf(bytes, { lang, onProgress: p }));
+  const langs = second && second !== lang ? `${lang}+${second}` : lang;
+  const { pdf } = await withProgress('Recognising text…', p => ops.ocrPdf(bytes, { lang: langs, onProgress: p }));
   await app.replaceWithBytes(pdf, 'Recognise text');
   toast(t('Text recognised. You can now search and select it.'), { kind: 'success' });
 }
