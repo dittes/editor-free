@@ -84,6 +84,10 @@ if (sections.includes('press')) {
   const l = () => page.evaluate(() => { const q = animationStudio.state.active.active; return [q.size, q.bold]; }), [, bold] = await l();
   await page.evaluate(() => { window.hold = false; }); await edit(17); const r = await page.locator('#inspector button[aria-label="Bold"]').boundingBox(); await press(r.x + r.width / 2, r.y + r.height / 2); await page.waitForTimeout(200);
   check('change the size, then click Bold: both count', JSON.stringify(await l()) === JSON.stringify([77, !bold]) && await page.locator('#inspector button[aria-label="Bold"]').getAttribute('aria-pressed') === String(!bold), await l());
+  // Two quick clicks: the redraw after the first one must not swallow the second
+  await edit(3); const [b1, b2] = await Promise.all(['Bold', 'Italic'].map(n => page.locator(`#inspector button[aria-label="${n}"]`).boundingBox())), was = await page.evaluate(() => { const q = animationStudio.state.active.active; return [!!q.bold, !!q.italic]; });
+  await press(b1.x + 8, b1.y + 8); await page.mouse.move(b2.x + 8, b2.y + 8); await page.mouse.down(); await page.waitForTimeout(150); await page.mouse.up(); await page.waitForTimeout(200);
+  check('two quick clicks both count', await page.evaluate(([b, i]) => { const q = animationStudio.state.active.active; return !!q.bold === !b && !!q.italic === !i; }, was));
   await close('press');
 }
 
