@@ -54,6 +54,9 @@ A free online video editor for Windows, Mac and Linux, with no watermark and no 
 - Convert: MP4, WebM and animated GIF (5–30 fps).
 - Crop, speed and audio: crop and resize for 16:9, 9:16, 1:1, 4:5, 4:3 and 21:9 with bars, fill or blurred background; speed 0.25×–4×; extract audio as MP3 or WAV, mute or replace it.
 - Text and subtitles: text overlays, SRT/VTT import, a subtitle editor, export of SRT/VTT and burned-in subtitles; export presets for common social formats.
+- Automatic subtitles: the speech is recognised on the visitor's own device (Whisper base, about 90 MB, downloaded once from editor-free.com when the feature is first used); the video is not uploaded. The spoken language is detected or chosen from a list; whole sentences or a few words at a time for Reels. Names and dialects may need correcting.
+- 12 transitions: crossfade, dip to black or white, push, slide over, wipe, zoom through, blur, circle, blinds, spin and glitch. The sound crosses over too.
+- 15 templates in 16:9, 9:16, 1:1 and 4:5: intros and endings (among them a countdown and a logo intro), Reels and Stories (quick cuts, before and after, tips, offer, quote) and slideshows with music; 8 animated lower thirds; 12 text designs and animated backgrounds. Everything in a template can be edited afterwards.
 - Save as PDF and Print produce a storyboard of 12 frames with timecodes.
 
 ### [Screen Recorder: free online screen recorder with webcam and voice](https://editor-free.com/screen-recorder/)

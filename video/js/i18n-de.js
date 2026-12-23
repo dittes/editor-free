@@ -72,7 +72,7 @@ export default {
   "Bold caption": "Fette Beschriftung",
   "Bottom": "Unten",
   "Brightness": "Helligkeit",
-  "Built with WebCodecs, Mediabunny, mp4-muxer, webm-muxer and ffmpeg.wasm. Works offline once loaded.": "Gebaut mit WebCodecs, Mediabunny, mp4-muxer, webm-muxer und ffmpeg.wasm. Funktioniert nach dem Laden auch offline.",
+  "Built with WebCodecs, Mediabunny, mp4-muxer, webm-muxer, ffmpeg.wasm, ONNX Runtime and OpenAI’s Whisper model. Works offline once loaded.": "Gebaut mit WebCodecs, Mediabunny, mp4-muxer, webm-muxer, ffmpeg.wasm, ONNX Runtime und OpenAIs Whisper-Modell. Funktioniert nach dem Laden auch offline.",
   "Cancel": "Abbrechen",
   "Cancelled": "Abgebrochen",
   "Center": "Mitte",

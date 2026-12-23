@@ -72,7 +72,7 @@ export default {
   "Bold caption": "Pogrubiony podpis",
   "Bottom": "Dół",
   "Brightness": "Jasność",
-  "Built with WebCodecs, Mediabunny, mp4-muxer, webm-muxer and ffmpeg.wasm. Works offline once loaded.": "Zbudowano z WebCodecs, Mediabunny, mp4-muxer, webm-muxer i ffmpeg.wasm. Po wczytaniu działa offline.",
+  "Built with WebCodecs, Mediabunny, mp4-muxer, webm-muxer, ffmpeg.wasm, ONNX Runtime and OpenAI’s Whisper model. Works offline once loaded.": "Zbudowano z WebCodecs, Mediabunny, mp4-muxer, webm-muxer, ffmpeg.wasm, ONNX Runtime i modelu Whisper firmy OpenAI. Po wczytaniu działa offline.",
   "Cancel": "Anuluj",
   "Cancelled": "Anulowano",
   "Center": "Środek",

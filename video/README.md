@@ -20,6 +20,12 @@ then open http://localhost:8000/. Any plain static server works. No build step, 
 - Sidebar: Media bin (drag to timeline), text presets, Subtitles (SRT/VTT import, cue editor, export), Export presets.
 - Undo/redo for every edit, copy/paste/duplicate clips, projects saved as `.vstudio` (zip with the media inside).
 
+**Templates**: 15 projects (intros and endings, Reels and Stories, slideshows) for 16:9, 9:16, 1:1 and 4:5, and 8 lower thirds. A template is a function in `js/templates.js` that fills an ordinary project with ordinary clips, so everything stays editable. Places for the visitor's own files are "slots" (coloured clips that a dropped file replaces).
+
+**Transitions**: 12, set on the cut buttons in the timeline or in the sidebar. A transition belongs to the incoming clip (`clip.transition = {type, dir, dur}`) and plays during its first seconds while the clip before runs on; without spare footage its last picture is held. The length of the video never changes.
+
+**Automatic subtitles**: Whisper base (int8, multilingual) with ONNX Runtime Web in a worker (`js/speech-worker.js`). About 92 MB are loaded from `vendor/` when the feature is first used and kept in the cache `videospeech-base-1`; `sw.js` leaves these files alone. One thread only, because GitHub Pages cannot send the headers for more. Roughly half the length of the recording on a laptop.
+
 **Start screen tasks**: Trim & cut (fast key-frame copy or frame-accurate), Compress (size estimates, fit into 8/25/50 MB), Convert (MP4 H.264, WebM VP9, GIF), Merge, Crop & resize (16:9, 9:16, 1:1, 4:5, 4:3, 21:9 with bars/fill/blurred background), Audio (extract MP3/WAV, mute, replace), Change speed, Add subtitles (burned in).
 
 **Languages**: English, Deutsch (du), Français, Español, Čeština, Polski (Help > Language). **Mobile** (< 760 px): hamburger menu with drill-down, sidebar drawer, inspector bottom sheet, touch timeline.
@@ -34,9 +40,14 @@ Decoding and probing use Mediabunny. Libraries load only when needed.
 
 ## Folder layout
 
-    index.html, manifest.webmanifest, sw.js (offline cache "videostudio-v5"), start.command
+    index.html, manifest.webmanifest, sw.js (offline cache), start.command
     css/app.css      shared design system (verbatim copy), css/video.css (violet accent + video UI)
     js/ui.js, store.js, i18n.js, icons.js, recent.js, lib.js   shared shell modules (copied)
+    js/templates.js, gallery.js   templates, lower thirds, the gallery with its form
+    js/transitions.js, transition-panel.js   the effects and their sidebar tab
+    js/titles.js, backdrops.js   text designs and animations, drawn backgrounds
+    js/speech*.js    automatic subtitles: dialog, model files, recogniser, worker
+    tests/           see below
     js/doc.js        VideoDoc: sources, settings, tracks, clips, snapshot undo/redo
     js/media.js      probing, thumbnails, waveforms
     js/render.js     frame compositor shared by preview and export
@@ -45,10 +56,20 @@ Decoding and probing use Mediabunny. Libraries load only when needed.
     js/timeline.js   multi-track timeline
     js/sidebar.js, inspector.js, tools.js (task dialogs), ops.js (export/convert/trim/subtitles), app.js
     js/i18n-de|fr|es|cs|pl.js   translations (keys are the English text)
-    vendor/          mediabunny, mp4-muxer, webm-muxer, ffmpeg.wasm, fflate
+    vendor/          mediabunny, mp4-muxer, webm-muxer, ffmpeg.wasm, fflate, onnxruntime, whisper, fonts (Anton)
 
 Storage keys use the prefix `videostudio.`.
 
+## Tests
+
+Need ffmpeg and ffprobe. Serve the repository root first (`python3 -m http.server 8140`).
+
+    sh tests/fixtures.sh /tmp/video-fx
+    node tests/run.mjs http://localhost:8140/video/ /tmp/video-out /tmp/video-fx     (SECTIONS=cuts,speech picks parts)
+    node tests/i18n.mjs                                                              (nothing untranslated)
+
+The export tests compare the finished file with the preview at the same moments. Firefox and WebKit: `shared/tests/README.md`.
+
 ## Licenses
 
-Video Studio code: same terms as the rest of editor-free.com. Bundled: Mediabunny (MPL-2.0), mp4-muxer and webm-muxer (MIT; their author now recommends Mediabunny as the successor), fflate (MIT), @ffmpeg/ffmpeg (MIT) and @ffmpeg/core (GPL-2.0-or-later, contains FFmpeg and x264). See the LICENSE files in `vendor/`.
+Video Studio code: same terms as the rest of editor-free.com. Bundled: Mediabunny (MPL-2.0), mp4-muxer and webm-muxer (MIT; their author now recommends Mediabunny as the successor), fflate (MIT), ONNX Runtime Web (MIT), Whisper base (Apache-2.0, see `vendor/whisper/NOTICE.txt`), Anton (OFL-1.1), @ffmpeg/ffmpeg (MIT) and @ffmpeg/core (GPL-2.0-or-later, contains FFmpeg and x264). See the LICENSE files in `vendor/`.

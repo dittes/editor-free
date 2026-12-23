@@ -352,3 +352,5 @@
 .mobile .tpl-setup { grid-template-columns: minmax(0, 1fr); }
 .mobile .tpl-stage { position: static; min-height: 0; }
 .mobile .tpl-stage canvas { max-height: 34vh; width: auto !important; }
+.mobile .tpl-dlg .segmented { overflow-x: auto; scrollbar-width: none; }
+.mobile .tpl-dlg .segmented button { white-space: nowrap; flex: none; }

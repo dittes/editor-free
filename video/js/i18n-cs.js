@@ -72,7 +72,7 @@ export default {
   "Bold caption": "Tučný popisek",
   "Bottom": "Dole",
   "Brightness": "Jas",
-  "Built with WebCodecs, Mediabunny, mp4-muxer, webm-muxer and ffmpeg.wasm. Works offline once loaded.": "Vytvořeno s WebCodecs, Mediabunny, mp4-muxer, webm-muxer a ffmpeg.wasm. Po načtení funguje i offline.",
+  "Built with WebCodecs, Mediabunny, mp4-muxer, webm-muxer, ffmpeg.wasm, ONNX Runtime and OpenAI’s Whisper model. Works offline once loaded.": "Vytvořeno s WebCodecs, Mediabunny, mp4-muxer, webm-muxer, ffmpeg.wasm, ONNX Runtime a model Whisper od OpenAI. Po načtení funguje i offline.",
   "Cancel": "Zrušit",
   "Cancelled": "Zrušeno",
   "Center": "Střed",

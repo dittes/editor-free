@@ -1338,7 +1338,7 @@ function showAbout() {
     body: el('div.about', el('img', { src: 'icons/icon.svg', width: 56, height: 56, alt: '' }),
       el('h2', 'Video Studio'),
       el('p', t('A video editor that runs entirely in your browser. Your videos are opened, edited and exported on this computer and are never uploaded anywhere.')),
-      el('p.muted', t('Built with WebCodecs, Mediabunny, mp4-muxer, webm-muxer and ffmpeg.wasm. Works offline once loaded.'))),
+      el('p.muted', t('Built with WebCodecs, Mediabunny, mp4-muxer, webm-muxer, ffmpeg.wasm, ONNX Runtime and OpenAI’s Whisper model. Works offline once loaded.'))),
   });
 }
 

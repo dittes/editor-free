@@ -159,7 +159,8 @@ if (sections.includes('cuts')) {
   check('sound crosses over too', tone(f, 440, 3.05, 0.4) > -45 && tone(f, 880, 3.5, 0.4) > -45 && tone(f, 440, 4.3, 1) < -50, [tone(f, 440, 3.05, 0.4), tone(f, 880, 3.5, 0.4), tone(f, 440, 4.3, 1)]);
   // A clip without anything left after its end holds its last picture
   await page.evaluate(() => { const d = D(); d.change('x', () => { const c = d.clips[0]; c.inSec = 3; c.outSec = 6; }); });
-  check('a used-up clip holds its last picture', mid(await page.evaluate(() => T.frame(3.3)))[0] > 90);
+  const held = mid(await page.evaluate(() => T.frame(3.3)));
+  check('a used-up clip holds its last picture', held[0] > 90, held);
   check('and does so in the file', mid(still(await render(page, 'cut-held.mp4', { start: 2.5, end: 4.5, audio: false }), 0.8))[0] > 90);
   await close('cuts');
 }
