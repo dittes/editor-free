@@ -3,7 +3,7 @@
 // size, and encoding to PNG, JPEG, WebP, AVIF and ICO. Metadata handling for
 // JPEG (keep camera info, drop location) lives here too.
 
-import { applyAdjustments } from './pixels.js';
+import { applyAdjustments, boxBlurRGBA } from './pixels.js';
 import { drawObjects, makeMapping } from './objects.js';
 import { upng, libheif } from './lib.js';
 
@@ -126,6 +126,8 @@ export async function decodeHeif(bytes) {
  *   canvas          canvas to draw into (resized as needed)
  *   fast            use the preview bitmap when it has enough pixels
  *   background      fill colour under transparent areas
+ *   raw             the untouched photo: no cutout, retouching or backdrop
+ *   placeholders    mark empty photo frames (screen only)
  */
 export function renderDoc(doc, o = {}) {
   const { W, H } = doc.oriented;
@@ -144,30 +146,171 @@ export function renderDoc(doc, o = {}) {
   // Pick the source: the preview bitmap is enough when the target is not larger than it
   const k = w / region.w;
   const usePreview = o.fast !== false && doc.preview !== doc.bitmap && k * Math.max(doc.naturalWidth, doc.naturalHeight) <= Math.max(doc.preview.width, doc.preview.height) * 1.02;
-  const src = usePreview ? doc.preview : doc.bitmap;
+  const plain = usePreview ? doc.preview : doc.bitmap;
+  const src = o.raw ? plain : composed(doc, plain);
   const sk = src.width / doc.naturalWidth;
 
+  drawOriented(ctx, doc, src, sk, region, w, h);
+
+  // In a template design the adjustments belong to the pictures on it (see objects.js)
+  if (o.adjust !== false && doc.hasAdjustments && !doc.template) {
+    const img = ctx.getImageData(0, 0, w, h);
+    applyAdjustments(img, doc.adjustments, k);
+    ctx.putImageData(img, 0, 0);
+  }
+  if (!o.raw && doc.cutout?.shadow) castShadow(ctx, w, h);
+  if (!o.raw && doc.backdrop) drawBackdrop(ctx, doc, region, w, h, o.adjust !== false);
+  if (o.overlays !== false && doc.objects.length) {
+    const M = makeMapping(doc, region, w, h);
+    drawObjects(ctx, doc, M, { skip: o.skip, noWatermark: o.region === 'full', adjust: o.adjust !== false, placeholders: o.placeholders });
+  }
+  return canvas;
+}
+
+/** Draw the photo, rotated and flipped, so that region fills the w × h canvas. */
+function drawOriented(ctx, doc, src, sk, region, w, h) {
   ctx.save();
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
+  toOriginalPixels(ctx, doc, region, w, h);
+  ctx.drawImage(src, 0, 0, src.width / sk, src.height / sk);
+  ctx.restore();
+}
+
+/** Set up ctx so that drawing in original pixels lands in the right place of the w × h view of region. */
+export function toOriginalPixels(ctx, doc, region, w, h) {
+  const { W, H } = doc.oriented;
   ctx.scale(w / region.w, h / region.h);
   ctx.translate(-region.x, -region.y);
   ctx.translate(W / 2, H / 2);
   ctx.scale(doc.flipH ? -1 : 1, doc.flipV ? -1 : 1);
   ctx.rotate(doc.rotation * Math.PI / 180);
-  ctx.drawImage(src, -doc.naturalWidth / 2, -doc.naturalHeight / 2, src.width / sk, src.height / sk);
-  ctx.restore();
+  ctx.translate(-doc.naturalWidth / 2, -doc.naturalHeight / 2);
+}
 
-  if (o.adjust !== false && doc.hasAdjustments) {
-    const img = ctx.getImageData(0, 0, w, h);
-    applyAdjustments(img, doc.adjustments, k);
-    ctx.putImageData(img, 0, 0);
+/**
+ * The photo with its retouched patches and cutout applied, at the size of src.
+ * The last result per size is kept, so sliders and overlays don't redo the work.
+ */
+function composed(doc, src) {
+  if (!doc.patches.length && !doc.cutout) return src;
+  const slot = src === doc.preview ? 'preview' : 'full';
+  const key = JSON.stringify([doc.patches.map(p => p.asset), doc.cutout && [doc.cutout.asset, doc.cutout.strokes]]);
+  doc.composites ||= {};
+  if (doc.composites[slot]?.key === key) return doc.composites[slot].canvas;
+  const canvas = doc.composites[slot]?.canvas || newCanvas(src.width, src.height);
+  const ctx = canvas.getContext('2d');
+  const k = src.width / doc.naturalWidth;
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(src, 0, 0);
+  drawPatches(ctx, doc, k);
+  if (doc.cutout) {
+    ctx.globalCompositeOperation = 'destination-in';
+    ctx.drawImage(maskCanvas(doc, canvas.width, canvas.height), 0, 0);
+    ctx.globalCompositeOperation = 'source-over';
   }
-  if (o.overlays !== false && doc.objects.length) {
-    const M = makeMapping(doc, region, w, h);
-    drawObjects(ctx, doc, M, { skip: o.skip, noWatermark: o.region === 'full' });
-  }
+  doc.composites[slot] = { key, canvas };
   return canvas;
+}
+
+function drawPatches(ctx, doc, k) {
+  for (const p of doc.patches) ctx.drawImage(doc.assets.get(p.asset).bitmap, p.x * k, p.y * k, p.w * k, p.h * k);
+}
+
+/** The photo with retouching but without cutout, on a canvas at most maxSide px long (or a detail of it). */
+export function photoPixels(doc, { x = 0, y = 0, w = doc.naturalWidth, h = doc.naturalHeight, outW, outH }) {
+  const c = newCanvas(outW, outH);
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.imageSmoothingQuality = 'high';
+  ctx.scale(c.width / w, c.height / h);
+  ctx.translate(-x, -y);
+  const src = c.width / w <= doc.preview.width / doc.naturalWidth ? doc.preview : doc.bitmap;
+  ctx.drawImage(src, 0, 0, doc.naturalWidth, doc.naturalHeight);
+  drawPatches(ctx, doc, 1);
+  return c;
+}
+
+/** The cutout mask (opaque = keep) with the brush corrections, at the given size. */
+function maskCanvas(doc, w, h) {
+  const c = newCanvas(w, h);
+  const ctx = c.getContext('2d');
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(doc.assets.get(doc.cutout.asset).bitmap, 0, 0, w, h);
+  const k = w / doc.naturalWidth;
+  for (const s of doc.cutout.strokes) {
+    ctx.globalCompositeOperation = s.mode === 'erase' ? 'destination-out' : 'source-over';
+    strokePath(ctx, s, k);
+  }
+  return c;
+}
+
+/** Paint a brush stroke given in original pixels. */
+export function strokePath(ctx, s, k, color = '#fff') {
+  ctx.strokeStyle = ctx.fillStyle = color;
+  ctx.lineWidth = s.size * k;
+  ctx.lineCap = ctx.lineJoin = 'round';
+  ctx.beginPath();
+  const [x0, y0] = s.points[0];
+  if (s.points.length === 1) { ctx.arc(x0 * k, y0 * k, s.size * k / 2, 0, Math.PI * 2); ctx.fill(); return; }
+  ctx.moveTo(x0 * k, y0 * k);
+  for (const [x, y] of s.points.slice(1)) ctx.lineTo(x * k, y * k);
+  ctx.stroke();
+}
+
+/** A soft shadow under everything opaque that is already on the canvas. */
+function castShadow(ctx, w, h) {
+  const copy = newCanvas(w, h);
+  copy.getContext('2d').drawImage(ctx.canvas, 0, 0);
+  const u = Math.min(w, h);
+  ctx.save();
+  ctx.globalCompositeOperation = 'destination-over';
+  // Only the shadow lands on the canvas; the picture casting it is drawn outside
+  ctx.shadowColor = 'rgba(0,0,0,.38)';
+  ctx.shadowBlur = u * 0.045;
+  ctx.shadowOffsetX = w * 2;
+  ctx.shadowOffsetY = u * 0.022;
+  ctx.drawImage(copy, -w * 2, 0);
+  ctx.restore();
+}
+
+/**
+ * Fill the area behind the picture. doc.backdrop is one of
+ *   {type: 'color', color}, {type: 'gradient', from, to, angle}, {type: 'image', asset},
+ *   {type: 'blur', amount}  (the photo itself, out of focus)
+ */
+function drawBackdrop(ctx, doc, region, w, h, adjust) {
+  const b = doc.backdrop;
+  ctx.save();
+  ctx.globalCompositeOperation = 'destination-over';
+  if (b.type === 'color') { ctx.fillStyle = b.color; ctx.fillRect(0, 0, w, h); }
+  if (b.type === 'gradient') {
+    const a = (b.angle ?? 135) * Math.PI / 180, dx = Math.cos(a), dy = Math.sin(a);
+    const l = (Math.abs(dx) * w + Math.abs(dy) * h) / 2;
+    const g = ctx.createLinearGradient(w / 2 - dx * l, h / 2 - dy * l, w / 2 + dx * l, h / 2 + dy * l);
+    g.addColorStop(0, b.from); g.addColorStop(1, b.to);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  }
+  const asset = b.type === 'image' && doc.assets.get(b.asset);
+  if (asset) {
+    const s = Math.max(w / asset.w, h / asset.h);
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(asset.bitmap, (w - asset.w * s) / 2, (h - asset.h * s) / 2, asset.w * s, asset.h * s);
+  }
+  if (b.type === 'blur') {
+    const k = Math.min(1, 480 / Math.max(w, h));
+    const c = newCanvas(w * k, h * k);
+    const cx = c.getContext('2d', { willReadFrequently: true });
+    drawOriented(cx, doc, doc.preview, doc.preview.width / doc.naturalWidth, region, c.width, c.height);
+    const img = cx.getImageData(0, 0, c.width, c.height);
+    if (adjust && doc.hasAdjustments) applyAdjustments(img, doc.adjustments, c.width / region.w);
+    boxBlurRGBA(img.data, c.width, c.height, Math.max(1, Math.round((b.amount ?? 0.4) * 0.06 * Math.min(c.width, c.height))), 3);
+    cx.putImageData(img, 0, 0);
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(c, 0, 0, w, h);
+  }
+  ctx.restore();
 }
 
 // ─── Encoding ─────────────────────────────────────────────────────────────────
@@ -292,7 +435,28 @@ export async function exportDoc(doc, o) {
     const app1 = cleanExifSegment(doc.sourceBytes, { keepGps: meta === 'all', width, height });
     if (app1) bytes = insertApp1(bytes, app1);
   }
+  if (doc.dpi) bytes = setDpi(bytes, o.format, Math.round(doc.dpi * width / doc.cropPx().w));
   return { bytes, width, height, mime: FORMATS[o.format].mime, canvas };
+}
+
+/** Write the print resolution into a JPEG (JFIF header) or PNG (pHYs chunk), so it prints at its real size. */
+export function setDpi(b, format, dpi) {
+  if (format === 'jpeg' && b[2] === 0xff && b[3] === 0xe0 && b[6] === 0x4a) {
+    b[13] = 1; b[14] = b[16] = dpi >> 8; b[15] = b[17] = dpi & 255;
+  }
+  if (format === 'png') {
+    const chunk = new Uint8Array(21), dv = new DataView(chunk.buffer);
+    const ppm = Math.round(dpi / 0.0254);
+    dv.setUint32(0, 9); chunk.set([0x70, 0x48, 0x59, 0x73], 4);
+    dv.setUint32(8, ppm); dv.setUint32(12, ppm); chunk[16] = 1;
+    let crc = -1;
+    for (let i = 4; i < 17; i++) { crc ^= chunk[i]; for (let k = 0; k < 8; k++) crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0); }
+    dv.setUint32(17, ~crc >>> 0);
+    const out = new Uint8Array(b.length + 21);        // right after the 8-byte signature and the 25-byte IHDR
+    out.set(b.subarray(0, 33)); out.set(chunk, 33); out.set(b.subarray(33), 54);
+    return out;
+  }
+  return b;
 }
 
 /** Smallest JPEG/WebP quality whose file is at most targetBytes (binary search). */

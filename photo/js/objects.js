@@ -1,5 +1,5 @@
 // objects.js
-// Overlays on the photo: text, rectangle, ellipse, arrow, freehand pen,
+// Overlays on the photo: pictures and photo frames, text, rectangle, ellipse, arrow, freehand pen,
 // blur and pixelate boxes, and the watermark. Drawing, measuring and hit testing.
 //
 // A "mapping" M describes where the oriented image lands on a target canvas:
@@ -8,7 +8,7 @@
 //   k        target pixels per oriented pixel
 //   w, h     target canvas size (the output frame)
 
-import { boxBlurRGBA, pixelate } from './pixels.js';
+import { applyAdjustments, boxBlurRGBA, pixelate } from './pixels.js';
 
 export const FONTS = [
   ['sans', 'Sans serif', '-apple-system, "Segoe UI", system-ui, Roboto, "Helvetica Neue", Arial, sans-serif'],
@@ -17,15 +17,28 @@ export const FONTS = [
   ['round', 'Rounded', 'ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", "Varela Round", sans-serif'],
   ['mono', 'Monospace', 'ui-monospace, "SF Mono", Menlo, Consolas, "Courier New", monospace'],
   ['hand', 'Handwriting', '"Segoe Print", "Bradley Hand", "Comic Sans MS", "Chalkboard SE", cursive'],
+  // Shipped with the app (vendor/fonts, declared in photo.css), used by the templates
+  ['poppins', 'Poppins', '"PS Poppins", system-ui, sans-serif'],
+  ['bebas', 'Bebas Neue', '"PS Bebas", Impact, sans-serif'],
+  ['dmserif', 'DM Serif Display', '"PS DM Serif", Georgia, serif'],
+  ['pacifico', 'Pacifico', '"PS Pacifico", cursive'],
 ];
+
+/** Load the shipped fonts among the given font ids, so canvas text uses them from the first frame. */
+export async function loadFonts(ids) {
+  const own = { poppins: 'PS Poppins', bebas: 'PS Bebas', dmserif: 'PS DM Serif', pacifico: 'PS Pacifico' };
+  await Promise.all([...new Set(ids)].filter(id => own[id]).flatMap(id => [400, 700].map(w =>
+    document.fonts.load(`${w} 20px "${own[id]}"`, 'aäčł').catch(() => {}))));
+}
+
 export const fontStack = id => (FONTS.find(f => f[0] === id) || FONTS[0])[2];
 
 export const TYPE_NAMES = {
-  text: 'Text', rect: 'Rectangle', ellipse: 'Ellipse', arrow: 'Arrow', pen: 'Drawing',
+  image: 'Photo', text: 'Text', rect: 'Rectangle', ellipse: 'Ellipse', arrow: 'Arrow', pen: 'Drawing',
   redactBlur: 'Blur', redactPixelate: 'Pixelate', watermark: 'Watermark',
 };
 export const TYPE_ICONS = {
-  text: 'text', rect: 'rect', ellipse: 'ellipse', arrow: 'arrow', pen: 'pen',
+  image: 'photo', text: 'text', rect: 'rect', ellipse: 'ellipse', arrow: 'arrow', pen: 'pen',
   redactBlur: 'blur', redactPixelate: 'pixelate', watermark: 'watermark',
 };
 
@@ -73,7 +86,7 @@ export function layoutText(o, doc) {
     lines.push(line);
   }
   const widths = lines.map(l => ctx.measureText(l).width * scale);
-  const lineH = o.size * 1.22;
+  const lineH = o.size * (o.lh || 1.22);
   return { lines, widths, lineH, width: Math.max(0, ...widths), height: lines.length * lineH };
 }
 
@@ -133,15 +146,15 @@ export function resizeTo(o, ob, nb, doc) {
  * @param {object} M  mapping from makeMapping
  * @param {{skip?: string, noWatermark?: boolean}} opts
  */
-export function drawObjects(ctx, doc, M, { skip, noWatermark } = {}) {
+export function drawObjects(ctx, doc, M, { skip, noWatermark, adjust = true, placeholders = false } = {}) {
   for (const o of doc.objects) {
     if (o.hidden || o.id === skip || (noWatermark && o.type === 'watermark')) continue;
     ctx.save();
-    try { drawObject(ctx, o, doc, M); } finally { ctx.restore(); }
+    try { drawObject(ctx, o, doc, M, { adjust, placeholders }); } finally { ctx.restore(); }
   }
 }
 
-export function drawObject(ctx, o, doc, M) {
+export function drawObject(ctx, o, doc, M, opts = {}) {
   ctx.globalAlpha = o.opacity ?? 1;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
@@ -153,7 +166,7 @@ export function drawObject(ctx, o, doc, M) {
       const lw = o.width * M.unit;
       ctx.beginPath();
       if (o.type === 'rect') {
-        const r = Math.min(Math.abs(w), Math.abs(h)) * 0.04;
+        const r = Math.min(Math.abs(w), Math.abs(h)) * (o.radius ?? 0.04);
         ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h);
       } else ctx.ellipse(x + w / 2, y + h / 2, Math.abs(w / 2), Math.abs(h / 2), 0, 0, Math.PI * 2);
       if (o.fill) { ctx.fillStyle = o.fill; ctx.fill(); }
@@ -193,11 +206,125 @@ export function drawObject(ctx, o, doc, M) {
       ctx.stroke();
       break;
     }
+    case 'image': drawImageObject(ctx, o, doc, M, opts); break;
     case 'text': drawText(ctx, o, doc, M); break;
     case 'redactBlur':
     case 'redactPixelate': drawRedact(ctx, o, M); break;
     case 'watermark': drawWatermark(ctx, o, doc, M); break;
   }
+}
+
+// ─── Pictures and photo frames ────────────────────────────────────────────────
+//
+// {type: 'image', asset, x, y, w, h, fit: 'cover'|'contain', zoom, px, py, rot, flipH, flipV,
+//  shape: 'rect'|'ellipse'|'arch', radius, angle, polaroid, shadow, slot}
+// px and py (−1…1) say which part of the picture shows inside the frame. A slot is a
+// frame that belongs to a template: dragging it moves the picture, not the frame.
+// Without an asset the frame is empty and only drawn on screen.
+
+/** The picture area inside the frame, leaving room for a polaroid border. All in the units of w and h. */
+function photoArea(o, w, h) {
+  if (!o.polaroid) return { x: 0, y: 0, w, h };
+  const m = Math.min(w, h) * 0.06;
+  return { x: m, y: m, w: w - 2 * m, h: h - m * 4.2 };
+}
+
+/** Where the picture lands in its area: size and centre offset, plus how far it can move (ox, oy). */
+export function placePicture(o, asset, w, h) {
+  const side = (o.rot || 0) % 180 !== 0;
+  const iw = side ? asset.h : asset.w, ih = side ? asset.w : asset.h;
+  const s = (o.fit === 'contain' ? Math.min(w / iw, h / ih) : Math.max(w / iw, h / ih)) * (o.zoom || 1);
+  const ox = Math.abs(iw * s - w) / 2, oy = Math.abs(ih * s - h) / 2;
+  return { s, ox, oy, dx: (o.px || 0) * ox, dy: (o.py || 0) * oy };
+}
+
+/** Shift the picture inside its frame by fractions of the design (dragging a slot). */
+export function panPicture(o, doc, du, dv) {
+  const asset = doc.assets.get(o.asset);
+  if (!asset) return;
+  const { W, H } = doc.oriented;
+  const area = photoArea(o, o.w * W, o.h * H);
+  const p = placePicture(o, asset, area.w, area.h);
+  const a = -(o.angle || 0) * Math.PI / 180;
+  const x = du * W, y = dv * H;
+  const clamp = v => Math.max(-1, Math.min(1, v));
+  if (p.ox > 0.5) o.px = clamp((o.px || 0) + (x * Math.cos(a) - y * Math.sin(a)) / p.ox);
+  if (p.oy > 0.5) o.py = clamp((o.py || 0) + (x * Math.sin(a) + y * Math.cos(a)) / p.oy);
+}
+
+function shapePath(ctx, o, x, y, w, h) {
+  ctx.beginPath();
+  if (o.shape === 'ellipse') ctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
+  else if (o.shape === 'arch') { const r = Math.min(w / 2, h); ctx.roundRect(x, y, w, h, [r, r, 0, 0]); }
+  else ctx.roundRect(x, y, w, h, Math.min(w, h) * (o.radius || 0) / 2);
+}
+
+function drawImageObject(ctx, o, doc, M, { adjust, placeholders }) {
+  const asset = o.asset ? doc.assets.get(o.asset) : null;
+  if (!asset && !placeholders) return;
+  const w = Math.abs(o.w * M.W * M.k), h = Math.abs(o.h * M.H * M.ky);
+  if (w < 1 || h < 1) return;
+  const [x, y] = px(M, o.x, o.y);
+  ctx.translate(x + w / 2, y + h / 2);
+  ctx.rotate((o.angle || 0) * Math.PI / 180);
+  if (o.shadow) {
+    ctx.shadowColor = 'rgba(0,0,0,.36)';
+    ctx.shadowBlur = M.unit * 0.03;
+    ctx.shadowOffsetY = M.unit * 0.012;
+  }
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(pictureLayer(o, asset, doc, w, h, M, adjust), -w / 2, -h / 2, w, h);
+}
+
+/** The finished frame on its own canvas. Kept per overlay while nothing in it changes. */
+function pictureLayer(o, asset, doc, w, h, M, adjust) {
+  const adj = adjust && doc.template && doc.hasAdjustments ? doc.adjustments : null;
+  const { x, y, hidden, angle, shadow, opacity, id, ...look } = o;
+  const key = JSON.stringify([Math.round(w), Math.round(h), look, adj]);
+  doc.layers ||= new Map();
+  const hit = doc.layers.get(id);
+  if (hit?.key === key) return hit.canvas;
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h));
+  const ctx = c.getContext('2d', { willReadFrequently: !!adj });
+  const cw = c.width, ch = c.height;
+  if (o.polaroid) { ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, cw, ch); }
+  const a = photoArea(o, cw, ch);
+  if (!asset) drawPlaceholder(ctx, o, a);
+  else {
+    const p = placePicture(o, asset, a.w, a.h);
+    ctx.save();
+    if (o.fit !== 'contain' || o.shape || o.radius) { shapePath(ctx, o, a.x, a.y, a.w, a.h); ctx.clip(); }
+    ctx.imageSmoothingQuality = 'high';
+    ctx.translate(a.x + a.w / 2 + p.dx, a.y + a.h / 2 + p.dy);
+    ctx.scale(o.flipH ? -1 : 1, o.flipV ? -1 : 1);
+    ctx.rotate((o.rot || 0) * Math.PI / 180);
+    ctx.drawImage(asset.bitmap, -asset.w * p.s / 2, -asset.h * p.s / 2, asset.w * p.s, asset.h * p.s);
+    ctx.restore();
+    if (adj) {
+      const r = [Math.floor(a.x), Math.floor(a.y), Math.ceil(a.w), Math.ceil(a.h)];
+      const img = ctx.getImageData(...r);
+      applyAdjustments(img, adj, 1);
+      ctx.putImageData(img, r[0], r[1]);
+    }
+  }
+  // Full-size exports are not kept: they would hold a lot of memory for one use
+  if (M.w * M.h < 6e6) doc.layers.set(id, { key, canvas: c });
+  return c;
+}
+
+function drawPlaceholder(ctx, o, a) {
+  ctx.save();
+  shapePath(ctx, o, a.x, a.y, a.w, a.h);
+  ctx.clip();
+  ctx.fillStyle = '#cfd6dc';
+  ctx.fillRect(a.x, a.y, a.w, a.h);
+  const s = Math.min(a.w, a.h) * 0.16, cx = a.x + a.w / 2, cy = a.y + a.h / 2;
+  ctx.fillStyle = 'rgba(255,255,255,.92)';
+  ctx.beginPath(); ctx.arc(cx, cy, s, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#0d9488'; ctx.lineWidth = Math.max(1, s * 0.16); ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(cx - s * 0.45, cy); ctx.lineTo(cx + s * 0.45, cy); ctx.moveTo(cx, cy - s * 0.45); ctx.lineTo(cx, cy + s * 0.45); ctx.stroke();
+  ctx.restore();
 }
 
 function drawText(ctx, o, doc, M) {
@@ -325,7 +452,7 @@ function isLight(hex = '#fff') {
 export function hitTest(doc, fx, fy, tol) {
   for (let i = doc.objects.length - 1; i >= 0; i--) {
     const o = doc.objects[i];
-    if (o.hidden || o.type === 'watermark') continue;
+    if (o.hidden || o.locked || o.type === 'watermark') continue;
     if (hits(o, doc, fx, fy, tol)) return o;
   }
   return null;
@@ -342,6 +469,13 @@ function hits(o, doc, fx, fy, tol) {
     return false;
   }
   const b = bounds(o, doc);
+  if (o.angle) {
+    // Tilted pictures: test in the frame's own direction
+    const a = -o.angle * Math.PI / 180, cx = (b.x + b.w / 2) * W, cy = (b.y + b.h / 2) * H;
+    const x = fx * W - cx, y = fy * H - cy;
+    fx = (cx + x * Math.cos(a) - y * Math.sin(a)) / W;
+    fy = (cy + x * Math.sin(a) + y * Math.cos(a)) / H;
+  }
   const x0 = Math.min(b.x, b.x + b.w), x1 = Math.max(b.x, b.x + b.w), y0 = Math.min(b.y, b.y + b.h), y1 = Math.max(b.y, b.y + b.h);
   const inside = fx >= x0 - tol && fx <= x1 + tol && fy >= y0 - tol * W / H && fy <= y1 + tol * W / H;
   if (!inside) return false;

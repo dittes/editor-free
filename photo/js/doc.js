@@ -7,6 +7,12 @@
 // Coordinates: overlays and the crop live in the "oriented" image, i.e. the
 // original after rotation and flips, as fractions (0–1) of its width and height.
 // Sizes (font size, stroke width) are fractions of the oriented image's shorter side.
+//
+// Cutout mask, brush strokes and retouched patches belong to the original pixels, so
+// they are stored in the un-rotated photo and follow it through rotate, flip and crop.
+//
+// A design made from a template is a PhotoDoc too: its "photo" is an empty canvas
+// (doc.template is set) and the pictures are image overlays on top of it.
 
 import { decodeImage, sniffMime } from './ops.js';
 
@@ -37,6 +43,10 @@ export class PhotoDoc extends EventTarget {
     this.assets = new Map();      // images used by overlays (image watermark)
     this.fileHandle = null;
     this.recentId = null;
+    this.template = null;         // {id, kind} for designs made from a template
+    this.initial = null;          // the state "Revert to original" goes back to (templates)
+    this.guide = null;            // on-screen guide (passport photo), never exported
+    this.dpi = 0;                 // print resolution written into the file, 0 = none
     this.dirty = false;
     this.past = [];
     this.future = [];
@@ -53,6 +63,10 @@ export class PhotoDoc extends EventTarget {
     this.adjustments = { ...ADJUST_DEFAULTS };
     this.objects = [];
     this.meta = 'noGps';          // metadata on save: 'noGps' | 'all' | 'none'
+    this.cutout = null;           // {asset, strokes: [{mode: 'keep'|'erase', size, points}], shadow}
+    this.patches = [];            // retouched areas: [{asset, x, y, w, h}] in original pixels
+    this.backdrop = null;         // what shows behind transparent areas, see drawBackdrop in ops.js
+    this.collage = null;          // {gap, radius} for collage templates
   }
 
   static async open(bytes, name) {
@@ -71,6 +85,20 @@ export class PhotoDoc extends EventTarget {
   static async fromBlob(blob, name) {
     return PhotoDoc.open(new Uint8Array(await blob.arrayBuffer()), name);
   }
+
+  /** A design on an empty canvas of the given size (see templates.js). */
+  static async blank(w, h, name) {
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    c.getContext('2d');
+    const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+    const doc = await PhotoDoc.fromBlob(blob, name);
+    doc.exif = {};
+    return doc;
+  }
+
+  /** Back to the untouched photo, or to the template as it was opened. */
+  revert() { this.reset(); if (this.initial) this.restore(this.initial); }
 
   destroy() {
     this.bitmap?.close?.();
@@ -118,12 +146,26 @@ export class PhotoDoc extends EventTarget {
     return id;
   }
 
+  /** Whether the finished picture has transparent areas because of an edit. */
+  get isTransparent() { return !this.backdrop && !!(this.cutout || this.template); }
+
+  /** Oriented fractions → original pixels (undoes rotation and flips). */
+  toNatural(u, v) {
+    const { W, H } = this.oriented;
+    let x = u * W - W / 2, y = v * H - H / 2;
+    if (this.flipH) x = -x;
+    if (this.flipV) y = -y;
+    const a = -this.rotation * Math.PI / 180, c = Math.round(Math.cos(a)), s = Math.round(Math.sin(a));
+    return [x * c - y * s + this.naturalWidth / 2, x * s + y * c + this.naturalHeight / 2];
+  }
+
   // ─── Undo / redo ────────────────────────────────────────────────────────────
 
   snapshot() {
     return structuredClone({
       crop: this.crop, rotation: this.rotation, flipH: this.flipH, flipV: this.flipV, scale: this.scale,
       adjustments: this.adjustments, objects: this.objects, meta: this.meta,
+      cutout: this.cutout, patches: this.patches, backdrop: this.backdrop, collage: this.collage,
     });
   }
 
@@ -204,7 +246,14 @@ export class PhotoDoc extends EventTarget {
     const mapRect = r => mapRectRotate(r, dir);
     this.crop = mapRect(this.crop);
     this.scale = { x: this.scale.y, y: this.scale.x };
-    for (const o of this.objects) transformObject(o, map, mapRect, { W, H, W2: H, H2: W });
+    for (const o of this.objects) {
+      transformObject(o, map, mapRect, { W, H, W2: H, H2: W });
+      if (o.type === 'image') {
+        o.rot = ((((o.rot || 0) + (!!o.flipH !== !!o.flipV ? -dir : dir) * 90) % 360) + 360) % 360;
+        [o.px, o.py] = dir > 0 ? [-(o.py || 0), o.px || 0] : [o.py || 0, -(o.px || 0)];
+        delete o.cell;
+      }
+    }
   }
 
   flip(horizontal) {
@@ -213,7 +262,14 @@ export class PhotoDoc extends EventTarget {
     const map = horizontal ? (x, y) => [1 - x, y] : (x, y) => [x, 1 - y];
     const mapRect = r => horizontal ? { ...r, x: 1 - r.x - r.w } : { ...r, y: 1 - r.y - r.h };
     this.crop = mapRect(this.crop);
-    for (const o of this.objects) transformObject(o, map, mapRect, { W, H, W2: W, H2: H });
+    for (const o of this.objects) {
+      transformObject(o, map, mapRect, { W, H, W2: W, H2: H });
+      if (o.type === 'image') {
+        if (horizontal) { o.flipH = !o.flipH; o.px = -(o.px || 0); } else { o.flipV = !o.flipV; o.py = -(o.py || 0); }
+        o.angle = -(o.angle || 0);
+        delete o.cell;
+      }
+    }
   }
 }
 
