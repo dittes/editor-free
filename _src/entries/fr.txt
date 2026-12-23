@@ -92,7 +92,7 @@ S: Choisissez le format de page : A4, Letter ou la taille de l'image.
 S: Triez les pages si besoin et enregistrez le PDF.
 F: Les photos prises de côté sont remises à l'endroit.
 F: Vous pouvez ajouter du texte, une signature ou des numéros de page avant d'enregistrer.
-F: La reconnaissance de texte (OCR), en anglais et en allemand, permet de chercher dans les pages numérisées.
+F: La reconnaissance de texte (OCR), en français, anglais, allemand, espagnol, tchèque et polonais, permet de chercher dans les pages numérisées.
 F: Si le PDF devient trop lourd, compressez-le dans la même fenêtre.
 Q: Puis-je mettre plusieurs images dans un seul PDF ?
 A: Oui, choisissez-les toutes en une fois. Chaque image a sa propre page.
