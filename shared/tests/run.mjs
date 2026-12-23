@@ -111,6 +111,7 @@ for (const app of suites) {
   const URL_ = `${ORIGIN}/${app}/`;
   const env = { ...process.env, APP: app, URL: URL_, OUT, ORIGIN, CHROMIUM, PLAYWRIGHT, NODE_PATH: modules, PYTHONIOENCODING: 'utf-8', PYTHONUNBUFFERED: '1' };
   if (app === 'photo') env.CHROME = CHROMIUM;
+  if (process.platform === 'linux' && !/utf-?8/i.test(env.LC_ALL || env.LC_CTYPE || env.LANG || '')) env.LC_ALL = 'C.UTF-8';   // else Chromium can't write names with accents
   for (const [i, command] of SUITES[app].entries()) {
     const shown = command.replaceAll('$APP', app), t0 = Date.now();
     console.log(ci ? `::group::${shown}` : `\n── ${shown}`);

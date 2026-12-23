@@ -3,16 +3,19 @@
 // SECTIONS=open,edit,save,password,extract,check,add,files,big,phone limits the run. The browser's private file system stands in for the file dialogs.
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 const require = createRequire(import.meta.url);
 let pw; try { pw = require('playwright'); } catch { pw = require('/opt/node22/lib/node_modules/playwright'); }
 const url = process.argv[2] || 'http://localhost:8140/archive/', dir = process.argv[3] || '/tmp/arc';
 fs.mkdirSync(`${dir}/out`, { recursive: true });
-// The full browser: Playwright's small headless shell crashes when a page saves over a file in the private file system
-const browser = await pw.chromium.launch({ channel: 'chromium' });
+const browser = await pw.chromium.launch();
 let passed = 0; const failed = [];
 
 async function section(name, fn, { pickers = false, ...opts } = {}) {
-  const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 }, locale: 'en-GB', acceptDownloads: true, ...opts }), page = await ctx.newPage(), log = [], errors = [];
+  const options = { viewport: { width: 1400, height: 900 }, locale: 'en-GB', acceptDownloads: true, ...opts };
+  // A normal profile where files are remembered: in a private window Chromium 153 crashes when it reads such a file handle back from IndexedDB
+  const ctx = pickers ? await pw.chromium.launchPersistentContext(fs.mkdtempSync(path.join(os.tmpdir(), 'archive-')), options) : await browser.newContext(options), page = await ctx.newPage(), log = [], errors = [];
   page.setDefaultTimeout(8000);
   await ctx.addInitScript(on => {
     if (!on) { delete window.showSaveFilePicker; delete window.showOpenFilePicker; delete window.showDirectoryPicker; return; }

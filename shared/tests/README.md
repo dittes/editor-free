@@ -12,7 +12,7 @@ On every pull request `.github/workflows/tests.yml` does the same for the editor
 
 - `site.mjs` always runs. It needs no browser: scripts parse, offline file lists and imports point to real files, and the generated pages match `_src`.
 - A new editor gets one line in `SUITES` in `run.mjs`. `site.mjs` fails until it is there.
-- The log ends with the browser's last messages when a command fails. If the browser itself closed, try `chromium.launch({ channel: 'chromium' })`: Playwright's default headless shell crashes in some cases that Chrome handles, such as saving over a file in the private file system.
+- The log ends with the browser's last messages when a command fails. If the browser itself closed there: Playwright's pages are private windows, and in those Chromium 153 crashes when a page reads a file handle of the private file system back from IndexedDB. `archive/tests/run.mjs` uses a normal profile for that.
 - Tests that only measure time or depend on fonts of one computer are not stable there; give waits a condition instead of a fixed time.
 
 # Testing in Firefox and in Safari's engine
