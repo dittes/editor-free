@@ -77,7 +77,7 @@ export class Sidebar {
     if (!doc) { view.replaceChildren(); return; }
     const rows = [...doc.objects].reverse().map(o => {
       const on_ = state.selection?.objId === o.id;
-      const label = o.type === 'text' ? (o.text || t('Text')).split('\n')[0].slice(0, 40) : t(describe(o));
+      const label = o.type === 'image' && !o.asset ? t('Empty frame') : o.type === 'text' ? (o.text || t('Text')).split('\n')[0].slice(0, 40) : t(describe(o));
       const row = el(`div.layer${on_ ? '.on' : ''}${o.hidden ? '.off' : ''}`, { draggable: 'true', dataset: { id: o.id }, title: label },
         el('span.layer-icon', { html: icon(TYPE_ICONS[o.type] || 'layers', 16) }),
         el('span.layer-name', label),
@@ -108,7 +108,7 @@ export class Sidebar {
     });
     const base = el(`div.layer.base${!state.selection ? '.on' : ''}`, { onclick: () => select(null) },
       el('span.layer-thumb', this.photoThumb()),
-      el('span.layer-name', t('Photo')),
+      el('span.layer-name', t(doc.template ? 'Background' : 'Photo')),
       doc.hasAdjustments ? el('span.layer-badge', { 'data-tip': 'Adjusted', html: icon('sliders', 13) }) : null);
     view.replaceChildren(el('div.layers',
       ...rows,

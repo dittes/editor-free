@@ -18,6 +18,7 @@ import { Inspector, FONT_SIZES } from './inspector.js';
 import { present, isPresenting } from './presenter.js';
 import { slidePNG } from './render.js';
 import { resolveColor } from './themes.js';
+import { isVideoFile, releaseUnused } from './media.js';
 import * as tools from './tools.js';
 import * as ops from './ops.js';
 import * as recent from './recent.js';
@@ -129,6 +130,7 @@ async function closeDoc(doc, { force = false } = {}) {
   if (state.active === doc) { state.active = null; activate(state.docs[Math.min(i, state.docs.length - 1)] || null); }
   else renderChrome();
   doc.destroy();
+  releaseUnused([...state.docs.flatMap(d => [d.snapshot(), ...d.undoStack.map(s => s.snap), ...d.redoStack.map(s => s.snap)]), JSON.stringify(state.clipboard) || '']);
   return true;
 }
 
@@ -136,6 +138,7 @@ async function closeDoc(doc, { force = false } = {}) {
 
 async function openFile(file, { handle = null, recentId = null, background = false } = {}) {
   if (/^image\//.test(file.type) && state.active) { tools.insertImages([file]); return state.active; }
+  if (isVideoFile(file) && state.active) { tools.insertVideos([file]); return state.active; }
   const existing = handle && (await findOpenByHandle(handle));
   if (existing) { if (!background) activate(existing); return existing; }
   const p = progress('Opening…');
@@ -520,6 +523,7 @@ function presentFrom(i = 0, presenterView = false) {
   const doc = D();
   if (!doc) return;
   finishEditing();
+  viewer.stopPreview();
   present(doc, { from: i, presenterView });
 }
 
@@ -532,6 +536,7 @@ function setTool(tool) {
 on('tool', () => updateToolbar());
 on('insert', ({ kind, at, replace }) => {
   if (kind === 'image') tools.insertImages(null, { replace, at });
+  if (kind === 'video') tools.insertVideos(null, { replace, at });
   if (kind === 'table') tools.tableDialog();
   if (kind === 'chart') tools.chartDialog();
 });
@@ -718,6 +723,7 @@ function menus() {
       { label: 'Text box', icon: 'text', key: 'T', action: insertTextBox, disabled: noDoc },
       { label: 'Shape', icon: 'shapes', submenu: shapeItems(), disabled: noDoc },
       { label: 'Image…', icon: 'image', action: () => tools.insertImages(), disabled: noDoc },
+      { label: 'Video…', icon: 'video', action: () => tools.insertVideos(), disabled: noDoc },
       { label: 'Table…', icon: 'table', action: () => tools.tableDialog(), disabled: noDoc },
       { label: 'Chart…', icon: 'chartBar', action: () => tools.chartDialog(), disabled: noDoc },
     ]],
@@ -820,6 +826,7 @@ const TOOLBAR = [
   { id: 'tool-text', icon: 'text', tip: 'Text box', key: 'T', run: () => setTool('text') },
   { id: 'tool-shape', icon: 'shapes', tip: 'Shapes', menu: shapeItems },
   { id: 'tool-image', icon: 'image', tip: 'Image', run: () => tools.insertImages() },
+  { id: 'tool-video', icon: 'video', tip: 'Video', run: () => tools.insertVideos(), desk: true },
   { id: 'tool-table', icon: 'table', tip: 'Table', run: () => tools.tableDialog(), desk: true },
   { id: 'tool-chart', icon: 'chartBar', tip: 'Chart', run: () => tools.chartDialog() },
   '|',
@@ -967,6 +974,8 @@ on('ctxmenu', ({ x, y, kind }) => {
       one?.type === 'table' ? { label: 'Edit table', icon: 'table', key: 'Enter', action: () => viewer.startEdit(one.id) } : null,
       one?.type === 'chart' ? { label: 'Edit chart…', icon: 'chartBar', action: () => tools.chartDialog({ id: one.id }) } : null,
       one?.type === 'image' || one?.role === 'image' ? { label: 'Replace image…', icon: 'image', action: () => tools.insertImages(null, { replace: one.id }) } : null,
+      one?.type === 'video' && one.playable ? { label: 'Play or pause', icon: 'video', key: 'Enter', action: () => viewer.togglePreview(one.id) } : null,
+      one?.type === 'video' ? { label: 'Replace video…', icon: 'video', action: () => tools.insertVideos(null, { replace: one.id }) } : null,
       { label: 'Order', icon: 'layers', submenu: orderItems() },
       { label: 'Align', icon: 'alignObjCenter', submenu: alignItems() },
     ], x, y);
@@ -985,6 +994,7 @@ on('ctxmenu', ({ x, y, kind }) => {
     { label: 'Insert', icon: 'plus', submenu: [
       { label: 'Text box', icon: 'text', action: insertTextBox },
       { label: 'Image…', icon: 'image', action: () => tools.insertImages() },
+      { label: 'Video…', icon: 'video', action: () => tools.insertVideos() },
       { label: 'Table…', icon: 'table', action: () => tools.tableDialog() },
       { label: 'Chart…', icon: 'chartBar', action: () => tools.chartDialog() },
     ] },
@@ -1057,7 +1067,7 @@ function showShortcuts() {
   const groups = [
     ['Editing', [['Enter', 'Edit the selected text'], ['Escape', 'Stop editing / deselect'], ['Tab', 'Select the next object'], ['←↑→↓', 'Nudge by 1 px'], ['Shift+←↑→↓', 'Nudge by 10 px'], ['Delete', 'Delete'], ['Mod+D', 'Duplicate'], ['Mod+A', 'Select all'], ['Mod+B', 'Bold'], ['Mod+I', 'Italic'], ['Mod+U', 'Underline'], ['Shift+drag', 'Keep proportions / straight lines']]],
     ['Slides', [['Mod+M', 'New slide'], ['PageDown', 'Next slide'], ['PageUp', 'Previous slide'], ['Mod+]', 'Bring forward'], ['Mod+[', 'Send backward'], ['Mod+=', 'Zoom in'], ['Mod+-', 'Zoom out'], ['Mod+0', 'Fit slide'], ['Mod+Z', 'Undo'], [isMac ? 'Mod+Shift+Z' : 'Mod+Y', 'Redo'], ['Mod+S', 'Save'], ['Mod+P', 'Print'], ['Mod+Alt+P', 'Export PDF']]],
-    ['Slideshow', [['F5', 'Present from the beginning'], ['Shift+F5', 'Present from this slide'], ['→ Space', 'Next'], ['← Backspace', 'Previous'], ['B', 'Black screen'], ['W', 'White screen'], ['S', 'Presenter view'], ['1 2 Enter', 'Go to slide 12'], ['Escape', 'End the slideshow']]],
+    ['Slideshow', [['F5', 'Present from the beginning'], ['Shift+F5', 'Present from this slide'], ['→ Space', 'Next'], ['← Backspace', 'Previous'], ['B', 'Black screen'], ['W', 'White screen'], ['S', 'Presenter view'], ['K', 'Play or pause the video'], ['1 2 Enter', 'Go to slide 12'], ['Escape', 'End the slideshow']]],
   ];
   const label = k => (/^(Mod|Shift|Alt|Ctrl)\+/.test(k) && !/[←→]|drag/.test(k) ? keyLabel(k) : k.replace('Shift+', isMac ? '⇧' : `${t('Shift')}+`).replace('Mod+', isMac ? '⌘' : `${t('Ctrl')}+`).replace('drag', t('drag')));
   dialog({
@@ -1157,7 +1167,7 @@ async function renderStart() {
   let depth = 0;
   const hint = $('#dropHint');
   const hasFiles = e => [...(e.dataTransfer?.types || [])].includes('Files');
-  addEventListener('dragenter', e => { if (!hasFiles(e)) return; depth++; document.body.classList.add('dragging-files'); hint.firstChild.textContent = state.active ? t('Drop presentations to open them, or images to add them to this slide') : t('Drop to open'); });
+  addEventListener('dragenter', e => { if (!hasFiles(e)) return; depth++; document.body.classList.add('dragging-files'); hint.firstChild.textContent = state.active ? t('Drop presentations to open them, or pictures and videos to add them to this slide') : t('Drop to open'); });
   addEventListener('dragleave', e => { if (!hasFiles(e)) return; depth = Math.max(0, depth - 1); if (!depth) document.body.classList.remove('dragging-files'); });
   addEventListener('dragover', e => { if (hasFiles(e)) e.preventDefault(); });
   addEventListener('drop', async e => {
@@ -1166,15 +1176,18 @@ async function renderStart() {
     depth = 0; document.body.classList.remove('dragging-files');
     const files = [...e.dataTransfer.files];
     const images = files.filter(f => f.type.startsWith('image/'));
-    const decks = files.filter(f => !f.type.startsWith('image/'));
-    if (images.length && state.active) {
-      const at = viewer.toSlide(e.clientX, e.clientY);
-      tools.insertImages(images, { at: at.x >= 0 && at.x <= 1 && at.y >= 0 && at.y <= 1 ? at : null });
+    const videos = state.active ? files.filter(isVideoFile) : [];
+    const decks = files.filter(f => !f.type.startsWith('image/') && !videos.includes(f));
+    if ((images.length || videos.length) && state.active) {
+      const p = viewer.toSlide(e.clientX, e.clientY);
+      const at = p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1 ? p : null;
+      if (images.length) tools.insertImages(images, { at });
+      if (videos.length) tools.insertVideos(videos, { at });
     }
     if (!decks.length) return;
     const handles = [];
     for (const item of e.dataTransfer.items || []) {
-      if (item.kind !== 'file' || item.type.startsWith('image/')) continue;
+      if (item.kind !== 'file' || item.type.startsWith('image/') || (state.active && item.type.startsWith('video/'))) continue;
       try { handles.push(item.getAsFileSystemHandle ? await item.getAsFileSystemHandle() : null); } catch { handles.push(null); }
     }
     openFiles(decks, handles.length === decks.length ? handles : []);
@@ -1259,6 +1272,8 @@ document.addEventListener('paste', e => {
   e.preventDefault();
   const files = [...(e.clipboardData?.files || [])].filter(f => f.type.startsWith('image/'));
   if (files.length) { tools.insertImages(files); return; }
+  const videos = [...(e.clipboardData?.files || [])].filter(isVideoFile);
+  if (videos.length) { tools.insertVideos(videos); return; }
   const text = e.clipboardData?.getData('text/plain') || '';
   if (state.clipboard?.objects && text.trim() === (state.clipboard.text || '').trim()) pasteObjects();
   else pasteText(text);

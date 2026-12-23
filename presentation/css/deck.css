@@ -296,3 +296,9 @@ dl.stats dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; 
 .mobile .sb-sel { font-size: 12px; }
 .mobile .tb-btn.tb-primary .tb-label { display: none; }
 .mobile .sl-list { padding-right: 6px; }
+
+/* Videos on slides */
+.vid-badge { position: absolute; left: 50%; top: 50%; width: 76px; height: 76px; margin: -38px 0 0 -38px; border-radius: 50%; background: rgba(0,0,0,.5); color: #fff; display: grid; place-items: center; pointer-events: none; }
+.vid-preview { pointer-events: none; }
+.vid-preview .vid-badge, .vid-preview .vp-bar, .vid-preview .vp-badge { display: none; }
+.vid-clip { display: block; width: 100%; max-height: 190px; border-radius: 7px; background: #000; }

@@ -414,22 +414,271 @@ Q: Can I start a new page without a file?
 A: Yes, with a template or from blank. The button below the file area takes you there.
 B: Start with a template
 
+== meme-maker | meme-maker | Meme maker
+T: Meme Maker Free – Your Own Pictures, No Watermark
+D: Make memes from your own pictures, GIFs or videos. Type captions, add stickers and save as PNG, JPG or GIF. Free, no watermark, no upload.
+H: Make a meme
+L: Put captions on your own picture, or start from an original drawing.
+S: Choose a picture, a GIF or a video, or pick a template.
+S: Type the text right on the picture. It shrinks to fit its box.
+S: Copy the finished meme, or save it as PNG, JPG, WebP or GIF.
+F: No watermark and no account. The picture stays on your device.
+F: 50 stickers, emoji, your own pictures on top, and bars to hide a face or a name.
+F: The 29 drawings were made for this site and may be used freely, also commercially.
+Q: Where are the famous meme photos?
+A: Not included, because others hold the rights to them. You can open your own copy of a picture instead.
+Q: Can I make many memes at once?
+A: Yes. Enter one caption per line and download all pictures together as a ZIP.
+B: Start with a template
+
+== gif-caption | add-text-to-gif | Add text to GIF
+T: Add Text to GIF Free – Caption a GIF or Video Clip
+D: Write a caption above or on a GIF, or turn part of a video into a GIF with text. Free, no watermark, nothing uploaded.
+H: Add text to a GIF
+L: Write a caption above your GIF or anywhere on it, and save it as a GIF again.
+S: Choose a GIF, or a video from which you want to use a part.
+S: Type your text in the white bar at the top, or add more text on the picture.
+S: Save the result as GIF, animated PNG or, in some browsers, animated WebP.
+F: Ten text styles, from white with a black outline to speech bubbles.
+F: A caption can appear at a chosen time instead of staying on screen all the time.
+F: You can use up to 15 seconds of a video. Its sound is not included.
+Q: What happens if my file does not move?
+A: A still picture gets a gentle shake, so it still becomes a GIF. You can change or remove the movement.
+Q: Can I cut or crop the GIF as well?
+A: Use our GIF editor for that. It changes single frames, speed and size.
+
+== gif-editor | gif-editor | GIF editor
+T: GIF Editor Online Free – Cut, Crop, Speed, Text
+D: Edit animated GIFs frame by frame: cut, crop, resize, change speed, reverse, add text. Free, in your browser, no watermark, no upload.
+H: Edit a GIF
+L: Cut, crop, speed up or reverse an animated GIF, right down to the single frame.
+S: Choose a GIF, an animated WebP or an animated PNG.
+S: Delete, sort or time frames, crop the picture, or put text and shapes on top.
+S: Export as GIF, WebP, APNG, MP4 or WebM and see the real file size first.
+F: The timing of every frame is kept unless you change it.
+F: Play it backwards, forwards and back again, or remove duplicate frames.
+F: Export presets set the right size for stickers and emoji in WhatsApp, Telegram, Discord and Slack.
+Q: Can I turn a GIF into a video?
+A: Yes, choose MP4 or WebM when exporting. This depends on what your browser can encode.
+Q: Can I save my work and go on later?
+A: Yes. Save it as an .anim project file with all layers and open it again whenever you like.
+
+== images-to-gif | images-to-gif | Images to GIF
+T: Images to GIF Free – Make an Animated GIF from Photos
+D: Turn several JPG or PNG pictures into one animated GIF. Set the time per picture and add fades. Free, no watermark, nothing uploaded.
+H: Make a GIF from images
+L: Show several photos or drawings one after the other in an animated GIF.
+S: Choose your pictures. They are sorted by file name.
+S: Set the seconds per picture, the size and the change between pictures.
+S: Create the animation and export it as a GIF.
+F: Pictures change with a straight cut, a fade, a slide or a zoom.
+F: Pictures of different shapes are shown whole or fill the area, as you choose.
+F: Text, emoji and shapes can be added on top.
+Q: How do I change the order?
+A: Number the file names before you choose them, for example 1.jpg, 2.jpg, 3.jpg. With straight cuts you can also move the frames afterwards.
+Q: Can I export a video instead?
+A: Yes, as MP4 or WebM if your browser can create it.
+
+== compress-gif | compress-gif | Compress GIF
+T: Compress GIF Free – Reach a File Size in KB or MB
+D: Make a GIF smaller and set the largest file size, from 100 KB to 10 MB. See the result before you save. Free, nothing uploaded.
+H: Compress a GIF
+L: Make an animated GIF small enough for chats, forums and web pages.
+S: Choose the GIF.
+S: Pick the largest file size, or change the width and the number of colours yourself.
+S: Look at the result with its real size and save it.
+F: With a size limit, the quality is lowered step by step until the file fits.
+F: Removing every second frame or duplicate frames often saves a lot.
+F: Animated WebP is usually much smaller than GIF and keeps all colours.
+Q: Why are GIFs so large?
+A: The format is old and stores up to 256 colours per picture without modern compression. Fewer pictures and a smaller width help most.
+Q: What if the limit cannot be reached?
+A: You are told so. Then shorten the animation or crop it.
+
+== record-screen | record-screen | Record screen
+T: Record Screen Online Free – With Webcam and Voice
+D: Record your screen in the browser, with camera and microphone. No time limit, no watermark, no account, nothing uploaded.
+H: Record your screen
+L: Record a tab, a window or the whole screen, together with your camera and your voice.
+S: Press the button and allow the screen, camera and microphone you want to use.
+S: Record, pause and stop whenever you like.
+S: Trim the start and end, arrange the camera picture and save the video.
+F: Camera and screen are recorded separately, so you can move, resize or hide the camera afterwards.
+F: Saves as MP4 or WebM, or only the sound as MP3 or WAV.
+F: The computer's own sound can be recorded in Chrome and Edge, depending on the operating system.
+Q: Does it work on a phone?
+A: Browsers on phones do not let web pages record the screen. Camera and voice work there.
+Q: Is there a time limit?
+A: No fixed one. The recording is stored on your device, so the free space there is the limit.
+B: Start recording
+
+== record-webcam | record-webcam | Record webcam
+T: Webcam Recorder Free – Record Video in Your Browser
+D: Record a video with your webcam and microphone, trim it and save it as MP4 or WebM. Free, no watermark, no account, no upload.
+H: Record with your webcam
+L: Record a video message or a talk with your camera, without installing anything.
+S: Press the button and allow camera and microphone.
+S: Check picture and sound in the preview, then record.
+S: Trim the start and end and save the video.
+F: Works on computers, phones and tablets.
+F: Choose 16:9, 9:16, 1:1 or 4:5, for example for social media.
+F: A recording interrupted by a closed tab is recovered the next time you start.
+Q: Does anyone see my recording?
+A: No. It is stored in your browser on your device and is not sent anywhere.
+Q: Can I edit it further?
+A: Yes. The recording can be opened in Video Studio, where you can add text, music and more clips.
+B: Turn on the camera
+
+== open-zip | open-zip | Open ZIP
+T: Open ZIP Files Online Free – Unzip in Your Browser
+D: Open ZIP, TAR and GZ files, look inside and extract all or single files. Free, no installation, and nothing is uploaded.
+H: Open a ZIP file
+L: See what is in a ZIP file and take out what you need.
+S: Choose the ZIP file.
+S: Look through the folders. Pictures, videos, sound and text open in a preview.
+S: Extract everything, or only the files you selected.
+F: Also opens TAR, TAR.GZ and GZ, and files with a password you know.
+F: Chrome and Edge write into a folder you choose. Firefox and Safari download the files.
+F: You can also rename, delete or add files without unpacking the ZIP.
+Q: Can it open RAR or 7z?
+A: No. It opens ZIP, TAR, TAR.GZ and GZ, and formats that are ZIP files inside, such as EPUB or DOCX.
+Q: My ZIP is damaged. Can I still open it?
+A: Often. Files that can still be found are recovered as far as possible.
+
+== create-zip | create-zip | Create ZIP
+T: Create ZIP File Online Free – No Upload, No Sign-Up
+D: Pack several files into one ZIP in your browser, with or without a password. Free, no installation, and nothing is uploaded.
+H: Create a ZIP file
+L: Pack several files into one ZIP to send or store them together.
+S: Choose the files you want to pack.
+S: Add more files or whole folders, and rename things if you like.
+S: Save the ZIP file.
+F: Hidden system files such as .DS_Store are left out.
+F: You can protect the ZIP with a password.
+F: A large ZIP can be split into several smaller ones, for example for e-mail.
+Q: Can I add a whole folder?
+A: Yes. Use the command for adding a folder in the editor, or drag the folder into its window.
+Q: How much smaller do my files get?
+A: Text and tables shrink a lot. Photos, videos and PDFs are already compressed and hardly get smaller.
+
+== zip-password | password-protect-zip | ZIP password
+T: Password Protect a ZIP File Free – AES-256, No Upload
+D: Create a ZIP with a password or protect an existing one with AES-256. Free, in your browser, and your files are never uploaded.
+H: Protect a ZIP file with a password
+L: Lock files in a ZIP that only opens with the password.
+S: Choose a ZIP file, or the files you want to pack.
+S: Enter a password, or let the editor suggest one.
+S: Save the protected ZIP and share the password separately.
+F: AES-256 is strong and opens with programs such as 7-Zip, WinZip, WinRAR and Keka.
+F: The older ZipCrypto method is weak, but also opens in Windows Explorer.
+F: If you know the password, you can change or remove it.
+Q: Can other people see the file names?
+A: Yes. A ZIP password protects the contents, not the names of the files.
+Q: I forgot my password. Can you help?
+A: No. A lost password cannot be recovered, and this tool does not crack passwords.
+
+== create-invoice | create-invoice | Create invoice
+T: Create an Invoice Free – PDF, ZUGFeRD and XRechnung
+D: Write an invoice with your logo in the browser and save it as PDF, ZUGFeRD or XRechnung. Free, no account, no watermark, no upload.
+H: Create an invoice
+L: Write an invoice right on the page and save it as a PDF or an e-invoice.
+S: Press the button and choose one of 7 templates.
+S: Fill in your details, the customer and the items. Totals and VAT are calculated.
+S: Check what is still missing and save the invoice.
+F: Quotes and credit notes too. A quote becomes an invoice with one click.
+F: Customers, products and your company details are kept in your browser.
+F: Documents can be written in English, German, French, Spanish, Czech or Polish.
+Q: Can I create e-invoices with it?
+A: Yes, as ZUGFeRD / Factur-X, a PDF with the data inside, and as XRechnung for public authorities in Germany.
+Q: Does it replace a tax adviser?
+A: No. A check points out missing details, but it is no tax advice.
+B: Write an invoice
+
+== open-xrechnung | xrechnung-viewer | Open XRechnung
+T: XRechnung Viewer Free – Open and Read E-Invoices
+D: Open XRechnung XML files and ZUGFeRD PDFs, read them as a normal invoice and save them as PDF. Free, nothing is uploaded.
+H: Open and read an XRechnung
+L: Turn the XML of an e-invoice into a page that you can read, print and save.
+S: Choose the XRechnung file (XML) or the ZUGFeRD PDF.
+S: Read the invoice as a normal page.
+S: Print it or save it as a PDF.
+F: Reads both forms of XRechnung, UBL and CII.
+F: Totals are calculated again, and differences from the file are pointed out.
+F: The invoice never leaves your device.
+Q: Which file counts, the XML or the PDF?
+A: With an XRechnung, the XML file is the invoice. Keep the original file and use the PDF only for reading.
+Q: Are attachments shown?
+A: No. Files attached inside the invoice are not taken over, and a note tells you so.
+
+== palette-from-image | color-palette-from-image | Palette from image
+T: Color Palette from Image Free – Get Hex Codes
+D: Get the main colors of a photo as hex codes, or click any spot to read its exact color. Free, in your browser, no upload.
+H: Get a color palette from an image
+L: Find the main colors of a photo and copy their codes.
+S: Choose a picture.
+S: Pick a mood, or drag a ring to the spot whose color you want.
+S: Copy the codes, or save the palette.
+F: Six moods, from bright to muted, give different palettes from the same picture.
+F: Codes as hex, RGB, HSL, OKLCH or CMYK.
+F: Export as CSS, Tailwind CSS, Adobe ASE, Photoshop ACO, GIMP GPL, PNG or PDF.
+Q: How do I read the color of a single pixel?
+A: Click the spot. A magnifier helps you to hit it exactly.
+Q: Can I print with these colors?
+A: The CMYK values are calculated without a color profile. Use them as a guide and ask your print shop for exact values.
+
+== contrast-checker | contrast-checker | Contrast checker
+T: Color Contrast Checker Free – WCAG AA and AAA
+D: Check whether text is readable on its background, by WCAG AA and AAA, and get a color that passes. Free, in your browser.
+H: Check color contrast
+L: See whether your text color is readable on its background.
+S: Enter the text color and the background color.
+S: Read the contrast ratio and which WCAG levels it passes.
+S: If it fails, take the suggested color.
+F: A table shows the contrast of all colors in your palette with each other.
+F: See your colors as people with color blindness see them.
+F: WCAG AA asks for 4.5:1 for normal text and 3:1 for large text.
+Q: What does the ratio mean?
+A: It compares the brightness of two colors, from 1:1 for the same color to 21:1 for black on white.
+Q: Which WCAG version is used?
+A: The contrast formula of WCAG 2.
+B: Check two colors
+
+== gradient-generator | css-gradient-generator | Gradient generator
+T: CSS Gradient Generator Free – Linear, Radial, Conic
+D: Create linear, radial and conic gradients and copy the CSS, or save them as SVG or picture. Free, in your browser, no account.
+H: Create a CSS gradient
+L: Mix colors into a gradient and copy the finished CSS.
+S: Press the button to start with colors that go together.
+S: Choose linear, radial or conic, and change the colors.
+S: Copy the CSS, or save the gradient as SVG or picture.
+F: The colors come from a color wheel with seven harmonies, so they fit each other.
+F: You can also start from the colors of a photo or from 48 sample palettes.
+F: The palette can be saved as CSS, SCSS, Tailwind CSS or JSON.
+Q: Does the CSS work in every browser?
+A: Yes, all current browsers support the three kinds of gradients.
+Q: Can I use the gradient as a background picture?
+A: Yes. Save it as SVG or picture, or paste the CSS into your style sheet.
+B: Create a gradient
+
 == templates | templates | Templates
 T: Free Templates – Letter, Invoice, Resume, Budget & Slides
-D: Free templates for letters, invoices, resumes, budgets, presentations, flowcharts and logos. Open one and start typing, no sign-up.
+D: Free templates for letters, forms, planners, budgets, slides, diagrams, websites and music. Open one and start typing, no sign-up.
 H: Free templates
 L: Pick a template. It opens in the right editor, ready to fill in, and you save it as a normal Word, Excel, PowerPoint or PDF file.
 Q: Do the templates cost anything?
 A: No. All templates are free, without an account and without a watermark.
 Q: In which formats can I save them?
-A: Documents as DOCX and PDF, spreadsheets as XLSX, ODS, CSV and PDF, slides as PPTX and PDF, diagrams as SVG, PNG and PDF.
+A: Documents as DOCX and PDF, spreadsheets as XLSX, ODS, CSV and PDF, slides as PPTX and PDF, diagrams as SVG, PNG and PDF, websites as HTML or ZIP, songs as MIDI and WAV.
 G: document | Letters and documents
+G: pdf | Forms, planners and lined paper
 G: spreadsheet | Spreadsheets
 G: presentation | Presentations
 G: diagram | Diagrams
-G: more | Resumes, logos, websites and more
+G: website | Websites
+G: midi | Music
+G: photo | Photos, social posts and collages
+G: more | Resumes, logos, fonts and e-books
 M: resume | Resume | 10 designs that applicant tracking systems can read
 M: logo | Logo | Wordmarks, monograms, badges and icon layouts
-M: website | Website | Landing page, portfolio, link page and more
 M: font | Font | 9 finished designs to adjust and redraw
 M: ebook | E-book | Novel with chapters, contents and cover

@@ -6,7 +6,8 @@
 
 import { emit } from './store.js';
 import { clipEnd } from './doc.js';
-import { drawFrame, srcTime, fadeFactor } from './render.js';
+import { stillBitmap } from './media.js';
+import { drawFrame } from './render.js';
 
 const PREROLL = 1.2;     // seconds ahead that upcoming clips get ready
 const KEEP = 8;          // seconds around the playhead that elements are kept
@@ -21,6 +22,7 @@ export class Player {
     this.loop = false;
     this.els = new Map();      // clipId → {el, gain, sourceId}
     this.images = new Map();   // sourceId → ImageBitmap
+    this.loading = new Map();  // sourceId → promise of that picture
     this.actx = null;
     this.raf = 0;
     this.renderQueued = false;
@@ -61,6 +63,7 @@ export class Player {
   pause() {
     if (!this.playing) return;
     this.playing = false;
+    this.stopAt = 0;
     cancelAnimationFrame(this.raf);
     for (const { el } of this.els.values()) el.pause();
     emit('playstate', false);
@@ -90,6 +93,7 @@ export class Player {
     if (this.waiting) { this.p0 = now - (this.time - this.t0) * 1000; }
     this.time = this.t0 + (now - this.p0) / 1000;
     const end = this.duration;
+    if (this.stopAt && this.time >= this.stopAt) { this.pause(); return; }
     if (this.time >= end) {
       if (this.loop && end > 0) { this.time = 0; this.t0 = 0; this.p0 = now; }
       else { this.time = end; this.pause(); emit('time', this.time); return; }
@@ -144,8 +148,9 @@ export class Player {
     if (!rec) return;
     rec.el.pause();
     try { rec.gain?.disconnect(); } catch { /* ignore */ }
-    rec.el.removeAttribute('src');
-    rec.el.load();
+    const el = rec.el, free = () => { el.removeAttribute('src'); el.load(); };
+    // Unloading a video that is still opening can freeze WebKit
+    if (el.readyState < 2 && !el.error) el.addEventListener('loadeddata', free, { once: true }); else free();
     this.els.delete(id);
   }
 
@@ -159,7 +164,7 @@ export class Player {
     const mutedTracks = new Set(doc.tracks.filter(tr => tr.muted).map(tr => tr.id));
     for (const c of doc.clips) {
       if (c.kind !== 'video' && c.kind !== 'audio') continue;
-      const s = c.timelineStart, e = clipEnd(c);
+      const s = c.timelineStart, cut = clipEnd(c), e = cut + doc.tailOf(c);
       const active = t >= s - 1e-4 && t < e - 1e-4;
       const soon = !active && s > t && s - t < PREROLL;
       const near = t > s - KEEP && t < e + KEEP;
@@ -173,14 +178,20 @@ export class Player {
       if (!rec) continue;
       live.add(c.id);
       const el = rec.el;
-      const want = active ? srcTime(c, t) : c.inSec;
+      const want = active ? doc.sourceTime(c, t) : c.inSec;
+      // Past its end a clip may have no footage left: then its last picture is held
+      const held = active && t >= cut && want >= doc.sourceEnd(c) - 1e-3;
       const rate = c.speed || 1;
       if (el.playbackRate !== rate) el.playbackRate = rate;
       // Volume: clip volume × fades × track mute; through Web Audio when available (allows > 100 %)
-      const vol = c.muted || mutedTracks.has(c.trackId) ? 0 : (c.volume ?? 1) * fadeFactor(c, t);
-      if (rec.gain) { rec.gain.gain.value = vol; el.volume = 1; el.muted = false; }
-      else { el.volume = Math.min(1, vol); el.muted = vol === 0; }
-      if (this.playing && active) {
+      const vol = c.muted || mutedTracks.has(c.trackId) ? 0 : (c.volume ?? 1) * doc.soundLevel(c, t);
+      if (rec.gain) { rec.gain.gain.value = vol; el.volume = 1; if (el.muted) el.muted = false; }
+      else {
+        el.volume = Math.min(1, vol);
+        // Only while playing: in WebKit a seek can hang when the element is muted at the same moment
+        if (this.playing && el.muted !== (vol === 0)) el.muted = vol === 0;
+      }
+      if (this.playing && active && !held) {
         if (el.paused) {
           if (Math.abs(el.currentTime - want) > 0.05) el.currentTime = want;
           el.play().catch(() => {});
@@ -191,7 +202,8 @@ export class Player {
       } else {
         if (!el.paused) el.pause();
         const tol = scrub ? 1 / doc.settings.fps : 0.5 / doc.settings.fps;
-        if (Math.abs(el.currentTime - want) > tol && !(scrub && el.seeking)) {
+        const resting = held && this.playing && el.currentTime > want - 0.2;   // a seek would blank the picture
+        if (!resting && Math.abs(el.currentTime - want) > tol && !(scrub && el.seeking)) {
           if (scrub && el.fastSeek && Math.abs(el.currentTime - want) > 2) el.fastSeek(want);
           else el.currentTime = want;
         }
@@ -207,7 +219,7 @@ export class Player {
     let bmp = this.images.get(src.id);
     if (bmp === undefined) {
       this.images.set(src.id, null);
-      createImageBitmap(src.file).then(b => { this.images.set(src.id, b); this.queueRender(); }).catch(() => {});
+      this.loading.set(src.id, stillBitmap(src.file, 2560).then(b => { this.images.set(src.id, b); this.queueRender(); }).catch(() => {}));
       return null;
     }
     return bmp;
@@ -239,13 +251,15 @@ export class Player {
   draw() {
     const doc = this.doc;
     if (!doc) return;
-    drawFrame(this.ctx, doc, this.time, this.canvas.width, this.canvas.height, this.frameFor, { skipId: this.skipId });
+    drawFrame(this.ctx, doc, this.time, this.canvas.width, this.canvas.height, this.frameFor, { skipId: this.skipId, hints: true });
     emit('frame');
   }
 
   /** A still of the current frame at full project resolution (PNG blob). */
   async snapshot() {
     const { width, height } = this.doc.settings;
+    // Pictures that were not on the screen yet have to be loaded first
+    await Promise.all(this.doc.clips.filter(c => c.kind === 'image').map(c => { const s = this.doc.source(c.sourceId); if (s) this.image(s); return s && this.loading.get(s.id); }));
     const c = document.createElement('canvas');
     c.width = width; c.height = height;
     drawFrame(c.getContext('2d'), this.doc, this.time, width, height, this.frameFor);

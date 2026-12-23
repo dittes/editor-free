@@ -5,10 +5,13 @@
 // slideshow, and plain JSON.
 
 import { pptxgen, fflate, pdfLib, fontkit, fontBytes, FONT_FILES } from './lib.js';
-import { ASPECTS, PT, newSlide, newText, newShape, newImage, newTable, newChart, uid } from './doc.js';
+import { ASPECTS, PT, newSlide, newText, newShape, newImage, newVideo, newTable, newChart, uid } from './doc.js';
 import { resolveColor, contrastOn, fontStack, cloneTheme, themeById, tint, FONTS } from './themes.js';
 import { chartSVG, chartColors, slideHTML, slideSVG, slidePNG, fontFaceCSS, PX } from './render.js';
 import { svgToPng } from './charts.js';
+import { addMedia, getMedia, mediaExt, probeVideo, blankPoster, videoRect, cropFromShares, VIDEO_MIME } from './media.js';
+import { videoTiming, embedVideos } from './pptx-video.js';
+import { createPlayer, playerOptions, isPlayerKey, PLAYER_CSS } from './player.js';
 import { t } from './i18n.js';
 
 export const OPEN_ACCEPT = '.pptx,.ppsx,.potx,.odp,.json,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/vnd.oasis.opendocument.presentation';
@@ -27,14 +30,37 @@ export async function readDeck(file) {
   if (ext === 'json') {
     const d = JSON.parse(new TextDecoder().decode(bytes));
     if (!Array.isArray(d.slides)) throw new Error(t('This is not a presentation file.'));
+    for (const [id, m] of Object.entries(d.media || {})) addMedia(new Blob([bytesOf(m.data)], { type: m.mime }), m.name, id);
     return { aspect: d.aspect || '16:9', theme: d.theme, slides: d.slides, format: 'json' };
   }
   if (bytes[0] !== 0x50 || bytes[1] !== 0x4b) throw new Error(t('This is not a presentation file.'));
   const { unzipSync } = await fflate();
   const zip = unzipSync(bytes);
-  if (zip['content.xml'] || ext === 'odp') return { ...readOdp(zip), format: 'odp' };
-  if (zip['ppt/presentation.xml']) return { ...readPptx(zip), format: 'pptx' };
+  if (zip['content.xml'] || ext === 'odp') { const d = readOdp(zip); await finishVideos(d); return { ...d, format: 'odp' }; }
+  if (zip['ppt/presentation.xml']) { const d = readPptx(zip); await finishVideos(d); return { ...d, format: 'pptx' }; }
   throw new Error(t('This is not a presentation file.'));
+}
+
+/** Videos found in a file: read their size, length and picture, then work out crop and trim. */
+async function finishVideos({ aspect, slides }) {
+  const size = ASPECTS[aspect];
+  for (const s of slides) for (const o of s.objects) {
+    if (o.type !== 'video') continue;
+    const { shares, tail, start } = o.src;
+    delete o.src;
+    try {
+      const info = await probeVideo(o.media, { poster: !o.poster, at: start || null });
+      Object.assign(o, { vw: info.vw, vh: info.vh, dur: info.dur, poster: o.poster || info.poster });
+      o.start = Math.min(start, Math.max(0, info.dur - 0.1));
+      o.end = tail > 0 && info.dur - tail > o.start ? Math.round((info.dur - tail) * 1000) / 1000 : null;
+    } catch {
+      // A format this browser cannot play stays in the deck and is saved back unchanged
+      o.poster ||= blankPoster();
+      const { w, h } = await imageSize(o.poster);
+      Object.assign(o, { playable: false, vw: w || 16, vh: h || 9, start, tail });
+    }
+    Object.assign(o, cropFromShares(o, shares, o.w * size.w, o.h * size.h));
+  }
 }
 
 const dec = new TextDecoder();
@@ -250,7 +276,7 @@ function readPptxSlide(zip, path, C) {
   if (find1(doc, 'transition')) slide.transition = find1(doc, 'push') || find1(doc, 'wipe') ? 'slide' : find1(doc, 'zoom') ? 'zoom' : 'fade';
   const tree = find1(doc, 'spTree');
   const ident = { ox: 0, oy: 0, sx: 1, sy: 1, cox: 0, coy: 0 };
-  walkTree(tree, ident, slide.objects, { zip, rels, layoutPath, C });
+  walkTree(tree, ident, slide.objects, { zip, rels, layoutPath, C, doc });
   // Notes
   const notesRel = Object.values(rels).find(r => r.type.endsWith('/notesSlide'));
   if (notesRel) {
@@ -377,15 +403,43 @@ function readTxBody(tx, C, { bulletDefault, defSize, defAlign = null, defAnchor 
 
 const mode = arr => { const m = new Map(); for (const v of arr) m.set(v, (m.get(v) || 0) + 1); return [...m.entries()].sort((a, b) => b[1] - a[1])[0][0]; };
 
-function readPic(pic, g, out, { zip, rels, C }) {
+function readPic(pic, g, out, { zip, rels, C, doc }) {
   const x = find1(kid(pic, 'spPr'), 'xfrm');
   if (!x) return;
   const blip = find1(pic, 'blip');
   const rid = blip?.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'embed');
   const rel = rels[rid];
   const src = rel && dataUrl(zip[rel.target], extOf(rel.target));
+  const video = readPicVideo(pic, { zip, rels, C, doc });
+  if (video) { out.push(newVideo({ ...video, ...xfrmBox(x, g, C), poster: src || null })); return; }
   if (!src) return;
   out.push(newImage(src, { ...xfrmBox(x, g, C), fit: 'fill' }));
+}
+
+/** The video inside a picture frame. Linked files and online videos are not in the file: only their picture is. */
+function readPicVideo(pic, { zip, rels, C, doc }) {
+  const nv = kid(pic, 'nvPicPr');
+  const link = find1(nv, 'videoFile');
+  if (!link) return null;
+  const R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const ext = find1(nv, 'media');
+  const path = [ext?.getAttributeNS(R, 'embed'), link.getAttributeNS(R, 'link')].map(id => rels[id]?.target).find(p => p && zip[p]);
+  if (!path) return null;
+  const trim = find1(ext, 'trim');
+  const sr = find1(kid(pic, 'blipFill'), 'srcRect');
+  const share = a => (+attr(sr, a) || 0) / 100000;
+  const spPr = kid(pic, 'spPr');
+  const line = lineOf(spPr, C);
+  const geom = kid(spPr, 'prstGeom');
+  const round = attr(geom, 'prst') === 'roundRect' ? +(/(\d+)/.exec(attr(find1(geom, 'gd'), 'fmla') || '')?.[1] ?? 16667) / 50000 : 0;
+  const name = path.split('/').pop();
+  const label = attr(kid(nv, 'cNvPr'), 'name') || '';
+  return {
+    media: addMedia(new Blob([zip[path]]), VIDEO_MIME[extOf(name)] ? name : `${name}.mp4`), name: label || name,
+    ...videoTiming(doc, attr(kid(nv, 'cNvPr'), 'id')),
+    radius: Math.min(1, round), stroke: line.stroke || null, strokeW: line.stroke ? line.strokeW : 0, shadow: !!find1(kid(spPr, 'effectLst'), 'outerShdw'),
+    src: { shares: { l: share('l'), t: share('t'), r: share('r'), b: share('b') }, start: (+attr(trim, 'st') || 0) / 1000, tail: (+attr(trim, 'end') || 0) / 1000 },
+  };
 }
 
 function readFrame(fr, g, out, { zip, rels, C }) {
@@ -441,7 +495,9 @@ const toIn = v => {
 function readOdp(zip) {
   const content = xml(zip, 'content.xml');
   const styles = xml(zip, 'styles.xml');
-  const layout = find1(styles, 'page-layout-properties');
+  // LibreOffice also stores page sizes for handouts and notes: take the one the slides use
+  const pageLayout = attr(find1(styles, 'master-page'), 'style:page-layout-name');
+  const layout = find1(find(styles, 'page-layout').find(p => attr(p, 'style:name') === pageLayout) || styles, 'page-layout-properties');
   const W = toIn(attr(layout, 'fo:page-width')) || 11.02, H = toIn(attr(layout, 'fo:page-height')) || 6.2;
   const aspect = W / H > 1.5 ? '16:9' : '4:3';
   const ptScale = 540 / (H * 72);
@@ -556,6 +612,13 @@ function readOdpShape(n, out, C) {
   if (ln === 'frame') {
     const b = box();
     const img = kid(n, 'image');
+    const plugin = attr(kid(n, 'plugin'), 'xlink:href')?.replace(/^\.\//, '');
+    if (plugin && C.zip[plugin] && VIDEO_MIME[extOf(plugin)]) {
+      const pic = attr(img, 'xlink:href')?.replace(/^\.\//, '');
+      const name = plugin.split('/').pop();
+      out.push(newVideo({ ...b, media: addMedia(new Blob([C.zip[plugin]]), name), name, poster: (pic && dataUrl(C.zip[pic], extOf(pic))) || null, src: { shares: {}, start: 0, tail: 0 } }));
+      return;
+    }
     const tb = kid(n, 'text-box');
     const tbl = kid(n, 'table');
     const cls = attr(n, 'presentation:class');
@@ -654,6 +717,7 @@ export async function writePptx(deck, { onProgress } = {}) {
   const theme = deck.theme;
   const inX = f => +(f * A.inW).toFixed(4), inY = f => +(f * A.inH).toFixed(4);
   let n = 0;
+  const videos = [];
   for (const slide of deck.slides) {
     const s = pptx.addSlide();
     const bg = slide.background;
@@ -663,16 +727,17 @@ export async function writePptx(deck, { onProgress } = {}) {
     if (slide.hidden) s.hidden = true;
     if (slide.transition && slide.transition !== 'none') s.transition = { type: slide.transition };
     for (const o of slide.objects) {
-      try { await addPptxObject(pptx, s, o, theme, inX, inY); } catch (err) { console.warn('pptx object', err); }
+      try { await addPptxObject(pptx, s, o, theme, inX, inY, videos); } catch (err) { console.warn('pptx object', err); }
     }
     if (slide.notes) s.addNotes(slide.notes);
     onProgress?.(++n / deck.slides.length);
   }
   const out = await pptx.write({ outputType: 'uint8array', compression: true });
-  return new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' });
+  const type = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+  return videos.length ? embedVideos(out, videos, type) : new Blob([out], { type });
 }
 
-async function addPptxObject(pptx, s, o, theme, inX, inY) {
+async function addPptxObject(pptx, s, o, theme, inX, inY, videos) {
   const geo = { x: inX(o.x), y: inY(o.y), w: Math.max(0.01, inX(o.w)), h: Math.max(0.01, inY(o.h)), rotate: o.rot || undefined };
   const fam = o.font === 'heading' ? theme.headingFont : o.font === 'body' || !o.font ? theme.bodyFont : o.font;
   const shadow = o.shadow ? { type: 'outer', blur: 8, offset: 4, angle: 90, color: '000000', opacity: 0.25 } : undefined;
@@ -720,6 +785,15 @@ async function addPptxObject(pptx, s, o, theme, inX, inY) {
     const opts = { data: src.replace(/^data:/, ''), ...geo, rounding: false, shadow };
     if (o.fit !== 'fill' && iw && ih) opts.sizing = { type: o.fit === 'contain' ? 'contain' : 'cover', w: geo.w, h: geo.h };
     s.addImage(opts);
+    return;
+  }
+  if (o.type === 'video') {
+    const media = getMedia(o.media);
+    if (!media) { s.addImage({ data: (await posterImage(o, inX(o.w) * 96, inY(o.h) * 96)).replace(/^data:/, ''), ...geo, shadow }); return; }
+    // The preview picture goes in as an ordinary image; pptx-video.js turns it into the video
+    const mark = `ef-video-${videos.length}`;
+    videos.push({ mark, media, ext: mediaExt(media), o, W: inX(o.w), H: inY(o.h), stroke: o.stroke && o.strokeW ? { color: noHash(resolveColor(o.stroke, theme)), pt: o.strokeW * PT } : null });
+    s.addImage({ data: (await normalizeImage(o.poster)).replace(/^data:/, ''), ...geo, altText: mark });
     return;
   }
   if (o.type === 'table') {
@@ -807,6 +881,19 @@ async function fitImage(src, bw, bh, fit, radius = 0) {
   return c.toDataURL(png ? 'image/png' : 'image/jpeg', 0.9);
 }
 
+/** A video's preview picture, cropped as on the slide. */
+async function posterImage(o, bw, bh, radius = 0) {
+  const img = await loadImage(o.poster);
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(bw * 2)); c.height = Math.max(1, Math.round(bh * 2));
+  const g = c.getContext('2d');
+  if (radius) { g.beginPath(); g.roundRect(0, 0, c.width, c.height, radius * 2); g.clip(); }
+  const r = videoRect(o, c.width, c.height);
+  g.drawImage(img, r.x, r.y, r.w, r.h);
+  const solid = !radius && o.fit !== 'contain';
+  return c.toDataURL(solid ? 'image/jpeg' : 'image/png', 0.9);
+}
+
 const hexRgb = (h, rgb) => { const m = /^#?([0-9a-f]{6})$/i.exec(h || ''); const n = m ? parseInt(m[1], 16) : 0; return rgb(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255); };
 
 export async function writePdf(deck, { notes = false, hidden = false, onProgress } = {}) {
@@ -890,8 +977,8 @@ export async function writePdf(deck, { notes = false, hidden = false, onProgress
         await drawText(o, defColor, o.type === 'shape' ? 12 : (o.fill || o.stroke ? 14 : 4));
         return;
       }
-      if (o.type === 'image') {
-        const url = await fitImage(await normalizeImage(o.src), ow, oh, o.fit || 'cover', o.radius ? o.radius * Math.min(ow, oh) / 2 : 0);
+      if (o.type === 'image' || o.type === 'video') {
+        const url = o.type === 'video' ? await posterImage(o, ow, oh, o.radius ? o.radius * Math.min(ow, oh) / 2 : 0) : await fitImage(await normalizeImage(o.src), ow, oh, o.fit || 'cover', o.radius ? o.radius * Math.min(ow, oh) / 2 : 0);
         const im = url.startsWith('data:image/png') ? await pdf.embedPng(bytesOf(url)) : await pdf.embedJpg(bytesOf(url));
         const bl = tf(o, 0, oh);
         page.drawImage(im, { x: bl.x, y: bl.y, width: ow * PT, height: oh * PT, rotate: rot, opacity });
@@ -1126,6 +1213,18 @@ export async function writeHtml(deck) {
   const fonts = await fontFaceCSS(deck);
   const slides = deck.slides.filter(s => !s.hidden);
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const vids = slides.flatMap(s => s.objects.filter(o => o.type === 'video' && o.playable && getMedia(o.media)));
+  const opts = Object.fromEntries(vids.map(o => [o.id, { ...playerOptions(o), media: o.media }]));
+  const mimes = Object.fromEntries(vids.map(o => [o.media, getMedia(o.media).mime]));
+  const labels = { play: t('Play'), pause: t('Pause'), mute: t('Mute'), unmute: t('Unmute'), seek: t('Position') };
+  const js = v => JSON.stringify(v).replace(/</g, '\\u003c');
+  // Videos travel as base64 text and become files again when the slideshow opens
+  const mediaTags = await Promise.all(Object.keys(mimes).map(async id => `<script type="text/plain" id="${id}">${await base64Of(getMedia(id).blob)}</script>\n`));
+  const videoScript = `var O=${js(opts)},M=${js(mimes)},U={},L=${js(labels)};
+${createPlayer.toString()}
+${isPlayerKey.toString()}
+Object.keys(M).forEach(function(id){var b=atob(document.getElementById(id).textContent),a=new Uint8Array(b.length);for(var k=0;k<b.length;k++)a[k]=b.charCodeAt(k);U[id]=URL.createObjectURL(new Blob([a],{type:M[id]}));});
+S.forEach(function(s,k){s.querySelectorAll('.sobj-video').forEach(function(b){var o=O[b.dataset.id];if(!o)return;var p=createPlayer(b,o,U[o.media],L);p.slide=k;V.push(p);});});`;
   const body = slides.map((s, i) => `<section class="s${i ? '' : ' on'}" data-tr="${s.transition || 'none'}">${slideHTML(s, deck)}</section>`).join('\n');
   const html = `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1142,23 +1241,35 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden}
 #bar{position:fixed;left:0;bottom:0;height:3px;background:${deck.theme.colors.accent};transition:width .3s}
 #nav{position:fixed;right:14px;bottom:12px;font:13px system-ui,sans-serif;color:#fff;opacity:.0;transition:opacity .3s;background:rgba(0,0,0,.5);padding:4px 10px;border-radius:6px}
 body:hover #nav{opacity:.8}
-@media (prefers-reduced-motion: reduce){.s{transition:none}}
+@media (prefers-reduced-motion: reduce){.s{transition:none}}${vids.length ? PLAYER_CSS : ''}
 </style></head><body>
 <div id="deck">${body}</div><div id="bar"></div><div id="nav"></div>
-<script>
-(function(){var S=[].slice.call(document.querySelectorAll('.s')),i=0,W=${size.w},H=${size.h};
+`;
+  const script = `<script>
+(function(){var V=[],S=[].slice.call(document.querySelectorAll('.s')),i=0,W=${size.w},H=${size.h};
 function fit(){var k=Math.min(innerWidth/W,innerHeight/H);S.forEach(function(s){s.style.transform='scale('+k+')';});}
-function go(n){n=Math.max(0,Math.min(S.length-1,n));S.forEach(function(s,k){s.classList.toggle('on',k===n);s.classList.toggle('prev',k<n);});i=n;document.getElementById('bar').style.width=((n+1)/S.length*100)+'%';document.getElementById('nav').textContent=(n+1)+' / '+S.length;}
-addEventListener('keydown',function(e){if(['ArrowRight','ArrowDown','PageDown',' ','Enter'].indexOf(e.key)>=0){e.preventDefault();go(i+1);}else if(['ArrowLeft','ArrowUp','PageUp','Backspace'].indexOf(e.key)>=0){e.preventDefault();go(i-1);}else if(e.key==='Home')go(0);else if(e.key==='End')go(S.length-1);else if(e.key==='f'&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen();});
-addEventListener('click',function(e){go(e.clientX<innerWidth/4?i-1:i+1);});
-var sx=null;addEventListener('touchstart',function(e){sx=e.touches[0].clientX;},{passive:true});addEventListener('touchend',function(e){if(sx===null)return;var d=e.changedTouches[0].clientX-sx;if(Math.abs(d)>40)go(d<0?i+1:i-1);sx=null;});
+function go(n){n=Math.max(0,Math.min(S.length-1,n));S.forEach(function(s,k){s.classList.toggle('on',k===n);s.classList.toggle('prev',k<n);});i=n;document.getElementById('bar').style.width=((n+1)/S.length*100)+'%';document.getElementById('nav').textContent=(n+1)+' / '+S.length;V.forEach(function(v){if(v.slide!==n){if(v.started)v.reset();}else if(v.auto&&!v.started)v.play();});}
+function next(){var w=V.filter(function(v){return v.slide===i&&!v.auto&&!v.started;})[0];if(w)w.play();else go(i+1);}
+${vids.length ? videoScript : ''}
+addEventListener('keydown',function(e){${vids.length ? 'if(isPlayerKey(e))return;' : ''}if(['ArrowRight','ArrowDown','PageDown',' ','Enter'].indexOf(e.key)>=0){e.preventDefault();next();}else if(['ArrowLeft','ArrowUp','PageUp','Backspace'].indexOf(e.key)>=0){e.preventDefault();go(i-1);}else if(e.key==='Home')go(0);else if(e.key==='End')go(S.length-1);else if(e.key==='f'&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen();});
+addEventListener('click',function(e){if(e.target.closest('.vp'))return;if(e.clientX<innerWidth/4)go(i-1);else next();});
+var sx=null;addEventListener('touchstart',function(e){sx=e.target.closest('.vp-bar')?null:e.touches[0].clientX;},{passive:true});addEventListener('touchend',function(e){if(sx===null)return;var d=e.changedTouches[0].clientX-sx;if(Math.abs(d)>40)go(d<0?i+1:i-1);sx=null;});
 addEventListener('resize',fit);fit();go(0);})();
 </script></body></html>`;
-  return new Blob([html], { type: 'text/html' });
+  return new Blob([html, ...mediaTags, script], { type: 'text/html' });
 }
 
-export function writeJson(deck) {
-  return new Blob([JSON.stringify({ app: 'Presentation Studio', version: 1, aspect: deck.aspect, theme: deck.theme, slides: deck.slides }, null, 1)], { type: 'application/json' });
+/** A Blob as base64 text. */
+async function base64Of(blob) {
+  const url = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(blob); });
+  return url.slice(url.indexOf(',') + 1);
+}
+
+export async function writeJson(deck) {
+  const ids = new Set(deck.slides.flatMap(s => s.objects.filter(o => o.type === 'video').map(o => o.media)));
+  const media = {};
+  for (const id of ids) { const m = getMedia(id); if (m) media[id] = { name: m.name, mime: m.mime, data: `data:${m.mime};base64,${await base64Of(m.blob)}` }; }
+  return new Blob([JSON.stringify({ app: 'Presentation Studio', version: 1, aspect: deck.aspect, theme: deck.theme, slides: deck.slides, ...(ids.size ? { media } : {}) }, null, 1)], { type: 'application/json' });
 }
 
 void uid; void fontStack; void clone; void EMU_IN;

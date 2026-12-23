@@ -207,7 +207,31 @@ for (const theme of ['light', 'dark']) {
     await L(page, () => { window.logoStudio.tools.brandKitTool(); });
     await page.waitForSelector('.dialog'); await page.waitForTimeout(500);
     await download(page, () => primary(page).click(), 'brandkit.zip');
-    // start screen card: Outline Text to Paths on a fresh doc
+    // mockups: every scene shows the logo, colours and dragging change the picture, image and ZIP download
+    await page.click('#toolbar [data-id="mockups"]');
+    await page.waitForSelector('.mockup-dialog .mock-canvas[data-scene="cards"]');
+    await page.waitForFunction(() => document.querySelectorAll('.mock-thumb canvas[data-ready]').length === 8, null, { timeout: 30000 });
+    check('8 mockups with thumbnails', (await page.locator('.mock-thumb').count()) === 8);
+    const pic = () => L(page, () => { const src = document.querySelector('.mock-canvas'), c = document.createElement('canvas'); c.width = src.width; c.height = src.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(src, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data; let h = 0; for (let i = 0; i < d.length; i += 97) h = (h * 31 + d[i]) | 0; return h; });
+    await page.screenshot({ path: `${out}/${tag}-mockups.png` });
+    await page.locator('.mock-thumb[data-id="shirt"]').click();
+    await page.waitForSelector('.mock-canvas[data-scene="shirt"]');
+    const m0 = await pic();
+    await page.locator('.mock-controls .swatches').first().locator('.sw[data-v="#ffffff"]').click(); await page.waitForTimeout(500);
+    const m1 = await pic();
+    check('mockup: product colour changes the picture', m1 !== m0);
+    const cb = await page.locator('.mock-canvas').boundingBox();
+    await page.mouse.move(cb.x + cb.width * 0.5, cb.y + cb.height * 0.45); await page.mouse.down(); await page.mouse.move(cb.x + cb.width * 0.56, cb.y + cb.height * 0.55, { steps: 5 }); await page.mouse.up(); await page.waitForTimeout(500);
+    const m2 = await pic();
+    check('mockup: dragging moves the logo', m2 !== m1);
+    await page.keyboard.press('ArrowLeft'); await page.waitForTimeout(400);
+    check('mockup: arrow keys move the logo', (await pic()) !== m2);
+    await download(page, () => page.locator('.mockup-dialog .btn.primary').click(), 'mockup-shirt.jpg');
+    check('mockup: window stays open after saving', await page.locator('.mockup-dialog').isVisible());
+    await page.waitForTimeout(500);
+    await download(page, () => page.locator('.mockup-dialog .btn', { hasText: 'All mockups as ZIP' }).click(), 'mockups.zip');
+    await page.waitForTimeout(500);
+    await page.keyboard.press('Escape'); await page.waitForTimeout(300);
     await page.screenshot({ path: `${out}/${tag}-final.png` });
   } else {
     await L(page, async () => { const { TEMPLATES } = await import('./js/templates.js'); await window.logoStudio.actions.applyTemplate(TEMPLATES.find(t => t.id === 'retro-sunset'), { name: 'Night Owl', tagline: 'Studio' }, { newTab: true }); });
@@ -299,6 +323,13 @@ for (const theme of ['light', 'dark']) {
   const vw = page.viewportSize().width;
   check(`${tag}: export dialog fits the screen`, db.x >= 0 && db.x + db.width <= vw + 1, `${db.width.toFixed(0)} of ${vw}`);
   await page.screenshot({ path: `${out}/${tag}-export.png` });
+  await page.keyboard.press('Escape'); await page.waitForTimeout(250);
+  // mockups on a phone: fits, and a finger can drag the logo
+  await L(page, () => { window.logoStudio.tools.mockupTool(); });
+  await page.waitForSelector('.mock-canvas[data-scene]'); await page.waitForTimeout(600);
+  const mb = await page.locator('.mockup-dialog').boundingBox();
+  check(`${tag}: mockup window fits the screen`, mb.x >= 0 && mb.x + mb.width <= vw + 1 && await L(page, () => { const b = document.querySelector('.mockup-dialog .dlg-body'); return b.scrollWidth <= b.clientWidth + 1; }));
+  await page.screenshot({ path: `${out}/${tag}-mockups.png` });
   await page.keyboard.press('Escape');
   const missing = await L(page, () => window.__missingStrings());
   check(`${tag}: no missing strings`, missing.length === 0, missing.join('|'));

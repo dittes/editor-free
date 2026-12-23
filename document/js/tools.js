@@ -39,7 +39,9 @@ let previews = 0;
 function preview(id, design) {
   const doc = makeDoc(id, { design }), cls = `tp${++previews}`, box = el(`div.doc.${cls}`, fromHtml(doc.html));
   hydrate(box, doc);
-  return el('div.tpl-pic', el('style', stylesCss(doc, `.${cls}`)), box);
+  const { w, h, mt, ml, mr } = doc.sections[0], pic = 104;
+  Object.assign(box.style, w > h ? { width: `${w}pt`, padding: `${mt}pt ${mr}pt 0 ${ml}pt`, transform: `scale(${pic / (w * 96 / 72)})` } : {});
+  return el('div.tpl-pic', w > h ? { style: { height: `${Math.round(pic * h / w)}px` } } : {}, el('style', stylesCss(doc, `.${cls}`)), box);
 }
 export function newTool({ template = 'blank' } = {}) {
   let cur = template, design = '';

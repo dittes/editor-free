@@ -8,6 +8,7 @@ import { icon } from './icons.js';
 import { t } from './i18n.js';
 import { uid } from './doc.js';
 import * as ops from './ops.js';
+import { emptySlots } from './templates.js';
 
 let app = null;
 export function initTools(a) { app = a; }
@@ -135,14 +136,14 @@ export async function compressTool() {
   const doc = app.doc;
   const support = { webp: await ops.canEncode('webp') };
   const srcFmt = ops.formatFromMime(doc.mime);
-  let format = srcFmt === 'png' ? 'png' : srcFmt === 'webp' && support.webp ? 'webp' : 'jpeg';
-  let level = 'balanced', maxSide = 0, targetKB = Math.max(50, Math.round(doc.sourceBytes.length / 1024 / 3 / 10) * 10);
-  const original = doc.sourceBytes.length;
+  let format = (doc.template ? doc.isTransparent : srcFmt === 'png' || doc.isTransparent) ? 'png' : srcFmt === 'webp' && support.webp ? 'webp' : 'jpeg';
+  let level = 'balanced', maxSide = 0, targetKB = doc.template ? 500 : Math.max(50, Math.round(doc.sourceBytes.length / 1024 / 3 / 10) * 10);
+  const original = doc.template ? 0 : doc.sourceBytes.length;   // a design has no file to compare with
   const results = {};
   let canvas = null, token = 0;
   const list = el('div.choice-list');
   const targetIn = el('input.input.num', { type: 'number', min: 5, max: 100000, value: targetKB, style: { width: '84px' } });
-  const now = el('div.compress-now', el('span', t('Current file')), el('strong', formatBytes(original)));
+  const now = !original ? null : el('div.compress-now', el('span', t('Current file')), el('strong', formatBytes(original)));
 
   const buildList = () => {
     const lv = format === 'png' ? PNG_LEVELS : LEVELS;
@@ -176,7 +177,7 @@ export async function compressTool() {
       if (my !== token) return;
       Object.assign(results[id], { bytes, quality });
       const saved = 1 - bytes.length / original;
-      results[id].el.replaceChildren(...[el('b', formatBytes(bytes.length)), saved > 0.005 ? el('em', `−${Math.round(saved * 100)} %`) : el('span', t('No gain')),
+      results[id].el.replaceChildren(...[el('b', formatBytes(bytes.length)), !original ? null : saved > 0.005 ? el('em', `−${Math.round(saved * 100)} %`) : el('span', t('No gain')),
         quality && format !== 'png' && id === 'target' ? el('span', t('Quality {q}', { q: Math.round(quality * 100) })) : null].filter(Boolean));
     }
   };
@@ -210,6 +211,10 @@ export async function convertTool({ title = 'Convert format', save = true, defau
   let format = defaultFormat;
   if (!format && convert) format = srcFmt === 'jpeg' ? (support.webp ? 'webp' : 'png') : 'jpeg';
   if (!format) format = srcFmt && srcFmt !== 'ico' && (support[srcFmt] ?? true) ? srcFmt : 'jpeg';
+  if (!defaultFormat && doc.isTransparent && !ops.FORMATS[format].alpha) format = 'png';
+  if (!defaultFormat && doc.template && !doc.isTransparent) format = 'jpeg';
+  const empty = emptySlots(doc).length;
+  if (empty) toast(t('Frames without a photo stay empty: {n}', { n: empty }), { kind: 'warn', timeout: 5000 });
   let quality = 0.9;
   const sizes = {};
   let canvas = null, token = 0;

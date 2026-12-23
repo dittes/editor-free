@@ -71,7 +71,7 @@ jobs:
           sudo mkdir -p /opt/node22/lib
           sudo ln -s "$(npm root -g)" /opt/node22/lib/node_modules
       - name: Install ffmpeg
-        if: contains(fromJSON('["animation", "audio", "drawing", "screen-recorder", "site", "video"]'), matrix.suite)
+        if: contains(fromJSON('["animation", "audio", "drawing", "presentation", "screen-recorder", "site", "video"]'), matrix.suite)
         run: sudo apt-get install -y -q --no-install-recommends ffmpeg
       - name: Install LibreOffice
         if: matrix.suite == 'document'

@@ -127,6 +127,7 @@ const P = {
   template: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 9v12"/>',
   monogram: '<circle cx="12" cy="12" r="9"/><path d="M7.5 16V8l4.5 5 4.5-5v8"/>',
   emblem: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.5" stroke-dasharray="2 1.8"/><path d="M12 10l.9 1.8 2 .3-1.4 1.4.3 2-1.8-1-1.8 1 .3-2-1.4-1.4 2-.3z"/>',
+  mockup: '<path d="M8.5 3.5L3 6.5l1.8 4.2 2.2-.9V20h10V9.8l2.2.9L21 6.5l-5.5-3a3.6 3.6 0 01-7 0z"/><path d="M12 11.2l.9 1.8 2 .3-1.45 1.4.35 2-1.8-.95-1.8.95.35-2-1.45-1.4 2-.3z"/>',
   favicon: '<rect x="3" y="3" width="18" height="18" rx="4.5"/><path d="M9 16V8h6M9 12h4.5"/>',
   png: '<rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="3 2.4"/><circle cx="9" cy="9.5" r="1.6"/><path d="M20 16l-4.5-4.5L7 20"/>',
   variants: '<circle cx="8" cy="12" r="5"/><circle cx="16" cy="12" r="5" fill="currentColor" fill-opacity=".9"/>',

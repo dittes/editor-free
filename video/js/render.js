@@ -4,32 +4,20 @@
 // is what you get. Frames of the sources come from a callback, because the
 // preview reads them from <video> elements and the export from WebCodecs.
 
-import { clipEnd } from './doc.js';
+import { clipDur, fadeFactor } from './doc.js';
+import { drawText, roundRect } from './titles.js';
+import { drawBackdrop } from './backdrops.js';
+import { compose, makeLayer } from './transitions.js';
 
-export const FONTS = {
-  sans: 'Arial, "Helvetica Neue", Helvetica, sans-serif',
-  serif: 'Georgia, "Times New Roman", serif',
-  mono: '"Courier New", Courier, monospace',
-  impact: 'Impact, "Arial Black", "Helvetica Neue", sans-serif',
-  rounded: '"Arial Rounded MT Bold", "Trebuchet MS", Verdana, sans-serif',
-  hand: '"Comic Sans MS", "Marker Felt", "Segoe Print", cursive',
-};
+export { FONTS, layoutText, textBox, loadFonts } from './titles.js';
+export { fadeFactor };
+
+/** Slow movement inside a picture or video ("Ken Burns"). */
+export const MOTIONS = [['', 'None'], ['in', 'Zoom in'], ['out', 'Zoom out'], ['left', 'Pan left'], ['right', 'Pan right'], ['up', 'Pan up'], ['down', 'Pan down']];
 
 const supportsFilter = (() => {
   try { const c = document.createElement('canvas').getContext('2d'); c.filter = 'blur(1px)'; return c.filter === 'blur(1px)'; } catch { return false; }
 })();
-
-/** Opacity factor of a clip at time t from its fade-in and fade-out. */
-export function fadeFactor(c, t) {
-  const local = t - c.timelineStart, rest = clipEnd(c) - t;
-  let f = 1;
-  if (c.fadeIn > 0) f = Math.min(f, Math.max(0, local / c.fadeIn));
-  if (c.fadeOut > 0) f = Math.min(f, Math.max(0, rest / c.fadeOut));
-  return f;
-}
-
-/** Source time of clip c at timeline time t. */
-export const srcTime = (c, t) => c.inSec + (t - c.timelineStart) * (c.speed || 1);
 
 function colorFilter(col) {
   if (!col) return 'none';
@@ -44,7 +32,7 @@ function colorFilter(col) {
  * Draw the frame at time t.
  * getFrame(clip, sourceTime) → CanvasImageSource with width/height (or {img, w, h}), or null
  */
-export function drawFrame(ctx, doc, t, W, H, getFrame, { skipId = null } = {}) {
+export function drawFrame(ctx, doc, t, W, H, getFrame, { skipId = null, hints = false } = {}) {
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalAlpha = 1;
@@ -54,26 +42,77 @@ export function drawFrame(ctx, doc, t, W, H, getFrame, { skipId = null } = {}) {
   const hidden = new Set(doc.tracks.filter(tr => tr.hidden).map(tr => tr.id));
   for (const c of doc.clipsAt(t)) {
     if (hidden.has(c.trackId) || c.kind === 'audio') continue;
-    const alpha = (c.transform?.opacity ?? 1) * fadeFactor(c, t);
-    if (alpha <= 0.001) continue;
     if (c.kind === 'text') {
-      if (c.id !== skipId) drawText(ctx, c, W, H, alpha);
+      const alpha = (c.transform?.opacity ?? 1) * fadeFactor(c, t);
+      if (c.id !== skipId && alpha > 0.001) drawText(ctx, c, W, H, alpha, t);
       continue;
     }
-    const f = getFrame(c, srcTime(c, t));
-    if (!f) continue;
-    const img = f.img || f, iw = f.w || img.displayWidth || img.videoWidth || img.naturalWidth || img.width, ih = f.h || img.displayHeight || img.videoHeight || img.naturalHeight || img.height;
-    if (!iw || !ih) continue;
-    drawVisual(ctx, c, img, iw, ih, W, H, alpha);
+    const tr = c.transition ? doc.transitionInto(c) : null;
+    if (tr && t < c.timelineStart + tr.dur) {
+      const [a, b, mix] = layersFor(ctx, W, H);
+      for (const [layer, clip] of [[a, tr.prev], [b, c]]) { layer.clearRect(0, 0, W, H); drawPicture(layer, doc, clip, t, W, H, getFrame, hints); }
+      mix.clearRect(0, 0, W, H);
+      compose(mix, tr, a.canvas, b.canvas, (t - c.timelineStart) / tr.dur, W, H);
+      ctx.drawImage(mix.canvas, 0, 0);
+    } else drawPicture(ctx, doc, c, t, W, H, getFrame, hints);
   }
   ctx.restore();
 }
 
-function drawVisual(ctx, c, img, iw, ih, W, H, alpha) {
-  const cr = c.crop || { x: 0, y: 0, w: 1, h: 1 };
+/** Three transparent full-frame layers for transitions, kept per canvas. */
+const layerCache = new WeakMap();
+function layersFor(ctx, W, H) {
+  let set = layerCache.get(ctx);
+  if (!set || set[0].canvas.width !== W || set[0].canvas.height !== H) layerCache.set(ctx, set = [0, 1, 2].map(() => makeLayer(W, H).getContext('2d')));
+  return set;
+}
+
+/** One video, image or colour clip at time t (also a little past its end, during a transition). */
+function drawPicture(ctx, doc, c, t, W, H, getFrame, hints) {
+  const alpha = (c.transform?.opacity ?? 1) * fadeFactor(c, t);
+  if (alpha <= 0.001) return;
+  if (c.kind === 'color') {
+    drawVisual(ctx, c, null, W, H, W, H, alpha, 0, t - c.timelineStart);
+    if (hints && c.slot) drawSlotHint(ctx, c, W, H, alpha);
+    return;
+  }
+  const f = getFrame(c, doc.sourceTime(c, t));
+  if (!f) return;
+  const img = f.img || f, iw = f.w || img.displayWidth || img.videoWidth || img.naturalWidth || img.width, ih = f.h || img.displayHeight || img.videoHeight || img.naturalHeight || img.height;
+  if (!iw || !ih) return;
+  const moved = c.motion ? Math.max(0, Math.min(1, (t - c.timelineStart) / (clipDur(c) + doc.tailOf(c)))) : 0;
+  drawVisual(ctx, c, img, iw, ih, W, H, alpha, moved);
+}
+
+/** A picture sign on an empty template slot. Only the preview shows it, exports do not. */
+function drawSlotHint(ctx, c, W, H, alpha) {
+  // In the corner, where no template puts its texts; small slots (a logo) have it in the middle
+  const tr = c.transform, side = Math.min(tr.w * W, tr.h * H), big = side > Math.min(W, H) * 0.5, s = side * (big ? 0.065 : 0.17);
+  const x = big ? (tr.x + tr.w) * W - s * 2 : (tr.x + tr.w / 2) * W, y = big ? tr.y * H + s * 1.9 : (tr.y + tr.h / 2) * H;
+  ctx.save();
+  ctx.globalAlpha = alpha * 0.55;
+  ctx.translate(x, y);
+  ctx.strokeStyle = ctx.fillStyle = '#fff'; ctx.lineWidth = Math.max(1, s * 0.09); ctx.lineJoin = ctx.lineCap = 'round';
+  ctx.strokeRect(-s, -s * 0.75, s * 2, s * 1.5);
+  ctx.beginPath(); ctx.arc(-s * 0.45, -s * 0.25, s * 0.17, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(-s * 0.8, s * 0.5); ctx.lineTo(-s * 0.1, -s * 0.1); ctx.lineTo(s * 0.2, s * 0.2); ctx.lineTo(s * 0.45, 0); ctx.lineTo(s * 0.8, s * 0.5); ctx.stroke();
+  ctx.restore();
+}
+
+/** The part of the crop window that shows at progress p (0…1) of a slow movement. */
+function motionCrop(cr, motion, p) {
+  if (!motion) return cr;
+  const Z = 0.86;   // the window at its smallest
+  const k = motion === 'in' ? 1 - (1 - Z) * p : motion === 'out' ? Z + (1 - Z) * p : Z;
+  const fx = motion === 'left' ? 1 - p : motion === 'right' ? p : 0.5, fy = motion === 'up' ? 1 - p : motion === 'down' ? p : 0.5;
+  return { x: cr.x + cr.w * (1 - k) * fx, y: cr.y + cr.h * (1 - k) * fy, w: cr.w * k, h: cr.h * k };
+}
+
+function drawVisual(ctx, c, img, iw, ih, W, H, alpha, moved = 0, local = 0) {
+  const cr = motionCrop(c.crop || { x: 0, y: 0, w: 1, h: 1 }, c.motion, moved);
   const sx = cr.x * iw, sy = cr.y * ih, sw = Math.max(1, cr.w * iw), sh = Math.max(1, cr.h * ih);
   const filter = colorFilter(c.color);
-  if (c.blurBg && supportsFilter) {
+  if (c.blurBg && img && supportsFilter) {
     // A blurred, zoomed copy of the frame fills the empty bars (for 9:16 and 1:1 formats)
     const scale = Math.max(W / sw, H / sh);
     const bw = sw * scale, bh = sh * scale;
@@ -96,87 +135,11 @@ function drawVisual(ctx, c, img, iw, ih, W, H, alpha) {
     roundRect(ctx, -w / 2, -h / 2, w, h, Math.min(0.5, c.radius) * Math.min(w, h));
     ctx.clip();
   }
-  ctx.drawImage(img, sx, sy, sw, sh, -w / 2, -h / 2, w, h);
-  ctx.restore();
-}
-
-/** Text layout in frame pixels: {font, lines, lineH, width, height, pad}. */
-export function layoutText(ctx, c, W, H) {
-  const st = c.style || {};
-  const px = Math.max(4, (st.size || 0.07) * H);
-  const font = `${st.italic ? 'italic ' : ''}${st.bold ? '700' : '400'} ${px}px ${FONTS[st.font] || FONTS.sans}`;
-  ctx.save();
-  ctx.font = font;
-  const maxW = Math.max(px, (c.transform?.w ?? 0.86) * W);
-  const lines = [];
-  for (const para of String(c.text ?? '').split('\n')) {
-    const words = para.split(/(\s+)/);
-    let line = '';
-    for (const w of words) {
-      const test = line + w;
-      if (line && ctx.measureText(test.trimEnd()).width > maxW) { lines.push(line.trimEnd()); line = w.trimStart(); }
-      else line = test;
-    }
-    lines.push(line.trimEnd());
+  if (img) ctx.drawImage(img, sx, sy, sw, sh, -w / 2, -h / 2, w, h);
+  else {
+    ctx.beginPath(); ctx.rect(-w / 2, -h / 2, w, h); ctx.clip();
+    ctx.translate(-w / 2, -h / 2);
+    drawBackdrop(ctx, c, w, h, local);
   }
-  const widths = lines.map(l => ctx.measureText(l).width);
   ctx.restore();
-  const lineH = px * 1.22;
-  const pad = st.bg ? px * 0.32 : 0;
-  return { font, px, lines, widths, lineH, width: Math.min(maxW, Math.max(0, ...widths)), height: lines.length * lineH, pad, maxW };
-}
-
-/** Frame-pixel box of a text clip: {x, y, w, h} (w is the wrap width). */
-export function textBox(ctx, c, W, H) {
-  const L = layoutText(ctx, c, W, H);
-  const cx = c.transform.x * W, cy = c.transform.y * H;
-  return { x: cx - L.maxW / 2, y: cy - L.height / 2 - L.pad, w: L.maxW, h: L.height + L.pad * 2, L };
-}
-
-function drawText(ctx, c, W, H, alpha) {
-  const st = c.style || {};
-  const L = layoutText(ctx, c, W, H);
-  const cx = c.transform.x * W, cy = c.transform.y * H;
-  ctx.save();
-  ctx.globalAlpha = alpha;
-  ctx.translate(cx, cy);
-  if (c.transform.rotation) ctx.rotate(c.transform.rotation * Math.PI / 180);
-  ctx.font = L.font;
-  ctx.textBaseline = 'middle';
-  const align = st.align || 'center';
-  ctx.textAlign = align;
-  const top = -L.height / 2;
-  const ax = align === 'left' ? -L.maxW / 2 : align === 'right' ? L.maxW / 2 : 0;
-  L.lines.forEach((line, i) => {
-    const y = top + L.lineH * (i + 0.5);
-    if (st.bg && line) {
-      const w = L.widths[i];
-      const bx = align === 'left' ? ax : align === 'right' ? ax - w : -w / 2;
-      ctx.fillStyle = st.bg;
-      ctx.globalAlpha = alpha * (st.bgOpacity ?? 0.78);
-      roundRect(ctx, bx - L.pad, y - L.lineH / 2 - (i === 0 ? L.pad * 0.6 : 0), w + L.pad * 2, L.lineH + (i === 0 ? L.pad * 0.6 : 0) + (i === L.lines.length - 1 ? L.pad * 0.6 : 0), L.px * 0.14);
-      ctx.fill();
-      ctx.globalAlpha = alpha;
-    }
-    if (st.outline) {
-      ctx.lineJoin = 'round';
-      ctx.lineWidth = Math.max(2, L.px * 0.12);
-      ctx.strokeStyle = st.outlineColor || 'rgba(0,0,0,.85)';
-      ctx.strokeText(line, ax, y);
-    } else if (!st.bg) {
-      ctx.shadowColor = 'rgba(0,0,0,.55)';
-      ctx.shadowBlur = L.px * 0.12;
-      ctx.shadowOffsetY = L.px * 0.03;
-    }
-    ctx.fillStyle = st.color || '#fff';
-    ctx.fillText(line, ax, y);
-    ctx.shadowColor = 'transparent';
-  });
-  ctx.restore();
-}
-
-function roundRect(ctx, x, y, w, h, r) {
-  ctx.beginPath();
-  if (ctx.roundRect) ctx.roundRect(x, y, w, h, r);
-  else ctx.rect(x, y, w, h);
 }

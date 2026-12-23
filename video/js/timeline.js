@@ -6,8 +6,9 @@
 import { state, emit, on, select, prefs } from './store.js';
 import { el, showMenu, isMac } from './ui.js';
 import { icon } from './icons.js';
+import { TRANSITIONS } from './transitions.js';
 import { t } from './i18n.js';
-import { clipDur, clipEnd, timecode, trimClipStart, trimClipEnd } from './doc.js';
+import { clipDur, clipEnd, timecode, trimClipStart, trimClipEnd, isPicture } from './doc.js';
 
 const ROW_H = { video: 58, text: 34, audio: 48 };
 const EDGE = () => (matchMedia('(pointer: coarse)').matches ? 16 : 7);
@@ -199,6 +200,7 @@ export class Timeline {
     lane.addEventListener('pointerdown', e => { if (e.target === lane) { select(null); this.scrubStart(e); } });
     lane.addEventListener('contextmenu', e => { if (e.target === lane) { e.preventDefault(); this.trackMenu(tr, e.clientX, e.clientY); } });
     for (const c of doc.clipsOn(tr.id)) lane.append(this.clipEl(c, tr));
+    if (tr.kind === 'video' && !tr.locked) lane.append(...this.cutButtons(tr));
     const row = el(`div.tl-row.k-${tr.kind}`, { style: { '--row-h': `${ROW_H[tr.kind]}px` }, dataset: { track: tr.id } }, head, lane);
     if (tr.hidden) row.classList.add('hidden');
     if (tr.muted) row.classList.add('muted');
@@ -217,21 +219,47 @@ export class Timeline {
 
   clipEl(c, tr) {
     const src = this.doc.source(c.sourceId);
-    const label = c.kind === 'text' ? (c.text || '').split('\n')[0] : (c.name || src?.name || '');
+    const label = c.kind === 'text' ? (c.text || '').split('\n')[0] : c.kind === 'color' ? t(c.name) : (c.name || src?.name || '');
     const node = el(`div.tl-clip.c-${c.kind}`, { dataset: { clip: c.id }, style: { left: `${this.x(c.timelineStart)}px`, width: `${Math.max(2, this.x(clipDur(c)))}px` } },
       el('canvas.tl-decor'),
-      el('div.tl-clip-label', c.kind !== 'text' ? el('span', { html: icon(c.kind === 'audio' ? 'music' : c.kind === 'image' ? 'image' : 'video', 12) }) : null,
+      el('div.tl-clip-label', c.kind !== 'text' ? el('span', { html: icon(c.kind === 'audio' ? 'music' : c.slot ? 'plus' : c.kind === 'image' ? 'image' : c.kind === 'color' ? 'palette' : 'video', 12) }) : null,
         el('span.tl-clip-name', label),
         c.speed !== 1 ? el('span.tl-badge', `${+c.speed.toFixed(2)}×`) : null,
-        c.muted && c.kind !== 'text' && c.kind !== 'image' ? el('span.tl-badge', { html: icon('volumeOff', 11) }) : null),
+        c.muted && (c.kind === 'video' || c.kind === 'audio') ? el('span.tl-badge', { html: icon('volumeOff', 11) }) : null),
       c.fadeIn > 0 ? el('div.tl-fade.in', { style: { width: `${this.x(c.fadeIn)}px` } }) : null,
       c.fadeOut > 0 ? el('div.tl-fade.out', { style: { width: `${this.x(c.fadeOut)}px` } }) : null,
       el('div.tl-trim.l'), el('div.tl-trim.r'));
     if (tr.role === 'subs') node.classList.add('c-sub');
+    if (c.slot) node.classList.add('slot');
+    if (c.kind === 'color') node.style.background = c.colors[1] && c.look !== 'plain' ? `linear-gradient(120deg, ${c.colors.join(', ')})` : c.colors[0];
     node.addEventListener('pointerdown', e => this.clipDown(e, c));
     node.addEventListener('dblclick', () => this.actions.openClip?.(c));
     node.addEventListener('contextmenu', e => { e.preventDefault(); select(c.id); emit('clipmenu', { x: e.clientX, y: e.clientY, id: c.id }); });
     return node;
+  }
+
+  /** A button on every cut: it shows the transition there, or offers to add one. */
+  cutButtons(tr) {
+    const doc = this.doc;
+    return doc.cuts().filter(c => c.trackId === tr.id).map(c => {
+      const into = doc.transitionInto(c);
+      const x = this.x(c.timelineStart), w = into ? Math.max(22, this.x(into.dur)) : 22;
+      const b = el(`button.tl-cut${into ? '.on' : ''}`, {
+        dataset: { cut: c.id }, style: { left: `${into ? x : x - 11}px`, width: `${w}px` },
+        'data-tip': into ? TRANSITIONS.find(k => k.id === into.type)?.label || 'Transition' : 'Add a transition',
+        'aria-label': t(into ? 'Change the transition' : 'Add a transition'), html: icon('transition', 14),
+      });
+      b.addEventListener('pointerdown', e => e.stopPropagation());
+      b.addEventListener('click', e => { e.stopPropagation(); this.actions.editCut(c.id); });
+      b.addEventListener('contextmenu', e => {
+        e.preventDefault(); e.stopPropagation();
+        showMenu([
+          { label: 'Change the transition', icon: 'transition', action: () => this.actions.editCut(c.id) },
+          { label: 'Remove the transition', icon: 'trash', action: () => this.actions.setTransition(c.id, null), disabled: !into },
+        ], e.clientX, e.clientY);
+      });
+      return b;
+    });
   }
 
   /** Update one clip's box during a drag without rebuilding the timeline (keeps pointer capture). */
@@ -263,7 +291,7 @@ export class Timeline {
       const c = doc.clip(node.dataset.clip);
       if (!c) continue;
       const cv = node.querySelector('.tl-decor');
-      if (c.kind === 'text') { cv.style.display = 'none'; continue; }
+      if (c.kind === 'text' || c.kind === 'color') { cv.style.display = 'none'; continue; }
       const src = doc.source(c.sourceId);
       const left = this.x(c.timelineStart), width = this.x(clipDur(c));
       const a = Math.max(0, viewL - left - 50), b = Math.min(width, viewR - left + 50);
@@ -475,6 +503,9 @@ export class Timeline {
 
   // ─── Drag from the media bin (and files from the desktop) ──────────────────
 
+  /** The empty template slot under the pointer, if there is one. */
+  slotAt(e) { return document.elementsFromPoint(e.clientX, e.clientY).find(n => n.matches?.('.tl-clip.slot'))?.dataset.clip || null; }
+
   bindDrop() {
     const laneAt = e => document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.tl-lane');
     this.scroll.addEventListener('dragover', e => {
@@ -499,12 +530,16 @@ export class Timeline {
       const id = e.dataTransfer.getData('application/x-vs-source');
       if (id) {
         e.preventDefault(); e.stopPropagation();
-        this.actions.addSourceAt(id, at, lane?.dataset.track || null);
+        const slot = this.slotAt(e);
+        if (slot) this.actions.fillSlot(slot, id);
+        else this.actions.addSourceAt(id, at, lane?.dataset.track || null);
         return;
       }
       if (e.dataTransfer.files?.length) {
         e.preventDefault(); e.stopPropagation();
-        this.actions.importFiles([...e.dataTransfer.files], { at, trackId: lane?.dataset.track || null });
+        const slot = this.slotAt(e);
+        if (slot) this.actions.fillSlots([...e.dataTransfer.files], slot);
+        else this.actions.importFiles([...e.dataTransfer.files], { at, trackId: lane?.dataset.track || null });
       }
     });
   }
@@ -513,7 +548,7 @@ export class Timeline {
 export function compatible(c, track) {
   if (track.kind === 'audio') return c.kind === 'audio';
   if (track.kind === 'text') return c.kind === 'text';
-  return c.kind === 'video' || c.kind === 'image';
+  return isPicture(c);
 }
 
 export { isMac };

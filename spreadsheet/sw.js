@@ -1,13 +1,13 @@
 // sw.js — offline support. App files are served network-first (so updates
 // show up at once) and fall back to the cache when offline.
 
-const CACHE = 'sheetstudio-v7';
+const CACHE = 'sheetstudio-v10';
 const CORE = [
   '../shared/app.css', '../shared/ui.js', '../shared/i18n.js', '../shared/theme.js', '../shared/recent.js', '../shared/suite.js', '../shared/suite.css', '../shared/export.js', '../shared/stats.js', '../shared/entry.js',
   './', 'index.html', 'manifest.webmanifest', 'icons/icon.svg',
   'css/app.css', 'css/sheet.css',
   'js/app.js', 'js/doc.js', 'js/formula.js', 'js/format.js', 'js/viewer.js', 'js/sidebar.js', 'js/inspector.js', 'js/tools.js',
-  'js/ops.js', 'js/charts.js', 'js/templates.js', 'js/ui.js', 'js/store.js', 'js/icons.js', 'js/lib.js', 'js/recent.js',
+  'js/ops.js', 'js/charts.js', 'js/templates.js', 'js/pivot.js', 'js/pivot-ui.js', 'js/pivot-xlsx.js', 'js/ui.js', 'js/store.js', 'js/icons.js', 'js/lib.js', 'js/recent.js',
   'js/i18n.js', 'js/i18n-de.js', 'js/i18n-fr.js', 'js/i18n-es.js', 'js/i18n-cs.js', 'js/i18n-pl.js',
 ];
 

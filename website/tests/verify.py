@@ -102,7 +102,8 @@ mail = open(path('email.html'), encoding='utf-8').read()
 d5 = valid('email.html', mail)
 check('email: table layout', d5.find('.//table') is not None)
 styled = [e for e in d5.iter() if isinstance(e.tag, str) and e.get('style')]
-check('email: styles inlined on elements', len(styled) > 20, len(styled))
+loose = [e.tag for e in d5.find('body').iter('h1', 'h2', 'h3', 'p', 'a', 'img') if not e.get('style')]
+check('email: styles inlined on elements', len(styled) > 10 and not loose, loose or len(styled))
 check('email: no CSS variables left in inline styles', not any('var(' in e.get('style') for e in styled))
 
 # Phone export

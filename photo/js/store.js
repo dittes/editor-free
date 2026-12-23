@@ -14,6 +14,7 @@ export const DEFAULTS = {
   arrow: { stroke: '#e03131', width: 0.008, opacity: 1 },
   pen: { stroke: '#ffd43b', width: 0.008, opacity: 1 },
   redact: { mode: 'redactPixelate', strength: 0.5 },
+  brush: { size: 0.07, mode: 'erase' },   // retouch and cutout brushes
 };
 
 export const state = {

@@ -10,6 +10,8 @@ No build step. Serve the repository root (`python3 -m http.server 8765`) and ope
 - **Trees** (`js/tree.js`): a root node has `tree: { layout, look, line, gap, hang }`, topics have `parent`. `normalize()` measures the text and lays trees out after every change, so positions of topics are never edited by hand.
 - **Connectors** (`js/route.js`): `{ a: { id, p } | { x, y }, b, route, pts? }`. Right-angled ones are routed around shapes with A*; `pts` holds bends set by hand.
 - **Drawing** (`js/scene.js`): `buildScene()` turns the data into a flat list of primitives. The canvas, SVG, PNG and PDF all draw that same list.
+- **Shapes** (`js/shapes.js`): each shape draws itself for any width and height. The floor plan shapes can be turned by quarters (`turn` 0 to 3); `pen()` writes their paths turned.
+- **Templates** (`js/templates.js`): 15 starter diagrams; their texts go through `t()`.
 - **Formats** (`js/formats.js`): the native file is the exported SVG with the data in `<metadata id="diagramstudio">`. Also draw.io, Mermaid, CSV and outlines. `sanitize()` is the gate for everything that comes from a file: add new fields there.
 - **Editor**: `viewer.js` (canvas and pointer), `sidebar.js`, `inspector.js`, `tools.js` (dialogs, export), `app.js` (menus, actions, keyboard, files).
 

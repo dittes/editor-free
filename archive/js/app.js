@@ -7,6 +7,7 @@ import { $, el, showMenu, closeMenus, toast, dialog, progress, promptDialog, dow
 import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
 import { registerExport, refresh as refreshExport, pdfPrintItems } from '../../shared/export.js';
+import { registerEntry } from '../../shared/entry.js';
 import { getTheme, setTheme, onThemeChange } from '../../shared/theme.js';
 import { ArchiveDoc, Content, makeEntry, uid, baseOf, dirOf, joinPath } from './doc.js';
 import { Viewer, formatSize, files as fileCount, items as itemCount, keyOf, DRAG } from './viewer.js';
@@ -768,8 +769,8 @@ async function openRecent(r) {
 
 /** Start-card helpers: open an archive first, or pack loose files, then go on. */
 const withArchive = then => async () => { const [d] = await openDialog(); if (d) then(d); };
-async function protectFiles() {
-  const files = await tools.pick({ multiple: true });
+async function protectFiles(chosen) {
+  const files = chosen || await tools.pick({ multiple: true });
   if (!files.length) return;
   if (files.length === 1 && isArchive(files[0]) ? await openFile(files[0]) : await addItems(ops.fromFileList(files))) actions.password();
 }
@@ -792,7 +793,7 @@ async function renderStart() {
       card('folderPlus', 'ZIP a folder', 'With everything inside it', () => actions.addFolder(), 'folder'),
       card('download', 'Extract files', 'Everything, or only the ones you need', withArchive(d => tools.extract(d, d.entries)), 'extract'),
       card('editText', 'Edit a ZIP', 'Add, rename, move and delete without unpacking', openDialog, 'edit'),
-      card('lock', 'Set a password', 'Protect files with AES-256', protectFiles, 'password'),
+      card('lock', 'Set a password', 'Protect files with AES-256', () => protectFiles(), 'password'),
       card('unlock', 'Remove a password', 'If you know the current one', withArchive(d => (d.entries.some(e => e.lock) ? tools.removePassword(d) : toast(t('This archive has no password.')))), 'unlock'),
       card('broom', 'Clean up a ZIP', 'Remove __MACOSX and .DS_Store', withArchive(() => cleanJunk()), 'clean'),
       card('split', 'Split a ZIP', 'Several smaller ones, e.g. for email', withArchive(d => tools.splitTool(d)), 'split')),
@@ -888,6 +889,16 @@ registerExport({
 
 // Start-page deep links: ?task=new starts an empty archive
 if (new URLSearchParams(location.search).get('task') === 'new') newArchive();
+
+// ─── Entry pages: ?task=<name>, with files chosen there (see shared/entry.js) ───
+registerEntry({
+  active: () => state.active,
+  tasks: {
+    open: async files => { for (const f of files) await openFile(f); },
+    zip: files => (files.length ? addItems(ops.fromFileList(files)) : null),
+    password: files => (files.length ? protectFiles(files) : actions.password()),
+  },
+});
 
 // Expose for debugging and tests
 window.archiveStudio = { state, app, viewer, sidebar, inspector, actions, tools, ops, openFile, openNested, addItems, addDoc, newArchive, save, saveAs, saveTo, closeDoc, undo, redo, copy, paste, activate, dropFiles, cleanJunk };

@@ -11,6 +11,7 @@ import { LANG, t } from './i18n.js';
 export const TEMPLATES = [
   ['blank', 'Blank document', 'office'], ['letter', 'Business letter', 'office'], ['report', 'Report', 'office'], ['invoice', 'Invoice', 'modern'],
   ['minutes', 'Meeting minutes', 'modern'], ['essay', 'Essay', 'academic'], ['cancel', 'Cancellation letter', 'plain'], ['notice', 'Notice', 'bold'],
+  ['application', 'Job application', 'modern'], ['contract', 'Service contract', 'office'], ['agenda', 'Meeting agenda', 'office'], ['certificate', 'Certificate', 'book'],
 ];
 
 /** *bold* and _italic_ inside template texts. */
@@ -44,6 +45,13 @@ const LISTS = {
   bullet: () => Array.from({ length: 9 }, (_, i) => ({ f: 'bullet', t: ['•', '○', '▪'][i % 3], s: 1, j: 'left', u: 'tab', pp: { il: 18 * (i + 1) + 6, fi: -18 }, rp: {} })),
   decimal: () => Array.from({ length: 9 }, (_, i) => ({ f: ['decimal', 'lowerLetter', 'lowerRoman'][i % 3], t: `%${i + 1}.`, s: 1, j: 'left', u: 'tab', pp: { il: 18 * (i + 1) + 6, fi: -18 }, rp: {} })),
 };
+/** Lines to sign on, side by side: a table without borders except above each caption. */
+function signLines(tb, color = '#7f7f7f') {
+  const N = { s: 'none' }, T = { s: 'solid', w: 0.75, c: color, p: 0 };
+  tb.dataset.t = key({ mar: [4, 0, 4, 0], look: 0 });
+  for (const tr of tb.rows) { tr.dataset.w = key({ cant: 1 }); [...tr.cells].forEach((td, c) => { td.dataset.c = key({ bd: { t: c % 2 ? N : T, l: N, r: N, b: N } }); td.querySelector('p').dataset.p = key({ sa: 0 }); }); }
+  return toHtml(tb);
+}
 /** Table with own borders per cell; right: columns set flush right. */
 function dress(tb, { right = [], head = '#0f766e', lines = '#d1d5db', bold = [] } = {}) {
   const L = { s: 'solid', w: 0.5, c: lines, p: 0 }, N = { s: 'none' };
@@ -137,5 +145,73 @@ const BODY = {
       P(t('Saturday, 3 pm'), 'Normal', { ...C, sa: 6 }, { b: 1, size: 24 }), P(t('In the courtyard'), 'Normal', { ...C, sa: 34 }, { size: 20 }),
       P(t('There will be barbecue, cake and music. Please bring your own plates and good spirits.'), 'Normal', { ...C, sa: 34 }, { size: 16 }),
       P(t('Questions? Call 0123 456789.'), 'Normal', { ...C, sb: 12, sa: 12, shd: '#fce7f3', bd: { t: { s: 'solid', w: 6, c: '#fce7f3', p: 0 }, b: { s: 'solid', w: 6, c: '#fce7f3', p: 0 } } }, { size: 14 })];
+  },
+  application: () => [
+    P(t('Your Name'), 'Title', { sa: 4 }, { size: 24, color: '#0f766e' }),
+    P(`${t('Street 1')} · ${t('12345 City')} · 0123 456789 · name@example.com`, 'Normal', { sa: 30, bd: { b: { s: 'solid', w: 1, c: '#0f766e', p: 7 } } }, { size: 9, color: '#595959' }),
+    P(t('Company'), 'Normal', { sa: 0 }), P(t('Contact person'), 'Normal', { sa: 0 }), P(t('Street 1'), 'Normal', { sa: 0 }), P(t('12345 City'), 'Normal', { sa: 18 }),
+    P(today(), 'Normal', { al: 'right', sa: 18 }),
+    P(t('Application for the position of (job title)'), 'Normal', { sa: 12 }, { b: 1, size: 12.5 }),
+    P(t('Dear Sir or Madam,')),
+    P(t('Start with what draws you to this job and this company. One concrete reason says more than general praise.')),
+    P(t('Then show what you bring along: two or three experiences or results that match the advert, with numbers if you have them.')),
+    P(t('Add how you work and what your future team can expect from you. A short example makes it believable.')),
+    P(t('I could start on (date). My salary expectation is (amount) per year.')),
+    P(t('I look forward to meeting you in person.')),
+    P(t('Kind regards'), 'Normal', { sb: 8, sa: 38 }), P(t('Your Name'), 'Normal', { sa: 18 }),
+    P(t('Enclosed: CV, references'), 'Normal', {}, { size: 9, color: '#595959' }),
+  ],
+  contract: ({ foot, list, table }) => {
+    foot(pageLine('of'));
+    const n = list('decimal'), b = list('bullet'), H = s => P(s, 'Heading2', { ...dot(n), sb: 12, sa: 4 }), who = role => `*${role}*\n${t('Name or company')}\n${t('Street 1')}\n${t('12345 City')}`;
+    return [
+      P(t('Service contract'), 'Title', { sa: 8 }),
+      P(t('This template is a starting point and does not replace legal advice. Delete this line before you use it.'), 'Normal', { sa: 14 }, { i: 1, size: 9, color: '#595959' }),
+      dress(table([[who(t('Client')), who(t('Contractor'))]], [1, 1]), { head: null }),
+      P(t('The client and the contractor agree on the following:'), 'Normal', { sb: 14, sa: 4 }),
+      H(t('Services')), P(t('The contractor provides these services for the client:'), 'Normal', { sa: 3 }),
+      ...[t('First service'), t('Second service')].map((x, i) => P(x, 'ListParagraph', { ...dot(b), sa: i ? 8 : 2 })),
+      H(t('Start and end')), P(t('The contract starts on (date) and ends on (date). Either side can end it earlier in writing with four weeks’ notice.')),
+      H(t('Payment')), P(t('The client pays {price} per hour plus VAT. Invoices are sent at the end of each month and are due within 14 days.', { price: money(80) })),
+      H(t('Working together')), P(t('The client provides all information and access that the work needs in good time. The contractor works with due care and reports problems at once.')),
+      H(t('Rights to the results')), P(t('Once everything is paid, the client may use the results without limits in time, place or purpose.')),
+      H(t('Confidentiality')), P(t('Both sides keep confidential what they learn about each other’s business. This also applies after the contract has ended.')),
+      H(t('Liability')), P(t('Liability follows the law.')),
+      H(t('Final provisions')), P(t('Changes to this contract must be made in writing. If one provision is invalid, the others remain in force.'), 'Normal', { sa: 46, kn: 1 }),
+      signLines(table([[t('Place, date'), '', t('Place, date')]], [10, 1, 10])), P('', 'Normal', { sa: 22 }),
+      signLines(table([[`${t('Signature')} (${t('Client')})`, '', `${t('Signature')} (${t('Contractor')})`]], [10, 1, 10])), P(),
+    ];
+  },
+  agenda: ({ foot, table, list }) => {
+    foot(pageLine('of')); const b = list('bullet');
+    const rows = [['09:00', t('Welcome and goals for today'), 10], ['09:10', t('Review of the last meeting'), 15], ['09:25', t('First topic'), 30], ['09:55', t('Break'), 10], ['10:05', t('Second topic'), 30], ['10:35', t('Decisions and next steps'), 20], ['10:55', t('Any other business'), 5]];
+    return [
+      P(t('Meeting agenda'), 'Title', { sa: 10 }),
+      P(`*${t('Date')}:*\t${today()}\n*${t('Time')}:*\t09:00 – 11:00\n*${t('Place')}:*\t${t('Meeting room 1')}\n*${t('Led by')}:*\t${t('Your Name')}\n*${t('Participants')}:*\t${t('Names of the participants')}`, 'Normal', { sa: 14, tabs: [{ p: 110, a: 'l' }] }),
+      P(t('Goal of the meeting'), 'Heading1'), P(t('Say in one sentence what should be decided or finished at the end.')),
+      P(t('Schedule'), 'Heading1', { sa: 6 }),
+      dress(table([[t('Time'), t('Topic'), t('Who'), t('Duration')], ...rows.map(([h, s, m]) => [h, s, t('Name'), t('{n} min', { n: m })])], [1.2, 5, 2, 1.6]), { right: [3], head: '#2f5496' }),
+      P(t('Please prepare'), 'Heading1'), ...[t('Read the report on the current status'), t('Bring your own questions and suggestions')].map((x, i) => P(x, 'ListParagraph', { ...dot(b), sa: i ? 8 : 2 })),
+      P(t('Notes'), 'Heading1'), P(),
+    ];
+  },
+  certificate: ({ set, doc, table, width }) => {
+    const s = doc.sections[0], C = { al: 'center' }, gold = '#a16207';
+    set({ w: s.h, h: s.w, mt: 50, mb: 40, ml: 50, mr: 50 });
+    const tb = table([['']], [1]), L = { s: 'double', w: 3, c: gold, p: 0 };
+    tb.dataset.t = key({ mar: [0, 40, 0, 40], look: 0 });
+    tb.rows[0].dataset.w = key({ h: doc.sections[0].h - 122 });
+    const td = tb.rows[0].cells[0];
+    td.dataset.c = key({ bd: { t: L, l: L, r: L, b: L }, va: 'center' });
+    td.innerHTML = [
+      P(t('Certificate'), 'Title', { ...C, sa: 6 }, { size: 46, color: gold }),
+      P(t('of successful participation'), 'Normal', { ...C, sa: 24 }, { size: 15, i: 1, color: '#595959' }),
+      P(t('This is to certify that'), 'Normal', { ...C, sa: 8 }, { size: 13 }),
+      P(t('First name Last name'), 'Normal', { ...C, sa: 12 }, { size: 30, b: 1 }),
+      P(t('has successfully completed the course “(title)” from (date) to (date).'), 'Normal', { ...C, sa: 6 }, { size: 13 }),
+      P(t('Congratulations on this achievement!'), 'Normal', { ...C, sa: 50 }, { size: 13 }),
+      P(`${t('Place, date')}\t${t('Signature')}`, 'Normal', { sa: 0, tabs: [{ p: Math.round(width() * 0.62), a: 'l' }], bd: { t: { s: 'solid', w: 0.75, c: gold, p: 6 } } }, { size: 10, color: '#595959' }),
+    ].join('');
+    return [toHtml(tb), P('', 'Normal', { sa: 0, ls: 1 }, { size: 2 })];
   },
 };

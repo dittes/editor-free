@@ -7,7 +7,7 @@ import path from 'node:path';
 
 const url = process.argv[2] || 'http://localhost:8790/';
 const out = process.argv[3] || '/tmp/website-out';
-const SECTIONS = (process.env.SECTIONS || 'desktop,import,email,dark,safety,phone').split(',');
+const SECTIONS = (process.env.SECTIONS || 'desktop,import,email,sites,dark,safety,phone').split(',');
 fs.mkdirSync(out, { recursive: true });
 const here = path.dirname(new URL(import.meta.url).pathname);
 const fixture = name => path.join(here, 'fixtures', name);
@@ -241,12 +241,58 @@ if (SECTIONS.includes('import')) {
   await finish('import', s);
 }
 
+// ─── Complete sites: restaurant, event, craft business, club, wedding ─────────
+if (SECTIONS.includes('sites')) {
+  for (const lang of (process.env.LANGS || 'en,de,fr,es,cs,pl').split(',')) {
+    const s = await session({ viewport: { width: 1440, height: 900 } }, 'light', lang);
+    const { page } = s;
+    const sites = await W(page, async () => {
+      const B = await import('./js/blocks.js'), O = await import('./js/ops.js'), { t } = await import('./js/i18n.js');
+      return B.TEMPLATES.filter(x => x.sample).map(x => {
+        t(x.name); t(x.desc);
+        const d = B.buildTemplate(x.id, { name: 'Muster & Co' }), html = O.pageDocument(d, d.pages[0], { css: 'inline' });
+        return { id: x.id, html, files: d.assets.map(a => a.filename) };
+      });
+    });
+    check(`sites ${lang}: five complete sites`, sites.length === 5);
+    for (const { id, html, files } of sites) {
+      const p = await s.ctx.newPage();
+      await p.setViewportSize({ width: 360, height: 800 });
+      await p.setContent(html);
+      const bad = await p.evaluate(files => {
+        const out = [];
+        if (document.documentElement.scrollWidth > innerWidth) out.push('wider than a phone');
+        for (const a of document.querySelectorAll('a[href^="#"]')) if (a.getAttribute('href') !== '#' && !document.querySelector(a.getAttribute('href'))) out.push('dead link ' + a.getAttribute('href'));
+        for (const i of document.images) { if (!files.includes(i.getAttribute('src').replace('assets/', ''))) out.push('no picture ' + i.getAttribute('src')); if (!i.alt) out.push('no alt text'); }
+        if (/\{\w+\}|undefined|NaN/.test(document.body.innerText + document.title)) out.push('placeholder left in the text');
+        if (!document.title.includes('Muster & Co')) out.push('name not in the title');
+        return out;
+      }, files);
+      check(`sites ${lang}: ${id}`, !bad.length, bad.join(' | '));
+      await p.close();
+    }
+    if (lang === 'en') {
+      await newTemplate(page, 4);
+      check('sites: restaurant opens with its sample name', (await body(page)).includes('Trattoria Olivia'));
+      await W(page, () => { document.querySelector('.rail-btn[data-tab=blocks]').click(); });
+      const n = await sections(page);
+      await page.locator('.block-card[data-block=programme]').click();
+      await page.waitForTimeout(400);
+      check('sites: programme block can be added', await sections(page) === n + 1);
+    }
+    s.errors = s.errors.filter(e => !/Failed to load resource|ERR_/.test(e)); // the test pages have no pictures behind them
+    await finish(`sites ${lang}`, s);
+  }
+}
+
 // ─── HTML e-mail ──────────────────────────────────────────────────────────────
 if (SECTIONS.includes('email')) {
   const s = await session({ viewport: { width: 1440, height: 900 } }, 'light');
   const { page } = s;
   await page.locator('.start-card[data-task=email]').click();
   await page.waitForSelector('.tpl-card');
+  await page.locator('.tpl-card').nth(1).click();
+  check('email: a template can be picked', await page.locator('.tpl-card').nth(1).getAttribute('aria-pressed') === 'true');
   await primary(page).click();
   await page.waitForTimeout(1000);
   check('email: e-mail document created', await W(page, () => window.websiteStudio.state.active?.kind) === 'email');

@@ -1,0 +1,21 @@
+Whisper base, multilingual speech recognition model
+
+Original:   openai/whisper-base, https://github.com/openai/whisper
+            Copyright (c) 2022 OpenAI. The code and weights were first published
+            under the MIT License; the model card on Hugging Face states Apache-2.0.
+ONNX, int8: onnx-community/whisper-base, revision
+            27a07b4b52b3a4c5886134bb4320e93e1a4bbc7c (Apache License 2.0)
+Licence:    Apache License 2.0, see LICENSE
+
+Files
+  encoder.onnx                     encoder_model_int8.onnx, unchanged
+                                   sha256 ca6177401f86a2c6b4dc5f7fc02fbca680678906bd0c22f6d89f0b80f124253f
+  decoder.onnx.0 + decoder.onnx.1  decoder_model_merged_int8.onnx, cut into two files
+                                   sha256 of both together
+                                   fa3ef9902734ce5ae6f9ef2bdb2ba9a6c4b5785b09f4f420ce036573dc9d090b
+  tokens.json                      changed: only the vocabulary, the language list and the list
+                                   of suppressed tokens from tokenizer.json and
+                                   generation_config.json, in a compact form
+
+The files run in the visitor's browser with ONNX Runtime Web (see ../onnxruntime/LICENSE).
+Speech and videos are never uploaded.

@@ -8,8 +8,8 @@
 
 import { mediabunny, mp3Encoder, aacEncoder, mp4Muxer, webmMuxer, runFfmpeg } from './lib.js';
 import { clipEnd } from './doc.js';
-import { drawFrame } from './render.js';
-import { decodeAudio } from './media.js';
+import { drawFrame, loadFonts } from './render.js';
+import { decodeAudio, stillBitmap } from './media.js';
 
 const abortErr = () => Object.assign(new Error('Cancelled'), { name: 'AbortError' });
 const check = signal => { if (signal?.aborted) throw abortErr(); };
@@ -86,20 +86,21 @@ export async function canWebCodecs(format, width, height, fps) {
 
 /** Feeds decoded frames of one clip, in order, for a known list of output times. */
 class ClipFeeder {
-  constructor(clip, src, times) { this.clip = clip; this.src = src; this.times = times; this.last = null; }
+  constructor(doc, clip, src, times) { this.doc = doc; this.clip = clip; this.src = src; this.times = times; this.last = null; }
   async init(maxW, maxH) {
     const mb = await mediabunny();
     this.input = new mb.Input({ source: new mb.BlobSource(this.src.file), formats: mb.ALL_FORMATS });
     const track = await this.input.getPrimaryVideoTrack();
     if (!track || !(await track.canDecode())) throw new Error(`Cannot decode the video in "${this.src.name}"`);
     // Decode no larger than needed (the clip's crop region drawn at most at frame size)
-    const cw = this.clip.crop?.w || 1, ch = this.clip.crop?.h || 1;
+    const zoom = this.clip.motion ? 0.86 : 1;
+    const cw = (this.clip.crop?.w || 1) * zoom, ch = (this.clip.crop?.h || 1) * zoom;
     const dw = await track.getDisplayWidth(), dh = await track.getDisplayHeight();
     const scale = Math.min(1, Math.max((maxW * (this.clip.transform?.w || 1)) / (dw * cw), (maxH * (this.clip.transform?.h || 1)) / (dh * ch)) * 1.05);
     const opts = { poolSize: 2 };
     if (scale < 0.95) { opts.width = even(dw * scale); opts.height = even(dh * scale); opts.fit = 'fill'; }
     this.sink = new mb.CanvasSink(track, opts);
-    const srcTimes = this.times.map(tt => this.clip.inSec + (tt - this.clip.timelineStart) * (this.clip.speed || 1));
+    const srcTimes = this.times.map(tt => this.doc.sourceTime(this.clip, tt));
     this.iter = this.sink.canvasesAtTimestamps(srcTimes)[Symbol.asyncIterator]();
   }
   async next() {
@@ -119,14 +120,17 @@ async function frameProvider(doc, times, W, H) {
     if (hidden.has(c.trackId)) continue;
     const src = doc.source(c.sourceId);
     if (c.kind === 'video') {
-      const s = c.timelineStart, e = clipEnd(c);
+      const s = c.timelineStart, e = clipEnd(c) + doc.tailOf(c);   // a clip shows on during the transition after it
       const mine = times.filter(tt => tt >= s - 1e-6 && tt < e - 1e-6);
       if (!mine.length) continue;
-      const f = new ClipFeeder(c, src, mine);
+      const f = new ClipFeeder(doc, c, src, mine);
       await f.init(W, H);
+      f.from = s; f.to = e;
       feeders.set(c.id, f);
     } else if (c.kind === 'image' && !images.has(src.id)) {
-      images.set(src.id, await createImageBitmap(src.file));
+      // As sharp as the closest crop of this picture needs
+      const zoom = Math.min(...doc.clips.filter(x => x.sourceId === src.id && x.crop).map(x => Math.min(x.crop.w, x.crop.h) * (x.motion ? 0.86 : 1) / Math.max(0.2, x.transform.w, x.transform.h)));
+      images.set(src.id, await stillBitmap(src.file, Math.max(W, H) * 1.3 / Math.min(1, Math.max(0.05, zoom))));
     }
   }
   return {
@@ -134,8 +138,7 @@ async function frameProvider(doc, times, W, H) {
       // Advance every feeder whose clip is visible at time tt
       const frames = new Map();
       for (const [id, f] of feeders) {
-        const c = f.clip;
-        if (tt >= c.timelineStart - 1e-6 && tt < clipEnd(c) - 1e-6) frames.set(id, await f.next());
+        if (tt >= f.from - 1e-6 && tt < f.to - 1e-6) frames.set(id, await f.next());
       }
       return (c, _st) => {
         if (c.kind === 'image') return images.get(c.sourceId) || null;
@@ -159,7 +162,7 @@ export async function mixAudio(doc, { start = 0, end = doc.duration, sampleRate 
     if (c.muted || mutedTracks.has(c.trackId) || !(c.volume > 0)) continue;
     const src = doc.source(c.sourceId);
     if (!src?.hasAudio) continue;
-    const cs = c.timelineStart, ce = clipEnd(c);
+    const cs = c.timelineStart, ce = clipEnd(c) + doc.soundTail(c);
     if (ce <= start || cs >= end) continue;
     const buf = await decodeAudio(src, sampleRate);
     if (!buf) continue;
@@ -177,10 +180,7 @@ export async function mixAudio(doc, { start = 0, end = doc.duration, sampleRate 
     const curve = new Float32Array(n);
     for (let i = 0; i < n; i++) {
       const tt = from + (to - from) * i / (n - 1);
-      let f = 1;
-      if (c.fadeIn > 0) f = Math.min(f, (tt - cs) / c.fadeIn);
-      if (c.fadeOut > 0) f = Math.min(f, (ce - tt) / c.fadeOut);
-      curve[i] = Math.max(0, f) * c.volume;
+      curve[i] = doc.soundLevel(c, Math.min(tt, ce - 1e-6)) * c.volume;
     }
     gain.gain.setValueCurveAtTime(curve, when, Math.max(0.001, to - from));
     node.start(when, Math.max(0, offset), (to - from) * (c.speed || 1));
@@ -285,6 +285,7 @@ function repairAvcConfig(desc) {
  * opts: {format: 'mp4'|'webm', width, height, fps, bitrate, audio, start, end}
  */
 export async function renderVideo(doc, opts, onProgress = () => {}, signal) {
+  await loadFonts();
   try { return await encodeVideo(doc, opts, onProgress, signal); } catch (err) {
     // Firefox hands H.264 frames over out of order (B-frames), which would leave gaps in the
     // file. The Baseline profile has no such frames.
@@ -407,6 +408,7 @@ async function encodeVideo(doc, opts, onProgress, signal) {
 // ─── Fallback and GIF (ffmpeg.wasm) ─────────────────────────────────────────
 
 async function renderJpegFrames(doc, { width, height, fps, start, end, quality = 0.9 }, onProgress, signal) {
+  await loadFonts();
   const total = Math.max(1, Math.round((end - start) * fps));
   const times = Array.from({ length: total }, (_, i) => start + i / fps);
   const frames = await frameProvider(doc, times, width, height);

@@ -2,7 +2,7 @@
 // Application shell: menus, toolbar, tabs, file handling, shortcuts and the
 // actions every part of the interface calls.
 
-import { state, emit, on, setTool, select, prefs } from './store.js';
+import { state, emit, on, setTool, select, prefs, saveToolOpts } from './store.js';
 import { $, el, showMenu, closeMenus, toast, dialog, confirmDialog, promptDialog, progress, download, pickFiles as pick, initTooltips, keyLabel, isMac, formatBytes } from './ui.js';
 import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
@@ -10,7 +10,8 @@ import { registerExport, pdfPrintItems } from '../../shared/export.js';
 import { getTheme, setTheme, onThemeChange } from '../../shared/theme.js';
 import { registerEntry } from '../../shared/entry.js';
 import { handoffId, takeHandoff } from '../../shared/handoff.js';
-import { VideoDoc, uid, clipEnd, clipDur, timecode, aspectOf, ASPECTS, isVisual } from './doc.js';
+import { VideoDoc, uid, clipEnd, clipDur, timecode, aspectOf, ASPECTS, isPicture, isStill } from './doc.js';
+import { loadFonts } from './titles.js';
 import { Viewer } from './viewer.js';
 import { Sidebar, EXPORT_PRESETS, TEXT_PRESETS } from './sidebar.js';
 import { Inspector } from './inspector.js';
@@ -18,6 +19,9 @@ import * as tools from './tools.js';
 import * as ops from './ops.js';
 import { makeThumbs, makePeaks, kindOf, isProjectFile, isSubtitleFile } from './media.js';
 import { compatible } from './timeline.js';
+import { autoSubtitlesDialog, createSubtitles, addCues } from './speech.js';
+import { chooseTemplate, setUpTemplate } from './gallery.js';
+import { TEMPLATES, LOWER_THIRDS, buildTemplate, fillSlot, insertProject } from './templates.js';
 import * as recent from './recent.js';
 import { fflate } from './lib.js';
 
@@ -316,6 +320,8 @@ async function openDialog() {
 async function importMany(files, { at = null, trackId = null } = {}) {
   let doc = state.active;
   if (!doc) { await newProjectFromFiles(files); return; }
+  const slots = at === null && files.some(f => ['image', 'video'].includes(kindOf(f))) ? emptySlots(doc) : [];
+  if (slots.length) return fillSlots(files, slots[0].id);
   const wasEmpty = !doc.clips.length;
   const added = [];
   const p = files.length > 1 ? progress('Importing…') : null;
@@ -344,6 +350,18 @@ async function importMany(files, { at = null, trackId = null } = {}) {
   }
 }
 
+const emptySlots = doc => doc.clips.filter(c => c.slot).sort((a, b) => a.timelineStart - b.timelineStart);
+
+/** Fill the empty places of a template with files, from the slot with id firstId onwards. Extra files go to the media bin. */
+async function fillSlots(files, firstId) {
+  const doc = state.active, sources = [];
+  for (const f of files) { const s = await importSource(f, doc); if (s) sources.push(s); }
+  const slots = emptySlots(doc), from = Math.max(0, slots.findIndex(c => c.id === firstId));
+  const pictures = sources.filter(s => s.kind !== 'audio'), n = Math.min(pictures.length, slots.length - from);
+  if (n) doc.change('Fill template', () => { for (let i = 0; i < n; i++) fillSlot(doc, slots[from + i], pictures[i]); });
+  if (sources.length > n) toast(t('{n} files added to the media bin', { n: sources.length - n }), { kind: 'success' });
+}
+
 /** Put a source on the timeline at time at (or at the end of its track). Call inside change(). */
 function placeSource(doc, src, at, trackId) {
   let tr = trackId && doc.track(trackId);
@@ -356,6 +374,102 @@ function placeSource(doc, src, at, trackId) {
 }
 
 Object.assign(actions, {
+  // Templates
+  async openTemplates(group) {
+    closeSheets();
+    const tpl = await chooseTemplate(group);
+    if (tpl) await actions.useTemplate(tpl);
+  },
+  async useTemplate(tpl) {
+    closeSheets();
+    if (tpl.group === 'lower') {
+      if (!state.active) {
+        const doc = newProject();
+        doc.change('Add clip', () => { doc.clips.push(doc.makeColor({ look: 'gradient', colors: ['#7389a6', '#2b3648'], dur: 6, slot: true })); });
+      }
+      return actions.addText({ preset: tpl });
+    }
+    const shelf = new VideoDoc('');      // holds the files while the form is open
+    const res = await setUpTemplate(tpl, { doc: state.active, importFile: f => importSource(f, shelf) });
+    if (res === 'back') { shelf.destroy(); return actions.openTemplates(tpl.group); }
+    if (!res) { shelf.destroy(); return; }
+    const { project, where } = res;
+    for (const s of shelf.sources) if (!project.sources.includes(s)) URL.revokeObjectURL(s.url);
+    if (where === 'new') {
+      addDoc(project);
+      project.version++;       // not saved yet
+      renderChrome();
+    } else {
+      const doc = state.active, at = where === 'start' ? 0 : doc.duration;
+      doc.change('Insert template', () => { insertProject(doc, project, at); });
+      prepareSources(doc);
+    }
+    // Most templates fade in from black: show a moment with something on it
+    player.seek((where === 'end' ? state.active.duration - project.duration : 0) + Math.min(1.5, project.duration * 0.3));
+    if (project.clips.some(c => c.slot)) sidebar.show('media');
+    requestAnimationFrame(() => viewer.timeline.fit());
+  },
+  fillSlots: (files, id) => fillSlots(files, id),
+  fillSlot(clipId, sourceId) {
+    const doc = state.active, c = doc.clip(clipId), s = doc.source(sourceId);
+    if (!c || !s || s.kind === 'audio') return;
+    doc.change('Fill template', () => fillSlot(doc, c, s));
+    select(c.id);
+  },
+  /** Choose a file for a slot, or another file for a clip that has one. */
+  async chooseMedia(id) {
+    const doc = state.active;
+    const [f] = await pick({ accept: 'image/*,video/*,.mkv,.mov' });
+    if (!f) return;
+    const s = await importSource(f, doc), c = doc.clip(id);
+    if (!s || !c || s.kind === 'audio') return;
+    doc.change('Replace media', () => {
+      if (c.kind === 'color') { fillSlot(doc, c, s); return; }
+      const end = clipEnd(c), tr = c.transition;
+      doc.replaceMedia(c, s);
+      if (tr) c.transition = tr;
+      if (clipEnd(c) < end - 1e-3) doc.shiftAfter(c.trackId, end - 1e-3, clipEnd(c) - end);   // a shorter video: the next clips move up
+    });
+  },
+
+  // Transitions
+  editCut(id) {
+    select(id);
+    app.showSidebar('trans');
+  },
+  setTransition(id, transition) {
+    const doc = state.active, c = doc.clip(id);
+    if (!c) return;
+    doc.change(transition ? 'Transition' : 'Remove the transition', () => doc.setTransition(c, transition));
+    if (transition) { state.opts.transition = { ...transition }; saveToolOpts(); }
+    if (player.playing) return;
+    const into = doc.transitionInto(c);
+    if (into) player.seek(c.timelineStart + into.dur * 0.45);
+  },
+  transitionEverywhere(id) {
+    const doc = state.active, tr = doc.clip(id)?.transition;
+    if (!tr) return;
+    doc.change('Transitions', () => { for (const c of doc.cuts()) doc.setTransition(c, tr); });
+    toast(t('All cuts now have this transition.'), { kind: 'success' });
+  },
+  /** Play from just before a cut to just after its transition. */
+  playCut(id) {
+    const doc = state.active, c = doc.clip(id), into = c && doc.transitionInto(c);
+    if (!into) return;
+    player.pause();
+    player.seek(Math.max(0, c.timelineStart - 0.8));
+    player.play();
+    player.stopAt = c.timelineStart + into.dur + 0.6;
+  },
+
+  autoSubtitles: async () => {
+    const doc = state.active;
+    if (!doc) return;
+    closeSheets();
+    player.pause();
+    if (await autoSubtitlesDialog(doc)) app.showSidebar('subs');
+  },
+
   importDialog: async () => {
     if (!state.active) newProject();
     const files = await pick({ accept: MEDIA_ACCEPT, multiple: true });
@@ -440,6 +554,7 @@ Object.assign(actions, {
       copy = structuredClone(c);
       copy.id = uid();
       copy.timelineStart = clipEnd(c);
+      delete copy.transition;
       doc.shiftAfter(c.trackId, clipEnd(c) - 1e-6, clipDur(c));
       doc.clips.push(copy);
     });
@@ -467,7 +582,7 @@ Object.assign(actions, {
     const tt = player.time;
     if (tt <= c.timelineStart || tt >= clipEnd(c)) { toastStatus(t('Move the playhead inside the clip first')); return; }
     doc.change('Trim clip', () => {
-      if (which === 'in') { const d = tt - c.timelineStart; c.inSec += d * (c.speed || 1); if (c.kind === 'image' || c.kind === 'text') { c.outSec -= d; c.inSec = 0; } c.timelineStart = tt; }
+      if (which === 'in') { const d = tt - c.timelineStart; c.inSec += d * (c.speed || 1); if (isStill(c)) { c.outSec -= d; c.inSec = 0; } c.timelineStart = tt; }
       else c.outSec = c.inSec + (tt - c.timelineStart) * (c.speed || 1);
     });
   },
@@ -483,6 +598,7 @@ Object.assign(actions, {
     doc.change('Delete track', () => { doc.clips = doc.clips.filter(c => c.trackId !== tr.id); doc.tracks = doc.tracks.filter(x => x.id !== tr.id); });
   },
   openClip(c) {
+    if (c.slot) { actions.chooseMedia(c.id); return; }
     if (c.kind === 'text') { player.seek(Math.max(player.time, c.timelineStart)); if (player.time >= clipEnd(c)) player.seek(c.timelineStart); viewer.startEditing(c.id); }
     else { select(c.id); if (isMobile()) toggleInspector(true); else if (document.body.classList.contains('insp-collapsed')) toggleInspector(); }
   },
@@ -499,16 +615,31 @@ Object.assign(actions, {
       let track = tr;
       const busy = trk => doc.clipsOn(trk.id).some(o => player.time < clipEnd(o) && player.time + 4 > o.timelineStart);
       if (busy(track)) track = doc.tracks.find(x => x.kind === 'text' && !x.role && !busy(x)) || doc.addTrack('text');
-      c = doc.makeText(t(p.text), p === TEXT_PRESETS[0] && !preset ? { ...state.opts.text, size: p.style.size } : p.style, { start: player.time, dur: 4, trackId: track.id, y: y ?? p.y });
+      // Preset sizes are made for landscape: in a tall format they would be far too wide
+      const { width: W, height: H } = doc.settings, fit = W < H ? W / H * 1.25 : 1;
+      c = doc.makeText(t(p.text), p === TEXT_PRESETS[0] && !preset ? { ...state.opts.text, size: p.style.size } : { ...p.style, size: p.style.size * fit }, { start: player.time, dur: p.dur || 4, trackId: track.id, y: y ?? p.y });
+      if (p.anim) c.anim = { ...p.anim };
       if (x !== undefined) c.transform.x = x;
       else if (p.x) c.transform.x = p.x;
       if (p.w) c.transform.w = p.w;
-      c.fadeIn = 0; c.fadeOut = 0.3; // no fade-in, so the new text is visible at the playhead right away
+      c.fadeIn = 0; c.fadeOut = p.anim ? 0 : 0.3; // no fade-in, so the new text is visible at the playhead right away
       doc.clips.push(c);
     });
     select(c.id);
     closeSheets();
+    if (p.anim) player.seek(c.timelineStart + p.anim.dur + 0.05);      // show it once it has appeared
     if (edit || preset) requestAnimationFrame(() => viewer.startEditing(c.id));
+  },
+  addBackground() {
+    const doc = state.active;
+    let c;
+    doc.change('Background', () => {
+      const tr = doc.trackFor('video');
+      c = doc.makeColor({ look: 'gradient', start: doc.trackEnd(tr.id), trackId: tr.id });
+      doc.clips.push(c);
+    });
+    select(c.id);
+    player.seek(c.timelineStart);
   },
   addCue() {
     const doc = state.active;
@@ -606,16 +737,7 @@ async function loadSubtitles(file) {
   const doc = state.active || newProject();
   const cues = ops.parseSubtitles(await file.text());
   if (!cues.length) { toast(t('No subtitles found in {name}', { name: file.name }), { kind: 'error' }); return; }
-  doc.change('Import subtitles', () => {
-    let tr = doc.subtitleTrack();
-    if (tr) doc.clips = doc.clips.filter(c => c.trackId !== tr.id);
-    else tr = doc.addTrack('text', { role: 'subs', name: 'Subtitles' });
-    for (const q of cues) {
-      const c = doc.makeText(q.text, state.opts.subtitle, { start: q.start, dur: q.end - q.start, trackId: tr.id, y: 0.86 });
-      c.transform.w = 0.84;
-      doc.clips.push(c);
-    }
-  });
+  addCues(doc, cues, 'Import subtitles');
   app.showSidebar('subs');
   toast(t('{n} subtitles imported', { n: cues.length }), { kind: 'success' });
 }
@@ -770,6 +892,7 @@ async function runTool(name) {
     audio: tools.audioDialog,
     speed: tools.speedDialog,
     subtitles: tools.subtitlesDialog,
+    autosubs: () => actions.autoSubtitles(),
   };
   closeSheets();
   try { await fns[name]?.(); }
@@ -835,6 +958,7 @@ function pasteClip() {
     c = structuredClone(clipboard);
     c.id = uid();
     c.timelineStart = player.time;
+    delete c.transition;
     if (!doc.track(c.trackId)) c.trackId = doc.trackFor(c.kind).id;
     doc.clips.push(c);
     doc.resolveOverlaps(c);
@@ -855,6 +979,7 @@ function menus() {
   return [
     ['File', [
       { label: 'New project', icon: 'filePlus', key: 'Mod+Alt+N', action: newProject },
+      { label: 'New from template…', icon: 'template', action: () => actions.openTemplates() },
       { label: 'Open…', icon: 'open', key: 'Mod+O', action: openDialog },
       { label: 'Open recent', submenu: recentMenuItems(), disabled: !recentCache.length },
       { label: 'Import media…', icon: 'plus', key: 'Mod+I', action: actions.importDialog },
@@ -909,6 +1034,10 @@ function menus() {
       { label: 'Media…', icon: 'plus', key: 'Mod+I', action: actions.importDialog },
       { label: 'Text', icon: 'title', key: 'T', action: () => chooseTool('text'), disabled: noDoc },
       { label: 'Text preset', icon: 'text', disabled: noDoc, submenu: TEXT_PRESETS.map(p => ({ label: p.label, action: () => actions.addText({ preset: p }) })) },
+      { label: 'Lower third', icon: 'title', disabled: noDoc, submenu: LOWER_THIRDS.map(p => ({ label: p.label, action: () => actions.addText({ preset: p }) })) },
+      { label: 'Transition', icon: 'transition', disabled: () => !state.active?.cuts().length, action: () => app.showSidebar('trans') },
+      { label: 'Background', icon: 'palette', action: actions.addBackground, disabled: noDoc },
+      '-',
       { label: 'Subtitle at playhead', icon: 'subtitles', action: actions.addCue, disabled: noDoc },
       { label: 'Subtitles from file…', icon: 'open', action: actions.importSubtitles, disabled: noDoc },
       '-',
@@ -942,6 +1071,7 @@ function menus() {
       { label: 'Extract, mute or replace audio…', icon: 'music', action: () => runTool('audio'), disabled: noDoc },
       { label: 'Change speed…', icon: 'speed', action: () => runTool('speed'), disabled: noDoc },
       { label: 'Add subtitles…', icon: 'subtitles', action: () => runTool('subtitles'), disabled: noDoc },
+      { label: 'Create subtitles automatically…', icon: 'speech', action: () => actions.autoSubtitles(), disabled: noDoc },
       '-',
       { label: 'Video to GIF…', icon: 'gif', action: () => actions.exportPreset(EXPORT_PRESETS.find(p => p.id === 'gif')), disabled: noDoc },
       { label: 'Save frame as image', icon: 'snapshot', action: actions.saveFrame, disabled: noDoc },
@@ -1016,6 +1146,7 @@ const TOOLBAR = [
   { tool: 'text', icon: 'title', tip: 'Add text', key: 'T', label: 'Text' },
   '|',
   { id: 'split', icon: 'scissors', tip: 'Split at playhead', key: 'S', run: () => actions.split(), label: 'Split' },
+  { id: 'transBtn', icon: 'transition', tip: 'Transitions', run: () => app.showSidebar('trans') },
   { id: 'subs', icon: 'subtitles', tip: 'Subtitles', run: () => runTool('subtitles') },
   { id: 'aspectBtn', icon: 'aspect', tip: 'Crop & resize', run: () => runTool('resize') },
   { id: 'speedBtn', icon: 'speed', tip: 'Change speed', run: () => runTool('speed') },
@@ -1111,6 +1242,8 @@ on('clipmenu', ({ x, y, id }) => {
     { label: 'Split at playhead', icon: 'scissors', key: 'S', action: actions.split },
     { label: 'Duplicate', icon: 'duplicate', key: 'Mod+D', action: () => actions.duplicateClip(c) },
     { label: 'Copy', icon: 'copy', key: 'Mod+C', action: () => copyClip() },
+    isPicture(c) && (doc.clipBefore(c) || doc.clipAfter(c)) ? { label: 'Transition…', icon: 'transition', action: () => actions.editCut(doc.clipBefore(c) ? c.id : doc.clipAfter(c).id) } : null,
+    isPicture(c) ? { label: c.slot ? 'Choose a picture or video…' : 'Replace media…', icon: 'image', action: () => actions.chooseMedia(c.id) } : null,
     '-',
     media ? { label: 'Speed', icon: 'speed', submenu: speedItems() } : null,
     media ? { label: c.muted ? 'Unmute clip' : 'Mute clip', icon: 'volumeOff', key: 'M', action: toggleMute } : null,
@@ -1205,7 +1338,7 @@ function showAbout() {
     body: el('div.about', el('img', { src: 'icons/icon.svg', width: 56, height: 56, alt: '' }),
       el('h2', 'Video Studio'),
       el('p', t('A video editor that runs entirely in your browser. Your videos are opened, edited and exported on this computer and are never uploaded anywhere.')),
-      el('p.muted', t('Built with WebCodecs, Mediabunny, mp4-muxer, webm-muxer and ffmpeg.wasm. Works offline once loaded.'))),
+      el('p.muted', t('Built with WebCodecs, Mediabunny, mp4-muxer, webm-muxer, ffmpeg.wasm, ONNX Runtime and OpenAI’s Whisper model. Works offline once loaded.'))),
   });
 }
 
@@ -1241,7 +1374,8 @@ async function renderStart() {
       card('aspect', 'Crop & resize', '16:9, 9:16 for Reels and Shorts, 1:1, 4:5', () => startTask('resize'), 'resize'),
       card('music', 'Audio', 'Extract the sound as MP3, mute it or replace it', () => startTask('audio'), 'audio'),
       card('speed', 'Change speed', 'Slow motion down to 0.25×, time-lapse up to 4×', () => startTask('speed'), 'speed'),
-      card('subtitles', 'Add subtitles', 'Import or type SRT/VTT and burn them in', () => startTask('subtitles'), 'subtitles')),
+      card('template', 'Templates', 'Intros, Reels, slideshows and lower thirds', () => actions.openTemplates(), 'templates'),
+      card('subtitles', 'Add subtitles', 'Written automatically from the speech, imported or typed', () => startTask('subtitles'), 'subtitles')),
     recentEls.length ? el('div.start-recent', el('div.start-h', el('span', t('Recent files')), el('div.grow'),
       el('button.link-btn', { onclick: async () => { await recent.clear(); renderStart(); } }, t('Clear list'))), el('div.recent-grid', ...recentEls)) : null,
   ));
@@ -1378,7 +1512,7 @@ buildStatus();
 $('#mBackdrop').addEventListener('click', closeSheets);
 $('#sidebar').addEventListener('click', e => {
   if (!isMobile()) return;
-  if (e.target.closest('.bin-add, .text-card, .preset')) setTimeout(closeSheets, 120);
+  if (e.target.closest('.bin-add, .text-card, .preset, .tpl')) setTimeout(closeSheets, 120);
 });
 activate(null);
 const handedOver = handoffId();
@@ -1386,13 +1520,15 @@ if (handedOver) receiveHandoff(handedOver);
 recent.list().then(l => { recentCache = l; });
 
 // Expose for tests and debugging
-window.videoStudio = { state, app, viewer, player, sidebar, actions, tools, ops, openFiles, saveProject, newProject, undo, redo, runTool };
+void loadFonts().then(() => viewer.refresh());
+
+window.videoStudio = { state, app, viewer, player, sidebar, actions, tools, ops, TEMPLATES, LOWER_THIRDS, buildTemplate, createSubtitles, openFiles, saveProject, newProject, undo, redo, runTool };
 
 document.addEventListener('scroll', () => {
   for (const n of [document.documentElement, document.body]) if (n.scrollTop || n.scrollLeft) { n.scrollTop = 0; n.scrollLeft = 0; }
 }, true);
 
-void formatBytes; void isVisual;
+void formatBytes;
 
 // ─── Export button (shared title-bar button; Save as PDF and Print in every app) ───
 registerExport({

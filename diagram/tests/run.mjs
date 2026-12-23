@@ -241,6 +241,16 @@ if (only.includes('desktop')) {
   await page.evaluate(([t]) => window.diagramStudio.openText(t, 'saved.svg').then(() => {}), [fs.readFileSync(f, 'utf8')]);
   check('SVG reopens with everything', await page.evaluate(() => { const b = JSON.stringify(window.diagramStudio.state.active.data); if (b !== window.__a) console.log(b.slice(0, 400), window.__a.slice(0, 400)); return b === window.__a; }));
 
+  // ─── Floor plan shapes turn by quarters ───
+  const turned = await page.evaluate(() => {
+    const s = window.diagramStudio; s.actions.addShape('sofa');
+    const get = () => { const o = s.state.active.get([...s.state.selection].at(-1)); return { x: o.x, y: o.y, w: o.w, h: o.h, turn: o.turn || 0 }; };
+    const click = () => [...document.querySelectorAll('.inspector button, #inspector button')].find(b => b.textContent.includes('Turn by 90')).click();
+    const list = [get()]; for (let i = 0; i < 4; i++) { click(); list.push(get()); }
+    return list;
+  });
+  check('floor plan: four quarter turns lead back', turned[1].w === turned[0].h && turned[1].turn === 1 && JSON.stringify(turned[4]) === JSON.stringify(turned[0]), JSON.stringify(turned[1]));
+
   // ─── Templates and exports ───
   const ids = await page.evaluate(() => window.diagramStudio.TEMPLATES.map(t => t.id));
   for (const id of ids) {
@@ -250,11 +260,11 @@ if (only.includes('desktop')) {
     const rt = await page.evaluate(async () => {
       const { state, formats } = window.diagramStudio, dd = state.active;
       const nat = formats.readNative(await formats.writeNative(dd)), xml = formats.writeDrawio(dd), back = (await formats.readDrawio(xml))[0];
-      return { nat: JSON.stringify(nat.nodes) === JSON.stringify(dd.data.nodes) && JSON.stringify(nat.edges) === JSON.stringify(dd.data.edges), texts: back.data.nodes.map(n => n.text).sort().join('|') === dd.data.nodes.map(n => n.text).sort().join('|'), n: back.data.nodes.length, e: back.data.edges.length, xml };
+      return { nat: JSON.stringify(nat.nodes) === JSON.stringify(dd.data.nodes) && JSON.stringify(nat.edges) === JSON.stringify(dd.data.edges), turns: back.data.nodes.map(n => `${n.shape === 'rect' ? '' : n.turn || 0}`).sort().join('') === dd.data.nodes.map(n => `${n.shape === 'rect' ? '' : n.turn || 0}`).sort().join(''), texts: back.data.nodes.map(n => n.text).sort().join('|') === dd.data.nodes.map(n => n.text).sort().join('|'), n: back.data.nodes.length, e: back.data.edges.length, xml };
     });
     fs.writeFileSync(`${out}/${id}.drawio`, rt.xml);
     check(`template ${id}: native round trip`, rt.nat);
-    check(`template ${id}: draw.io round trip`, rt.texts, `${nodes} → ${rt.n} shapes, ${rt.e} connectors`);
+    check(`template ${id}: draw.io round trip`, rt.texts && (id !== 'floorplan' || rt.turns), `${nodes} → ${rt.n} shapes, ${rt.e} connectors`);
     const vis = await page.locator('#viewer').screenshot({ path: `${out}/tpl-${id}.png` }); void vis;
   }
   for (const id of ids) {

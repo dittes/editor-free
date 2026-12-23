@@ -1,12 +1,14 @@
 // blocks.js
 // The section library (Navbar, Hero, Features, Pricing, Testimonials, FAQ, CTA,
 // Footer and more), the starter templates (SaaS, Portfolio, Link-in-Bio,
-// Coming Soon) and the e-mail templates. Every block brings its own CSS
+// Coming Soon; more in site-templates.js) and the e-mail templates. Every block brings its own CSS
 // section, marked with a comment, that is added to the site stylesheet the
 // first time the block is used. All colours and fonts come from the theme
 // tokens in :root, so changing the theme restyles every block.
 
 import { beautifyHtml, formatCss } from './ops.js';
+import { t } from './i18n.js';
+import { SITE_TEMPLATES, MORE_BLOCKS } from './site-templates.js';
 
 // ─── Theme ────────────────────────────────────────────────────────────────────
 
@@ -1097,6 +1099,7 @@ export const BLOCKS = [
   }
 }`,
   },
+  ...MORE_BLOCKS,
 ];
 
 export const blockById = id => BLOCKS.find(b => b.id === id);
@@ -1124,6 +1127,7 @@ export const TEMPLATES = [
   { id: 'portfolio', name: 'Portfolio', desc: 'Introduction, project gallery, about and contact', blocks: ['navbar', 'hero', 'gallery', 'about', 'contact', 'footer'], title: '{name} – Portfolio', description: 'Selected work, projects and contact details of {name}.' },
   { id: 'bio', name: 'Link-in-Bio', desc: 'One page with your photo and all your links', blocks: ['links'], title: '{name} – Links', description: 'All links of {name} in one place.' },
   { id: 'soon', name: 'Coming Soon', desc: 'Launch page with an e-mail sign-up', blocks: ['signup'], title: '{name} – Coming soon', description: '{name} is launching soon. Sign up to be the first to know.' },
+  ...SITE_TEMPLATES,
   { id: 'blank', name: 'Blank page', desc: 'Start from an empty page with the theme ready', blocks: [], title: '{name}', description: '' },
 ];
 
@@ -1140,19 +1144,21 @@ function tune(tplId, id, html, name) {
 }
 
 /** Build { pages, css, assets } for a template. */
-export function buildTemplate(tplId, { name = 'My Website', primary = '#ea580c', heading, body } = {}) {
-  const tpl = TEMPLATES.find(t => t.id === tplId) || TEMPLATES.at(-1);
-  const html = tpl.blocks.map(id => tune(tpl.id, id, blockById(id).html, name)).join('\n');
-  let css = `${themeCss({ primary, heading, body })}\n\n${cssFor(tpl.blocks)}`;
+export function buildTemplate(tplId, { name = 'My Website', primary, heading, body } = {}) {
+  const tpl = TEMPLATES.find(x => x.id === tplId) || TEMPLATES.at(-1);
+  primary ||= tpl.primary || '#ea580c';
+  heading ||= tpl.heading;
+  const html = tpl.html ? tpl.html({ name }).map(s => brandify(s, name)).join('\n') : tpl.blocks.map(id => tune(tpl.id, id, blockById(id).html, name)).join('\n');
+  let css = `${themeCss({ primary, heading, body, bg: tpl.bg })}\n\n${cssFor(tpl.uses || tpl.blocks)}`;
   if (tpl.id === 'bio') css += `\n\nbody {\n  background: linear-gradient(160deg, color-mix(in srgb, var(--color-primary) 14%, #fff), #fff 60%);\n}`;
-  const assets = [];
-  for (const id of tpl.blocks) for (const a of blockById(id).assets || []) assets.push(assetFile(id === 'links' ? svgAsset(a.filename, avatarSvg(initialsOf(name), 24)) : a));
+  const assets = (tpl.assets?.() || []).map(assetFile);
+  for (const id of tpl.blocks || []) for (const a of blockById(id).assets || []) assets.push(assetFile(id === 'links' ? svgAsset(a.filename, avatarSvg(initialsOf(name), 24)) : a));
   if (tpl.id !== 'blank') assets.push(assetFile(svgAsset('favicon.svg', faviconSvg(initialsOf(name).slice(0, 1), primary))));
   const fill = s => s.replaceAll('{name}', name);
   const page = {
     filename: 'index.html',
-    title: fill(tpl.title),
-    meta: { description: fill(tpl.description), favicon: tpl.id !== 'blank' ? 'assets/favicon.svg' : '' },
+    title: fill(tpl.html ? t(tpl.title) : tpl.title),
+    meta: { description: fill(tpl.html ? t(tpl.description) : tpl.description), favicon: tpl.id !== 'blank' ? 'assets/favicon.svg' : '' },
     bodyHtml: html ? `${beautifyHtml(html)}\n` : '',
   };
   return { pages: [page], css: formatCss(css), assets };

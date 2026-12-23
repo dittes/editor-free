@@ -2,9 +2,9 @@
 // show up at once) and fall back to the cache when offline. Libraries and
 // fonts are cached the first time they are used.
 
-const CACHE = 'invoicestudio-v2';
+const CACHE = 'invoicestudio-v3';
 const CORE = [
-  '../shared/app.css', '../shared/ui.js', '../shared/i18n.js', '../shared/theme.js', '../shared/recent.js', '../shared/suite.js', '../shared/suite.css', '../shared/export.js', '../shared/stats.js',
+  '../shared/app.css', '../shared/ui.js', '../shared/i18n.js', '../shared/theme.js', '../shared/recent.js', '../shared/entry.js', '../shared/suite.js', '../shared/suite.css', '../shared/export.js', '../shared/stats.js',
   './', 'index.html', 'manifest.webmanifest', 'icons/icon.svg', 'css/app.css', 'css/invoice.css',
   'js/app.js', 'js/calc.js', 'js/check.js', 'js/contacts.js', 'js/doc.js', 'js/eimport.js', 'js/einvoice.js',
   'js/fonts.js', 'js/giro.js', 'js/i18n-cs.js', 'js/i18n-de.js', 'js/i18n-es.js', 'js/i18n-fr.js', 'js/i18n-pl.js',

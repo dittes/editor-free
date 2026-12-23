@@ -151,9 +151,39 @@ svg.overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-e
 .chip.font-chip { font-size: 18px; padding: 2px 10px; min-width: 46px; }
 .chip { cursor: default; font: inherit; color: inherit; }
 
+/* ─── Mockups ────────────────────────────────────────────────────────────── */
+.mock { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 20px; align-items: start; }
+.mock-main { display: flex; flex-direction: column; gap: 12px; min-width: 0; position: sticky; top: 0; }
+.mock-stage { position: relative; aspect-ratio: 4 / 3; max-height: calc(100dvh - 330px); margin: 0 auto; max-width: 100%; border-radius: 12px; overflow: hidden; background: var(--surface-2); }
+.mock-canvas { display: block; width: 100%; height: 100%; touch-action: none; transition: opacity .15s; }
+.mock-canvas:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+.mock-canvas.grabbing { cursor: grabbing !important; }
+.mock-wait { position: absolute; inset: 0; display: none; place-items: center; padding: 20px; text-align: center; color: var(--text-2); }
+.mock-stage.loading .mock-canvas { opacity: 0; }
+.mock-stage.loading .mock-wait { display: grid; }
+.mock-thumbs { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px; }
+.mock-thumb { border: 0; background: none; padding: 0; font: inherit; font-size: 11.5px; line-height: 1.25; color: var(--text-2); display: flex; flex-direction: column; gap: 5px; align-items: stretch; text-align: center; cursor: default; min-width: 0; overflow-wrap: break-word; }
+.mock-thumb canvas { width: 100%; aspect-ratio: 4 / 3; border-radius: 7px; background: var(--surface-2); box-shadow: 0 0 0 1px var(--border-soft); }
+.mock-thumb:hover canvas { box-shadow: 0 0 0 1px var(--border); }
+.mock-thumb[aria-pressed="true"] { color: var(--accent-text); font-weight: 600; }
+.mock-thumb[aria-pressed="true"] canvas { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
+.mock-thumb:focus-visible { outline: none; }
+.mock-thumb:focus-visible canvas { box-shadow: 0 0 0 2px var(--surface), 0 0 0 5px var(--accent); }
+.mock-controls { min-width: 0; }
+.mock-h { font-weight: 600; font-size: 13px; }
+.mock-controls .mock-h:not(:first-child) { border-top: 1px solid var(--border-soft); padding-top: 12px; }
+.mock-controls .segmented { display: grid; grid-auto-flow: column; grid-auto-columns: auto; }
+.mock-controls .segmented button { padding-inline: 5px; font-size: 12px; min-width: 0; }
+.mock-controls .link-btn { align-self: flex-start; }
+
 /* ─── Phones ─────────────────────────────────────────────────────────────── */
-.mobile .exp-dlg, .mobile .maker { grid-template-columns: 1fr; }
+.mobile .exp-dlg, .mobile .maker, .mobile .mock { grid-template-columns: 1fr; }
 .mobile .exp-preview { height: 180px; }
+.mobile .mock { gap: 14px; }
+.mobile .mock-main { top: -8px; z-index: 2; background: var(--surface); padding: 8px 0; margin-top: -8px; }
+.mobile .mock-stage { max-height: 34dvh; }
+.mobile .mock-thumbs { display: flex; overflow-x: auto; padding: 5px; margin: 0 -5px; }
+.mobile .mock-thumb { flex: 0 0 84px; }
 .mobile .maker-preview { position: static; max-width: 220px; justify-self: center; width: 100%; }
 .mobile .size-cards { grid-template-columns: repeat(2, 1fr); }
 .mobile .tpl-grid.big { grid-template-columns: repeat(2, 1fr); max-height: none; }

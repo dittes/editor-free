@@ -102,7 +102,7 @@ export class Viewer {
     this.editor.addEventListener('paste', e => this.onPaste(e));
     this.editor.addEventListener('blur', () => setTimeout(() => this.hideSuggest(), 150));
 
-    this.fbInput.addEventListener('focus', () => { if (!this.doc) return; if (!this.editing) this.startEdit('edit', this.doc.editText(this.doc.activeCell.r, this.doc.activeCell.c), { fromBar: true }); });
+    this.fbInput.addEventListener('focus', () => { if (!this.doc) return; if (!this.editing && this.lockedAt()) { this.focusGrid(); return; } if (!this.editing) this.startEdit('edit', this.doc.editText(this.doc.activeCell.r, this.doc.activeCell.c), { fromBar: true }); });
     this.fbInput.addEventListener('input', () => { if (!this.editing) return; this.editor.value = this.fbInput.value; this.afterTextChange(); });
     this.fbInput.addEventListener('keydown', e => {
       if (e.key === 'Enter' && !e.altKey) { e.preventDefault(); this.commitEdit(e.shiftKey ? -1 : 1, 0); this.focusGrid(); }
@@ -1187,6 +1187,7 @@ export class Viewer {
     const v = this.validationAt(h.r, h.c);
     if (v?.type === 'checkbox') return;
     this.selectCell(h.r, h.c);
+    if (this.doc.pivotAt(h.r, h.c)) { emit('pivot-open', { r: h.r, c: h.c }); return; }
     this.startEdit('edit', this.doc.editText(h.r, h.c));
   }
 
@@ -1293,7 +1294,7 @@ export class Viewer {
       e.preventDefault();
       if (this.selChart) { emit('chart-delete', this.selChart); return; }
       doc.change('Clear contents', () => doc.clear(doc.selection, 'content'));
-      if (e.key === 'Backspace' && doc.selection.r1 === doc.selection.r2 && doc.selection.c1 === doc.selection.c2) this.startEdit('enter', '');
+      if (e.key === 'Backspace' && !doc.pivotAt(doc.activeCell.r, doc.activeCell.c) && doc.selection.r1 === doc.selection.r2 && doc.selection.c1 === doc.selection.c2) this.startEdit('enter', '');
       return;
     }
     if (e.key === ' ' && (e.shiftKey || e.ctrlKey) && !e.metaKey) {
@@ -1309,6 +1310,7 @@ export class Viewer {
     }
     if (e.altKey && e.key === 'ArrowDown') { const a = doc.activeCell; if (this.validationAt(a.r, a.c)?.type === 'list') { e.preventDefault(); this.openList(a.r, a.c); return; } }
     if (this.navigate(e, mod)) { e.preventDefault(); return; }
+    if (e.key.length === 1 && !mod && !e.altKey && doc.pivotAt(doc.activeCell.r, doc.activeCell.c)) { e.preventDefault(); this.lockedAt(); return; }
     if (e.key.length === 1 && !mod && !e.altKey || (e.key.length === 1 && e.altKey && isMac)) {
       // Typing replaces the cell; the character goes into the editor naturally
       this.startEdit('enter', '', { keep: true });
@@ -1333,15 +1335,14 @@ export class Viewer {
       for (const [dr, dc] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) if (has(r + dr, c + dc)) found = true;
       if (!found) return null;
     }
-    for (let it = 0; it < 50; it++) {
-      let grew = false;
+    for (let grew = true; grew;) {
+      grew = false;
       const rowHas = rr => { for (let cc = Math.max(0, rg.c1 - 1); cc <= rg.c2 + 1; cc++) if (has(rr, cc)) return true; return false; };
       const colHas = cc => { for (let rr = Math.max(0, rg.r1 - 1); rr <= rg.r2 + 1; rr++) if (has(rr, cc)) return true; return false; };
-      if (rg.r1 > 0 && rowHas(rg.r1 - 1)) { rg.r1--; grew = true; }
-      if (rowHas(rg.r2 + 1)) { rg.r2++; grew = true; }
-      if (rg.c1 > 0 && colHas(rg.c1 - 1)) { rg.c1--; grew = true; }
-      if (colHas(rg.c2 + 1)) { rg.c2++; grew = true; }
-      if (!grew) break;
+      while (rg.r1 > 0 && rowHas(rg.r1 - 1)) { rg.r1--; grew = true; }
+      while (rowHas(rg.r2 + 1)) { rg.r2++; grew = true; }
+      while (rg.c1 > 0 && colHas(rg.c1 - 1)) { rg.c1--; grew = true; }
+      while (colHas(rg.c2 + 1)) { rg.c2++; grew = true; }
     }
     return rg;
   }
@@ -1430,9 +1431,19 @@ export class Viewer {
 
   // ─── Editing ───────────────────────────────────────────────────────────────
 
+  /** Cells of a pivot table are calculated: say so instead of starting an edit. */
+  lockedAt() {
+    const a = this.doc.activeCell;
+    if (!this.doc.pivotAt(a.r, a.c)) return false;
+    // A character typed into the hidden editor must not stay there
+    setTimeout(() => { if (!this.editing) this.editor.value = ''; });
+    emit('pivot-locked');
+    return true;
+  }
+
   startEdit(mode, text, { keep = false, fromBar = false } = {}) {
     const doc = this.doc;
-    if (!doc) return;
+    if (!doc || this.lockedAt()) return;
     const a = doc.activeCell;
     this.scrollToCell(a.r, a.c);
     this.editing = { r: a.r, c: a.c, mode, sheetId: doc.activeSheetId, original: doc.editText(a.r, a.c) };
