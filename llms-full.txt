@@ -109,7 +109,7 @@ A free online PDF editor with no sign-up, no payment and no file limits, running
 - Forms: fill form fields and flatten them, or create text fields, checkboxes and signature fields.
 - Organise: reorder, rotate, delete, duplicate, insert and extract pages; merge, split and crop; page organiser.
 - Tools: compress, watermark, page numbers, header and footer, redaction that really removes content, password protection (AES-256), remove a known password, repair, optimise for the web, compare two PDFs, greyscale, several pages per sheet, page size.
-- Convert and OCR: OCR for scans (English and German, Tesseract, on the device); export to Word (.docx), Excel (.xlsx), PowerPoint (.pptx), images and text; create a PDF from images or camera scans.
+- Convert and OCR: OCR for scans (English, German, French, Spanish, Czech and Polish, Tesseract, on the device); export to Word (.docx), Excel (.xlsx), PowerPoint (.pptx), images and text; create a PDF from images or camera scans.
 
 ### [Document Studio: free online Word document editor](https://editor-free.com/document/)
 A free word processor for DOCX files that shows the document in real pages, without an account or an upload.
