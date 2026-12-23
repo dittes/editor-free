@@ -38,9 +38,16 @@ async function session(opts = {}, lang = 'en') {
         V.player.pause(); V.player.seek(time);
         for (let i = 0; i < 100; i++) { await wait(30); if (![...V.player.els.values()].some(r => r.el && (r.el.seeking || r.el.readyState < 2))) break; }
         await wait(60);
-        const img = await createImageBitmap(await V.player.snapshot()), c = new OffscreenCanvas(w, h), g = c.getContext('2d');
-        g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, w, h);
-        return [...g.getImageData(0, 0, w, h).data].filter((_, i) => i % 4 < 3);
+        // Plain averages of the full-size picture, like ffmpeg's area filter in still()
+        const img = await createImageBitmap(await V.player.snapshot()), W = img.width, H = img.height, c = new OffscreenCanvas(W, H), g = c.getContext('2d');
+        g.drawImage(img, 0, 0);
+        const px = g.getImageData(0, 0, W, H).data, res = [];
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+          const sum = [0, 0, 0], x0 = Math.floor(x * W / w), x1 = Math.floor((x + 1) * W / w), y0 = Math.floor(y * H / h), y1 = Math.floor((y + 1) * H / h);
+          for (let j = y0; j < y1; j++) for (let i = x0; i < x1; i++) for (let k = 0; k < 3; k++) sum[k] += px[(j * W + i) * 4 + k];
+          res.push(...sum.map(v => v / ((x1 - x0) * (y1 - y0))));
+        }
+        return res;
       },
       b64: async blob => { const a = new Uint8Array(await blob.arrayBuffer()); let s = ''; for (let i = 0; i < a.length; i += 8192) s += String.fromCharCode(...a.subarray(i, i + 8192)); return btoa(s); },
       clips: () => D().clips.map(c => ({ kind: c.kind, start: +c.timelineStart.toFixed(3), dur: +((c.outSec - c.inSec) / (c.speed || 1)).toFixed(3), tr: c.transition?.type || null })),
@@ -56,8 +63,10 @@ const choose = async (page, run, names) => { const wait = page.waitForEvent('fil
 const toDisk = async (page, name, fn, arg) => { const b = await page.evaluate(fn, arg), to = path.join(out, name); fs.writeFileSync(to, Buffer.from(b, 'base64')); return to; };
 const probe = f => JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-show_streams', '-show_format', '-of', 'json', f]).toString());
 const stream = (p, type) => p.streams.find(s => s.codec_type === type) || {};
+// Firefox's encoder converts colours by BT.601 but labels them BT.709: read its files the way they were written
+const MATRIX = engine === 'firefox' ? ':in_color_matrix=bt601' : '';
 /** One picture of a finished file, as rgb numbers of w × h. */
-const still = (f, time, w = 64, h = 36) => [...execFileSync('ffmpeg', ['-v', 'error', '-ss', String(time), '-i', f, '-frames:v', '1', '-vf', `scale=${w}:${h}:flags=area`, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'])];
+const still = (f, time, w = 64, h = 36) => [...execFileSync('ffmpeg', ['-v', 'error', '-ss', String(time), '-i', f, '-frames:v', '1', '-vf', `scale=${w}:${h}:flags=area${MATRIX}`, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'])];
 const diff = (a, b) => a.reduce((s, v, i) => s + Math.abs(v - b[i]), 0) / a.length;
 /** The colour in the middle of a small picture. */
 const mid = (p, x = 0.5, y = 0.5, w = 64, h = 36) => { const i = (Math.floor(y * h) * w + Math.floor(x * w)) * 3; return p.slice(i, i + 3); };
@@ -148,10 +157,9 @@ if (sections.includes('cuts')) {
     const a = [], at = [3.3, 3.5, 3.8];
     for (const s of at) a.push(await page.evaluate(x => T.frame(x), s));
     const f = await render(page, `cut-${type}.mp4`, { start: 2.5, end: 4.5, audio: false });
-    // The many thin edges of the blinds are scaled down differently by canvas and ffmpeg
     const ds = at.map((s, i) => +diff(a[i], still(f, s - 2.5)).toFixed(1));
     const pure = [RED, BLUE].map(c => diff(a[1], a[1].map((_, i) => c[i % 3])));
-    check(`${type}: the file shows what the preview showed`, Math.max(...ds) < (type === 'blinds' ? 12 : 5), ds);
+    check(`${type}: the file shows what the preview showed`, Math.max(...ds) < (type === 'blinds' ? 12 : 5), ds);   // files store colour at half size, which softens its many thin edges
     check(`${type}: both clips or an effect are visible half way`, Math.min(...pure) > 4, pure.map(Math.round));
   }
   await page.evaluate(() => { const d = D(); d.change('x', () => d.setTransition(d.clips[1], { type: 'fade', dir: 'left', dur: 1 })); });

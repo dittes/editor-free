@@ -22,6 +22,7 @@ export class Player {
     this.loop = false;
     this.els = new Map();      // clipId → {el, gain, sourceId}
     this.images = new Map();   // sourceId → ImageBitmap
+    this.loading = new Map();  // sourceId → promise of that picture
     this.actx = null;
     this.raf = 0;
     this.renderQueued = false;
@@ -147,8 +148,9 @@ export class Player {
     if (!rec) return;
     rec.el.pause();
     try { rec.gain?.disconnect(); } catch { /* ignore */ }
-    rec.el.removeAttribute('src');
-    rec.el.load();
+    const el = rec.el, free = () => { el.removeAttribute('src'); el.load(); };
+    // Unloading a video that is still opening can freeze WebKit
+    if (el.readyState < 2 && !el.error) el.addEventListener('loadeddata', free, { once: true }); else free();
     this.els.delete(id);
   }
 
@@ -183,8 +185,12 @@ export class Player {
       if (el.playbackRate !== rate) el.playbackRate = rate;
       // Volume: clip volume × fades × track mute; through Web Audio when available (allows > 100 %)
       const vol = c.muted || mutedTracks.has(c.trackId) ? 0 : (c.volume ?? 1) * doc.soundLevel(c, t);
-      if (rec.gain) { rec.gain.gain.value = vol; el.volume = 1; el.muted = false; }
-      else { el.volume = Math.min(1, vol); el.muted = vol === 0; }
+      if (rec.gain) { rec.gain.gain.value = vol; el.volume = 1; if (el.muted) el.muted = false; }
+      else {
+        el.volume = Math.min(1, vol);
+        // Only while playing: in WebKit a seek can hang when the element is muted at the same moment
+        if (this.playing && el.muted !== (vol === 0)) el.muted = vol === 0;
+      }
       if (this.playing && active && !held) {
         if (el.paused) {
           if (Math.abs(el.currentTime - want) > 0.05) el.currentTime = want;
@@ -213,7 +219,7 @@ export class Player {
     let bmp = this.images.get(src.id);
     if (bmp === undefined) {
       this.images.set(src.id, null);
-      stillBitmap(src.file, 2560).then(b => { this.images.set(src.id, b); this.queueRender(); }).catch(() => {});
+      this.loading.set(src.id, stillBitmap(src.file, 2560).then(b => { this.images.set(src.id, b); this.queueRender(); }).catch(() => {}));
       return null;
     }
     return bmp;
@@ -252,6 +258,8 @@ export class Player {
   /** A still of the current frame at full project resolution (PNG blob). */
   async snapshot() {
     const { width, height } = this.doc.settings;
+    // Pictures that were not on the screen yet have to be loaded first
+    await Promise.all(this.doc.clips.filter(c => c.kind === 'image').map(c => { const s = this.doc.source(c.sourceId); if (s) this.image(s); return s && this.loading.get(s.id); }));
     const c = document.createElement('canvas');
     c.width = width; c.height = height;
     drawFrame(c.getContext('2d'), this.doc, this.time, width, height, this.frameFor);
