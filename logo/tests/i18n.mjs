@@ -43,6 +43,9 @@ for (const lang of langs) {
     await closeDlg();
   }
   await page.evaluate(() => { window.logoStudio.tools.exportTool({ format: 'svg' }); }); await closeDlg();
+  await page.evaluate(() => { window.logoStudio.tools.mockupTool(); });
+  for (const id of ['cards', 'shirt', 'sign', 'wall', 'mug', 'tote', 'carton', 'notebook']) { await page.click(`.mock-thumb[data-id="${id}"]`); await page.waitForSelector(`.mock-canvas[data-scene="${id}"]`, { timeout: 20000 }); }
+  await page.screenshot({ path: `/tmp/i18n-mockups-${lang}.png` }); await closeDlg();
   await page.keyboard.press('?'); await closeDlg();
   step('sidebar tabs');
   // sidebar tabs

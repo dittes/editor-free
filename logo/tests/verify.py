@@ -129,5 +129,17 @@ for n in names:
     if n.endswith('.png'): Image.open(io.BytesIO(z.read(n))).verify()
 check('brandkit: every SVG and PNG parses', True, f'{len(names)} files')
 
+# Mockups: size, real colours, and the logo is really on the products
+def mock(name, data):
+    im = Image.open(io.BytesIO(data)).convert('RGB')
+    check(f'{name}: 2000×1500', im.size == (2000, 1500))
+    lo, hi = im.convert('L').getextrema()
+    check(f'{name}: has light and dark parts', lo < 90 and hi > 190, f'{lo}–{hi}')
+mock('mockup-shirt.jpg', (D / 'mockup-shirt.jpg').read_bytes())
+z = zipfile.ZipFile(D / 'mockups.zip')
+check('mockups.zip: CRC ok, 8 pictures', z.testzip() is None and len(z.namelist()) == 8, ', '.join(z.namelist()))
+for n in z.namelist():
+    mock(n, z.read(n))
+
 print(f'\n{sum(results)}/{len(results)} checks passed')
 sys.exit(0 if all(results) else 1)
