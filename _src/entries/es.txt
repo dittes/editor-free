@@ -672,6 +672,7 @@ G: presentation | Presentaciones
 G: diagram | Diagramas
 G: website | Sitios web
 G: midi | Música
+G: photo | Fotos, redes sociales y collages
 G: more | Currículums, logos, fuentes y e-books
 M: resume | Currículum | 10 diseños que los sistemas de selección pueden leer
 M: logo | Logo | Nombres, monogramas, insignias y diseños con icono

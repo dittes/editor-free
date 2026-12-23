@@ -672,6 +672,7 @@ G: presentation | Präsentationen
 G: diagram | Diagramme
 G: website | Websites
 G: midi | Musik
+G: photo | Fotos, Social-Media-Posts und Collagen
 G: more | Lebensläufe, Logos, Schriften und E-Books
 M: resume | Lebenslauf | 10 Designs, die Bewerbermanagement-Systeme lesen können
 M: logo | Logo | Schriftzüge, Monogramme, Abzeichen und Icon-Layouts

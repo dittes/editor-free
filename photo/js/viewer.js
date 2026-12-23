@@ -9,8 +9,8 @@ import { state, emit, on, setTool, select } from './store.js';
 import { el } from './ui.js';
 import { t } from './i18n.js';
 import { uid, mapRectRotate } from './doc.js';
-import { renderDoc } from './ops.js';
-import { bounds, move, resizeTo, hitTest, drawObjects, makeMapping, layoutText, fontStack } from './objects.js';
+import { renderDoc, newCanvas, strokePath, toOriginalPixels } from './ops.js';
+import { bounds, move, resizeTo, hitTest, drawObjects, makeMapping, layoutText, fontStack, panPicture } from './objects.js';
 
 const ZOOMS = [0.05, 0.08, 0.1, 0.125, 0.167, 0.25, 0.333, 0.5, 0.667, 0.75, 1, 1.25, 1.5, 2, 3, 4, 6, 8, 12, 16];
 const MAX_SIDE = 8192;
@@ -31,6 +31,7 @@ export class Viewer {
     this.comparePos = 0.5;
     this.spaceDown = false;
     this.editing = null;
+    this.marks = [];            // painted areas of the retouch tool, in original pixels
     this.base = { key: '', canvas: document.createElement('canvas') };
 
     this.stage = el('div.stage');
@@ -38,7 +39,9 @@ export class Viewer {
     this.canvas = el('canvas.photo.after');
     this.ui = el('div.ui');
     this.stage.append(this.before, this.canvas, this.ui);
-    root.append(this.stage);
+    this.brush = el('div.brush-cur');
+    root.append(this.stage, this.brush);
+    root.addEventListener('pointerleave', () => this.moveBrush(null));
 
     this.bindPointer();
     root.addEventListener('wheel', e => this.onWheel(e), { passive: false });
@@ -57,6 +60,7 @@ export class Viewer {
     this.doc?.removeEventListener('change', this.onChange);
     this.doc = doc;
     this.cropDraft = null;
+    this.marks = [];
     this.base.key = '';
     if (!doc) { this.stage.hidden = true; return; }
     this.stage.hidden = false;
@@ -191,7 +195,7 @@ export class Viewer {
     const { w, h } = this.targetSize();
     const full = !!this.cropDraft;
     const d = doc;
-    const key = JSON.stringify([w, h, full, d.crop, d.rotation, d.flipH, d.flipV, d.scale, d.adjustments, d.bitmap?.width]);
+    const key = JSON.stringify([w, h, full, d.crop, d.rotation, d.flipH, d.flipV, d.scale, d.adjustments, d.bitmap?.width, d.patches, d.cutout, d.backdrop]);
     if (this.base.key !== key) {
       renderDoc(doc, { width: w, height: h, region: full ? 'full' : 'crop', overlays: false, canvas: this.base.canvas });
       this.base.key = key;
@@ -201,16 +205,35 @@ export class Viewer {
     if (c.height !== h) c.height = h;
     const ctx = c.getContext('2d', { willReadFrequently: true });
     ctx.clearRect(0, 0, w, h);
-    ctx.drawImage(this.base.canvas, 0, 0);
     const f = this.frame();
-    drawObjects(ctx, doc, makeMapping(doc, f.region, w, h), { skip: this.editing?.id, noWatermark: full });
+    if (state.tool === 'refine' && doc.cutout) {
+      // While refining, the removed parts stay faintly visible so they can be painted back
+      ctx.globalAlpha = 0.3;
+      ctx.drawImage(renderDoc(doc, { width: w, height: h, raw: true, overlays: false }), 0, 0);
+      ctx.globalAlpha = 1;
+    }
+    ctx.drawImage(this.base.canvas, 0, 0);
+    drawObjects(ctx, doc, makeMapping(doc, f.region, w, h), { skip: this.editing?.id, noWatermark: full, placeholders: true });
+    if (this.marks.length) this.paintMarks(ctx, w, h, f.region);
     if (state.compare && !full) {
-      renderDoc(doc, { width: w, height: h, adjust: false, overlays: false, canvas: this.before });
+      renderDoc(doc, { width: w, height: h, adjust: false, overlays: !!doc.template, raw: !doc.template, canvas: this.before });
     }
     this.root.classList.toggle('comparing', !!state.compare && !full);
     this.drawUi();
     emit('rendered');
   }
+
+  /** The areas painted with the retouch tool, as one translucent red layer. */
+  paintMarks(ctx, w, h, region) {
+    const layer = newCanvas(w, h), lc = layer.getContext('2d');
+    toOriginalPixels(lc, this.doc, region, w, h);
+    for (const s of this.marks) strokePath(lc, s, 1, '#e03131');
+    ctx.globalAlpha = 0.5;
+    ctx.drawImage(layer, 0, 0);
+    ctx.globalAlpha = 1;
+  }
+
+  clearMarks() { this.marks = []; this.render(); emit('marks'); }
 
   // ─── Coordinates ────────────────────────────────────────────────────────────
 
@@ -243,6 +266,7 @@ export class Viewer {
       const found = state.selection && doc.findObject(state.selection.objId);
       if (found && !found.obj.hidden && found.obj.type !== 'watermark') nodes.push(this.selectionUi(found.obj));
       if (found?.obj.type === 'watermark') nodes.push(el('div.wm-sel'));
+      if (doc.guide && !state.compare) nodes.push(this.guideUi());
       if (state.compare) nodes.push(this.compareUi());
     }
     if (this.draft) nodes.push(this.draft.node);
@@ -268,10 +292,23 @@ export class Viewer {
       return wrap;
     }
     const b = bounds(o, this.doc);
-    const box = el('div.sel', { style: this.boxStyle(b) });
+    const box = el('div.sel', { style: { ...this.boxStyle(b), transform: o.angle && o.type === 'image' ? `rotate(${o.angle}deg)` : '' } });
+    if (isFixedFrame(this.doc, o)) return box;
     const list = o.type === 'text' ? ['nw', 'e', 'se', 'w', 'ne', 'sw'] : HANDLES;
     for (const h of list) box.append(el(`div.handle.h-${h}`, { dataset: { h } }));
     return box;
+  }
+
+  /** Passport photo: ovals for the smallest and largest allowed head, chin and crown lines. */
+  guideUi() {
+    const g = this.doc.guide, wrap = el('div.guide');
+    if (!g.max) return wrap;
+    const [x0, y0] = this.toStage(0, 0), [x1, y1] = this.toStage(1, 1);
+    const w = x1 - x0, h = y1 - y0;
+    const oval = (size, cls) => el(`div.guide-oval${cls}`, { style: { left: `${x0 + w / 2 - size * h * 0.37}px`, top: `${y0 + (g.top + (g.max - size) / 2) * h}px`, width: `${size * h * 0.74}px`, height: `${size * h}px` } });
+    const line = (v, label) => el('div.guide-line', { style: { left: `${x0}px`, width: `${w}px`, top: `${y0 + v * h}px` } }, el('span', t(label)));
+    wrap.append(oval(g.max, ''), oval(g.min, '.min'), line(g.top, 'Crown'), line(g.top + g.max, 'Chin'), el('div.guide-mid', { style: { left: `${x0 + w / 2}px`, top: `${y0}px`, height: `${h}px` } }));
+    return wrap;
   }
 
   cropUi() {
@@ -297,6 +334,10 @@ export class Viewer {
   onTool(tool) {
     this.finishEditing();
     this.root.dataset.tool = tool;
+    this.moveBrush(null);
+    if (tool !== 'erase' && this.marks.length) this.marks = [];
+    if (tool === 'erase' || tool === 'refine') select(null);
+    this.render();
     const wasCrop = !!this.cropDraft;
     if (tool === 'crop' && this.doc) {
       select(null);
@@ -386,7 +427,7 @@ export class Viewer {
         left: `${x}px`, top: `${y}px`, padding: `${pad}px`,
         width: o.w > 0 ? `${o.w * doc.oriented.W * this.ppx}px` : null,
         minWidth: `${size * 1.5}px`,
-        font: `${o.italic ? 'italic ' : ''}${o.bold ? 700 : 400} ${size}px/1.22 ${fontStack(o.font)}`,
+        font: `${o.italic ? 'italic ' : ''}${o.bold ? 700 : 400} ${size}px/${o.lh || 1.22} ${fontStack(o.font)}`,
         color: o.color, textAlign: o.align || 'left',
         background: o.bg || 'transparent', borderRadius: `${size * 0.28}px`,
         textShadow: o.outline ? outlineShadow(o.outline, Math.max(1, size * 0.055)) : (o.shadow ? '0 1px 6px rgba(0,0,0,.55)' : 'none'),
@@ -475,6 +516,7 @@ export class Viewer {
         pinch.mx = mx; pinch.my = my;
         return;
       }
+      if (this.drag) this.moveBrush(e);
       this.drag?.move(e);
       if (!this.drag) this.hover(e);
     });
@@ -496,7 +538,17 @@ export class Viewer {
 
   capture(e) { try { this.root.setPointerCapture(e.pointerId); } catch { /* ignore */ } }
 
+  /** The round brush outline that follows the pointer. */
+  moveBrush(e) {
+    const on_ = e && e.pointerType !== 'touch' && this.doc && (state.tool === 'erase' || state.tool === 'refine') && !e.target.closest?.('.task-bar');
+    this.brush.classList.toggle('show', !!on_);
+    if (!on_) return;
+    const r = this.root.getBoundingClientRect(), d = Math.max(4, state.opts.brush.size * this.doc.unit * this.ppx);
+    Object.assign(this.brush.style, { width: `${d}px`, height: `${d}px`, transform: `translate(${e.clientX - r.left - d / 2}px, ${e.clientY - r.top - d / 2}px)` });
+  }
+
   hover(e) {
+    this.moveBrush(e);
     if (state.tool !== 'select' || !this.doc || e.pointerType === 'touch') return;
     const p = this.local(e.clientX, e.clientY);
     const hit = !e.target.closest('.handle') && hitTest(this.doc, p.u, p.v, 5 / (this.ppx * this.doc.oriented.W));
@@ -517,6 +569,7 @@ export class Viewer {
     if (tool === 'crop') return this.dragCrop(e);
 
     const p = this.local(e.clientX, e.clientY);
+    if (tool === 'erase' || tool === 'refine') return this.dragBrush(p);
     const handle = e.target.closest('.handle');
     if (handle && state.selection) return this.dragHandle(e, handle.dataset.h);
 
@@ -525,7 +578,7 @@ export class Viewer {
       const hit = hitTest(doc, p.u, p.v, tol);
       if (hit) {
         select('img', hit.id);
-        return this.dragMove(e, hit);
+        return hit.type === 'image' && hit.slot ? this.dragPicture(e, hit) : this.dragMove(e, hit);
       }
       select(null);
       return this.dragPan(e);
@@ -544,6 +597,7 @@ export class Viewer {
     const p = this.local(e.clientX, e.clientY);
     const hit = hitTest(this.doc, p.u, p.v, 5 / (this.ppx * this.doc.oriented.W));
     if (hit?.type === 'text') this.startEditing(hit.id);
+    if (hit?.type === 'image' && hit.asset && !hit.copy) emit('choosephoto', hit.id);
   }
 
   onContext(e) {
@@ -613,6 +667,46 @@ export class Viewer {
     };
   }
 
+  /** A template frame stays where it is: dragging moves the picture inside it. A click on an empty one asks for a photo. */
+  dragPicture(e, o) {
+    const doc = this.doc;
+    const before = doc.snapshot(), start = this.local(e.clientX, e.clientY), snap = structuredClone(o);
+    let moved = false;
+    this.drag = {
+      move: ev => {
+        const p = this.local(ev.clientX, ev.clientY), du = p.u - start.u, dv = p.v - start.v;
+        if (!moved && Math.hypot(du * doc.oriented.W, dv * doc.oriented.H) * this.ppx < 3) return;
+        moved = true;
+        Object.assign(o, structuredClone(snap));
+        panPicture(o, doc, du, dv);
+        doc.live();
+      },
+      up: () => { if (moved) doc.commitFrom('Move photo in frame', before); else if (!o.asset) emit('choosephoto', o.id); },
+      cancel: () => { Object.assign(o, snap); doc.live(); },
+    };
+  }
+
+  /** Paint with the retouch or cutout brush. Strokes are stored in original pixels. */
+  dragBrush(p0) {
+    const doc = this.doc, tool = state.tool, b = state.opts.brush;
+    if (tool === 'refine' && !doc.cutout) return;
+    const before = doc.snapshot();
+    const stroke = { mode: tool === 'refine' ? b.mode : 'mark', size: b.size * doc.unit, points: [doc.toNatural(p0.u, p0.v)] };
+    const list = tool === 'refine' ? doc.cutout.strokes : this.marks;
+    list.push(stroke);
+    doc.live();
+    this.drag = {
+      move: ev => {
+        const p = this.local(ev.clientX, ev.clientY), q = doc.toNatural(p.u, p.v), last = stroke.points.at(-1);
+        if (Math.hypot(q[0] - last[0], q[1] - last[1]) * this.ppx < 2) return;
+        stroke.points.push(q);
+        doc.live();
+      },
+      up: () => { if (tool === 'refine') doc.commitFrom('Refine cutout', before); else emit('marks'); },
+      cancel: () => { const i = list.indexOf(stroke); if (i >= 0) list.splice(i, 1); doc.live(); },
+    };
+  }
+
   dragHandle(e, h) {
     const doc = this.doc;
     const found = doc.findObject(state.selection.objId);
@@ -622,9 +716,14 @@ export class Viewer {
     const snap = structuredClone(o);
     const ob = bounds(snap, doc);
     const { W, H } = doc.oriented;
+    // Tilted pictures are resized in their own direction, around their old centre
+    const tilt = o.type === 'image' ? (o.angle || 0) * Math.PI / 180 : 0;
+    const turn = (u, v, cu, cv, a) => { const x = (u - cu) * W, y = (v - cv) * H; return [cu + (x * Math.cos(a) - y * Math.sin(a)) / W, cv + (x * Math.sin(a) + y * Math.cos(a)) / H]; };
+    const mu = ob.x + ob.w / 2, mv = ob.y + ob.h / 2;
     this.drag = {
       move: ev => {
         const p = this.local(ev.clientX, ev.clientY);
+        if (tilt) [p.u, p.v] = turn(p.u, p.v, mu, mv, -tilt);
         Object.assign(o, structuredClone(snap));
         if (h === 'p1' || h === 'p2') {
           let u = p.u, v = p.v;
@@ -638,7 +737,7 @@ export class Viewer {
           if (h.includes('n')) y0 = Math.min(p.v, y1 - 1e-3);
           if (h.includes('s')) y1 = Math.max(p.v, y0 + 1e-3);
           const corner = h.length === 2;
-          const keep = (corner && (ev.shiftKey || o.type === 'text' || o.type === 'pen'));
+          const keep = (corner && (ev.shiftKey || o.type === 'text' || o.type === 'pen' || (o.type === 'image' && !o.slot)));
           if (keep && ob.w && ob.h) {
             const r = (ob.w * W) / (ob.h * H);
             let wPx = (x1 - x0) * W, hPx = (y1 - y0) * H;
@@ -650,6 +749,8 @@ export class Viewer {
             // Side handles change the wrapping width only
             o.x = x0; o.w = Math.max(0.01, x1 - x0); o.h = bounds(o, doc).h;
           } else resizeTo(o, ob, { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }, doc);
+          if (o.type === 'image') delete o.cell;
+          if (tilt) { const [cu, cv] = turn(o.x + o.w / 2, o.y + o.h / 2, mu, mv, tilt); o.x = cu - o.w / 2; o.y = cv - o.h / 2; }
         }
         doc.live();
       },
@@ -794,3 +895,6 @@ export function renderThumb(doc, maxSide, opts = {}) {
 }
 
 export { layoutText };
+
+/** The frame of a passport photo has a fixed size: it is outlined but has no handles. */
+function isFixedFrame(doc, o) { return !!doc.guide && o.type === 'image' && o.slot; }

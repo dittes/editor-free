@@ -68,6 +68,12 @@ TEMPLATES = {
     "document": [("letter", "Business letter"), ("report", "Report"), ("invoice", "Invoice"), ("minutes", "Meeting minutes"),
                  ("essay", "Essay"), ("cancel", "Cancellation letter"), ("notice", "Notice"), ("application", "Job application"),
                  ("contract", "Service contract"), ("agenda", "Meeting agenda"), ("certificate", "Certificate")],
+    "photo": [("quote", "Quote"), ("sale", "Sale"), ("new-in", "New arrival"), ("event", "Event"),
+              ("travel", "Travel"), ("review", "Customer review"), ("before-after", "Before and after"), ("recipe", "Recipe"),
+              ("story", "Story"), ("story-moments", "Story with polaroids"), ("thumbnail", "Video thumbnail"), ("link", "Link preview"),
+              ("polaroids", "Polaroids"), ("four", "4 in a grid"), ("six-mosaic", "6 photos"), ("shop-white", "White, for shops"),
+              ("studio-grey", "Studio grey"), ("colour-circle", "Colour circle"), ("podium", "Podium"), ("price", "Product with price"),
+              ("details", "Product with details")],
 }
 MORE = {"resume": "/resume/?task=new", "logo": "/logo/?task=templates",
         "font": "/font/?task=template", "ebook": "/ebook/?new=novel"}

@@ -676,6 +676,7 @@ G: presentation | Presentations
 G: diagram | Diagrams
 G: website | Websites
 G: midi | Music
+G: photo | Photos, social posts and collages
 G: more | Resumes, logos, fonts and e-books
 M: resume | Resume | 10 designs that applicant tracking systems can read
 M: logo | Logo | Wordmarks, monograms, badges and icon layouts

@@ -672,6 +672,7 @@ G: presentation | Prezentacje
 G: diagram | Diagramy
 G: website | Strony WWW
 G: midi | Muzyka
+G: photo | Zdjęcia, media społecznościowe i kolaże
 G: more | CV, logo, czcionki i e-booki
 M: resume | CV | 10 projektów, które odczytają systemy rekrutacyjne
 M: logo | Logo | Napisy, monogramy, odznaki i układy z ikoną

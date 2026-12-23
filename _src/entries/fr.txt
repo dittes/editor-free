@@ -672,6 +672,7 @@ G: presentation | Présentations
 G: diagram | Diagrammes
 G: website | Sites web
 G: midi | Musique
+G: photo | Photos, réseaux sociaux et collages
 G: more | CV, logos, polices et e-books
 M: resume | CV | 10 designs lisibles par les logiciels de recrutement
 M: logo | Logo | Noms, monogrammes, badges et mises en page avec icône
