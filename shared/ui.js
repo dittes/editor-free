@@ -397,9 +397,11 @@ export function download(blob, name) {
   setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
 
+// Held here while the dialog is open: a file input that nothing refers to can be cleared away before the choice arrives.
+let picking = null;
 export function pickFiles({ accept = '', multiple = false } = {}) {
   return new Promise(resolve => {
-    const input = el('input', { type: 'file', accept, multiple });
+    const input = picking = el('input', { type: 'file', accept, multiple });
     input.addEventListener('change', () => resolve([...input.files]));
     input.addEventListener('cancel', () => resolve([]));
     input.click();
