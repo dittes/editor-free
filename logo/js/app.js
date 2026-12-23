@@ -651,7 +651,7 @@ function chooseTool(name) {
 
 async function runTool(name) {
   viewer.finishEditing();
-  const needsDoc = ['exportPng', 'exportSvg', 'export', 'favicon', 'variants', 'brandKit'];
+  const needsDoc = ['exportPng', 'exportSvg', 'export', 'favicon', 'variants', 'brandKit', 'mockups'];
   if (needsDoc.includes(name) && !state.active) {
     toast(t('Open or create a logo first. Opening one now…'));
     await openDialog();
@@ -659,18 +659,13 @@ async function runTool(name) {
   }
   const map = {
     export: () => tools.exportTool(), exportPng: () => tools.exportTool({ format: 'png' }), exportSvg: () => tools.exportTool({ format: 'svg' }),
-    favicon: tools.faviconTool, variants: tools.variantsTool, brandKit: tools.brandKitTool,
+    favicon: tools.faviconTool, variants: tools.variantsTool, brandKit: tools.brandKitTool, mockups: tools.mockupTool,
     newDoc: tools.newDocTool, templates: tools.templateTool, monogram: tools.monogramTool, emblem: tools.emblemTool,
   };
   try { await map[name]?.(); } catch (err) {
     console.error(err);
     toast(t('Something went wrong: {msg}', { msg: err.message || String(err) }), { kind: 'error', timeout: 8000 });
   }
-}
-
-async function outlineTextTask() {
-  if (!state.active) { await openDialog(); if (!state.active) return; }
-  await actions.outlineText();
 }
 
 // ─── Undo / redo ──────────────────────────────────────────────────────────────
@@ -894,6 +889,7 @@ const TOOLBAR = [
   { id: 'grid', icon: 'grid', tip: 'Grid', key: "Mod+'", run: () => { viewer.toggleGrid(); updateToolbar(); } },
   '~',
   { id: 'templates', icon: 'template', tip: 'Templates', run: () => { sidebar.show('templates'); if (isMobile()) document.body.classList.add('side-open'); updateToolbar(); }, label: 'Templates' },
+  { id: 'mockups', icon: 'mockup', tip: 'See the logo on products', run: () => runTool('mockups'), label: 'Mockups' },
   { id: 'export', icon: 'exportFile', tip: 'Export', key: 'Mod+E', run: () => runTool('export'), label: 'Export' },
   { id: 'kit', icon: 'zip', tip: 'Brand kit', menu: () => menus()[0][1].find(i => i.label === 'Export').submenu, label: 'Brand kit' },
   { id: 'inspector', icon: 'panelRight', tip: 'Properties panel', key: 'F6', run: toggleInspector },
@@ -1207,7 +1203,7 @@ async function renderStart() {
       card('png', 'Export transparent PNG', '512, 1024 or 2048 px with custom padding', () => runTool('exportPng'), 'png'),
       card('favicon', 'Favicon & app icon pack', '.ico plus 16, 32, 180, 192 and 512 px PNGs in one ZIP', () => runTool('favicon'), 'favicon'),
       card('variants', 'Brand colour variants', 'Full colour, pure white and pure black versions', () => runTool('variants'), 'variants'),
-      card('outlineText', 'Outline text to paths', 'Turn every text into vector paths for print and sharing', outlineTextTask, 'outline')),
+      card('mockup', 'Mockups', 'Your logo on business cards, a shirt, a shop sign and more', () => runTool('mockups'), 'mockups')),
     el('p.start-privacy', el('span', { html: icon('shield', 15) }), el('strong', t('Offline · private')), el('span.sep', '·'), t('Your logos never leave this device: no upload, no account, works offline.')),
     recentEls.length ? el('div.start-recent', el('div.start-h', el('span', t('Recent logos')), el('div.grow'),
       el('button.link-btn', { onclick: async () => { await recent.clear(); renderStart(); } }, t('Clear list'))), el('div.recent-grid', ...recentEls)) : null,
@@ -1403,7 +1399,9 @@ function exportItems() {
         '-',
         { label: 'Favicon & app icon pack…', icon: 'favicon', action: () => runTool('favicon') },
         { label: 'Brand colour variants…', icon: 'variants', action: () => runTool('variants') },
-        { label: 'Brand kit…', icon: 'zip', action: () => runTool('brandKit') },];
+        { label: 'Brand kit…', icon: 'zip', action: () => runTool('brandKit') },
+        '-',
+        { label: 'Mockups…', icon: 'mockup', action: () => runTool('mockups') },];
 }
 registerExport({
   enabled: () => !!state.active,

@@ -195,6 +195,7 @@ A free logo designer and vector SVG editor for logos, badges and icons, with no 
 - 16 templates (wordmark, monogram, emblem, stacked, horizontal), 850+ icons and 20 open-licence fonts; curved text, monogram maker and emblem maker.
 - Edit existing SVG files, recolour them, outline text to vector paths, create colour, black and white variants.
 - Export clean SVG, transparent PNG and JPG/WebP at any size, a favicon and app-icon pack (.ico plus PNG sizes and manifest), and a brand kit ZIP.
+- Mockups: see the logo on business cards, a T-shirt, a shop sign, an office wall, a mug, a tote bag, a shipping box and a notebook; change the product colours, size and position; save as JPG or PNG (2000 × 1500 px) or all as a ZIP.
 
 ### [Diagram Studio: free flowchart, mind map and org chart maker](https://editor-free.com/diagram/)
 A free diagram editor that runs in the browser, for flowcharts, mind maps, org charts, swimlanes, network diagrams and simple data models.
