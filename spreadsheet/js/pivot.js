@@ -52,12 +52,13 @@ export function clonePivot(p) {
 
 const filled = c => !!c && (c.raw != null || c.formula != null) && c.value !== null && c.value !== '';
 
-/** Follows the source down when rows were added right below it. */
+/** Follows the source down when rows were added right below it, but never into a pivot table standing there. */
 export function growSource(doc, p) {
   const sheet = p.src && doc.sheetByName(p.src.sheet);
   if (!sheet || !p.auto) return;
   const rowHas = r => { for (let c = p.src.c1; c <= p.src.c2; c++) if (filled(sheet.cells.get(key(r, c)))) return true; return false; };
-  while (p.src.r2 + 1 < MAX_ROWS && rowHas(p.src.r2 + 1)) p.src.r2++;
+  const isPivot = r => sheet.pivots.some(({ out }) => out && r >= out.r1 && r <= out.r2 && out.c1 <= p.src.c2 && out.c2 >= p.src.c1);
+  while (p.src.r2 + 1 < MAX_ROWS && rowHas(p.src.r2 + 1) && !isPivot(p.src.r2 + 1)) p.src.r2++;
 }
 
 /** True when nothing is typed directly below a range, so new rows there belong to it. */

@@ -179,6 +179,10 @@ jobs.push(async () => {
     check(say(`${f} reads like the Excel file`), await page.evaluate(() => { const p = chartStudio.state.active.p; return p.cols.map(c => c.type + (c.currency || c.unit)).join() === 'date,numberEUR,number%' && p.n === 12 && p.cols[1].max === 12006 && p.cols[2].max === 22; }), await page.evaluate(() => JSON.stringify(chartStudio.state.active.p.cols.map(c => [c.name, c.type, c.unit, c.currency, c.max, c.count]))));
   }
   await open(page, 'mac1904.xlsx'); check(say('days counted from 1904'), await page.evaluate(() => chartStudio.state.active.p.cols[0].values.map(v => new Date(v).toISOString().slice(0, 10)).join()) === '2025-03-01,2025-03-02,2025-03-03,2025-03-04,2025-03-05', await page.evaluate(() => chartStudio.state.active.p.cols[0].values.join()));
+  check(say('amounts with cents'), await page.evaluate(async () => {
+    const d = await chartStudio.openFile(new File(['Item,Revenue\nA,$123.45\nB,$234.56\nC,$901.10'], 'cents.csv'));
+    const f = chartStudio.draw(d); return !!f && !/NaN|undefined/.test(JSON.stringify(f)) && JSON.stringify(f).includes('$123.45');
+  }));
   let n = await page.evaluate(() => chartStudio.state.docs.length);
   await open(page, 'empty.csv'); await open(page, 'picture.png');
   check(say('empty and wrong files are refused with a message'), await page.evaluate(() => chartStudio.state.docs.length) === n && await page.locator('.toast').count() >= 2);

@@ -548,6 +548,16 @@ if (SECTIONS.includes('pivot')) {
     assert(row(await pivot(), 'Grand total'), 'undo brings it back');
     assert(!page.errors.length, page.errors.join('\n'));
   });
+  await step('pivot: directly below its source, without reading itself', async () => {
+    const res = await S(page, async () => {
+      const s = window.sheetStudio, { createPivot } = await import('./js/pivot-ui.js');
+      await s.openFile(new File(['K,V\na,1\nb,2\n'], 'below.csv'));
+      const d = s.state.active, p = createPivot(d, { sheet: 'below', r1: 0, c1: 0, r2: 2, c2: 1 }, { rows: [{ f: 0, g: null }], values: [{ id: 'v', f: 1, agg: 'sum' }] }, { sheet: d.sheets[0], r: 3, c: 0 });
+      d.change('x', () => d.setCell(1, 1, { raw: '5', value: 5 }));
+      return p ? JSON.stringify([p.error, p.src.r2, d.sheets[0].cells.get(`${p.out.r2}:1`)?.value]) : 'refused';
+    });
+    eq(res, '[null,2,7]', 'pivot below its source');
+  });
   await step('pivot: agrees with RAND() in its source, and survives merging workbooks', async () => {
     const res = await S(page, async () => {
       const s = window.sheetStudio, { createPivot } = await import('./js/pivot-ui.js');

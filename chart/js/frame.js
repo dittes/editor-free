@@ -45,7 +45,11 @@ export function formatter(col, spec, lang, { share = false, count = false } = {}
   const sty = cur && /^[A-Z]{3}$/.test(cur) ? { style: 'currency', currency: cur } : {};
   const digits = v => { const a = Math.abs(v); return fixed ?? (pct ? (a < 10 ? 1 : a >= 100 ? 0 : 1) : a >= 1000 ? 0 : a >= 100 ? 1 : a >= 1 ? 2 : 3); };
   const write = (v, o) => nf(lang, { ...sty, ...o }).format(Object.is(v, -0) ? 0 : v) + tail;
-  const full = v => (v === null || v === undefined || Number.isNaN(v) ? '–' : write(v * k, { maximumFractionDigits: digits(v * k), minimumFractionDigits: fixed ?? (cur && !Number.isInteger(v) && max < 1000 ? 2 : 0) }));
+  const full = v => {
+    if (v === null || v === undefined || Number.isNaN(v)) return '–';
+    const min = fixed ?? (cur && !Number.isInteger(v) && max < 1000 ? 2 : 0);   // cents stay cents
+    return write(v * k, { minimumFractionDigits: min, maximumFractionDigits: Math.max(min, digits(v * k)) });
+  };
   // "k" stays "1.234" in German and Czech below a million, where the short form is not customary.
   const short = v => { if (v === null || v === undefined) return '–'; v *= k; const a = Math.abs(v); return a >= COMPACT(lang) && fixed === null ? write(v, { notation: 'compact', maximumSignificantDigits: 3 }) : write(v, { maximumFractionDigits: fixed ?? (a >= 100 ? 0 : a >= 10 ? 1 : 2), minimumFractionDigits: fixed ?? 0 }); };
   /** All ticks of one axis in the same style. */
