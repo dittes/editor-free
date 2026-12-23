@@ -423,6 +423,7 @@ G: document | Lettres et documents
 G: spreadsheet | Tableurs
 G: presentation | Présentations
 G: diagram | Diagrammes
+G: photo | Photos, réseaux sociaux et collages
 G: more | CV, logos, sites web et plus
 M: resume | CV | 10 designs lisibles par les logiciels de recrutement
 M: logo | Logo | Noms, monogrammes, badges et mises en page avec icône

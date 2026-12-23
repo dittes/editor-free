@@ -423,6 +423,7 @@ G: document | Briefe und Dokumente
 G: spreadsheet | Tabellen
 G: presentation | Präsentationen
 G: diagram | Diagramme
+G: photo | Fotos, Social-Media-Posts und Collagen
 G: more | Lebensläufe, Logos, Websites und mehr
 M: resume | Lebenslauf | 10 Designs, die Bewerbermanagement-Systeme lesen können
 M: logo | Logo | Schriftzüge, Monogramme, Abzeichen und Icon-Layouts

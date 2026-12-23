@@ -423,6 +423,7 @@ G: document | Cartas y documentos
 G: spreadsheet | Hojas de cálculo
 G: presentation | Presentaciones
 G: diagram | Diagramas
+G: photo | Fotos, redes sociales y collages
 G: more | Currículums, logos, sitios web y más
 M: resume | Currículum | 10 diseños que los sistemas de selección pueden leer
 M: logo | Logo | Nombres, monogramas, insignias y diseños con icono

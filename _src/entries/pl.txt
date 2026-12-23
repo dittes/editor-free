@@ -423,6 +423,7 @@ G: document | Listy i dokumenty
 G: spreadsheet | Arkusze
 G: presentation | Prezentacje
 G: diagram | Diagramy
+G: photo | Zdjęcia, media społecznościowe i kolaże
 G: more | CV, logo, strony WWW i inne
 M: resume | CV | 10 projektów, które odczytają systemy rekrutacyjne
 M: logo | Logo | Napisy, monogramy, odznaki i układy z ikoną

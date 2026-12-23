@@ -22,8 +22,13 @@ A fast, free online photo editor with no sign-up and unlimited exports, without 
 - Compression with live preview: the real file size for each quality level before saving, or the best quality under a target size in KB.
 - Adjustments and filters: auto-enhance, exposure, contrast, saturation, colour temperature, sharpness, vignette and presets such as B&W, Warm, Cool, Vivid, Sepia and Vintage, with a before/after split view.
 - Annotate, redact and watermark: text, arrows, rectangles, ellipses, freehand drawing, blur and pixelate boxes, text or logo watermarks.
+- Remove background: cuts out people, animals and products; refine the edges with a brush; keep it transparent (PNG, WebP) or put a colour, gradient, blurred original or another picture behind it, with an optional shadow.
+- Remove objects: paint over a person, cable or stain and the area is filled in to match its surroundings. Works best on small areas.
+- Both use AI models that run on the user's device. The models are downloaded from editor-free.com once, on first use and after a confirmation (about 25 to 75 MB depending on feature and device), then work offline. Photos are not uploaded.
+- 30 templates: 12 social posts (quote, sale, event, story, video thumbnail and more), 12 collage layouts with adjustable size, spacing and corners, and 6 product pictures that cut out the product. All texts, colours and photos can be changed.
+- Passport photo: sizes for most of Europe, Japan, the UK, the US, China, Hong Kong and the Spanish identity card, or an own size, with a head guide and a print sheet for 10 × 15 cm, 13 × 18 cm or A4. Some offices refuse photos changed with software, and Germany only accepts digital photos sent by a photographer or taken at the office.
 - Privacy and batch: view and strip EXIF and GPS metadata; batch convert and resize many photos into a ZIP.
-- Save as PDF (the photo on an A4 page) and Print.
+- Save as PDF and Print; designs and passport sheets print at their real size.
 
 ### [Drawing Studio: free online drawing and painting app](https://editor-free.com/drawing/)
 A free online drawing app for sketching, inking and painting with a pen, mouse or finger, with no account and no uploads.

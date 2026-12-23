@@ -232,7 +232,7 @@ export async function printSheetTool() {
     ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.imageSmoothingQuality = 'high'; ctx.strokeStyle = '#adb5bd';
     for (const c of s.cells) { ctx.drawImage(full, c.x * k, c.y * k, pw * k, ph * k); if (lines) ctx.strokeRect(c.x * k, c.y * k, pw * k, ph * k); }
-    count.textContent = t('{n} photos of {w} × {h} mm on one sheet. Print it at 100 %, without fitting to the page.', { n: s.cells.length, w: pw, h: ph });
+    count.textContent = t('{n} photos of {w} × {h} mm on one sheet. Print it at 100\u00a0%, without fitting to the page.', { n: s.cells.length, w: pw, h: ph });
   };
   draw();
   const body = el('div.split-dlg',

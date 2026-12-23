@@ -427,6 +427,7 @@ G: document | Letters and documents
 G: spreadsheet | Spreadsheets
 G: presentation | Presentations
 G: diagram | Diagrams
+G: photo | Photos, social posts and collages
 G: more | Resumes, logos, websites and more
 M: resume | Resume | 10 designs that applicant tracking systems can read
 M: logo | Logo | Wordmarks, monograms, badges and icon layouts

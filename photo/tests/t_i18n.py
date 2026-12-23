@@ -69,6 +69,20 @@ async def run(lang, mobile=False):
         # context menu on viewer
         box = await pg.locator('#viewer').bounding_box()
         await pg.mouse.click(box['x'] + box['width']/2, box['y'] + box['height']/2, button='right'); await pg.wait_for_timeout(200); await esc(pg)
+        # cutout and object removal: the panels, the question before the download
+        await pg.evaluate("photoStudio.chooseTool('erase')"); await pg.wait_for_timeout(200)
+        await pg.evaluate("photoStudio.chooseTool('select')")
+        await pg.evaluate("void photoStudio.actions.removeBackground()"); await pg.wait_for_timeout(400); await esc(pg)
+        await pg.evaluate("photoStudio.actions.setBackdrop({ type: 'gradient', from: '#fff', to: '#000', angle: 90 })"); await pg.wait_for_timeout(200)
+        # template gallery with all groups, then a design, a collage and a passport photo
+        for group in ['social', 'collage', 'product']:
+            await pg.evaluate(f"void photoStudio.gallery.templatesTool({{ group: '{group}' }})"); await pg.wait_for_timeout(700)
+            await pg.locator('.tpl-card').first.click(); await pg.wait_for_timeout(500); await esc(pg)
+            await pg.evaluate("photoStudio.sidebar.show('layers')"); await pg.wait_for_timeout(150)
+        await pg.evaluate("import('./js/templates.js').then(async m => { for (const g of m.GROUPS) for (const i of g.items) await m.createDesign(m.sized(i, m.COLLAGE_SIZES[0][0])); })")
+        await pg.evaluate("void photoStudio.gallery.passportTool()"); await pg.wait_for_timeout(300)
+        await pg.locator('.backdrop.show .dialog .dlg-footer button.primary').click(); await pg.wait_for_timeout(500)
+        await pg.evaluate("void photoStudio.gallery.printSheetTool()"); await pg.wait_for_timeout(300); await esc(pg)
         missing = await pg.evaluate('window.__missingStrings()')
         await pg.screenshot(path=OUT + f'i18n-{lang}{"-m" if mobile else ""}.png')
         await b.close()

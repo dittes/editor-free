@@ -423,6 +423,7 @@ G: document | Dopisy a dokumenty
 G: spreadsheet | Tabulky
 G: presentation | Prezentace
 G: diagram | Diagramy
+G: photo | Fotky, sociální sítě a koláže
 G: more | Životopisy, loga, weby a další
 M: resume | Životopis | 10 designů, které přečtou náborové systémy
 M: logo | Logo | Nápisy, monogramy, odznaky a rozvržení s ikonou
