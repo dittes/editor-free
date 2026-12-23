@@ -1,0 +1,102 @@
+# Runs the editors' tests on every pull request: only the editors it changes, or all of them when
+# shared code changed. "Run workflow" on the Actions page tests everything.
+# What runs for each editor is listed in shared/tests/run.mjs.
+name: Tests
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+env:
+  PLAYWRIGHT_VERSION: 1.63.0   # the same as in shared/tests/requirements.txt
+
+jobs:
+  choose:
+    name: Choose editors
+    runs-on: ubuntu-24.04
+    outputs:
+      suites: ${{ steps.choose.outputs.suites }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: choose
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ -n "$BASE" ]; then suites=$(node shared/tests/run.mjs --changed "$BASE" --json)
+          else suites=$(node shared/tests/run.mjs --list --json); fi
+          echo "$suites"
+          echo "suites=$suites" >> "$GITHUB_OUTPUT"
+
+  test:
+    name: ${{ matrix.suite }}
+    needs: choose
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: ${{ fromJSON(needs.choose.outputs.suites) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: shared/tests/requirements.txt
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ env.PLAYWRIGHT_VERSION }}-${{ runner.os }}
+      - name: Install Playwright and the checking tools
+        run: |
+          # A slow package mirror is dropped after 20 seconds instead of holding up the run
+          echo 'Acquire::Retries "5"; Acquire::http::Timeout "20"; Acquire::https::Timeout "20";' | sudo tee /etc/apt/apt.conf.d/99-tests
+          pip install -q -r shared/tests/requirements.txt
+          npm install -g --no-fund --no-audit "playwright@$PLAYWRIGHT_VERSION"
+          playwright install --with-deps chromium
+          sudo apt-get install -y -q --no-install-recommends poppler-utils libimage-exiftool-perl libzbar0
+          # Several tests look for Playwright at this path
+          sudo mkdir -p /opt/node22/lib
+          sudo ln -s "$(npm root -g)" /opt/node22/lib/node_modules
+      - name: Install ffmpeg
+        if: contains(fromJSON('["animation", "audio", "drawing", "screen-recorder", "site", "video"]'), matrix.suite)
+        run: sudo apt-get install -y -q --no-install-recommends ffmpeg
+      - name: Install LibreOffice
+        if: matrix.suite == 'document'
+        run: sudo apt-get install -y -q --no-install-recommends libreoffice-writer
+      - name: Test ${{ matrix.suite }}
+        env:
+          OUT: ${{ runner.temp }}/out
+          SUITE: ${{ matrix.suite }}
+          DEBUG: pw:browser   # the browser's own messages, in case it crashes
+        run: node shared/tests/run.mjs "$SUITE"
+      - name: Keep exports, screenshots and logs of a failed run
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.suite }}
+          path: |
+            ${{ runner.temp }}/out
+            !${{ runner.temp }}/out/**/big.bin
+            ${{ matrix.suite }}/tests/out
+          retention-days: 7
+
+  result:
+    name: All tests
+    needs: [choose, test]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - run: test "${{ needs.choose.result }} ${{ needs.test.result }}" = "success success"

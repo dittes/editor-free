@@ -16,5 +16,6 @@ async def main():
         await pg.screenshot(path=OUT + 's_doc.png')
         print(await pg.evaluate("JSON.stringify({o:photoStudio.state.active.oriented, out:photoStudio.state.active.outputSize, exif:Object.keys(photoStudio.state.active.exif||{}).length, gps:photoStudio.state.active.gps})"))
         print('\n'.join(errs))
+        assert not errs
         await b.close()
 asyncio.run(main())

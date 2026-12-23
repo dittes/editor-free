@@ -100,7 +100,8 @@ if (ONLY.includes('edit')) {
   await page.mouse.click(...await at(page, 900, -150)); await drag(page, [450, 400], [500, 400]);
   g = await glyph(page, 'A'); ok(close(g.box[2], 500), 'dragging a point moves it', JSON.stringify(g));
   await page.keyboard.press('Shift+ArrowRight'); g = await glyph(page, 'A'); ok(close(g.box[2], 510), 'arrow keys nudge', JSON.stringify(g));
-  await page.fill('.inspector [name=px]', '480'); await page.keyboard.press('Enter'); ok((await glyph(page, 'A')).box[2] === 480 || (await glyph(page, 'A')).box[2] === 450, 'typed coordinate');
+  await page.waitForTimeout(100);   // the inspector redraws in the next frame, a value typed before that is lost
+  await page.fill('.inspector [name=px]', '480'); await page.keyboard.press('Enter'); await page.waitForTimeout(100); ok((await glyph(page, 'A')).box[2] === 480 || (await glyph(page, 'A')).box[2] === 450, 'typed coordinate');
   await page.fill('.inspector [name=width]', '612'); await page.keyboard.press('Tab'); ok((await glyph(page, 'A')).width === 612, 'typed width');
   await page.fill('.inspector [name=lsb]', '40'); await page.keyboard.press('Tab'); ok((await glyph(page, 'A')).box[0] === 40, 'typed left space');
   await shot(page, 'edit-A');

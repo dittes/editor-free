@@ -1,3 +1,20 @@
+# Testing the editors
+
+`run.mjs` runs an editor's tests: it starts a server, opens the app in Chromium, and checks the exported files with other programs.
+
+    npm i -g playwright@1.63.0 && playwright install chromium
+    pip install -r shared/tests/requirements.txt
+    node shared/tests/run.mjs hex text            # or: all, or --changed main
+
+Some checks also need ffmpeg, poppler-utils, exiftool, libzbar0 and LibreOffice.
+
+On every pull request `.github/workflows/tests.yml` does the same for the editors the branch changes, and for all of them when something in `shared/` changed. The check called "All tests" sums them up. If one fails, its log, exports and screenshots are at the bottom of the run's page. To test everything at any time, choose Actions → Tests → Run workflow.
+
+- `site.mjs` always runs. It needs no browser: scripts parse, offline file lists and imports point to real files, and the generated pages match `_src`.
+- A new editor gets one line in `SUITES` in `run.mjs`. `site.mjs` fails until it is there.
+- The log ends with the browser's last messages when a command fails. If the browser itself closed there: Playwright's pages are private windows, and in those Chromium 153 crashes when a page reads a file handle of the private file system back from IndexedDB. `archive/tests/run.mjs` uses a normal profile for that.
+- Tests that only measure time or depend on fonts of one computer are not stable there; give waits a condition instead of a fixed time.
+
 # Testing in Firefox and in Safari's engine
 
 `engine.mjs` runs any app's `tests/run.mjs` in Firefox or WebKit without changing the test:

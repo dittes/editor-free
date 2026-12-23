@@ -2,7 +2,4 @@
 _site/
 __pycache__/
 *.zip
-midi/tests/out/
-pdf/tests/out/
-presentation/tests/out/
-spreadsheet/tests/out/
+*/tests/out/
