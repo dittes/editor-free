@@ -255,7 +255,7 @@ A free tool for opening, extracting, changing and creating ZIP files, without an
 
 ## Direct pages for common tasks
 
-Each page takes a file and opens the right editor and tool with it. The file stays on the device. The pages exist in all six languages.
+Most pages take a file and open the right editor and tool with it; the others open the tool directly. Files stay on the device. The pages exist in all six languages.
 
 - [Merge PDF](https://editor-free.com/merge-pdf/): Combine PDF files and pictures into one PDF in your browser. Reorder pages before saving. Free, no watermark, nothing uploaded.
 - [Compress PDF](https://editor-free.com/compress-pdf/): Make a PDF smaller for e-mail or upload limits. Four levels with the real file size shown first. Free, in your browser, nothing uploaded.
@@ -280,6 +280,21 @@ Each page takes a file and opens the right editor and tool with it. The file sta
 - [SQL editor](https://editor-free.com/sql/): Open and edit .sql files with syntax highlighting, outline, regex search and file comparison. Free, in your browser, nothing uploaded.
 - [Compare text](https://editor-free.com/compare-text/): Compare two texts or files side by side and see every difference down to the character. Free, in your browser, nothing uploaded.
 - [HTML editor](https://editor-free.com/html/): Open an HTML file and edit it right on the page or in the code, with both views in sync. Free, no sign-up, nothing uploaded.
+- [Meme maker](https://editor-free.com/meme-maker/): Make memes from your own pictures, GIFs or videos. Type captions, add stickers and save as PNG, JPG or GIF. Free, no watermark, no upload.
+- [Add text to GIF](https://editor-free.com/add-text-to-gif/): Write a caption above or on a GIF, or turn part of a video into a GIF with text. Free, no watermark, nothing uploaded.
+- [GIF editor](https://editor-free.com/gif-editor/): Edit animated GIFs frame by frame: cut, crop, resize, change speed, reverse, add text. Free, in your browser, no watermark, no upload.
+- [Images to GIF](https://editor-free.com/images-to-gif/): Turn several JPG or PNG pictures into one animated GIF. Set the time per picture and add fades. Free, no watermark, nothing uploaded.
+- [Compress GIF](https://editor-free.com/compress-gif/): Make a GIF smaller and set the largest file size, from 100 KB to 10 MB. See the result before you save. Free, nothing uploaded.
+- [Record screen](https://editor-free.com/record-screen/): Record your screen in the browser, with camera and microphone. No time limit, no watermark, no account, nothing uploaded.
+- [Record webcam](https://editor-free.com/record-webcam/): Record a video with your webcam and microphone, trim it and save it as MP4 or WebM. Free, no watermark, no account, no upload.
+- [Open ZIP](https://editor-free.com/open-zip/): Open ZIP, TAR and GZ files, look inside and extract all or single files. Free, no installation, and nothing is uploaded.
+- [Create ZIP](https://editor-free.com/create-zip/): Pack several files into one ZIP in your browser, with or without a password. Free, no installation, and nothing is uploaded.
+- [ZIP password](https://editor-free.com/password-protect-zip/): Create a ZIP with a password or protect an existing one with AES-256. Free, in your browser, and your files are never uploaded.
+- [Create invoice](https://editor-free.com/create-invoice/): Write an invoice with your logo in the browser and save it as PDF, ZUGFeRD or XRechnung. Free, no account, no watermark, no upload.
+- [Open XRechnung](https://editor-free.com/xrechnung-viewer/): Open XRechnung XML files and ZUGFeRD PDFs, read them as a normal invoice and save them as PDF. Free, nothing is uploaded.
+- [Palette from image](https://editor-free.com/color-palette-from-image/): Get the main colors of a photo as hex codes, or click any spot to read its exact color. Free, in your browser, no upload.
+- [Contrast checker](https://editor-free.com/contrast-checker/): Check whether text is readable on its background, by WCAG AA and AAA, and get a color that passes. Free, in your browser.
+- [Gradient generator](https://editor-free.com/css-gradient-generator/): Create linear, radial and conic gradients and copy the CSS, or save them as SVG or picture. Free, in your browser, no account.
 - [Templates](https://editor-free.com/templates/): Free templates for letters, invoices, resumes, budgets, presentations, flowcharts and logos. Open one and start typing, no sign-up.
 
 ---

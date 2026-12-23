@@ -7,6 +7,7 @@ import { $, el, showMenu, closeMenus, toast, dialog, progress, download, pickFil
 import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
 import { registerExport, pdfPrintItems } from '../../shared/export.js';
+import { registerEntry } from '../../shared/entry.js';
 import { getTheme, setTheme, onThemeChange } from '../../shared/theme.js';
 import { PaletteDoc, uid, MAX_COLORS } from './doc.js';
 import { Viewer } from './viewer.js';
@@ -877,6 +878,12 @@ registerExport({
   if (shared) newPalette({ name: t('Shared palette'), data: { colors: shared[1].split('-').map(h => `#${h}`) } });
   else if (Object.hasOwn(TASKS, task || '')) TASKS[task]();
 }
+
+// ─── Entry pages: ?task=<name>, with files chosen there (see shared/entry.js) ───
+registerEntry({
+  active: () => state.active,
+  tasks: { picture: files => openFiles(files) },
+});
 
 // Expose for debugging and tests
 window.colorStudio = { state, app, viewer, sidebar, inspector, actions, tools, formats, newPalette, openFile, openPicture, save, saveAs, undo, redo, setView, SAMPLES };

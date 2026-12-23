@@ -410,6 +410,252 @@ Q: Kann ich ohne Datei eine neue Seite anfangen?
 A: Ja, mit einer Vorlage oder leer. Die Schaltfläche unter dem Dateifeld bringt dich dorthin.
 B: Mit einer Vorlage beginnen
 
+== meme-maker | meme-erstellen | Meme erstellen
+T: Meme erstellen kostenlos – eigene Bilder, ohne Wasserzeichen
+D: Memes aus eigenen Bildern, GIFs oder Videos machen, Text und Sticker dazu, als PNG, JPG oder GIF speichern. Ohne Wasserzeichen und Upload.
+H: Ein Meme erstellen
+L: Setz Text auf dein eigenes Bild oder beginne mit einer eigens gezeichneten Vorlage.
+S: Wähle ein Bild, ein GIF oder ein Video, oder nimm eine Vorlage.
+S: Schreib den Text direkt auf das Bild. Er wird kleiner, bis er in sein Feld passt.
+S: Kopiere das fertige Meme oder speichere es als PNG, JPG, WebP oder GIF.
+F: Kein Wasserzeichen und kein Konto. Das Bild bleibt auf deinem Gerät.
+F: 50 Sticker, Emojis, eigene Bilder obendrauf und Balken, die ein Gesicht oder einen Namen verdecken.
+F: Die 29 Zeichnungen wurden für diese Seite gemacht und sind frei nutzbar, auch geschäftlich.
+Q: Wo sind die bekannten Meme-Fotos?
+A: Sie fehlen, weil die Rechte daran anderen gehören. Du kannst aber ein eigenes Bild öffnen.
+Q: Kann ich viele Memes auf einmal machen?
+A: Ja. Schreib pro Zeile einen Text und lade alle Bilder zusammen als ZIP herunter.
+B: Mit einer Vorlage beginnen
+
+== gif-caption | text-auf-gif | Text auf GIF
+T: Text auf GIF schreiben kostenlos – ohne Wasserzeichen
+D: Schreib Text über oder auf ein GIF, oder mach aus einem Stück Video ein GIF mit Text. Kostenlos, ohne Wasserzeichen, ohne Upload.
+H: Text auf ein GIF schreiben
+L: Schreib einen Text über dein GIF oder an eine beliebige Stelle und speichere es wieder als GIF.
+S: Wähle ein GIF oder ein Video, aus dem du einen Teil verwenden willst.
+S: Schreib deinen Text in den weißen Balken oben oder setz weiteren Text auf das Bild.
+S: Speichere das Ergebnis als GIF, animiertes PNG oder in manchen Browsern als animiertes WebP.
+F: Zehn Textstile, von Weiß mit schwarzem Rand bis zur Sprechblase.
+F: Ein Text kann zu einem bestimmten Zeitpunkt erscheinen, statt die ganze Zeit zu sehen zu sein.
+F: Aus einem Video kannst du bis zu 15 Sekunden nehmen. Der Ton ist nicht dabei.
+Q: Was passiert, wenn sich meine Datei nicht bewegt?
+A: Ein stehendes Bild wackelt dann leicht, damit trotzdem ein GIF entsteht. Du kannst die Bewegung ändern oder ausschalten.
+Q: Kann ich das GIF auch schneiden?
+A: Dafür gibt es unseren GIF-Editor. Er ändert einzelne Bilder, Tempo und Größe.
+
+== gif-editor | gif-bearbeiten | GIF bearbeiten
+T: GIF bearbeiten kostenlos – schneiden, Tempo, Text
+D: Animierte GIFs Bild für Bild bearbeiten: schneiden, zuschneiden, Tempo ändern, umkehren, Text einfügen. Kostenlos und ohne Upload.
+H: Ein GIF bearbeiten
+L: Kürze ein animiertes GIF, ändere Ausschnitt und Tempo oder lass es rückwärts laufen.
+S: Wähle ein GIF, ein animiertes WebP oder ein animiertes PNG.
+S: Lösche und sortiere Einzelbilder, ändere ihre Dauer, schneide das Bild zu oder setz Text und Formen darauf.
+S: Exportiere als GIF, WebP, APNG, MP4 oder WebM. Die echte Dateigröße siehst du vorher.
+F: Die Dauer jedes Einzelbilds bleibt erhalten, solange du sie nicht änderst.
+F: Lass es rückwärts oder vor und zurück laufen, oder entferne doppelte Bilder.
+F: Vorgaben für den Export setzen die richtige Größe für Sticker und Emojis in WhatsApp, Telegram, Discord und Slack.
+Q: Kann ich aus einem GIF ein Video machen?
+A: Ja, wähle beim Export MP4 oder WebM. Das hängt davon ab, was dein Browser erzeugen kann.
+Q: Kann ich später weiterarbeiten?
+A: Ja. Speichere die Arbeit als .anim-Projekt mit allen Ebenen und öffne sie wieder, wann du willst.
+
+== images-to-gif | gif-aus-bildern | GIF aus Bildern
+T: GIF aus Bildern erstellen kostenlos – ohne Upload
+D: Mehrere JPG- oder PNG-Bilder zu einem animierten GIF verbinden, Dauer und Übergang wählen. Kostenlos, ohne Wasserzeichen, ohne Upload.
+H: Ein GIF aus Bildern erstellen
+L: Zeig mehrere Fotos oder Zeichnungen nacheinander in einem animierten GIF.
+S: Wähle deine Bilder. Sie werden nach Dateiname sortiert.
+S: Stelle Sekunden pro Bild, Größe und Übergang ein.
+S: Erstelle die Animation und exportiere sie als GIF.
+F: Die Bilder wechseln direkt, blenden über, schieben sich herein oder zoomen.
+F: Bilder mit anderem Format werden ganz gezeigt oder füllen die Fläche, wie du willst.
+F: Text, Emojis und Formen lassen sich darüberlegen.
+Q: Wie ändere ich die Reihenfolge?
+A: Nummeriere die Dateinamen vor dem Auswählen, zum Beispiel 1.jpg, 2.jpg, 3.jpg. Bei direktem Wechsel kannst du die Bilder auch danach noch verschieben.
+Q: Geht das auch als Video?
+A: Ja, als MP4 oder WebM, wenn dein Browser das erzeugen kann.
+
+== compress-gif | gif-verkleinern | GIF verkleinern
+T: GIF verkleinern kostenlos – auf KB oder MB genau
+D: GIF kleiner machen und die größte Dateigröße von 100 KB bis 10 MB festlegen. Das Ergebnis siehst du vorher. Kostenlos, ohne Upload.
+H: Ein GIF verkleinern
+L: Mach ein animiertes GIF klein genug für Chats, Foren und Webseiten.
+S: Wähle das GIF aus.
+S: Leg die größte Dateigröße fest oder ändere Breite und Zahl der Farben selbst.
+S: Sieh dir das Ergebnis mit seiner echten Größe an und speichere es.
+F: Mit einer Obergrenze sinkt die Qualität Schritt für Schritt, bis die Datei passt.
+F: Jedes zweite oder doppelte Bilder zu entfernen spart oft viel.
+F: Animiertes WebP ist meist viel kleiner als GIF und behält alle Farben.
+Q: Warum sind GIFs so groß?
+A: Das Format ist alt und speichert bis zu 256 Farben pro Bild ohne moderne Kompression. Weniger Bilder und eine kleinere Breite helfen am meisten.
+Q: Was passiert, wenn die Grenze nicht erreichbar ist?
+A: Dann bekommst du einen Hinweis. Kürze die Animation oder schneide sie zu.
+
+== record-screen | bildschirm-aufnehmen | Bildschirm aufnehmen
+T: Bildschirm aufnehmen kostenlos – mit Webcam und Ton
+D: Bildschirm im Browser aufnehmen, mit Kamera und Mikrofon. Ohne Zeitlimit, ohne Wasserzeichen, ohne Konto und ohne Upload.
+H: Den Bildschirm aufnehmen
+L: Nimm einen Tab, ein Fenster oder den ganzen Bildschirm auf, zusammen mit Kamera und Stimme.
+S: Klick auf den Knopf und erlaube Bildschirm, Kamera und Mikrofon, je nachdem, was du brauchst.
+S: Nimm auf, mach Pausen und stoppe, wann du willst.
+S: Kürze Anfang und Ende, ordne das Kamerabild an und speichere das Video.
+F: Kamera und Bildschirm werden getrennt aufgenommen. So kannst du die Kamera danach verschieben, vergrößern oder ausblenden.
+F: Speichert als MP4 oder WebM oder nur den Ton als MP3 oder WAV.
+F: Den Ton des Computers nehmen Chrome und Edge auf, je nach Betriebssystem.
+Q: Geht das auf dem Handy?
+A: Browser auf Handys lassen Webseiten den Bildschirm nicht aufnehmen. Kamera und Stimme gehen dort.
+Q: Gibt es ein Zeitlimit?
+A: Kein festes. Die Aufnahme liegt auf deinem Gerät, also ist der freie Speicher dort die Grenze.
+B: Aufnahme beginnen
+
+== record-webcam | webcam-aufnehmen | Webcam aufnehmen
+T: Webcam aufnehmen kostenlos – Video direkt im Browser
+D: Video mit Webcam und Mikrofon aufnehmen, kürzen und als MP4 oder WebM speichern. Kostenlos, ohne Wasserzeichen, ohne Upload.
+H: Mit der Webcam aufnehmen
+L: Nimm eine Videobotschaft oder einen Vortrag mit deiner Kamera auf, ohne etwas zu installieren.
+S: Klick auf den Knopf und erlaube Kamera und Mikrofon.
+S: Prüfe Bild und Ton in der Vorschau und nimm dann auf.
+S: Kürze Anfang und Ende und speichere das Video.
+F: Funktioniert auf Computern, Handys und Tablets.
+F: Wähle 16:9, 9:16, 1:1 oder 4:5, zum Beispiel für soziale Medien.
+F: Eine Aufnahme, die durch einen geschlossenen Tab abbricht, wird beim nächsten Start wiederhergestellt.
+Q: Sieht jemand meine Aufnahme?
+A: Nein. Sie liegt im Browser auf deinem Gerät und wird nirgendwohin gesendet.
+Q: Kann ich sie weiter bearbeiten?
+A: Ja. Die Aufnahme lässt sich in Video Studio öffnen. Dort kannst du Text, Musik und weitere Clips hinzufügen.
+B: Kamera einschalten
+
+== open-zip | zip-oeffnen | ZIP öffnen
+T: ZIP-Datei öffnen kostenlos – im Browser entpacken
+D: ZIP-, TAR- und GZ-Dateien öffnen, hineinschauen und alles oder einzelne Dateien entpacken. Kostenlos, ohne Installation und Upload.
+H: Eine ZIP-Datei öffnen
+L: Sieh nach, was in einer ZIP-Datei steckt, und hol heraus, was du brauchst.
+S: Wähle die ZIP-Datei aus.
+S: Schau dich in den Ordnern um. Bilder, Videos, Ton und Text öffnen sich in einer Vorschau.
+S: Entpacke alles oder nur die ausgewählten Dateien.
+F: Öffnet auch TAR, TAR.GZ und GZ sowie Dateien mit einem Passwort, das du kennst.
+F: Chrome und Edge schreiben in einen Ordner deiner Wahl. Firefox und Safari laden die Dateien herunter.
+F: Du kannst Dateien auch umbenennen, löschen oder hinzufügen, ohne die ZIP-Datei zu entpacken.
+Q: Öffnet es auch RAR oder 7z?
+A: Nein. Es öffnet ZIP, TAR, TAR.GZ und GZ sowie Formate, die innen ZIP-Dateien sind, etwa EPUB oder DOCX.
+Q: Meine ZIP-Datei ist beschädigt. Geht sie trotzdem auf?
+A: Oft ja. Dateien, die noch zu finden sind, werden so weit wie möglich gerettet.
+
+== create-zip | zip-erstellen | ZIP erstellen
+T: ZIP-Datei erstellen kostenlos – ohne Upload und Konto
+D: Mehrere Dateien im Browser in eine ZIP-Datei packen, mit oder ohne Passwort. Kostenlos, ohne Installation und ohne Upload.
+H: Eine ZIP-Datei erstellen
+L: Pack mehrere Dateien in eine ZIP-Datei, um sie zusammen zu verschicken oder aufzubewahren.
+S: Wähle die Dateien aus, die du packen willst.
+S: Füge weitere Dateien oder ganze Ordner hinzu und benenne sie um, wenn du magst.
+S: Speichere die ZIP-Datei.
+F: Versteckte Systemdateien wie .DS_Store bleiben draußen.
+F: Du kannst die ZIP-Datei mit einem Passwort schützen.
+F: Eine große ZIP-Datei lässt sich in mehrere kleine teilen, etwa für E-Mails.
+Q: Kann ich einen ganzen Ordner hinzufügen?
+A: Ja. Nimm im Editor den Befehl zum Hinzufügen eines Ordners oder zieh den Ordner in das Fenster.
+Q: Wie viel kleiner werden meine Dateien?
+A: Text und Tabellen schrumpfen stark. Fotos, Videos und PDFs sind schon komprimiert und werden kaum kleiner.
+
+== zip-password | zip-mit-passwort | ZIP mit Passwort
+T: ZIP mit Passwort schützen kostenlos – AES-256
+D: ZIP-Datei mit Passwort erstellen oder eine vorhandene mit AES-256 schützen. Kostenlos, im Browser, deine Dateien bleiben bei dir.
+H: Eine ZIP-Datei mit Passwort schützen
+L: Verschließ Dateien in einer ZIP-Datei, die nur mit dem Passwort aufgeht.
+S: Wähle eine ZIP-Datei oder die Dateien, die du packen willst.
+S: Gib ein Passwort ein oder lass dir eines vorschlagen.
+S: Speichere die geschützte ZIP-Datei und gib das Passwort getrennt weiter.
+F: AES-256 ist stark und öffnet sich mit Programmen wie 7-Zip, WinZip, WinRAR und Keka.
+F: Das ältere Verfahren ZipCrypto ist schwach, öffnet sich aber auch im Windows-Explorer.
+F: Wenn du das Passwort kennst, kannst du es ändern oder entfernen.
+Q: Können andere die Dateinamen sehen?
+A: Ja. Ein ZIP-Passwort schützt den Inhalt, nicht die Namen der Dateien.
+Q: Ich habe mein Passwort vergessen. Geht da noch was?
+A: Nein. Ein verlorenes Passwort lässt sich nicht wiederherstellen, und dieses Werkzeug knackt keine Passwörter.
+
+== create-invoice | rechnung-schreiben | Rechnung schreiben
+T: Rechnung schreiben kostenlos – PDF, ZUGFeRD, XRechnung
+D: Rechnung mit Logo im Browser schreiben und als PDF, ZUGFeRD oder XRechnung speichern. Kostenlos, ohne Konto, ohne Wasserzeichen.
+H: Eine Rechnung schreiben
+L: Schreib eine Rechnung direkt auf der Seite und speichere sie als PDF oder E-Rechnung.
+S: Klick auf den Knopf und wähle eine von 7 Vorlagen.
+S: Trag deine Angaben, den Kunden und die Positionen ein. Summen und Umsatzsteuer werden berechnet.
+S: Prüfe, was noch fehlt, und speichere die Rechnung.
+F: Auch Angebote und Gutschriften. Aus einem Angebot wird mit einem Klick eine Rechnung.
+F: Kunden, Produkte und deine Firmendaten bleiben in deinem Browser gespeichert.
+F: Dokumente gibt es auf Deutsch, Englisch, Französisch, Spanisch, Tschechisch und Polnisch.
+Q: Kann ich damit E-Rechnungen erstellen?
+A: Ja, als ZUGFeRD / Factur-X, also ein PDF mit den Daten darin, und als XRechnung für Behörden in Deutschland.
+Q: Ersetzt das die Steuerberatung?
+A: Nein. Eine Prüfung weist auf fehlende Angaben hin, ist aber keine Steuerberatung.
+B: Rechnung schreiben
+
+== open-xrechnung | xrechnung-anzeigen | XRechnung anzeigen
+T: XRechnung anzeigen kostenlos – Viewer für E-Rechnungen
+D: XRechnung (XML) und ZUGFeRD-PDF öffnen, als normale Rechnung lesen und als PDF speichern. Kostenlos, nichts wird hochgeladen.
+H: Eine XRechnung öffnen und lesen
+L: Mach aus der XML-Datei einer E-Rechnung eine Seite, die du lesen, drucken und speichern kannst.
+S: Wähle die XRechnung (XML) oder das ZUGFeRD-PDF aus.
+S: Lies die Rechnung als normale Seite.
+S: Drucke sie oder speichere sie als PDF.
+F: Liest beide Formen der XRechnung, UBL und CII.
+F: Die Summen werden neu berechnet, und Abweichungen zur Datei werden angezeigt.
+F: Die Rechnung verlässt dein Gerät nicht.
+Q: Was zählt, die XML-Datei oder das PDF?
+A: Bei einer XRechnung ist die XML-Datei die Rechnung. Heb das Original auf und nimm das PDF nur zum Lesen.
+Q: Werden Anhänge angezeigt?
+A: Nein. Dateien, die in der Rechnung stecken, werden nicht übernommen. Ein Hinweis sagt dir das.
+
+== palette-from-image | farben-aus-bild | Farben aus Bild
+T: Farbpalette aus Bild erstellen kostenlos – Hex-Codes
+D: Die Hauptfarben eines Fotos als Hex-Codes auslesen oder eine Stelle anklicken und die genaue Farbe sehen. Kostenlos, ohne Upload.
+H: Eine Farbpalette aus einem Bild erstellen
+L: Finde die Hauptfarben eines Fotos und kopiere ihre Codes.
+S: Wähle ein Bild aus.
+S: Nimm eine Stimmung oder zieh einen Ring auf die Stelle, deren Farbe du willst.
+S: Kopiere die Codes oder speichere die Palette.
+F: Sechs Stimmungen, von leuchtend bis gedämpft, ergeben verschiedene Paletten aus demselben Bild.
+F: Codes als Hex, RGB, HSL, OKLCH oder CMYK.
+F: Export als CSS, Tailwind CSS, Adobe ASE, Photoshop ACO, GIMP GPL, PNG oder PDF.
+Q: Wie lese ich die Farbe eines einzelnen Pixels aus?
+A: Klick auf die Stelle. Eine Lupe hilft dir, sie genau zu treffen.
+Q: Kann ich mit diesen Farben drucken?
+A: Die CMYK-Werte sind ohne Farbprofil berechnet. Nimm sie als Anhaltspunkt und frag deine Druckerei nach genauen Werten.
+
+== contrast-checker | kontrast-pruefen | Kontrast prüfen
+T: Farbkontrast prüfen kostenlos – nach WCAG AA und AAA
+D: Prüfen, ob Text auf seinem Hintergrund lesbar ist, nach WCAG AA und AAA, mit Vorschlag für eine passende Farbe. Kostenlos.
+H: Den Farbkontrast prüfen
+L: Sieh nach, ob deine Textfarbe auf dem Hintergrund gut lesbar ist.
+S: Gib Textfarbe und Hintergrundfarbe ein.
+S: Lies das Kontrastverhältnis ab und welche WCAG-Stufen es erfüllt.
+S: Reicht es nicht, nimm die vorgeschlagene Farbe.
+F: Eine Tabelle zeigt den Kontrast aller Farben deiner Palette untereinander.
+F: Sieh deine Farben so, wie Menschen mit Farbenblindheit sie sehen.
+F: WCAG AA verlangt 4,5:1 für normalen und 3:1 für großen Text.
+Q: Was bedeutet das Verhältnis?
+A: Es vergleicht die Helligkeit zweier Farben, von 1:1 bei gleicher Farbe bis 21:1 bei Schwarz auf Weiß.
+Q: Welche WCAG-Version wird verwendet?
+A: Die Kontrastformel aus WCAG 2.
+B: Zwei Farben prüfen
+
+== gradient-generator | farbverlauf-erstellen | Farbverlauf erstellen
+T: CSS-Farbverlauf erstellen kostenlos – linear und radial
+D: Lineare, radiale und konische Farbverläufe erstellen, CSS kopieren oder als SVG oder Bild speichern. Kostenlos, ohne Konto.
+H: Einen CSS-Farbverlauf erstellen
+L: Misch Farben zu einem Verlauf und kopiere das fertige CSS.
+S: Klick auf den Knopf und beginne mit Farben, die zusammenpassen.
+S: Wähle linear, radial oder konisch und ändere die Farben.
+S: Kopiere das CSS oder speichere den Verlauf als SVG oder Bild.
+F: Die Farben kommen aus einem Farbkreis mit sieben Harmonien und passen deshalb zueinander.
+F: Du kannst auch mit den Farben eines Fotos oder mit 48 Beispielpaletten beginnen.
+F: Die Palette lässt sich als CSS, SCSS, Tailwind CSS oder JSON speichern.
+Q: Funktioniert das CSS in jedem Browser?
+A: Ja, alle aktuellen Browser können die drei Arten von Verläufen.
+Q: Kann ich den Verlauf als Hintergrundbild verwenden?
+A: Ja. Speichere ihn als SVG oder Bild oder füge das CSS in dein Stylesheet ein.
+B: Farbverlauf erstellen
+
 == templates | vorlagen | Vorlagen
 T: Kostenlose Vorlagen – Brief, Rechnung, Lebenslauf, Budget
 D: Kostenlose Vorlagen für Briefe, Rechnungen, Lebensläufe, Budgets, Präsentationen, Diagramme und Logos. Öffnen und losschreiben.

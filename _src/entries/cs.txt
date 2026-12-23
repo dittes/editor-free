@@ -410,6 +410,252 @@ Q: Mohu začít novou stránku bez souboru?
 A: Ano, se šablonou nebo od nuly. Dostanete se tam tlačítkem pod polem pro soubor.
 B: Začít se šablonou
 
+== meme-maker | vytvorit-meme | Vytvořit meme
+T: Vytvořit meme zdarma – z vlastních obrázků, bez vodoznaku
+D: Tvořte memy z vlastních obrázků, GIFů nebo videí, přidejte text a samolepky a uložte je. Zdarma, bez vodoznaku a nahrávání.
+H: Vytvořit meme
+L: Dejte text na vlastní obrázek, nebo začněte s původní kresbou.
+S: Vyberte obrázek, GIF nebo video, případně šablonu.
+S: Pište text přímo na obrázek. Sám se zmenší, aby se vešel do svého pole.
+S: Hotové meme zkopírujte nebo uložte jako PNG, JPG, WebP nebo GIF.
+F: Bez vodoznaku a bez účtu. Obrázek zůstává ve vašem zařízení.
+F: 50 samolepek, emoji, vlastní obrázky navrch a pruhy, které zakryjí obličej nebo jméno.
+F: 29 kreseb vzniklo pro tento web a smíte je volně používat, i komerčně.
+Q: Kde jsou známé fotky z memů?
+A: Nejsou součástí, protože práva k nim patří jiným. Můžete ale otevřít vlastní obrázek.
+Q: Mohu vytvořit víc memů najednou?
+A: Ano. Napište na každý řádek jeden text a stáhněte všechny obrázky společně jako ZIP.
+B: Začít se šablonou
+
+== gif-caption | text-do-gifu | Text do GIFu
+T: Přidat text do GIFu zdarma, bez vodoznaku
+D: Napište text nad GIF nebo přímo na něj, nebo udělejte z části videa GIF s textem. Zdarma, bez vodoznaku a nahrávání.
+H: Přidat text do GIFu
+L: Napište text nad svůj GIF nebo kamkoli na něj a uložte ho znovu jako GIF.
+S: Vyberte GIF nebo video, ze kterého chcete použít část.
+S: Napište text do bílého pruhu nahoře nebo přidejte další text na obrázek.
+S: Uložte výsledek jako GIF, animované PNG nebo v některých prohlížečích jako animovaný WebP.
+F: Deset stylů textu, od bílého s černým obrysem po bublinu.
+F: Text se může objevit v určený okamžik, místo aby byl vidět pořád.
+F: Z videa můžete použít až 15 sekund. Zvuk se nepřenáší.
+Q: Co když se můj soubor nehýbe?
+A: Nehybný obrázek se lehce zatřese, takže z něj přesto vznikne GIF. Pohyb můžete změnit nebo vypnout.
+Q: Mohu GIF také zkrátit nebo oříznout?
+A: K tomu slouží náš editor GIFů. Mění jednotlivé snímky, rychlost i velikost.
+
+== gif-editor | upravit-gif | Upravit GIF
+T: Upravit GIF zdarma – střih, rychlost, text
+D: Upravujte animované GIFy po snímcích: zkrátit, oříznout, změnit rychlost, obrátit, přidat text. Zdarma, bez vodoznaku a nahrávání.
+H: Upravit GIF
+L: Zkraťte, ořízněte, zrychlete nebo obraťte animovaný GIF až na úroveň jednotlivých snímků.
+S: Vyberte GIF, animovaný WebP nebo animované PNG.
+S: Mažte a řaďte snímky, měňte jejich délku, ořízněte obraz nebo přidejte text a tvary.
+S: Exportujte jako GIF, WebP, APNG, MP4 nebo WebM. Skutečnou velikost souboru uvidíte předem.
+F: Délka každého snímku zůstane zachovaná, dokud ji nezměníte.
+F: Přehrajte ho pozpátku nebo tam a zpět, případně odstraňte zdvojené snímky.
+F: Předvolby exportu nastaví správnou velikost samolepek a emoji pro WhatsApp, Telegram, Discord a Slack.
+Q: Mohu z GIFu udělat video?
+A: Ano, při exportu zvolte MP4 nebo WebM. Záleží na tom, co umí vytvořit váš prohlížeč.
+Q: Mohu pokračovat později?
+A: Ano. Uložte práci jako projekt .anim se všemi vrstvami a kdykoli ho znovu otevřete.
+
+== images-to-gif | obrazky-do-gifu | Obrázky do GIFu
+T: GIF z obrázků zdarma – animace z vašich fotek
+D: Spojte několik obrázků JPG nebo PNG do animovaného GIFu. Nastavte délku a přechod. Zdarma, bez vodoznaku a nahrávání.
+H: Vytvořit GIF z obrázků
+L: Ukažte několik fotek nebo kreseb za sebou v animovaném GIFu.
+S: Vyberte obrázky. Seřadí se podle názvu souboru.
+S: Nastavte počet sekund na obrázek, velikost a přechod.
+S: Vytvořte animaci a exportujte ji jako GIF.
+F: Obrázky se střídají přímo, prolnutím, posunem nebo přiblížením.
+F: Obrázky jiného tvaru se zobrazí celé, nebo vyplní plochu, jak si zvolíte.
+F: Navrch můžete přidat text, emoji a tvary.
+Q: Jak změním pořadí?
+A: Očíslujte názvy souborů, než je vyberete, například 1.jpg, 2.jpg, 3.jpg. Při přímém střídání můžete snímky přesunout i potom.
+Q: Mohu místo toho exportovat video?
+A: Ano, jako MP4 nebo WebM, pokud to váš prohlížeč umí.
+
+== compress-gif | zmensit-gif | Zmenšit GIF
+T: Zmenšit GIF zdarma – na zvolenou velikost v KB či MB
+D: Zmenšete GIF a určete největší velikost souboru od 100 KB do 10 MB. Výsledek uvidíte před uložením. Zdarma, bez nahrávání.
+H: Zmenšit GIF
+L: Zmenšete animovaný GIF, aby se hodil do chatů, na fóra a na web.
+S: Vyberte GIF.
+S: Určete největší velikost souboru, nebo sami změňte šířku a počet barev.
+S: Prohlédněte si výsledek se skutečnou velikostí a uložte ho.
+F: Při zadaném limitu se kvalita postupně snižuje, dokud se soubor nevejde.
+F: Hodně často ušetří odstranění každého druhého nebo zdvojených snímků.
+F: Animovaný WebP bývá mnohem menší než GIF a zachová všechny barvy.
+Q: Proč jsou GIFy tak velké?
+A: Formát je starý a ukládá až 256 barev na snímek bez moderní komprese. Nejvíc pomůže méně snímků a menší šířka.
+Q: Co když limitu nejde dosáhnout?
+A: Dozvíte se to. Potom animaci zkraťte nebo ořízněte.
+
+== record-screen | nahrat-obrazovku | Nahrát obrazovku
+T: Nahrát obrazovku zdarma – s webkamerou a hlasem
+D: Nahrávejte obrazovku v prohlížeči, s kamerou a mikrofonem. Bez časového limitu, bez vodoznaku, bez účtu, nic se neodesílá.
+H: Nahrát obrazovku
+L: Nahrajte kartu, okno nebo celou obrazovku spolu s kamerou a hlasem.
+S: Stiskněte tlačítko a povolte obrazovku, kameru a mikrofon podle potřeby.
+S: Nahrávejte, pozastavte a ukončete, kdy chcete.
+S: Zkraťte začátek a konec, umístěte obraz kamery a uložte video.
+F: Kamera a obrazovka se nahrávají zvlášť. Kameru tak můžete potom přesunout, zvětšit nebo skrýt.
+F: Ukládá jako MP4 nebo WebM, nebo jen zvuk jako MP3 či WAV.
+F: Zvuk počítače lze nahrát v Chromu a Edgi, podle operačního systému.
+Q: Funguje to na telefonu?
+A: Prohlížeče v telefonech nedovolí webu nahrávat obrazovku. Kamera a hlas tam fungují.
+Q: Je tu časový limit?
+A: Pevný ne. Nahrávka se ukládá do vašeho zařízení, takže rozhoduje volné místo.
+B: Začít nahrávat
+
+== record-webcam | nahrat-webkameru | Nahrát webkameru
+T: Nahrát video webkamerou zdarma přímo v prohlížeči
+D: Nahrajte video webkamerou a mikrofonem, zkraťte ho a uložte jako MP4 nebo WebM. Zdarma, bez vodoznaku, nic se neodesílá.
+H: Nahrávat webkamerou
+L: Nahrajte kamerou videovzkaz nebo přednášku, aniž byste cokoli instalovali.
+S: Stiskněte tlačítko a povolte kameru a mikrofon.
+S: Zkontrolujte obraz a zvuk v náhledu a pak nahrávejte.
+S: Zkraťte začátek a konec a uložte video.
+F: Funguje na počítačích, telefonech i tabletech.
+F: Zvolte 16:9, 9:16, 1:1 nebo 4:5, například pro sociální sítě.
+F: Nahrávka přerušená zavřením karty se při příštím spuštění obnoví.
+Q: Vidí někdo moji nahrávku?
+A: Ne. Je uložená v prohlížeči ve vašem zařízení a nikam se neposílá.
+Q: Mohu ji dál upravovat?
+A: Ano. Nahrávku lze otevřít ve Video Studiu, kde přidáte text, hudbu a další klipy.
+B: Zapnout kameru
+
+== open-zip | otevrit-zip | Otevřít ZIP
+T: Otevřít soubor ZIP zdarma – rozbalit v prohlížeči
+D: Otevřete soubory ZIP, TAR a GZ, podívejte se dovnitř a rozbalte vše nebo jen něco. Zdarma, bez instalace a nahrávání.
+H: Otevřít soubor ZIP
+L: Podívejte se, co je v souboru ZIP, a vyjměte, co potřebujete.
+S: Vyberte soubor ZIP.
+S: Projděte složky. Obrázky, videa, zvuk a text se otevřou v náhledu.
+S: Rozbalte vše, nebo jen vybrané soubory.
+F: Otevře i TAR, TAR.GZ a GZ a soubory s heslem, které znáte.
+F: Chrome a Edge zapisují do složky, kterou zvolíte. Firefox a Safari soubory stáhnou.
+F: Soubory můžete také přejmenovat, smazat nebo přidat, aniž byste ZIP rozbalovali.
+Q: Otevře i RAR nebo 7z?
+A: Ne. Otevře ZIP, TAR, TAR.GZ a GZ a formáty, které jsou uvnitř ZIP, například EPUB nebo DOCX.
+Q: Můj ZIP je poškozený. Dá se přesto otevřít?
+A: Často ano. Soubory, které jdou ještě najít, se zachrání, jak je to jen možné.
+
+== create-zip | vytvorit-zip | Vytvořit ZIP
+T: Vytvořit soubor ZIP zdarma, bez nahrávání a registrace
+D: Zabalte v prohlížeči několik souborů do jednoho ZIP, s heslem i bez něj. Zdarma, bez instalace, nic se nenahrává.
+H: Vytvořit soubor ZIP
+L: Zabalte několik souborů do jednoho ZIP, abyste je poslali nebo uložili pohromadě.
+S: Vyberte soubory, které chcete zabalit.
+S: Přidejte další soubory nebo celé složky a podle chuti je přejmenujte.
+S: Uložte soubor ZIP.
+F: Skryté systémové soubory jako .DS_Store se vynechají.
+F: ZIP můžete chránit heslem.
+F: Velký ZIP jde rozdělit na několik menších, například pro e-mail.
+Q: Mohu přidat celou složku?
+A: Ano. Použijte v editoru příkaz pro přidání složky, nebo složku přetáhněte do jeho okna.
+Q: O kolik se soubory zmenší?
+A: Text a tabulky se zmenší hodně. Fotky, videa a PDF už jsou komprimované a skoro se nezmění.
+
+== zip-password | zip-s-heslem | ZIP s heslem
+T: Zaheslovat ZIP zdarma – AES-256, bez nahrávání
+D: Vytvořte ZIP s heslem nebo zamkněte existující pomocí AES-256. Zdarma, v prohlížeči, soubory se nikam nenahrávají.
+H: Chránit soubor ZIP heslem
+L: Zamkněte soubory do ZIP, který se otevře jen s heslem.
+S: Vyberte soubor ZIP nebo soubory, které chcete zabalit.
+S: Zadejte heslo, nebo si nechte nějaké navrhnout.
+S: Uložte chráněný ZIP a heslo předejte zvlášť.
+F: AES-256 je silné a otevřou ho programy jako 7-Zip, WinZip, WinRAR a Keka.
+F: Starší způsob ZipCrypto je slabý, ale otevře ho i Průzkumník Windows.
+F: Pokud heslo znáte, můžete ho změnit nebo odstranit.
+Q: Uvidí ostatní názvy souborů?
+A: Ano. Heslo ZIP chrání obsah, ne názvy souborů.
+Q: Heslo už nevím. Co teď?
+A: Ztracené heslo nejde obnovit a tento nástroj hesla neláme.
+
+== create-invoice | vytvorit-fakturu | Vytvořit fakturu
+T: Vytvořit fakturu zdarma – PDF s vlastním logem
+D: Napište v prohlížeči fakturu s logem a uložte ji jako PDF. Zdarma, bez účtu, bez vodoznaku, nic se nenahrává.
+H: Vytvořit fakturu
+L: Napište fakturu přímo na stránce a uložte ji jako PDF nebo elektronickou fakturu.
+S: Stiskněte tlačítko a vyberte jednu ze 7 šablon.
+S: Vyplňte své údaje, zákazníka a položky. Součty a DPH se spočítají.
+S: Zkontrolujte, co ještě chybí, a fakturu uložte.
+F: Také nabídky a dobropisy. Z nabídky je jedním kliknutím faktura.
+F: Zákazníci, produkty a údaje vaší firmy zůstávají uložené v prohlížeči.
+F: Doklady mohou být česky, anglicky, německy, francouzsky, španělsky nebo polsky.
+Q: Mohu vytvářet elektronické faktury?
+A: Ano, ve formátu ZUGFeRD / Factur-X, tedy PDF s daty uvnitř, a XRechnung pro německé úřady. České ISDOC součástí není.
+Q: Nahradí to daňového poradce?
+A: Ne. Kontrola upozorní na chybějící údaje, ale není to daňové poradenství.
+B: Napsat fakturu
+
+== open-xrechnung | otevrit-xrechnung | Otevřít XRechnung
+T: Otevřít XRechnung zdarma – prohlížeč e-faktur
+D: Otevřete faktury XRechnung (XML) a ZUGFeRD (PDF), čtěte je jako běžnou fakturu a uložte jako PDF. Zdarma, bez nahrávání.
+H: Otevřít a přečíst XRechnung
+L: Proměňte XML elektronické faktury ve stránku, kterou přečtete, vytisknete a uložíte.
+S: Vyberte XRechnung (XML) nebo PDF ZUGFeRD.
+S: Přečtěte si fakturu jako běžnou stránku.
+S: Vytiskněte ji nebo uložte jako PDF.
+F: Čte obě podoby XRechnung, UBL i CII.
+F: Součty se přepočítají a rozdíly proti souboru se ukážou.
+F: Faktura neopustí vaše zařízení.
+Q: Který soubor platí, XML nebo PDF?
+A: U XRechnung je fakturou soubor XML. Originál si uschovejte a PDF používejte jen ke čtení.
+Q: Zobrazí se přílohy?
+A: Ne. Soubory vložené uvnitř faktury se nepřevezmou a poznámka vás na to upozorní.
+
+== palette-from-image | paleta-z-obrazku | Paleta z obrázku
+T: Paleta barev z obrázku zdarma – kódy hex
+D: Získejte hlavní barvy fotky jako kódy hex, nebo klikněte na místo a přečtěte jeho přesnou barvu. Zdarma, bez nahrávání.
+H: Vytvořit paletu barev z obrázku
+L: Najděte hlavní barvy fotky a zkopírujte jejich kódy.
+S: Vyberte obrázek.
+S: Zvolte náladu, nebo přetáhněte kroužek na místo, jehož barvu chcete.
+S: Zkopírujte kódy nebo uložte paletu.
+F: Šest nálad, od živé po tlumenou, dá z téhož obrázku různé palety.
+F: Kódy jako hex, RGB, HSL, OKLCH nebo CMYK.
+F: Export jako CSS, Tailwind CSS, Adobe ASE, Photoshop ACO, GIMP GPL, PNG nebo PDF.
+Q: Jak zjistím barvu jediného pixelu?
+A: Klikněte na něj. Lupa vám pomůže přesně se trefit.
+Q: Mohu s těmito barvami tisknout?
+A: Hodnoty CMYK jsou spočítané bez barevného profilu. Berte je jako vodítko a na přesné hodnoty se zeptejte tiskárny.
+
+== contrast-checker | kontrola-kontrastu | Kontrola kontrastu
+T: Kontrola kontrastu barev zdarma – WCAG AA a AAA
+D: Ověřte, zda je text na pozadí čitelný podle WCAG AA a AAA, a získejte barvu, která vyhoví. Zdarma, v prohlížeči.
+H: Zkontrolovat kontrast barev
+L: Zjistěte, zda je barva textu na pozadí dobře čitelná.
+S: Zadejte barvu textu a barvu pozadí.
+S: Přečtěte si poměr kontrastu a které úrovně WCAG splňuje.
+S: Když nestačí, vezměte navrženou barvu.
+F: Tabulka ukáže kontrast mezi všemi barvami vaší palety.
+F: Podívejte se na barvy tak, jak je vidí lidé s barvoslepostí.
+F: WCAG AA požaduje 4,5:1 pro běžný a 3:1 pro velký text.
+Q: Co ten poměr znamená?
+A: Porovnává jas dvou barev, od 1:1 u stejné barvy po 21:1 u černé na bílé.
+Q: Která verze WCAG se používá?
+A: Vzorec pro kontrast z WCAG 2.
+B: Zkontrolovat dvě barvy
+
+== gradient-generator | barevny-prechod-css | Barevný přechod CSS
+T: Barevný přechod CSS zdarma – lineární, radiální, kónický
+D: Vytvořte lineární, radiální a kónické přechody, zkopírujte CSS nebo je uložte jako SVG či obrázek. Zdarma, bez účtu.
+H: Vytvořit barevný přechod CSS
+L: Smíchejte barvy do přechodu a zkopírujte hotové CSS.
+S: Stiskněte tlačítko a začněte s barvami, které k sobě ladí.
+S: Zvolte lineární, radiální nebo kónický a změňte barvy.
+S: Zkopírujte CSS, nebo přechod uložte jako SVG či obrázek.
+F: Barvy pocházejí z barevného kruhu se sedmi harmoniemi, takže k sobě ladí.
+F: Začít můžete i s barvami z fotky nebo s některou ze 48 ukázkových palet.
+F: Paletu lze uložit jako CSS, SCSS, Tailwind CSS nebo JSON.
+Q: Funguje CSS v každém prohlížeči?
+A: Ano, všechny současné prohlížeče umí všechny tři druhy přechodů.
+Q: Mohu přechod použít jako obrázek na pozadí?
+A: Ano. Uložte ho jako SVG či obrázek, nebo vložte CSS do svého stylu.
+B: Vytvořit přechod
+
 == templates | sablony | Šablony
 T: Šablony zdarma – dopis, faktura, životopis, rozpočet
 D: Šablony dopisů, faktur, životopisů, rozpočtů, prezentací, diagramů a log zdarma. Otevřete a pište, bez registrace.

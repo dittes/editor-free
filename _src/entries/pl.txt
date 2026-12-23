@@ -410,6 +410,252 @@ Q: Czy mogę zacząć nową stronę bez pliku?
 A: Tak, od szablonu lub od zera. Prowadzi tam przycisk pod polem pliku.
 B: Zacznij od szablonu
 
+== meme-maker | zrob-mema | Zrób mema
+T: Zrób mema za darmo – własne obrazy, bez znaku wodnego
+D: Twórz memy z własnych obrazów, GIF-ów lub filmów, dodaj tekst i naklejki, zapisz jako PNG, JPG lub GIF. Bez znaku wodnego.
+H: Zrób mema
+L: Dodaj tekst do własnego obrazu albo zacznij od oryginalnego rysunku.
+S: Wybierz obraz, GIF lub film albo weź szablon.
+S: Wpisz tekst wprost na obrazie. Zmniejszy się, aż zmieści się w swoim polu.
+S: Skopiuj gotowego mema albo zapisz go jako PNG, JPG, WebP lub GIF.
+F: Bez znaku wodnego i bez konta. Obraz zostaje na Twoim urządzeniu.
+F: 50 naklejek, emoji, własne obrazy na wierzchu i paski, które zasłonią twarz lub nazwisko.
+F: 29 rysunków powstało dla tej strony. Możesz ich używać swobodnie, także komercyjnie.
+Q: Gdzie są znane zdjęcia z memów?
+A: Nie ma ich, bo prawa do nich mają inni. Możesz za to otworzyć własny obraz.
+Q: Czy mogę zrobić wiele memów naraz?
+A: Tak. Wpisz jeden tekst w każdym wierszu i pobierz wszystkie obrazy razem jako ZIP.
+B: Zacznij od szablonu
+
+== gif-caption | tekst-na-gif | Tekst na GIF
+T: Dodaj tekst do GIF-a za darmo, bez znaku wodnego
+D: Napisz tekst nad GIF-em lub na nim albo zrób z fragmentu filmu GIF z tekstem. Za darmo, bez znaku wodnego, bez wysyłania.
+H: Dodaj tekst do GIF-a
+L: Napisz tekst nad GIF-em lub w dowolnym miejscu i zapisz go znowu jako GIF.
+S: Wybierz GIF albo film, z którego chcesz użyć fragmentu.
+S: Wpisz tekst w białym pasku u góry albo dodaj kolejny tekst na obrazie.
+S: Zapisz wynik jako GIF, animowany PNG albo w niektórych przeglądarkach jako animowany WebP.
+F: Dziesięć stylów tekstu, od białego z czarnym konturem po dymek.
+F: Tekst może pojawić się w wybranej chwili, zamiast być widoczny cały czas.
+F: Z filmu możesz użyć do 15 sekund. Dźwięk nie jest dołączany.
+Q: Co się stanie, jeśli mój plik się nie rusza?
+A: Nieruchomy obraz lekko się trzęsie, więc i tak powstanie GIF. Ruch możesz zmienić lub wyłączyć.
+Q: Czy mogę też przyciąć GIF?
+A: Do tego służy nasz edytor GIF-ów. Zmienia pojedyncze klatki, tempo i rozmiar.
+
+== gif-editor | edytuj-gif | Edytuj GIF
+T: Edytuj GIF za darmo – cięcie, tempo, tekst
+D: Edytuj animowane GIF-y klatka po klatce: skracaj, przycinaj, zmieniaj tempo, odwracaj, dodawaj tekst. Za darmo, bez wysyłania.
+H: Edytuj GIF
+L: Skróć, przytnij, przyspiesz lub odwróć animowany GIF, aż do pojedynczej klatki.
+S: Wybierz GIF, animowany WebP lub animowany PNG.
+S: Usuwaj i układaj klatki, zmieniaj ich czas, przytnij obraz albo dodaj tekst i kształty.
+S: Wyeksportuj jako GIF, WebP, APNG, MP4 lub WebM. Prawdziwy rozmiar pliku zobaczysz wcześniej.
+F: Czas każdej klatki zostaje zachowany, dopóki go nie zmienisz.
+F: Odtwarzaj od tyłu albo tam i z powrotem, usuwaj powtórzone klatki.
+F: Ustawienia eksportu nadają właściwy rozmiar naklejkom i emoji dla WhatsAppa, Telegrama, Discorda i Slacka.
+Q: Czy mogę zamienić GIF na film?
+A: Tak, przy eksporcie wybierz MP4 lub WebM. Zależy to od tego, co potrafi utworzyć Twoja przeglądarka.
+Q: Czy mogę dokończyć później?
+A: Tak. Zapisz pracę jako projekt .anim ze wszystkimi warstwami i otwórz go, kiedy chcesz.
+
+== images-to-gif | obrazy-na-gif | Obrazy na GIF
+T: GIF ze zdjęć za darmo – połącz obrazy w animację
+D: Połącz kilka obrazów JPG lub PNG w animowany GIF. Ustaw czas i przejście. Za darmo, bez znaku wodnego, bez wysyłania.
+H: Zrób GIF z obrazów
+L: Pokaż kilka zdjęć lub rysunków jeden po drugim w animowanym GIF-ie.
+S: Wybierz obrazy. Zostaną ułożone według nazw plików.
+S: Ustaw liczbę sekund na obraz, rozmiar i przejście.
+S: Utwórz animację i wyeksportuj ją jako GIF.
+F: Obrazy zmieniają się od razu, przenikaniem, przesunięciem lub zbliżeniem.
+F: Obrazy o innym kształcie są pokazane w całości albo wypełniają pole, jak wolisz.
+F: Na wierzchu możesz dodać tekst, emoji i kształty.
+Q: Jak zmienić kolejność?
+A: Ponumeruj nazwy plików przed wybraniem, na przykład 1.jpg, 2.jpg, 3.jpg. Przy zwykłej zmianie możesz też potem przesunąć klatki.
+Q: Czy mogę zamiast tego wyeksportować film?
+A: Tak, jako MP4 lub WebM, jeśli Twoja przeglądarka to potrafi.
+
+== compress-gif | zmniejsz-gif | Zmniejsz GIF
+T: Zmniejsz GIF za darmo – do wybranego rozmiaru
+D: Zmniejsz GIF i ustaw największy rozmiar pliku, od 100 KB do 10 MB. Wynik zobaczysz przed zapisem. Za darmo, bez wysyłania.
+H: Zmniejsz GIF
+L: Zmniejsz animowany GIF, aby nadawał się do czatów, na fora i strony internetowe.
+S: Wybierz GIF.
+S: Ustaw największy rozmiar pliku albo samodzielnie zmień szerokość i liczbę kolorów.
+S: Obejrzyj wynik z prawdziwym rozmiarem i zapisz go.
+F: Przy ustawionym limicie jakość spada krok po kroku, aż plik się zmieści.
+F: Usunięcie co drugiej klatki lub klatek powtórzonych często dużo oszczędza.
+F: Animowany WebP jest zwykle dużo mniejszy niż GIF i zachowuje wszystkie kolory.
+Q: Dlaczego GIF-y są takie duże?
+A: To stary format, który zapisuje do 256 kolorów na klatkę bez nowoczesnej kompresji. Najbardziej pomaga mniej klatek i mniejsza szerokość.
+Q: Co, jeśli limitu nie da się osiągnąć?
+A: Zobaczysz komunikat. Wtedy skróć animację albo ją przytnij.
+
+== record-screen | nagraj-ekran | Nagraj ekran
+T: Nagraj ekran za darmo – z kamerą i głosem
+D: Nagrywaj ekran w przeglądarce, z kamerą i mikrofonem. Bez limitu czasu, bez znaku wodnego, bez konta, bez wysyłania.
+H: Nagraj swój ekran
+L: Nagraj kartę, okno lub cały ekran razem z kamerą i głosem.
+S: Naciśnij przycisk i zezwól na ekran, kamerę i mikrofon, zależnie od potrzeb.
+S: Nagrywaj, wstrzymuj i kończ, kiedy chcesz.
+S: Przytnij początek i koniec, ustaw obraz z kamery i zapisz film.
+F: Kamera i ekran są nagrywane osobno. Kamerę możesz potem przesunąć, powiększyć lub ukryć.
+F: Zapisuje jako MP4 lub WebM albo sam dźwięk jako MP3 lub WAV.
+F: Dźwięk komputera można nagrać w Chrome i Edge, zależnie od systemu.
+Q: Czy to działa na telefonie?
+A: Przeglądarki w telefonach nie pozwalają stronom nagrywać ekranu. Kamera i głos tam działają.
+Q: Czy jest limit czasu?
+A: Nie ma stałego. Nagranie jest zapisywane na Twoim urządzeniu, więc granicą jest wolne miejsce.
+B: Zacznij nagrywać
+
+== record-webcam | nagraj-kamera | Nagraj kamerą
+T: Nagraj film kamerą internetową za darmo w przeglądarce
+D: Nagraj film kamerą i mikrofonem, przytnij go i zapisz jako MP4 lub WebM. Za darmo, bez znaku wodnego, bez wysyłania.
+H: Nagrywaj kamerą internetową
+L: Nagraj wiadomość wideo lub wykład swoją kamerą, bez instalowania czegokolwiek.
+S: Naciśnij przycisk i zezwól na kamerę i mikrofon.
+S: Sprawdź obraz i dźwięk w podglądzie, a potem nagrywaj.
+S: Przytnij początek i koniec i zapisz film.
+F: Działa na komputerach, telefonach i tabletach.
+F: Wybierz 16:9, 9:16, 1:1 lub 4:5, na przykład do mediów społecznościowych.
+F: Nagranie przerwane zamknięciem karty zostanie odzyskane przy następnym uruchomieniu.
+Q: Czy ktoś widzi moje nagranie?
+A: Nie. Jest zapisane w przeglądarce na Twoim urządzeniu i nigdzie nie jest wysyłane.
+Q: Czy mogę je dalej edytować?
+A: Tak. Nagranie można otworzyć w Video Studio i dodać tam tekst, muzykę i kolejne klipy.
+B: Włącz kamerę
+
+== open-zip | otworz-zip | Otwórz ZIP
+T: Otwórz plik ZIP za darmo – rozpakuj w przeglądarce
+D: Otwieraj pliki ZIP, TAR i GZ, zajrzyj do środka i wypakuj wszystko lub część. Za darmo, bez instalacji i bez wysyłania.
+H: Otwórz plik ZIP
+L: Zobacz, co jest w pliku ZIP, i wyjmij to, czego potrzebujesz.
+S: Wybierz plik ZIP.
+S: Przejrzyj foldery. Obrazy, filmy, dźwięk i tekst otwierają się w podglądzie.
+S: Wypakuj wszystko albo tylko wybrane pliki.
+F: Otwiera też TAR, TAR.GZ i GZ oraz pliki z hasłem, które znasz.
+F: Chrome i Edge zapisują do wybranego folderu. Firefox i Safari pobierają pliki.
+F: Możesz też zmieniać nazwy, usuwać i dodawać pliki bez rozpakowywania ZIP-a.
+Q: Czy otwiera RAR lub 7z?
+A: Nie. Otwiera ZIP, TAR, TAR.GZ i GZ oraz formaty, które w środku są ZIP-em, na przykład EPUB lub DOCX.
+Q: Mój ZIP jest uszkodzony. Czy da się go otworzyć?
+A: Często tak. Pliki, które da się jeszcze znaleźć, są odzyskiwane w miarę możliwości.
+
+== create-zip | utworz-zip | Utwórz ZIP
+T: Utwórz plik ZIP za darmo, bez wysyłania i rejestracji
+D: Spakuj w przeglądarce kilka plików do jednego ZIP-a, z hasłem lub bez. Za darmo, bez instalacji i bez wysyłania plików.
+H: Utwórz plik ZIP
+L: Spakuj kilka plików do jednego ZIP-a, aby wysłać je lub przechować razem.
+S: Wybierz pliki, które chcesz spakować.
+S: Dodaj kolejne pliki lub całe foldery i w razie potrzeby zmień nazwy.
+S: Zapisz plik ZIP.
+F: Ukryte pliki systemowe, takie jak .DS_Store, są pomijane.
+F: Możesz chronić ZIP hasłem.
+F: Duży ZIP można podzielić na kilka mniejszych, na przykład do e-maila.
+Q: Czy mogę dodać cały folder?
+A: Tak. Użyj w edytorze polecenia dodawania folderu albo przeciągnij folder do jego okna.
+Q: O ile zmniejszą się moje pliki?
+A: Teksty i tabele zmniejszają się mocno. Zdjęcia, filmy i pliki PDF są już skompresowane i prawie się nie zmieniają.
+
+== zip-password | zip-z-haslem | ZIP z hasłem
+T: ZIP z hasłem za darmo – ochrona AES-256
+D: Utwórz ZIP z hasłem albo zabezpiecz istniejący szyfrowaniem AES-256. Za darmo, w przeglądarce, pliki nie są nigdzie wysyłane.
+H: Zabezpiecz plik ZIP hasłem
+L: Zamknij pliki w ZIP-ie, który otwiera się tylko z hasłem.
+S: Wybierz plik ZIP albo pliki, które chcesz spakować.
+S: Wpisz hasło albo poproś o propozycję.
+S: Zapisz chroniony ZIP i przekaż hasło osobno.
+F: AES-256 jest mocne i otwiera się w programach takich jak 7-Zip, WinZip, WinRAR i Keka.
+F: Starsza metoda ZipCrypto jest słaba, ale otwiera się też w Eksploratorze Windows.
+F: Jeśli znasz hasło, możesz je zmienić lub usunąć.
+Q: Czy inni widzą nazwy plików?
+A: Tak. Hasło ZIP chroni zawartość, a nie nazwy plików.
+Q: Nie pamiętam hasła. Co teraz?
+A: Utraconego hasła nie da się odzyskać, a to narzędzie nie łamie haseł.
+
+== create-invoice | wystaw-fakture | Wystaw fakturę
+T: Wystaw fakturę za darmo – PDF z własnym logo
+D: Napisz w przeglądarce fakturę z logo i zapisz ją jako PDF. Za darmo, bez konta, bez znaku wodnego, bez wysyłania.
+H: Wystaw fakturę
+L: Napisz fakturę wprost na stronie i zapisz ją jako PDF lub fakturę elektroniczną.
+S: Naciśnij przycisk i wybierz jeden z 7 szablonów.
+S: Wpisz swoje dane, klienta i pozycje. Sumy i VAT zostaną obliczone.
+S: Sprawdź, czego jeszcze brakuje, i zapisz fakturę.
+F: Także oferty i faktury korygujące. Oferta staje się fakturą po jednym kliknięciu.
+F: Klienci, produkty i dane firmy są przechowywane w przeglądarce.
+F: Dokumenty mogą być po polsku, angielsku, niemiecku, francusku, hiszpańsku lub czesku.
+Q: Czy mogę tworzyć faktury elektroniczne?
+A: Tak, w formacie ZUGFeRD / Factur-X, czyli PDF z danymi w środku, oraz XRechnung dla niemieckich urzędów. Polskiego KSeF strona nie obsługuje.
+Q: Czy to zastępuje doradcę podatkowego?
+A: Nie. Kontrola wskazuje brakujące dane, ale nie jest poradą podatkową.
+B: Napisz fakturę
+
+== open-xrechnung | otworz-xrechnung | Otwórz XRechnung
+T: Otwórz XRechnung za darmo – podgląd e-faktur
+D: Otwórz faktury XRechnung (XML) i ZUGFeRD (PDF), czytaj je jak zwykłą fakturę i zapisz jako PDF. Za darmo, bez wysyłania.
+H: Otwórz i przeczytaj XRechnung
+L: Zamień XML faktury elektronicznej na stronę, którą przeczytasz, wydrukujesz i zapiszesz.
+S: Wybierz XRechnung (XML) lub PDF ZUGFeRD.
+S: Przeczytaj fakturę jak zwykłą stronę.
+S: Wydrukuj ją lub zapisz jako PDF.
+F: Czyta obie postacie XRechnung, UBL i CII.
+F: Sumy są liczone od nowa, a różnice względem pliku są wskazywane.
+F: Faktura nie opuszcza Twojego urządzenia.
+Q: Który plik się liczy, XML czy PDF?
+A: W przypadku XRechnung fakturą jest plik XML. Zachowaj oryginał, a PDF traktuj tylko jako podgląd.
+Q: Czy załączniki są widoczne?
+A: Nie. Pliki umieszczone wewnątrz faktury nie są przejmowane, o czym informuje uwaga.
+
+== palette-from-image | paleta-z-obrazu | Paleta z obrazu
+T: Paleta kolorów z obrazu za darmo – kody hex
+D: Pobierz główne kolory zdjęcia jako kody hex albo kliknij punkt i odczytaj jego dokładny kolor. Za darmo, bez wysyłania.
+H: Utwórz paletę kolorów z obrazu
+L: Znajdź główne kolory zdjęcia i skopiuj ich kody.
+S: Wybierz obraz.
+S: Wybierz nastrój albo przeciągnij pierścień na miejsce, którego kolor chcesz poznać.
+S: Skopiuj kody albo zapisz paletę.
+F: Sześć nastrojów, od żywego po stonowany, daje różne palety z tego samego obrazu.
+F: Kody jako hex, RGB, HSL, OKLCH lub CMYK.
+F: Eksport jako CSS, Tailwind CSS, Adobe ASE, Photoshop ACO, GIMP GPL, PNG lub PDF.
+Q: Jak odczytać kolor jednego piksela?
+A: Kliknij to miejsce. Lupa pomoże Ci dokładnie trafić.
+Q: Czy mogę drukować tymi kolorami?
+A: Wartości CMYK są obliczane bez profilu kolorów. Traktuj je jako wskazówkę, a o dokładne wartości zapytaj drukarnię.
+
+== contrast-checker | sprawdz-kontrast | Sprawdź kontrast
+T: Sprawdź kontrast kolorów za darmo – WCAG AA i AAA
+D: Sprawdź, czy tekst jest czytelny na tle według WCAG AA i AAA, i zobacz kolor, który spełnia wymagania. Za darmo.
+H: Sprawdź kontrast kolorów
+L: Zobacz, czy kolor tekstu jest dobrze czytelny na swoim tle.
+S: Wpisz kolor tekstu i kolor tła.
+S: Odczytaj współczynnik kontrastu i spełnione poziomy WCAG.
+S: Jeśli nie wystarcza, weź proponowany kolor.
+F: Tabela pokazuje kontrast między wszystkimi kolorami palety.
+F: Zobacz swoje kolory tak, jak widzą je osoby z zaburzeniami widzenia barw.
+F: WCAG AA wymaga 4,5:1 dla zwykłego i 3:1 dla dużego tekstu.
+Q: Co oznacza ten współczynnik?
+A: Porównuje jasność dwóch kolorów, od 1:1 dla tego samego koloru do 21:1 dla czerni na bieli.
+Q: Która wersja WCAG jest używana?
+A: Wzór kontrastu z WCAG 2.
+B: Sprawdź dwa kolory
+
+== gradient-generator | gradient-css | Gradient CSS
+T: Generator gradientów CSS za darmo – liniowe, radialne
+D: Twórz gradienty liniowe, radialne i stożkowe, skopiuj CSS albo zapisz je jako SVG lub obraz. Za darmo, bez konta.
+H: Utwórz gradient CSS
+L: Połącz kolory w gradient i skopiuj gotowy CSS.
+S: Naciśnij przycisk i zacznij od kolorów, które do siebie pasują.
+S: Wybierz gradient liniowy, radialny lub stożkowy i zmień kolory.
+S: Skopiuj CSS albo zapisz gradient jako SVG lub obraz.
+F: Kolory pochodzą z koła barw z siedmioma harmoniami, więc do siebie pasują.
+F: Możesz też zacząć od kolorów zdjęcia albo od jednej z 48 przykładowych palet.
+F: Paletę można zapisać jako CSS, SCSS, Tailwind CSS lub JSON.
+Q: Czy CSS działa w każdej przeglądarce?
+A: Tak, wszystkie obecne przeglądarki obsługują trzy rodzaje gradientów.
+Q: Czy mogę użyć gradientu jako obrazu tła?
+A: Tak. Zapisz go jako SVG lub obraz albo wklej CSS do swojego arkusza stylów.
+B: Utwórz gradient
+
 == templates | szablony | Szablony
 T: Darmowe szablony – list, faktura, CV, budżet, slajdy
 D: Darmowe szablony listów, faktur, CV, budżetów, prezentacji, diagramów i logo. Otwórz i pisz, bez rejestracji.

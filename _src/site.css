@@ -223,6 +223,7 @@ main { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
 .entry .faq { margin-top: 56px; }
 .entry .faq h2, .entry .tasks h2 { font-size: 24px; margin-bottom: 20px; }
 .entry .tasks { margin-top: 56px; }
+.drop.start { border: 0; background: none; padding: 0; }
 .more { text-align: center; margin: 22px 0 0; font-size: 14px; font-weight: 600; }
 .tpl-sec { margin: 40px 0 0; }
 .tpl-sec h2 { font-size: 22px; margin: 0 0 14px; }
