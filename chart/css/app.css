@@ -1,0 +1,13 @@
+/* Chart Studio: accent colours over the shared design system (../../shared/app.css). */
+:root {
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --accent-soft: rgba(37, 99, 235, .11);
+  --accent-text: #2563eb;
+}
+[data-theme="dark"] {
+  --accent: #3b76ee;
+  --accent-hover: #5b8ff5;
+  --accent-soft: rgba(59, 118, 238, .18);
+  --accent-text: #a9c6ff;
+}
