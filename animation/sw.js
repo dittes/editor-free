@@ -2,12 +2,12 @@
 // show up at once) and fall back to the cache when offline. Libraries and
 // fonts are cached the first time they are used.
 
-const CACHE = 'animationstudio-v4';
+const CACHE = 'animationstudio-v5';
 const CORE = [
   '../shared/app.css', '../shared/ui.js', '../shared/i18n.js', '../shared/theme.js', '../shared/recent.js', '../shared/entry.js', '../shared/suite.js', '../shared/suite.css', '../shared/export.js', '../shared/stats.js',
   './', 'index.html', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
   'css/app.css', 'css/animation.css',
-  '../shared/anim/index.js', '../shared/anim/gif.js', '../shared/anim/png.js', '../shared/anim/webp.js', '../shared/anim/quant.js', '../shared/anim/worker.js',
+  '../shared/anim/index.js', '../shared/anim/gif.js', '../shared/anim/png.js', '../shared/anim/webp.js', '../shared/anim/palette.js', '../shared/anim/worker.js',
   'js/app.js', 'js/store.js', 'js/anim.js', 'js/render.js', 'js/doc.js', 'js/shapes.js', 'js/text.js', 'js/viewer.js', 'js/timeline.js', 'js/ops.js', 'js/templates.js',
   'js/sidebar.js', 'js/inspector.js', 'js/tools.js', 'js/formats.js', 'js/exporters.js', 'js/autosave.js',
   'js/ui.js', 'js/icons.js', 'js/i18n.js', 'js/i18n-de.js', 'js/i18n-fr.js', 'js/i18n-es.js', 'js/i18n-cs.js', 'js/i18n-pl.js',

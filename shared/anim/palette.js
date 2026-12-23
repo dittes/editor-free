@@ -1,4 +1,4 @@
-// quant.js
+// palette.js
 // Colour reduction for GIF and small APNG files: a histogram, variance-based splitting and
 // a few k-means rounds. Colours are r,g,b,a; GIF passes only opaque pixels.
 

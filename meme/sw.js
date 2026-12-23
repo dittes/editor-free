@@ -2,11 +2,11 @@
 // show up at once) and fall back to the cache when offline. Libraries and
 // fonts are cached the first time they are used.
 
-const CACHE = 'memestudio-v3';
+const CACHE = 'memestudio-v4';
 const CORE = [
   '../shared/app.css', '../shared/ui.js', '../shared/i18n.js', '../shared/theme.js', '../shared/recent.js', '../shared/entry.js', '../shared/suite.js', '../shared/suite.css', '../shared/export.js', '../shared/stats.js',
   './', 'index.html', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
-  '../shared/anim/index.js', '../shared/anim/gif.js', '../shared/anim/png.js', '../shared/anim/webp.js', '../shared/anim/quant.js', '../shared/anim/worker.js',
+  '../shared/anim/index.js', '../shared/anim/gif.js', '../shared/anim/png.js', '../shared/anim/webp.js', '../shared/anim/palette.js', '../shared/anim/worker.js',
   'css/app.css', 'css/meme.css',
   'js/app.js', 'js/art.js', 'js/doc.js', 'js/files.js', 'js/fonts.js', 'js/icons.js', 'js/inspector.js', 'js/lib.js', 'js/library.js', 'js/media.js', 'js/render.js', 'js/sidebar.js', 'js/store.js', 'js/templates.js', 'js/tools.js', 'js/ui.js', 'js/viewer.js', 'js/recent.js',
   'js/i18n.js', 'js/i18n-de.js', 'js/i18n-fr.js', 'js/i18n-es.js', 'js/i18n-cs.js', 'js/i18n-pl.js',
