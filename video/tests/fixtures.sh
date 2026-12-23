@@ -13,6 +13,7 @@ clip() { # name colour frequency seconds size
 }
 clip red 0xc01818 440 6 640x360 &
 clip blue 0x1830c0 880 6 640x360 &
+clip short 0xa020a0 550 1 640x360 &
 clip tall 0x18a040 660 4 360x640 &
 ffmpeg -y -loglevel error -f lavfi -i "color=0xe0a010:s=800x600" -frames:v 1 "$D/yellow.png" &
 ffmpeg -y -loglevel error -f lavfi -i "color=0x10b0b0:s=600x800" -frames:v 1 "$D/teal.png" &

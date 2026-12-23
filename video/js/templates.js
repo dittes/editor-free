@@ -292,12 +292,22 @@ export function fillSlot(doc, c, src) {
   doc.replaceMedia(c, src);
   delete c.slotFit;
   c.motion = motion;
-  // A video that is too short runs slower (down to half speed) so that no hole opens
-  if (c.kind === 'video' && src.duration < dur) { c.speed = Math.max(0.5, src.duration / dur); c.outSec = Math.min(src.duration, dur * c.speed); }
+  // A video that is too short runs slower (down to half speed), and a very short one also repeats, so that no hole opens
+  const times = c.kind === 'video' ? Math.max(1, Math.ceil(dur * 0.5 / src.duration - 1e-6)) : 1;
+  if (c.kind === 'video' && src.duration < dur) { c.speed = Math.min(1, times * src.duration / dur); c.outSec = Math.min(src.duration, dur / times * c.speed); }
   if (contain) {
     c.crop = { x: 0, y: 0, w: 1, h: 1 };
     const a = doc.clipAspect(c) * doc.settings.height / doc.settings.width, k = Math.min(box.w / a, box.h);   // a: width per height in frame fractions
     Object.assign(c.transform, { w: k * a, h: k, x: box.x + (box.w - k * a) / 2, y: box.y + (box.h - k) / 2 });
+  }
+  if (times > 1) {
+    const fadeOut = c.fadeOut;
+    c.fadeOut = 0;
+    for (let i = 1; i < times; i++) {
+      const again = { ...structuredClone(c), id: uid(), timelineStart: c.timelineStart + i * dur / times, fadeIn: 0, fadeOut: i === times - 1 ? fadeOut : 0 };
+      delete again.transition;
+      doc.clips.push(again);
+    }
   }
   return c;
 }

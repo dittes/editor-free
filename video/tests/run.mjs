@@ -265,6 +265,14 @@ if (sections.includes('slots')) {
   await page.waitForFunction(() => D().settings.background === '#f3efe6');
   const g = await page.evaluate(() => T.frame(5));
   check('gallery keeps the whole picture in its frame', near(mid(g), [16, 176, 176]) && near(mid(g, 0.1, 0.5), [243, 239, 230]), [mid(g), mid(g, 0.1, 0.5)]);
+  await setUp('cinema');
+  await choose(page, () => page.click('.tpl-add'), ['short.mp4']);
+  await page.waitForSelector('.tpl-item');
+  await page.click('.dialog .btn.primary');
+  await page.waitForFunction(() => D().sources.some(s => s.name === 'short.mp4'));
+  c = await page.evaluate(() => D().clips.filter(c => c.kind === 'video').map(c => [c.timelineStart, (c.outSec - c.inSec) / c.speed, c.speed, c.fadeIn, c.fadeOut]).sort((a, b) => a[0] - b[0]));
+  check('a very short video repeats until its place is full', c.length === 3 && c.every((x, i) => Math.abs(x[0] - i * 2) < 0.03 && Math.abs(x[1] - 2) < 0.03 && x[2] >= 0.5) && c[0][3] > 0 && !c[0][4] && c[2][4] > 0, c);
+  check('and the picture is there at the end of it', near(mid(await page.evaluate(() => T.frame(4.6)), 0.1, 0.5), [160, 32, 160], 30));
   await close('slots');
 }
 
