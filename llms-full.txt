@@ -94,7 +94,7 @@ A free online MIDI editor for writing, fixing, playing and converting MIDI songs
 - Piano roll: draw notes, drag to move, drag the right edge to resize, marquee selection, arrow-key nudging, a velocity lane and controller lanes (modulation, volume, pan, expression, sustain); General MIDI drum names on channel 10.
 - Transport with loop, metronome, tempo and time signature; record from a MIDI keyboard (Web MIDI in Chrome and Edge) or with the computer keys.
 - Quantize to 1/4 to 1/32 and triplets with strength and swing, humanize timing and velocity, transpose by semitones or octaves, change tempo, snap notes into a scale, split a track by key or drums by sound, merge tracks.
-- Six starter songs (piano ballad, lo-fi chords, synthwave bass, rock drum groove, ambient pad, classical etude), a chord and progression inserter and a searchable event list.
+- 14 starter songs (piano ballad, lo-fi, synthwave, rock, ambient, classical, pop, house, trap, bossa nova, blues, funk, reggae, waltz), 12 drum patterns, a chord and progression inserter and a searchable event list.
 - Sound comes from a built-in Web Audio synthesizer with a preset per General MIDI instrument family and a synthesized drum kit; export a WAV (16-bit stereo, 44.1 or 48 kHz) that sounds exactly like playback, or each track as its own MIDI file in a ZIP.
 - Save as PDF and Print produce piano-roll pages of the song.
 
@@ -107,6 +107,7 @@ A free online PDF editor with no sign-up, no payment and no file limits, running
 - Edit on the page: change existing text (the old text is really removed, not covered), move, resize or delete images, add text.
 - Annotate and sign: highlight, underline, strike-through, pen, shapes, arrows, notes, stamps, images, whiteout; draw, type or upload a signature.
 - Forms: fill form fields and flatten them, or create text fields, checkboxes and signature fields.
+- Templates: 14 pages in A4 or US Letter: registration, feedback and order forms to fill in, weekly and monthly planners, checklists, lined, squared, dotted and music paper.
 - Organise: reorder, rotate, delete, duplicate, insert and extract pages; merge, split and crop; page organiser.
 - Tools: compress, watermark, page numbers, header and footer, redaction that really removes content, password protection (AES-256), remove a known password, repair, optimise for the web, compare two PDFs, greyscale, several pages per sheet, page size.
 - Convert and OCR: OCR for scans (English, German, French, Spanish, Czech and Polish, Tesseract, on the device); export to Word (.docx), Excel (.xlsx), PowerPoint (.pptx), images and text; create a PDF from images or camera scans.
@@ -117,7 +118,7 @@ A free word processor for DOCX files that shows the document in real pages, with
 - Review: comments with replies, resolve and reopen; track changes and accept or reject them one by one or all at once.
 - Long documents: table of contents with page numbers, footnotes and endnotes, sections, columns, page numbers, different first page, outline of headings, find and replace.
 - Tables: merge and split cells, borders, colours, repeated header row. Pictures: crop, rotate, text flowing around them, descriptions for screen readers.
-- Templates: business letter, report, invoice, meeting minutes, essay, cancellation letter and notice; seven designs that change fonts and colours of all styles at once; own styles.
+- Templates: business letter, report, invoice, meeting minutes, essay, cancellation letter, notice, job application, service contract, meeting agenda and certificate; seven designs that change fonts and colours of all styles at once; own styles.
 - Word to PDF: selectable text, embedded fonts, links, bookmarks and the same page breaks as on the screen. Also exports HTML, Markdown and plain text, and imports the same formats.
 - The usual Office fonts are shown with free fonts of the same letter widths (for example Carlito for Calibri), and the document keeps the original font names.
 
@@ -145,7 +146,7 @@ A free online spreadsheet editor for Excel and OpenDocument files on Windows, Ma
 - Files: opens and saves Excel (.xlsx, .xlsm, .xls), OpenDocument (.ods), CSV, TSV and JSON, keeping formulas, number formats, styles, merged cells, frozen panes, data validation and conditional formatting where the format allows.
 - Formulas: 180 functions with live dependency-graph recalculation, including SUM, IF, VLOOKUP, XLOOKUP, INDEX/MATCH, SUMIFS, PMT and NPV, date and text functions, cross-sheet references and named ranges.
 - Data tools: sort, filter, conditional formatting, dropdown lists and checkboxes; clean and deduplicate CSV files, merge workbooks, convert formats in bulk.
-- Charts and templates: live SVG bar, column, line, area, pie, donut and scatter charts (export as SVG or PNG), and 8 formula-driven templates: monthly budget, invoice, project tracker, business P&L, expense log, inventory, sales pipeline, grade and habit tracker.
+- Charts and templates: live SVG bar, column, line, area, pie, donut and scatter charts (export as SVG or PNG), and 12 formula-driven templates: monthly budget, invoice, project tracker, business P&L, expense log, inventory, sales pipeline, grade and habit tracker, timesheet, loan calculator with payment plan, shift plan and year calendar.
 - Print-ready PDF with orientation, paper size, fit to page, gridlines and headings.
 
 ### [Presentation Studio: free online PowerPoint (PPTX) and ODP editor](https://editor-free.com/presentation/)
@@ -163,7 +164,7 @@ A free online presentation editor compatible with PowerPoint (.pptx) and LibreOf
 ### [Website Studio: free online HTML and WYSIWYG website editor](https://editor-free.com/website/)
 A free online HTML editor and visual website builder for Mac, Windows and Linux, with no hosting lock-in and no build step.
 - Visual, split and code views: click to select, double-click to edit text, drag to reorder sections; HTML and CSS code stays in sync.
-- Templates and 15 drag-and-drop blocks (navbar, hero, features, pricing, testimonials, FAQ, contact form and more); multi-page sites.
+- 9 templates (product, portfolio, link page, coming soon, restaurant, event, craft business, club, wedding) and 18 drag-and-drop blocks (navbar, hero, features, pricing, testimonials, FAQ, contact form and more); multi-page sites.
 - Responsive design: desktop, tablet and phone previews; styles per screen size.
 - Clean HTML: remove Word and Google Docs markup, beautify or minify with live sizes.
 - HTML e-mails with table layouts and a CSS inliner; SEO and Open Graph meta tags with checks.
@@ -198,7 +199,8 @@ A free logo designer and vector SVG editor for logos, badges and icons, with no 
 
 ### [Diagram Studio: free flowchart, mind map and org chart maker](https://editor-free.com/diagram/)
 A free diagram editor that runs in the browser, for flowcharts, mind maps, org charts, swimlanes, network diagrams and simple data models.
-- Shapes: basic and flowchart shapes, person cards, containers, swimlanes, tables, sticky notes, pictures and over 300 icons; 7 colour themes; alignment guides, grouping and locking.
+- 15 templates: flowchart, mind map, org chart, swimlanes, decision tree, SWOT, network, data model, cycle, timeline, Gantt chart, UML class diagram, floor plan, customer journey and family tree.
+- Shapes: basic and flowchart shapes, walls, doors, windows and furniture for floor plans, person cards, containers, swimlanes, tables, sticky notes, pictures and over 300 icons; 7 colour themes; alignment guides, grouping and locking.
 - Connectors: right-angled, curved or straight; right-angled connectors find their way around shapes and follow when shapes move; arrows, diamonds and crow's foot ends; labels.
 - Trees: mind maps, org charts and logic trees lay themselves out in five directions; Tab adds a subtopic, Enter the next topic; branches can be moved, collapsed and detached.
 - Text to diagram: an indented list or Markdown becomes a mind map, a CSV with name, job title and manager becomes an org chart, Mermaid flowcharts and mindmaps become editable drawings.
@@ -295,7 +297,7 @@ Most pages take a file and open the right editor and tool with it; the others op
 - [Palette from image](https://editor-free.com/color-palette-from-image/): Get the main colors of a photo as hex codes, or click any spot to read its exact color. Free, in your browser, no upload.
 - [Contrast checker](https://editor-free.com/contrast-checker/): Check whether text is readable on its background, by WCAG AA and AAA, and get a color that passes. Free, in your browser.
 - [Gradient generator](https://editor-free.com/css-gradient-generator/): Create linear, radial and conic gradients and copy the CSS, or save them as SVG or picture. Free, in your browser, no account.
-- [Templates](https://editor-free.com/templates/): Free templates for letters, invoices, resumes, budgets, presentations, flowcharts and logos. Open one and start typing, no sign-up.
+- [Templates](https://editor-free.com/templates/): Free templates for letters, forms, planners, budgets, slides, diagrams, websites and music. Open one and start typing, no sign-up.
 
 ---
 

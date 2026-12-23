@@ -658,20 +658,22 @@ B: Créer un dégradé
 
 == templates | modeles | Modèles
 T: Modèles gratuits – lettre, facture, CV, budget, slides
-D: Modèles gratuits de lettres, factures, CV, budgets, présentations, organigrammes et logos. Ouvrez et écrivez, sans inscription.
+D: Modèles gratuits de lettres, formulaires, plannings, budgets, présentations, diagrammes, sites web et musique. Sans inscription.
 H: Modèles gratuits
 L: Choisissez un modèle. Il s'ouvre dans le bon éditeur, prêt à remplir, et vous l'enregistrez comme un fichier Word, Excel, PowerPoint ou PDF normal.
 Q: Les modèles sont-ils payants ?
 A: Non. Tous les modèles sont gratuits, sans compte et sans filigrane.
 Q: Dans quels formats puis-je les enregistrer ?
-A: Les documents en DOCX et PDF, les tableaux en XLSX, ODS, CSV et PDF, les diapositives en PPTX et PDF, les diagrammes en SVG, PNG et PDF.
+A: Les documents en DOCX et PDF, les tableaux en XLSX, ODS, CSV et PDF, les diapositives en PPTX et PDF, les diagrammes en SVG, PNG et PDF, les sites web en HTML ou ZIP, les morceaux en MIDI et WAV.
 G: document | Lettres et documents
+G: pdf | Formulaires, plannings et papier ligné
 G: spreadsheet | Tableurs
 G: presentation | Présentations
 G: diagram | Diagrammes
-G: more | CV, logos, sites web et plus
+G: website | Sites web
+G: midi | Musique
+G: more | CV, logos, polices et e-books
 M: resume | CV | 10 designs lisibles par les logiciels de recrutement
 M: logo | Logo | Noms, monogrammes, badges et mises en page avec icône
-M: website | Site web | Page d'accueil, portfolio, page de liens et plus
 M: font | Police | 9 designs finis à ajuster et à redessiner
 M: ebook | E-book | Roman avec chapitres, sommaire et couverture

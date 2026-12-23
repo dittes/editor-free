@@ -16,7 +16,7 @@ Or run `python3 -m http.server 8130` in the editor-free folder and open http://l
   arrow-key nudging, velocity and controller lane (modulation, volume, pan, expression, sustain).
 - Transport: play/pause (Space), stop, loop (L), metronome (K), tempo and time signature, record (R) from
   a Web MIDI keyboard or the computer keys (A W S E D… with Z/X for the octave).
-- Sidebar: tracks (sound, channel, volume, pan, mute, solo), 6 starter templates, chord and progression
+- Sidebar: tracks (sound, channel, volume, pan, mute, solo), 14 starter templates, 12 drum patterns, chord and progression
   inserter, searchable event list. Properties: pitch, start in bar:beat:tick, length, velocity, channel,
   quantize, humanize, transpose, scale highlighting.
 - Polyphonic Web Audio synthesizer with a preset per General MIDI family and a synthesized drum kit.

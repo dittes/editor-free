@@ -1,1 +1,20 @@
 /* PDF Studio: accent colours over the shared design system (../../shared/app.css). */
+
+/* Template gallery */
+.pt-options { align-items: flex-end; gap: 14px; }
+.pt-options .field { flex: none; }
+.pt-options .field[hidden] { display: none; }
+.pt-options select.input, .pt-options input.input { width: 150px; }
+.pt-options .swatches { min-height: 34px; align-items: center; }
+.pt-gallery { max-height: 58vh; overflow: auto; padding: 2px 4px 8px; }
+.pt-group { margin: 14px 0 8px; font-size: 12.5px; font-weight: 600; color: var(--text-2); }
+.pt-group:first-child { margin-top: 0; }
+.pt-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.pt-card { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 8px 8px 10px; border: 1.5px solid var(--border-soft); border-radius: 10px; background: var(--surface); color: var(--text); text-align: left; cursor: default; }
+.pt-card:hover { border-color: var(--border); }
+.pt-card[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.pt-card strong { font-size: 13px; font-weight: 600; }
+.pt-card > span:last-child { font-size: 11.5px; line-height: 1.35; color: var(--text-2); }
+.pt-pic { display: grid; place-items: center; height: 168px; margin-bottom: 6px; border-radius: 6px; background: var(--hover); overflow: hidden; }
+.pt-pic canvas { max-width: calc(100% - 14px); max-height: 154px; background: #fff; box-shadow: 0 1px 5px rgba(0, 0, 0, .18); }
+.mobile .pt-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

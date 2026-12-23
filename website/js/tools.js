@@ -47,34 +47,52 @@ function previewHtml(data, page = data.pages[0]) {
 
 export async function newSiteTool(preset = null) {
   const o = { tpl: preset || prefs('lastTemplate') || 'saas', name: state.opts.site.name || 'My Website', primary: state.opts.site.primary || '#ea580c', font: FONT_STACKS[0][0] };
-  // Personal templates use the name as a person's name: until the user types one, show a sample name there.
-  const PERSONAL = ['portfolio', 'bio'];
-  let typed = !!state.opts.site.name && state.opts.site.name !== 'My Website' && state.opts.site.name !== 'Alex Morgan';
-  const nameFor = id => typed ? o.name : PERSONAL.includes(id) ? 'Alex Morgan' : 'My Website';
+  // Until the user types a name, every template shows a sample name that fits it.
+  const sample = tp => (tp.sample ? t(tp.sample) : ['portfolio', 'bio'].includes(tp.id) ? 'Alex Morgan' : 'My Website');
+  let typed = !!state.opts.site.name && !TEMPLATES.some(tp => sample(tp) === state.opts.site.name);
+  const nameFor = id => typed ? o.name : sample(TEMPLATES.find(x => x.id === id) || TEMPLATES[0]);
+  // Some templates have a colour and font of their own; picking one in the dialog applies it to all.
+  let ownColor = false, ownFont = false;
+  const look = tp => ({ primary: ownColor || !tp.primary ? o.primary : tp.primary, heading: ownFont || !tp.heading ? o.font : tp.heading });
   o.name = nameFor(o.tpl);
   const nameIn = el('input.input', { value: o.name, placeholder: t('Website name') });
   const cards = el('div.tpl-grid');
   const drawCards = debounce(() => {
     cards.replaceChildren(...TEMPLATES.map(tp => {
-      const data = buildTemplate(tp.id, { name: (typed ? o.name : nameFor(tp.id)) || 'My Website', primary: o.primary, heading: o.font });
-      const card = el('button.tpl-card', { type: 'button', 'aria-pressed': String(o.tpl === tp.id), dataset: { tpl: tp.id }, onclick: () => { o.tpl = tp.id; if (!typed) nameIn.value = o.name = nameFor(tp.id); cards.querySelectorAll('.tpl-card').forEach(c => c.setAttribute('aria-pressed', String(c.dataset.tpl === tp.id))); } },
+      const data = buildTemplate(tp.id, { name: (typed ? o.name : nameFor(tp.id)) || 'My Website', ...look(tp) });
+      const card = el('button.tpl-card', { type: 'button', 'aria-pressed': String(o.tpl === tp.id), dataset: { tpl: tp.id }, onclick: () => { o.tpl = tp.id; if (!typed) nameIn.value = o.name = nameFor(tp.id); showLook(); cards.querySelectorAll('.tpl-card').forEach(c => c.setAttribute('aria-pressed', String(c.dataset.tpl === tp.id))); } },
         tp.id === 'blank' ? el('div.mini-box.blank', el('span', { html: icon('page', 30) })) : miniFrame(previewHtml(data), tp.id === 'bio' || tp.id === 'soon' ? 1000 : 1280),
         el('span.tpl-name', t(tp.name)), el('span.tpl-desc', t(tp.desc)));
       return card;
     }));
   }, 250);
   nameIn.addEventListener('input', () => { o.name = nameIn.value; typed = true; drawCards(); });
-  const fontSel = selectRaw(tr(FONT_STACKS), o.font, v => { o.font = v; drawCards(); });
+  const fontSel = selectRaw(tr(FONT_STACKS), o.font, v => { o.font = v; ownFont = true; drawCards(); });
+  const colorField = el('div');
+  const showLook = () => {
+    const l = look(TEMPLATES.find(x => x.id === o.tpl) || TEMPLATES[0]);
+    colorField.replaceChildren(field('Brand colour', colorRow(l.primary, v => { o.primary = v; ownColor = true; drawCards(); }, { palette: BRAND_COLORS })));
+    fontSel.value = l.heading;
+  };
+  showLook();
   const body = el('div.stack',
-    el('div.row.wrap.new-opts', field('Website name', nameIn), field('Brand colour', colorRow(o.primary, v => { o.primary = v; drawCards(); }, { palette: BRAND_COLORS })), field('Heading font', fontSel)),
+    el('div.row.wrap.new-opts', field('Website name', nameIn), colorField, field('Heading font', fontSel)),
     cards);
   drawCards();
   const ok = await dialog({ title: 'New landing page', body, width: 880, className: 'dlg-wide', buttons: [{ label: 'Cancel', value: null }, { label: 'Create', value: true, primary: true }] });
   if (!ok) return null;
   prefs('lastTemplate', o.tpl);
   state.opts.site.name = o.name; state.opts.site.primary = o.primary;
-  const data = buildTemplate(o.tpl, { name: o.name.trim() || 'My Website', primary: o.primary, heading: o.font });
+  const data = buildTemplate(o.tpl, { name: o.name.trim() || 'My Website', ...look(TEMPLATES.find(x => x.id === o.tpl) || TEMPLATES[0]) });
   return app.newDoc(data, o.name.trim() || t('Untitled website'));
+}
+
+/** Opens a template straight away, with its sample name and its own look. */
+export function newSiteFrom(id) {
+  const tp = TEMPLATES.find(x => x.id === id);
+  if (!tp) return null;
+  const name = tp.sample ? t(tp.sample) : ['portfolio', 'bio'].includes(id) ? 'Alex Morgan' : 'My Website';
+  return app.newDoc(buildTemplate(id, { name }), name);
 }
 
 // ─── New e-mail ───────────────────────────────────────────────────────────────
@@ -84,7 +102,7 @@ export async function newEmailTool() {
   const nameIn = el('input.input', { value: o.name });
   const cards = el('div.tpl-grid.three');
   const draw = debounce(() => {
-    cards.replaceChildren(...EMAIL_TEMPLATES.map(tp => el('button.tpl-card', { type: 'button', 'aria-pressed': String(o.tpl === tp.id), dataset: { tpl: tp.id }, onclick: () => { o.tpl = tp.id; if (!typed) nameIn.value = o.name = nameFor(tp.id); cards.querySelectorAll('.tpl-card').forEach(c => c.setAttribute('aria-pressed', String(c.dataset.tpl === tp.id))); } },
+    cards.replaceChildren(...EMAIL_TEMPLATES.map(tp => el('button.tpl-card', { type: 'button', 'aria-pressed': String(o.tpl === tp.id), dataset: { tpl: tp.id }, onclick: () => { o.tpl = tp.id; cards.querySelectorAll('.tpl-card').forEach(c => c.setAttribute('aria-pressed', String(c.dataset.tpl === tp.id))); } },
       miniFrame(previewHtml(buildEmail(tp.id, { name: o.name, primary: o.primary })), 700, 'tall'), el('span.tpl-name', t(tp.name)), el('span.tpl-desc', t(tp.desc)))));
   }, 250);
   nameIn.addEventListener('input', () => { o.name = nameIn.value; draw(); });

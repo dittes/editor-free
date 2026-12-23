@@ -1,11 +1,13 @@
 // templates.js
-// Eight ready-to-use workbooks with working formulas, validation lists,
+// Twelve ready-to-use workbooks with working formulas, validation lists,
 // conditional formatting and live charts. Each build() returns the data for
-// a new WorkbookDoc.
+// a new WorkbookDoc. Timesheet, loan calculator, shift plan and calendar are
+// written in the language of the interface, with its currency.
 
 import { key, parseRange, colIndex, dateSerial, todaySerial } from './formula.js';
 import { newSheet, uid } from './doc.js';
 import { parseInput } from './formula.js';
+import { t, LANG } from './i18n.js';
 
 const G = '#16a34a', G_DARK = '#14532d', G_SOFT = '#dcfce7', G_PALE = '#f0fdf4', INK = '#0f172a', MUTED = '#64748b', LINE = '#cbd5e1';
 const HEAD = { b: true, fill: G, color: '#ffffff', align: 'center', valign: 'middle' };
@@ -437,6 +439,211 @@ function tracker() {
 function colLetter(c) { let s = ''; c += 1; while (c > 0) { const m = (c - 1) % 26; s = String.fromCharCode(65 + m) + s; c = Math.floor((c - 1) / 26); } return s; }
 
 
+// ─── 9. Timesheet ─────────────────────────────────────────────────────────────
+
+/** Amounts in the currency of the language. */
+const CASH = { en: '"$"#,##0.00', cs: '#,##0.00 "Kč"', pl: '#,##0.00 "zł"' }[LANG] || '#,##0.00 "€"';
+const LONG_DATE = { en: 'd mmm yyyy', fr: 'd mmm yyyy', es: 'd mmm yyyy', pl: 'd mmm yyyy' }[LANG] || 'd. mmm yyyy';
+const INPUT = { fill: '#fefce8', border: { b: { w: 1, c: '#eab308' } } };
+const NOW = new Date();
+const REST = { fill: '#f1f5f9', color: MUTED };
+
+function timesheet() {
+  const first = dateSerial(NOW.getFullYear(), NOW.getMonth() + 1, 1), top = 10, last = top + 30;
+  const weekday = i => (new Date(NOW.getFullYear(), NOW.getMonth(), 1 + i).getDay() + 6) % 7;
+  const work = [[8, 16.5, 30], [8.25, 17, 45], [8, 16, 30], [9, 17.75, 45], [8, 15.5, 30], [8, 16.75, 30], [8.5, 17, 30], [7.75, 16.5, 45], [8, 16.5, 30], [8, 14.5, 0]];
+  let k = 0;
+  const rows = Array.from({ length: 31 }, (_, i) => {
+    const r = top + i, w = weekday(i) < 5 ? work[k++] : null;
+    return [`=IF(MONTH($B$4+${i})=MONTH($B$4),$B$4+${i},"")`, `=A${r}`, w ? w[0] / 24 : null, w ? w[1] / 24 : null, w ? w[2] : null,
+      `=IF(OR(A${r}="",C${r}="",D${r}=""),0,ROUND(MOD(D${r}-C${r},1)*24-E${r}/60,2))`, `=IF(A${r}="",0,IF(WEEKDAY(A${r},2)<6,$B$5/5,0))`, `=IF(F${r}=0,"",F${r}-G${r})`];
+  });
+  return {
+    sheets: [sheet({
+      name: t('Timesheet'),
+      rows: [
+        [t('Timesheet')],
+        [t('Change the yellow cells. Hours, overtime and pay are worked out for you.')],
+        [t('Employee'), 'Alex Morgan', null, null, t('Hours worked'), null, `=SUM(F${top}:F${last})`],
+        [t('First day of the month'), first, null, null, t('Planned hours'), null, `=SUM(G${top}:G${last})`],
+        [t('Hours per week'), 38.5, null, null, t('Overtime on days worked'), null, `=SUM(H${top}:H${last})`],
+        [t('Hourly rate'), LANG === 'cs' ? 320 : LANG === 'pl' ? 55 : 24, null, null, t('Days worked'), null, `=COUNTIF(F${top}:F${last},">0")`],
+        [null, null, null, null, t('Pay'), null, '=G3*B6'],
+        [],
+        [t('Date'), t('Day'), t('Start'), t('End'), t('Break (min)'), t('Hours'), t('Planned'), t('Difference'), t('Note')],
+        ...rows,
+        [t('Total'), null, null, null, `=SUM(E${top}:E${last})`, `=SUM(F${top}:F${last})`, `=SUM(G${top}:G${last})`, `=SUM(H${top}:H${last})`],
+        [],
+        [t('Employee signature'), null, null, null, t('Manager signature')],
+      ],
+      widths: { A: 170, B: 110, C: 76, D: 76, E: 116, F: 96, G: 92, H: 92, I: 200 },
+      heights: { 1: 34, [last + 3]: 44 },
+      frozen: { rows: 9, cols: 0 },
+      merges: ['E3:F3', 'E4:F4', 'E5:F5', 'E6:F6', 'E7:F7'],
+      styles: [['A1', TITLE], ['A2', SUB], ['A3:A6', { b: true }], ['B3:B6', { ...INPUT, align: 'right' }], ['E3:F6', { ...border(), color: MUTED }], ['G3:G6', { ...border(), b: true }], ['E7:G7', TOTAL],
+        ['A9:I9', HEAD], ['A9', { align: 'left' }], ['I9', { align: 'left' }], [`A${top}:I${last}`, border()], [`A${top}:A${last}`, { align: 'left' }], [`B${top}:E${last}`, { align: 'center' }], [`A${last + 1}:I${last + 1}`, TOTAL], [`E${last + 1}`, { align: 'center' }],
+        [`A${last + 3}:H${last + 3}`, { color: MUTED, valign: 'bottom' }], [`A${last + 3}:C${last + 3}`, border(INK)], [`E${last + 3}:H${last + 3}`, border(INK)]],
+      fmts: [['B4', LONG_DATE], [`A${top}:A${last}`, LONG_DATE], [`B${top}:B${last}`, 'dddd'], [`C${top}:D${last}`, 'hh:mm'], [`F${top}:H${last}`, '0.00;-0.00;'], [`F${last + 1}:H${last + 1}`, '0.00'], ['B5', '0.0'], ['B6', CASH], ['G3:G5', '0.00'], ['G7', CASH]],
+      cf: [[`A${top}:I${last}`, { type: 'formula', a: `=AND($A${top}<>"",WEEKDAY($A${top},2)>5)`, style: REST }], [`H${top}:H${last}`, { type: 'lt', a: 0, style: { color: '#b91c1c' } }], [`H${top}:H${last}`, { type: 'gt', a: 0, style: { color: '#15803d' } }]],
+    })],
+  };
+}
+
+// ─── 10. Loan calculator ──────────────────────────────────────────────────────
+
+function loan() {
+  const top = 13, months = 480, last = top + months, years = months / 12;
+  const plan = Array.from({ length: months }, (_, i) => {
+    const r = top + 1 + i, p = r - 1;
+    return [i ? `=IF(A${p}="","",IF(G${p}<0.005,"",A${p}+1))` : `=IF(B4>0,1,"")`, `=IF(A${r}="","",EDATE($B$7,A${r}-1))`, `=IF(A${r}="","",MIN($B$10,H${r}+D${r}))`, `=IF(A${r}="","",ROUND(H${r}*$B$5/12,2))`,
+      `=IF(A${r}="","",C${r}-D${r})`, `=IF(A${r}="","",MIN($B$8,H${r}-E${r}))`, `=IF(A${r}="","",ROUND(H${r}-E${r}-F${r},2))`, i ? `=G${p}` : '=B4'];
+  });
+  const A = `$A$${top + 1}:$A$${last}`, col = c => `$${c}$${top + 1}:$${c}$${last}`;
+  const s = sheet({
+    name: t('Loan'),
+    rows: [
+      [t('Loan calculator')],
+      [t('Change the yellow cells. The plan and the chart follow.')],
+      [],
+      [t('Loan amount'), LANG === 'cs' ? 5000000 : LANG === 'pl' ? 600000 : 250000, null, t('Last payment'), null, `=MAX(B${top + 1}:B${last})`],
+      [t('Interest per year'), 0.036, null, t('Number of payments'), null, `=MAX(A${top + 1}:A${last})`],
+      [t('Term in years (up to 40)'), 25, null, t('Interest in total'), null, `=SUM(D${top + 1}:D${last})`],
+      [t('First payment'), dateSerial(NOW.getFullYear(), NOW.getMonth() + 2, 1), null, t('Paid in total'), null, '=B4+F6'],
+      [t('Extra payment per month'), LANG === 'cs' ? 2000 : LANG === 'pl' ? 300 : 100, null, t('Interest without extra payments'), null, '=ROUND(-PMT(B5/12,B6*12,B4)*B6*12-B4,2)'],
+      [null, null, null, t('Saved by extra payments'), null, '=MAX(0,F8-F6)'],
+      [t('Monthly payment'), '=ROUNDUP(-PMT(B5/12,B6*12,B4),2)'],
+      [],
+      [t('Payment plan')],
+      [t('No.'), t('Date'), t('Payment'), t('Interest'), t('Repayment'), t('Extra'), t('Balance'), t('Balance before')],
+      ...plan,
+    ],
+    cells: Object.fromEntries([['J13', t('Year')], ['K13', t('Interest')], ['L13', t('Balance')],
+      ...Array.from({ length: years }, (_, y) => [[`J${top + 1 + y}`, y + 1], [`K${top + 1 + y}`, `=SUMIFS(${col('D')},${A},">"&(J${top + 1 + y}-1)*12,${A},"<="&J${top + 1 + y}*12)`], [`L${top + 1 + y}`, `=IFERROR(N(INDEX(${col('G')},J${top + 1 + y}*12)),0)`]]).flat()]),
+    widths: { A: 190, B: 118, C: 100, D: 110, E: 130, F: 120, G: 120, H: 120, I: 26, J: 60, K: 110, L: 120 },
+    heights: { 1: 34 },
+    frozen: { rows: 13, cols: 0 },
+    merges: [4, 5, 6, 7, 8, 9].map(r => `D${r}:E${r}`),
+    styles: [['A1', TITLE], ['A2', SUB], ['A4:A8', { b: true }], ['B4:B8', { ...INPUT, align: 'right' }], ['D4:E9', { ...border(), color: MUTED }], ['F4:F9', { ...border(), b: true }], ['D9:F9', { fill: G_PALE, color: G_DARK }], ['A10:B10', { ...TOTAL, size: 13 }],
+      ['A12', { b: true, size: 13, color: G_DARK }], ['A13:H13', HEAD], ['J13:L13', HEAD], [`A${top + 1}:H${last}`, border('#e2e8f0')], [`A${top + 1}:B${last}`, { align: 'center' }], [`H${top + 1}:H${last}`, { color: MUTED }], [`J${top + 1}:L${top + years}`, border('#e2e8f0')], [`J${top + 1}:J${top + years}`, { align: 'center' }]],
+    fmts: [['B4', CASH], ['B5', '0.00%'], ['B7', LONG_DATE], ['B8', CASH], ['B10', CASH], ['F4', LONG_DATE], ['F5', '0'], ['F6:F9', CASH], [`B${top + 1}:B${last}`, LONG_DATE], [`C${top + 1}:H${last}`, CASH], [`K${top + 1}:L${top + years}`, CASH]],
+    charts: [{ type: 'area', range: `J13:J${top + years}`, values: `L13:L${top + years}`, title: t('Balance by year'), x: 1350, y: 14, w: 460, h: 270, legend: false },
+      { type: 'column', range: `J13:J${top + years}`, values: `K13:K${top + years}`, title: t('Interest by year'), x: 1350, y: 300, w: 460, h: 270, legend: false, palette: 'sunset' }],
+  });
+  return { sheets: [s] };
+}
+
+// ─── 11. Shift plan ───────────────────────────────────────────────────────────
+
+/** Short codes for the early, late and night shift, holiday and sick leave. */
+const SHIFT = { en: 'E L N H S', de: 'F S N U K', fr: 'M S N C A', es: 'M T N V B', cs: 'R O N D X', pl: 'R P N U L' }[LANG]?.split(' ') || ['E', 'L', 'N', 'H', 'S'];
+
+function shifts() {
+  const [E, L, N, H, S] = SHIFT;
+  const team = [['Alex Morgan', [E, E, E, E, E, '', '']], ['Mara Lind', [E, E, L, L, '', '', E]], ['Tomas Berg', [L, L, L, '', E, E, '']], ['Ines Costa', [N, N, N, N, '', '', '']], ['Peter Novak', ['', L, E, L, L, L, '']], ['Lena Roth', [L, '', '', E, L, E, L]], ['Ben Fischer', [H, H, H, H, H, '', '']], ['Clara Voss', ['', '', '', '', N, N, N]]];
+  const top = 8, last = top + 11, d = 'BCDEFGH'.split('');
+  const monday = today - ((NOW.getDay() + 6) % 7) + 7;
+  const legend = last + 7;
+  const rows = Array.from({ length: 12 }, (_, i) => {
+    const r = top + i, [name, days] = team[i] || [null, Array(7).fill(null)];
+    return [name, ...days, `=${SHIFT.map((_, k) => `COUNTIF(B${r}:H${r},$A$${legend + 1 + k})*$E$${legend + 1 + k}`).join('+')}`, `=COUNTIF(B${r}:H${r},$A$${legend + 1})+COUNTIF(B${r}:H${r},$A$${legend + 2})+COUNTIF(B${r}:H${r},$A$${legend + 3})`];
+  });
+  const cover = (label, k, need) => [label, ...d.map(c => `=COUNTIF(${c}${top}:${c}${last},$A$${legend + 1 + k})`), null, need];
+  const names = [t('Early shift'), t('Late shift'), t('Night shift'), t('Holiday'), t('Sick leave')];
+  const times = [[6, 14, 8], [14, 22, 8], [22, 6, 8], [null, null, 0], [null, null, 0]];
+  const paint = [['#fef9c3', '#854d0e'], ['#dbeafe', '#1e40af'], ['#312e81', '#ffffff'], ['#dcfce7', '#166534'], ['#fee2e2', '#991b1b']];
+  const area = `B${top}:H${last}`;
+  return {
+    sheets: [sheet({
+      name: t('Shift plan'),
+      rows: [
+        [t('Shift plan')],
+        [t('Pick a letter for every day. Copy the sheet for the next week and change the date.')],
+        [t('Week from'), monday, null, null, t('Team'), 'Team A'],
+        [],
+        [],
+        [t('Employee'), ...d.map((_, i) => `=$B$3+${i}`), t('Hours'), t('Shifts')],
+        [null, ...d.map((_, i) => `=$B$3+${i}`)],
+        ...rows,
+        [],
+        [t('People per shift'), ...Array(8).fill(null), t('Needed')],
+        cover(names[0], 0, 2), cover(names[1], 1, 2), cover(names[2], 2, 1),
+        [],
+        [t('Letter'), t('Shift type'), null, null, t('Hours'), t('Start'), t('End')],
+        ...SHIFT.map((c, i) => [c, names[i], null, null, times[i][2], times[i][0] === null ? null : times[i][0] / 24, times[i][1] === null ? null : times[i][1] / 24]),
+      ],
+      widths: { A: 170, ...Object.fromEntries(d.map(c => [c, 84])), I: 70, J: 74 },
+      heights: { 1: 34, ...Object.fromEntries(Array.from({ length: 12 }, (_, i) => [top + i, 28])) },
+      frozen: { rows: 7, cols: 1 },
+      merges: ['B3:C3', 'A6:A7', 'I6:I7', 'J6:J7', ...[0, 1, 2, 3, 4, 5].map(i => `B${legend + i}:D${legend + i}`)],
+      styles: [['A1', TITLE], ['A2', SUB], ['A3', { b: true }], ['E3', { b: true, align: 'right' }], ['B3:C3', { ...INPUT, align: 'center' }], ['F3', INPUT],
+        ['A6:J7', HEAD], ['A6', { align: 'left' }], [`A${top}:J${last}`, { ...border(), valign: 'middle' }], [area, { align: 'center', b: true, border: { b: { w: 1, c: LINE }, l: { w: 1, c: LINE }, r: { w: 1, c: LINE } } }], [`I${top}:J${last}`, { align: 'center' }],
+        [`A${last + 2}:J${last + 2}`, { b: true, color: G_DARK, border: { b: { w: 2, c: G } } }], [`B${last + 2}:J${last + 5}`, { align: 'center' }], [`A${last + 3}:J${last + 5}`, border()], [`J${last + 3}:J${last + 5}`, INPUT],
+        [`A${legend}:G${legend}`, HEAD], [`B${legend}`, { align: 'left' }], [`A${legend + 1}:G${legend + 5}`, border()], [`A${legend + 1}:A${legend + 5}`, { align: 'center', b: true }], [`E${legend + 1}:G${legend + 5}`, { align: 'center' }],
+        ...paint.map(([fill, color], i) => [`A${legend + 1 + i}`, { fill, color }])],
+      fmts: [['B3', LONG_DATE], ['B6:H6', 'ddd'], ['B7:H7', 'd mmm'], [`F${legend + 1}:G${legend + 5}`, 'hh:mm']],
+      validations: [[area, { type: 'list', list: SHIFT }]],
+      cf: [...paint.map(([fill, color], i) => [area, { type: 'eq', a: SHIFT[i], style: { fill, color, b: true } }]),
+        ...[0, 1, 2].map(i => [`B${last + 3 + i}:H${last + 3 + i}`, { type: 'formula', a: `=B${last + 3 + i}<$J${last + 3 + i}`, style: { fill: '#fee2e2', color: '#991b1b', b: true } }])],
+    })],
+  };
+}
+
+// ─── 12. Calendar ─────────────────────────────────────────────────────────────
+
+function calendar() {
+  const year = NOW.getMonth() > 8 ? NOW.getFullYear() + 1 : NOW.getFullYear();
+  const sunday = /^en-(US|CA)|^es-(MX|US)/.test(navigator.language) && ['en', 'es'].includes(LANG); // weeks begin on Sunday there
+  const name = t('Calendar'), Y = `'${name}'!$B$3`;
+  const cells = { A1: t('Calendar'), A2: t('Change the year. Days from the list on the right are marked.'), A3: t('Year'), B3: year };
+  const styles = [['A1', TITLE], ['A2', SUB], ['A3', { b: true }], ['B3:C3', { ...INPUT, b: true, align: 'center' }]], fmts = [['B3', '0']], merges = ['B3:C3'], cf = [], blocks = [];
+  const ev = colLetter(24), evN = colLetter(25), evFrom = 6, evTo = 45, marks = [];
+  for (let m = 1; m <= 12; m++) {
+    const c0 = ((m - 1) % 3) * 8, r0 = 5 + Math.floor((m - 1) / 3) * 9, C = i => colLetter(c0 + i);
+    cells[`${C(0)}${r0}`] = `=DATE($B$3,${m},1)`;
+    merges.push(`${C(0)}${r0}:${C(6)}${r0}`);
+    styles.push([`${C(0)}${r0}:${C(6)}${r0}`, { ...HEAD, size: 12 }]);
+    fmts.push([`${C(0)}${r0}`, 'mmmm']);
+    for (let i = 0; i < 7; i++) cells[`${C(i)}${r0 + 1}`] = 2 + i - (sunday ? 1 : 0); // 2 January 1900 is a Monday
+    styles.push([`${C(0)}${r0 + 1}:${C(6)}${r0 + 1}`, { color: MUTED, align: 'center', size: 9, ...border() }]);
+    fmts.push([`${C(0)}${r0 + 1}:${C(6)}${r0 + 1}`, 'ddd']);
+    const box = `${C(0)}${r0 + 2}:${C(6)}${r0 + 7}`, first = `$${C(0)}$${r0}`;
+    for (let k = 0; k < 42; k++) {
+      const day = `${first}-WEEKDAY(${first},${sunday ? 1 : 2})+${k + 1}`;
+      cells[`${C(k % 7)}${r0 + 2 + Math.floor(k / 7)}`] = `=IF(MONTH(${day})=${m},${day},"")`;
+    }
+    styles.push([box, { align: 'center' }]);
+    for (const i of sunday ? [0, 6] : [5, 6]) styles.push([`${C(i)}${r0 + 2}:${C(i)}${r0 + 7}`, { fill: '#f1f5f9', color: '#475569' }]);
+    fmts.push([box, 'd']);
+    cf.push([box, { type: 'formula', a: `=AND(${C(0)}${r0 + 2}<>"",COUNTIF($${ev}$${evFrom}:$${ev}$${evTo},${C(0)}${r0 + 2})>0)`, style: { fill: G, color: '#ffffff', b: true } }]);
+    blocks.push(box); marks.push(m);
+  }
+  const events = [[1, 1, t('New Year')], [2, 14, t('Valentine’s Day')], [5, 1, t('May Day')], [12, 24, t('Christmas Eve')], [12, 25, t('Christmas Day')], [12, 31, t('New Year’s Eve')]];
+  cells[`${ev}5`] = t('Date'); cells[`${evN}5`] = t('Event');
+  events.forEach(([m, d, what], i) => { cells[`${ev}${evFrom + i}`] = `=DATE($B$3,${m},${d})`; cells[`${evN}${evFrom + i}`] = what; });
+  styles.push([`${ev}5:${evN}5`, HEAD], [`${evN}5`, { align: 'left' }], [`${ev}${evFrom}:${evN}${evTo}`, border()], [`${ev}${evFrom}:${ev}${evTo}`, { align: 'center' }]);
+  fmts.push([`${ev}${evFrom}:${ev}${evTo}`, LONG_DATE]);
+  const main = sheet({
+    name, cells, styles, fmts, merges, cf, grid: false,
+    widths: { ...Object.fromEntries(Array.from({ length: 23 }, (_, i) => [colLetter(i), i % 8 === 7 ? 22 : 46])), [colLetter(23)]: 22, [ev]: 110, [evN]: 190 },
+    heights: { 1: 34 },
+  });
+  // One line per day with room to write
+  const pc = {}, pw = {}, ps = [['A1', TITLE], ['A2', SUB]], pf = [], pcf = [], pm = [];
+  pc.A1 = `=${Y}`; pc.A2 = t('Write next to the days. The year comes from the first sheet.');
+  pf.push(['A1', '0']); ps.push(['A1', { align: 'left' }]);
+  for (let m = 1; m <= 12; m++) {
+    const a = colLetter((m - 1) * 2), b = colLetter((m - 1) * 2 + 1);
+    pw[a] = 58; pw[b] = 112;
+    pc[`${a}4`] = `=DATE(${Y},${m},1)`; pf.push([`${a}4`, 'mmmm']); pm.push(`${a}4:${b}4`);
+    for (let d = 1; d <= 31; d++) pc[`${a}${4 + d}`] = d < 29 ? `=DATE(${Y},${m},${d})` : `=IF(MONTH(DATE(${Y},${m},${d}))=${m},DATE(${Y},${m},${d}),"")`;
+    pf.push([`${a}5:${a}35`, 'ddd d']);
+    ps.push([`${a}4:${b}4`, HEAD], [`${a}5:${b}35`, border()], [`${a}5:${a}35`, { size: 9, align: 'left', color: MUTED }], [`${b}5:${b}35`, { border: { b: { w: 1, c: LINE }, r: { w: 1, c: LINE } } }]);
+    pcf.push([`${a}5:${b}35`, { type: 'formula', a: `=AND($${a}5<>"",WEEKDAY($${a}5,2)>5)`, style: REST }]);
+  }
+  const planner = sheet({ name: t('Year planner'), cells: pc, widths: pw, heights: { 1: 34 }, styles: ps, fmts: pf, merges: pm, cf: pcf, frozen: { rows: 4, cols: 0 }, tab: G });
+  return { sheets: [main, planner] };
+}
+
 export const TEMPLATES = [
   { id: 'budget', name: 'Monthly Budget', desc: 'Income, expenses, budget vs. actual and savings rate', icon: 'wallet', build: budget },
   { id: 'invoice', name: 'Invoice Generator', desc: 'Line items, tax and total, ready to print as PDF', icon: 'receipt', build: invoice },
@@ -446,11 +653,14 @@ export const TEMPLATES = [
   { id: 'inventory', name: 'Inventory Manager', desc: 'Stock levels, reorder alerts, value and margins', icon: 'box', build: inventory },
   { id: 'pipeline', name: 'Sales Pipeline', desc: 'Deals by stage, weighted forecast and win rate', icon: 'funnel', build: pipeline },
   { id: 'tracker', name: 'Grade & Habit Tracker', desc: 'Weighted grades with ranks, plus a daily habit grid', icon: 'target', build: tracker },
+  { id: 'timesheet', name: 'Timesheet', desc: 'Start, end and break for a month, with overtime and pay', icon: 'calendar', build: timesheet },
+  { id: 'loan', name: 'Loan Calculator', desc: 'Monthly payment, interest, extra payments and the full plan', icon: 'percent', build: loan },
+  { id: 'shifts', name: 'Shift Plan', desc: 'Early, late and night shifts for a team, with hours and cover', icon: 'task', build: shifts },
+  { id: 'calendar', name: 'Year Calendar', desc: 'Calendar for any year with your dates, plus a day planner', icon: 'calendar', build: calendar, preview: [10, 7] },
 ];
 
 export function buildTemplate(id) {
-  const t = TEMPLATES.find(x => x.id === id);
-  return t.build();
+  return TEMPLATES.find(x => x.id === id).build();
 }
 
 export { dateSerial };

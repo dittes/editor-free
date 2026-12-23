@@ -25,7 +25,7 @@ async function check(lang) {
   await shot('start');
   await dlg('newTool');
   // All templates, the last one stays open
-  for (const id of ['letter', 'invoice', 'minutes', 'essay', 'cancel', 'notice', 'report']) {
+  for (const id of ['letter', 'invoice', 'minutes', 'essay', 'cancel', 'notice', 'application', 'contract', 'agenda', 'certificate', 'report']) {
     await page.evaluate(async i => { const s = window.documentStudio, d = s.tools.createNew({ template: i }); await d.ready; await s.editor.job; }, id); await wait(150); await shot(`tpl-${id}`);
   }
   const overflow = await page.evaluate(() => { const b = document.querySelector('#toolbar'); return b.scrollWidth - b.clientWidth; });

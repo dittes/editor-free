@@ -834,6 +834,8 @@ export class Editor extends View {
   editHf(kind, pageNo = this.currentPage()?.i || 0) {
     this.leaveHf();
     this.flush();
+    // The pager does not redraw a page while one of its notes has the focus
+    if (this.pager.over.contains(document.activeElement)) document.activeElement.blur();
     const { doc, pager } = this, page = pager.pages[pageNo];
     if (!page) return;
     let part = kind === 'hdr' ? page.hdr : page.ftr;

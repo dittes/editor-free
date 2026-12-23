@@ -662,20 +662,22 @@ B: Create a gradient
 
 == templates | templates | Templates
 T: Free Templates – Letter, Invoice, Resume, Budget & Slides
-D: Free templates for letters, invoices, resumes, budgets, presentations, flowcharts and logos. Open one and start typing, no sign-up.
+D: Free templates for letters, forms, planners, budgets, slides, diagrams, websites and music. Open one and start typing, no sign-up.
 H: Free templates
 L: Pick a template. It opens in the right editor, ready to fill in, and you save it as a normal Word, Excel, PowerPoint or PDF file.
 Q: Do the templates cost anything?
 A: No. All templates are free, without an account and without a watermark.
 Q: In which formats can I save them?
-A: Documents as DOCX and PDF, spreadsheets as XLSX, ODS, CSV and PDF, slides as PPTX and PDF, diagrams as SVG, PNG and PDF.
+A: Documents as DOCX and PDF, spreadsheets as XLSX, ODS, CSV and PDF, slides as PPTX and PDF, diagrams as SVG, PNG and PDF, websites as HTML or ZIP, songs as MIDI and WAV.
 G: document | Letters and documents
+G: pdf | Forms, planners and lined paper
 G: spreadsheet | Spreadsheets
 G: presentation | Presentations
 G: diagram | Diagrams
-G: more | Resumes, logos, websites and more
+G: website | Websites
+G: midi | Music
+G: more | Resumes, logos, fonts and e-books
 M: resume | Resume | 10 designs that applicant tracking systems can read
 M: logo | Logo | Wordmarks, monograms, badges and icon layouts
-M: website | Website | Landing page, portfolio, link page and more
 M: font | Font | 9 finished designs to adjust and redraw
 M: ebook | E-book | Novel with chapters, contents and cover

@@ -658,20 +658,22 @@ B: Utwórz gradient
 
 == templates | szablony | Szablony
 T: Darmowe szablony – list, faktura, CV, budżet, slajdy
-D: Darmowe szablony listów, faktur, CV, budżetów, prezentacji, diagramów i logo. Otwórz i pisz, bez rejestracji.
+D: Darmowe szablony listów, formularzy, planerów, budżetów, prezentacji, diagramów, stron i muzyki. Otwórz i pisz, bez rejestracji.
 H: Darmowe szablony
 L: Wybierz szablon. Otworzy się we właściwym edytorze, gotowy do wypełnienia, a Ty zapiszesz go jako zwykły plik Word, Excel, PowerPoint lub PDF.
 Q: Czy szablony coś kosztują?
 A: Nie. Wszystkie szablony są darmowe, bez konta i bez znaku wodnego.
 Q: W jakich formatach mogę je zapisać?
-A: Dokumenty jako DOCX i PDF, arkusze jako XLSX, ODS, CSV i PDF, slajdy jako PPTX i PDF, diagramy jako SVG, PNG i PDF.
+A: Dokumenty jako DOCX i PDF, arkusze jako XLSX, ODS, CSV i PDF, slajdy jako PPTX i PDF, diagramy jako SVG, PNG i PDF, strony jako HTML lub ZIP, utwory jako MIDI i WAV.
 G: document | Listy i dokumenty
+G: pdf | Formularze, planery i papier w linie
 G: spreadsheet | Arkusze
 G: presentation | Prezentacje
 G: diagram | Diagramy
-G: more | CV, logo, strony WWW i inne
+G: website | Strony WWW
+G: midi | Muzyka
+G: more | CV, logo, czcionki i e-booki
 M: resume | CV | 10 projektów, które odczytają systemy rekrutacyjne
 M: logo | Logo | Napisy, monogramy, odznaki i układy z ikoną
-M: website | Strona WWW | Strona docelowa, portfolio, strona z linkami i inne
 M: font | Czcionka | 9 gotowych projektów do dopasowania i przerysowania
 M: ebook | E-book | Powieść z rozdziałami, spisem treści i okładką

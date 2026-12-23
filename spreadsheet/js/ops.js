@@ -569,6 +569,7 @@ async function addXlsxStyles(bytes, doc) {
       else if (rule.type === 'contains') cf += `<conditionalFormatting sqref="${ref}"><cfRule type="containsText" dxfId="${dxf()}" priority="${prio++}" operator="containsText" text="${xesc(rule.a)}"><formula>NOT(ISERROR(SEARCH("${xesc(String(rule.a).replace(/"/g, '""'))}",${addr(rule.range.r1, rule.range.c1)})))</formula></cfRule></conditionalFormatting>`;
       else if (rule.type === 'scale') cf += `<conditionalFormatting sqref="${ref}"><cfRule type="colorScale" priority="${prio++}"><colorScale><cfvo type="min"/><cfvo type="max"/><color rgb="${argb(rule.colors?.[0] || '#f8696b')}"/><color rgb="${argb(rule.colors?.[1] || '#63be7b')}"/></colorScale></cfRule></conditionalFormatting>`;
       else if (rule.type === 'bars') cf += `<conditionalFormatting sqref="${ref}"><cfRule type="dataBar" priority="${prio++}"><dataBar><cfvo type="min"/><cfvo type="max"/><color rgb="${argb(rule.colors?.[0] || '#16a34a')}"/></dataBar></cfRule></conditionalFormatting>`;
+      else if (rule.type === 'formula' && rule.a) cf += `<conditionalFormatting sqref="${ref}"><cfRule type="expression" dxfId="${dxf()}" priority="${prio++}"><formula>${xesc(String(rule.a).replace(/^=/, ''))}</formula></cfRule></conditionalFormatting>`;
       else if (rule.type === 'dup') cf += `<conditionalFormatting sqref="${ref}"><cfRule type="duplicateValues" dxfId="${dxf()}" priority="${prio++}"/></conditionalFormatting>`;
     }
     // List validation and checkboxes (as TRUE/FALSE lists)

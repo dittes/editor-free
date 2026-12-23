@@ -3,7 +3,7 @@
 // fonts come from the cache first. All of them are stored on install, so
 // opening, writing and exporting documents work offline from the start.
 
-const CACHE = 'documentstudio-v3';
+const CACHE = 'documentstudio-v4';
 const CORE = [
   '../shared/app.css', '../shared/ui.js', '../shared/i18n.js', '../shared/theme.js', '../shared/recent.js', '../shared/suite.js', '../shared/suite.css', '../shared/export.js', '../shared/stats.js', '../shared/entry.js',
   './', 'index.html', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',

@@ -22,7 +22,8 @@ def check(name, ok, info=""):
         print("✓" if ok else "✗", name, info)
 
 
-TEXT = {"flowchart": ["Order received", "In stock?", "Ship to customer"], "mindmap": ["Product launch", "Competitors"], "org": ["Anna Berger", "Test Engineer"],
+TEXT = {"gantt": ["Project plan", "Go-live"], "uml": ["OrderItem", "+ total(): Decimal"], "floorplan": ["Living room", "10.3 m"], "journey": ["Discover", "Offer a reward"], "family": ["Rosa Berger", "1938"],
+        "flowchart": ["Order received", "In stock?", "Ship to customer"], "mindmap": ["Product launch", "Competitors"], "org": ["Anna Berger", "Test Engineer"],
         "swimlanes": ["Warehouse", "Send invoice"], "decision": ["New laptop?"], "swot": ["Strengths", "Third point"], "network": ["Firewall", "Database"],
         "data": ["order_items", "customer_id"], "cycle": ["Plan", "Check"], "timeline": ["Launch"]}
 SVG = "{http://www.w3.org/2000/svg}"
