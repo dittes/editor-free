@@ -42,13 +42,20 @@ check('all editors with tests are in shared/tests/run.mjs', apps.filter(a => fs.
 const without = apps.filter(a => !fs.existsSync(`${a}/tests`));
 if (without.length) console.log(`  (no tests yet: ${without.join(', ')})`);
 
-// Pictures are left out: their bytes depend on the fonts of the computer
-const before = new Map(files.filter(f => !/\.(png|jpg|webp)$/.test(f)).map(f => [f, fs.readFileSync(f)]));
+// Pictures are left out because their bytes depend on the fonts of the computer, dates because the
+// pages carry the day they were built. Afterwards every file is as it was.
+const before = new Map(files.map(f => [f, fs.readFileSync(f)]));
+const undated = b => b.toString('utf8').replace(/<lastmod>[^<]*|Stand: [\d.]+|© \d{4}/g, '');
 const built = spawnSync('python3', ['_src/build.py'], { encoding: 'utf8' });
 if (built.status) check('_src/build.py runs', [built.stderr.trim().split('\n').slice(-3).join(' | ')]);
-else {
-  const after = git('ls-files', '-co', '--exclude-standard').split('\n').filter(f => f && fs.existsSync(f) && !/\.(png|jpg|webp)$/.test(f));
-  check('generated pages match _src (otherwise run python3 _src/build.py and commit)', after.filter(f => !before.has(f) || !before.get(f).equals(fs.readFileSync(f))));
+const wrong = [];
+for (const f of git('ls-files', '-co', '--exclude-standard').split('\n').filter(f => f && fs.existsSync(f))) {
+  const now = fs.readFileSync(f), old = before.get(f);
+  if (!old) { wrong.push(`${f} is missing`); fs.rmSync(f); continue; }
+  if (now.equals(old)) continue;
+  if (!/\.(png|jpg|webp)$/.test(f) && undated(now) !== undated(old)) wrong.push(f);
+  fs.writeFileSync(f, old);
 }
+if (!built.status) check('generated pages match _src (otherwise run python3 _src/build.py and commit)', wrong);
 console.log(bad ? `${bad} problems` : 'All fine');
 process.exit(bad ? 1 : 0);

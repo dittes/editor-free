@@ -7,7 +7,8 @@ const require = createRequire(import.meta.url);
 let pw; try { pw = require('playwright'); } catch { pw = require('/opt/node22/lib/node_modules/playwright'); }
 const url = process.argv[2] || 'http://localhost:8140/archive/', dir = process.argv[3] || '/tmp/arc';
 fs.mkdirSync(`${dir}/out`, { recursive: true });
-const browser = await pw.chromium.launch();
+// The full browser: Playwright's small headless shell crashes when a page saves over a file in the private file system
+const browser = await pw.chromium.launch({ channel: 'chromium' });
 let passed = 0; const failed = [];
 
 async function section(name, fn, { pickers = false, ...opts } = {}) {
