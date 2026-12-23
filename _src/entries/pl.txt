@@ -92,7 +92,7 @@ S: Wybierz rozmiar strony: A4, Letter lub taki jak obraz.
 S: W razie potrzeby ułóż strony i zapisz PDF.
 F: Zdjęcia zrobione bokiem są obracane do właściwej pozycji.
 F: Przed zapisaniem możesz dodać tekst, podpis lub numery stron.
-F: Rozpoznawanie tekstu (OCR) dla angielskiego i niemieckiego pozwala przeszukiwać zeskanowane strony.
+F: Rozpoznawanie tekstu (OCR) dla polskiego, angielskiego, niemieckiego, francuskiego, hiszpańskiego i czeskiego pozwala przeszukiwać zeskanowane strony.
 F: Jeśli PDF jest za duży, zmniejszysz go w tym samym oknie.
 Q: Czy mogę umieścić kilka obrazów w jednym pliku PDF?
 A: Tak, wybierz je wszystkie naraz. Każdy obraz dostanie własną stronę.

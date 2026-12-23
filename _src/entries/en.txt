@@ -96,7 +96,7 @@ S: Choose the page size: A4, Letter or the same size as the picture.
 S: Sort the pages if needed and save the PDF.
 F: Photos taken sideways are turned the right way up.
 F: You can add text, a signature or page numbers before saving.
-F: Text recognition (OCR) for English and German makes scanned pages searchable.
+F: Text recognition (OCR) for English, German, French, Spanish, Czech and Polish makes scanned pages searchable.
 F: If the PDF gets too large, compress it in the same window.
 Q: Can I put several pictures into one PDF?
 A: Yes, choose them all at once. Each picture gets its own page.

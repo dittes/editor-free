@@ -92,7 +92,7 @@ S: Zvolte velikost stránky: A4, Letter nebo stejnou jako obrázek.
 S: Podle potřeby seřaďte stránky a uložte PDF.
 F: Fotky pořízené na bok se otočí správně.
 F: Před uložením můžete přidat text, podpis nebo čísla stránek.
-F: Díky rozpoznání textu (OCR) pro angličtinu a němčinu lze v naskenovaných stránkách hledat.
+F: Díky rozpoznání textu (OCR) pro češtinu, angličtinu, němčinu, francouzštinu, španělštinu a polštinu lze v naskenovaných stránkách hledat.
 F: Když je PDF moc velké, zmenšíte ho ve stejném okně.
 Q: Mohu dát do jednoho PDF více obrázků?
 A: Ano, vyberte je všechny najednou. Každý obrázek dostane vlastní stránku.
