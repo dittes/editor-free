@@ -78,6 +78,26 @@ TEMPLATES = {
 MORE = {"resume": "/resume/?task=new", "logo": "/logo/?task=templates",
         "font": "/font/?task=template", "ebook": "/ebook/?new=novel"}
 
+# Sister site with templates to download. It exists in English and German only, so only those two pages link to it.
+TEMPLATE_COOL = {
+    "en": ("More templates on template.cool", "Our sister site has more free templates to fill in online or download, without an account.", [
+        ("en/word-templates/", "Word templates", "Invoice, resume, resignation letter, business plan"),
+        ("en/excel-templates/", "Excel templates", "Budget, Gantt chart, mileage log, quote"),
+        ("en/powerpoint-templates/", "PowerPoint templates", "Pitch deck, timeline, SWOT analysis, infographic"),
+        ("en/printable-templates/", "Printable templates", "Calendar, weekly planner, family tree, paper snowflake"),
+        ("en/resumes/", "Resumes and cover letters", "Resume, CV, cover letter, letter of recommendation"),
+        ("en/templates/", "All templates", "The full list on template.cool"),
+    ]),
+    "de": ("Mehr Vorlagen auf template.cool", "Auf unserer Schwesterseite findest du weitere kostenlose Vorlagen zum Online-Ausfüllen oder Herunterladen, ohne Konto.", [
+        ("de/word-vorlagen/", "Word-Vorlagen", "Rechnung, Lebenslauf, Kündigung, Protokoll"),
+        ("de/excel-vorlagen/", "Excel-Vorlagen", "Haushaltsbuch, Gantt-Diagramm, Fahrtenbuch, Angebot"),
+        ("de/powerpoint-vorlagen/", "PowerPoint-Vorlagen", "Pitch-Deck, Zeitstrahl, SWOT-Analyse, Infografik"),
+        ("de/vorlagen-zum-ausdrucken/", "Vorlagen zum Ausdrucken", "Kalender, Planer und Bastelvorlagen"),
+        ("de/bewerbung/", "Bewerbung und Lebenslauf", "Lebenslauf, Bewerbungsschreiben, Empfehlungsschreiben"),
+        ("de/vorlagen/", "Alle Vorlagen", "Die ganze Liste auf template.cool"),
+    ]),
+}
+
 
 def _js_templates(app):
     """Reads id, name and description of the templates from the editor, so the page never lists one that is gone."""
@@ -247,6 +267,12 @@ class Entries:
           <span class="app-card-text"><strong>{e(n)}</strong>{f'<span>{e(d)}</span>' if d else ''}</span></a>""" for h, src, n, d in cards)
             color = "" if app == "more" else f' style="--c:{self.apps[app]["color"]}"'
             out.append(f'\n    <section class="tpl-sec"{color}>\n      <h2>{e(title)}</h2>\n      <div class="app-grid">{items}\n      </div>\n    </section>')
+        if lang in TEMPLATE_COOL:
+            title, lead, rows = TEMPLATE_COOL[lang]
+            items = "".join(f"""
+        <a class="app-card" href="https://template.cool/{path}">
+          <span class="app-card-text"><strong>{e(n)}</strong><span>{e(d)}</span></span></a>""" for path, n, d in rows)
+            out.append(f'\n    <section class="tpl-sec">\n      <h2>{e(title)}</h2>\n      <p class="tpl-lead">{e(lead)}</p>\n      <div class="app-grid">{items}\n      </div>\n    </section>')
         return "".join(out)
 
     def page(self, x, lang, shell, icon):
