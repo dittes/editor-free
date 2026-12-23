@@ -134,6 +134,20 @@ export async function makeThumbs(src, { height = 72, maxCount = 40 } = {}) {
   return out;
 }
 
+/** A picture as a bitmap no larger than needed: a slideshow of photos would fill the memory otherwise. */
+export async function stillBitmap(file, maxSide) {
+  const bmp = await createImageBitmap(file);
+  const k = maxSide / Math.max(bmp.width, bmp.height);
+  if (k >= 0.9) return bmp;
+  const c = document.createElement('canvas');
+  c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  const ctx = c.getContext('2d');
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(bmp, 0, 0, c.width, c.height);
+  bmp.close();
+  return createImageBitmap(c);
+}
+
 const audioCache = new WeakMap();
 
 /** The whole audio track of a source as an AudioBuffer (cached per file), or null. */
