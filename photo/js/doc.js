@@ -251,7 +251,7 @@ export class PhotoDoc extends EventTarget {
       if (o.type === 'image') {
         o.rot = ((((o.rot || 0) + (!!o.flipH !== !!o.flipV ? -dir : dir) * 90) % 360) + 360) % 360;
         [o.px, o.py] = dir > 0 ? [-(o.py || 0), o.px || 0] : [o.py || 0, -(o.px || 0)];
-        delete o.cell;
+        if (o.cell) o.cell = mapCell(o.cell, mapRect);
       }
     }
   }
@@ -267,10 +267,16 @@ export class PhotoDoc extends EventTarget {
       if (o.type === 'image') {
         if (horizontal) { o.flipH = !o.flipH; o.px = -(o.px || 0); } else { o.flipV = !o.flipV; o.py = -(o.py || 0); }
         o.angle = -(o.angle || 0);
-        delete o.cell;
+        if (o.cell) o.cell = mapCell(o.cell, mapRect);
       }
     }
   }
+}
+
+/** A collage cell [x, y, w, h] turns with the design, so spacing and corners still work afterwards. */
+function mapCell([x, y, w, h], mapRect) {
+  const r = mapRect({ x, y, w, h });
+  return [r.x, r.y, r.w, r.h];
 }
 
 /** Move an overlay along with the picture when it is rotated or flipped. */

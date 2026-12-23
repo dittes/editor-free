@@ -568,8 +568,13 @@ function copyObject(cut = false) {
   const f = state.selection && doc?.findObject(state.selection.objId);
   if (!f) return false;
   clipboard = structuredClone(f.obj);
-  // Pictures travel with the copy, so it can be pasted into another tab
-  clipboardAssets = new Map([f.obj.asset, f.obj.original].filter(Boolean).map(id => [id, doc.assets.get(id)]));
+  // Pictures travel with the copy, so it can be pasted into another tab. Closing a tab frees its
+  // bitmaps, so the copy gets its own.
+  clipboardAssets = new Map([f.obj.asset, f.obj.original].filter(id => doc.assets.has(id)).map(id => {
+    const a = doc.assets.get(id), c = ops.newCanvas(a.w, a.h);
+    c.getContext('2d').drawImage(a.bitmap, 0, 0);
+    return [id, { ...a, bitmap: c }];
+  }));
   if (cut) actions.deleteObject(f.obj.id);
   return true;
 }

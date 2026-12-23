@@ -51,8 +51,28 @@ async def main():
         await pg.evaluate("photoStudio.actions.rotateRight ? photoStudio.actions.rotateRight() : photoStudio.actions.rotate(1)")
         c = await pixels(pg, [[.5, 1/6], [.5, .5], [.5, 5/6]])
         assert near(c[0], RED) and near(c[1], GREEN) and near(c[2], BLUE), ('rotated', c)
-        await pg.evaluate("photoStudio.undo()")
+        # … and the spacing still works on a turned and mirrored design
+        await pg.evaluate("photoStudio.actions.flip(true)")
+        relayout = "gap => { const d = photoStudio.state.active; d.collage.gap = gap; photoStudio.actions.relayout(); }"
+        await pg.evaluate(relayout, 0)
+        assert near((await pixels(pg, [[0, 0]]))[0], RED), 'gap after turning'
+        await pg.evaluate(relayout, .02)
+        assert near((await pixels(pg, [[0, 0]]))[0], (255, 255, 255)), 'gap after turning'
+        for _ in range(2): await pg.evaluate("photoStudio.undo()")
         print('collage ok')
+
+        # A picture watermark copied into another tab survives closing the first one
+        await open_fixture(pg, 'photo.jpg')
+        await pg.evaluate("""async a => { const S = photoStudio, d = S.state.active, bmp = await createImageBitmap(new Blob([new Uint8Array(a)]));
+          const asset = d.addAsset(null, 'image/png', bmp); d.change('x', () => d.objects.push({ id: 'wm', type: 'watermark', kind: 'image', asset, size: .3, opacity: 1, pos: 'mc' }));
+          S.state.selection = { objId: 'wm' }; }""", list(png(BLUE)))
+        await pg.evaluate("document.activeElement?.blur()"); await pg.keyboard.press('Control+c')
+        await open_fixture(pg, 'photo.jpg'); await pg.keyboard.press('Control+v'); await pg.wait_for_timeout(400)
+        await pg.evaluate("photoStudio.state.docs.find(d => d !== photoStudio.state.active && d.objects.some(o => o.id === 'wm')).destroy()")
+        r = await pg.evaluate("""() => { const d = photoStudio.state.active, o = d.objects.at(-1), s = d.outputSize;
+          photoStudio.ops.renderDoc(d, { width: s.w, height: s.h }); return [o?.type, d.assets.get(o.asset)?.bitmap.width]; }""")
+        assert r == ['watermark', 600], r
+        print('copy between tabs ok')
 
         # Every template opens at its own size and renders
         ids = await pg.evaluate("import('./js/templates.js').then(m => m.GROUPS.flatMap(g => g.items.map(i => [g.id, i.id, i.w || 0, i.h || 0])))")
