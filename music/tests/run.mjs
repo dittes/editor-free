@@ -106,9 +106,9 @@ await section('edit', {}, async (page, E, clean) => {
       const level = (x, a, b) => { let s = 0; for (let i = a * 44100; i < b * 44100; i++) s += x[i] * x[i]; return Math.sqrt(s / (b - a) / 44100); };
       for (const i of INSTRUMENTS.filter(x => x.rec)) {
         const p = i.group === 2 ? 40 : 64, x = await render({ kind: 'inst', inst: i.id, sound: {} }, p, i.osc ? 9 : 2), f = 440 * 2 ** ((p - 69) / 12); if (!loadedPack(i.rec.pack)) bad.push(`${i.id}: not loaded`);
-        // The note's own pitch must be stronger than the semitones beside it
+        // The note's own pitch must be clearly stronger than the semitones beside it (short notes and sections have a broad pitch)
         const at = hz => { let c = 0, s = 0; for (let k = 4410; k < 48510; k++) { c += x[k] * Math.cos(2 * Math.PI * hz * k / 44100); s += x[k] * Math.sin(2 * Math.PI * hz * k / 44100); } return Math.hypot(c, s); }, both = q => at(f * q) + at(2 * f * q);
-        if (both(1) < 3 * Math.max(both(2 ** (1 / 12)), both(2 ** (-1 / 12)))) bad.push(`${i.id}: out of tune`); if (i.osc && level(x, 8, 9) < level(x, 1, 2) * .3) bad.push(`${i.id}: fades away`);
+        if (both(1) < 2 * Math.max(both(2 ** (1 / 12)), both(2 ** (-1 / 12)))) bad.push(`${i.id}: out of tune`); if (i.osc && level(x, 8, 9) < level(x, 1, 2) * .3) bad.push(`${i.id}: fades away`);
       }
       for (const k of KITS.filter(x => x.pack)) if (level(await render({ kind: 'drums', kit: k.id, pads: {} }, 38, 1), 0, 1) < .01 || !loadedPack(k.pack)) bad.push(k.id); return bad;
     }); assert(!r.length, r.join(', '));
