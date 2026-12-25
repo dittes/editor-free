@@ -145,7 +145,7 @@ const LEVEL = { piano: 3.4, softpiano: 1.5, housepiano: 7.2, epiano: -.8, dxpian
 for (const i of INSTRUMENTS) i.gain = (i.gain || 1) * 10 ** ((LEVEL[i.id] || 0) / 20);
 
 /** The same for the recordings. */
-export const REC_LEVEL = { piano: 6.7, softpiano: 6.7, housepiano: 6.1, epiano: 7, nylon: 8.1, steel: 9.6, eguitar: 8.2, crunch: 8.2, harp: 11.3, pizz: 12.3, strings: 7.1, violin: 9, bass: 8.1, pickbass: 7.9, upright: 8.6, flute: 11, clarinet: 10.3, sax: 7.8, brass: 8, bells: 8, vibes: 8.1, marimba: 7.7 };
+export const REC_LEVEL = { piano: 6.8, softpiano: 6.8, housepiano: 6.1, epiano: 4.1, nylon: 8.1, steel: 9.6, eguitar: 8.2, crunch: 8.2, harp: 11.3, pizz: 12.3, strings: 7.1, violin: 9, bass: 8.1, pickbass: 7.9, upright: 8.6, flute: 11, clarinet: 10.3, sax: 7.8, brass: 8, bells: 8, vibes: 8.1, marimba: 7.7 };
 
 export const instrumentById = id => INSTRUMENTS.find(i => i.id === id) || INSTRUMENTS[0];
 /** The instrument that comes closest to a General MIDI program (for imported files). */

@@ -40,7 +40,6 @@ export default {
   "Air pad": "Vzdušný pad",
   "All": "Vše",
   "Most instruments and drums are recordings of real ones, the rest is calculated by this app. Songs you make with them are yours, also for commercial use.": "Většina nástrojů a bicích jsou nahrávky skutečných nástrojů, zbytek počítá tato aplikace. Skladby, které s nimi vytvoříte, jsou vaše, i pro komerční použití.",
-  "The recordings come from these free collections. Thank you!": "Nahrávky pocházejí z těchto volně dostupných sbírek. Děkujeme!",
   "Some recorded sounds could not be loaded. Simpler sounds are used until you are online again.": "Některé nahrané zvuky se nepodařilo načíst. Dokud nebudete zase online, použijí se jednodušší zvuky.",
   "All styles": "Všechny styly",
   "All tracks": "Všechny stopy",

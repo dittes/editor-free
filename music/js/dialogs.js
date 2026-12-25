@@ -9,7 +9,6 @@ import { STYLES, TEMPLATES } from './loops.js';
 import { MOODS, randomSeed } from './generator.js';
 import { INSTRUMENTS, GROUPS } from './instruments.js';
 import { KITS } from './kits.js';
-import { SOUND_CREDITS } from './samples.js';
 import { NOTE_NAMES } from './theory.js';
 import { mp3Size, wavSize } from './files.js';
 
@@ -65,5 +64,5 @@ export function shortcutsDialog() {
   dialog({ title: 'Keyboard shortcuts', width: 780, buttons: [{ label: 'Close', value: true, primary: true }], body: el('div.shortcuts', groups.map(([title, list]) => el('div', el('h3', t(title)), el('dl', list.flatMap(([k, d]) => [el('dt', el('kbd', keyLabel(k))), el('dd', t(d))]))))) });
 }
 export function aboutDialog() {
-  dialog({ title: 'About Music Studio', width: 470, buttons: [{ label: 'Close', value: true, primary: true }], body: el('div.about', el('img', { src: 'icons/icon.svg', width: 56, height: 56, alt: '' }), el('h2', 'Music Studio'), el('p', t('Make whole songs in your browser: generate, arrange, record and mix. Your music stays on this computer and is never uploaded.')), el('p.muted', t('Most instruments and drums are recordings of real ones, the rest is calculated by this app. Songs you make with them are yours, also for commercial use.')), el('p.muted', t('The recordings come from these free collections. Thank you!'), el('br'), SOUND_CREDITS.flatMap(([name, by, licence, url], i) => [i ? ' · ' : null, el('a', { href: url, target: '_blank', rel: 'noopener' }, name), ` (${by}, ${licence})`]))) });
+  dialog({ title: 'About Music Studio', width: 470, buttons: [{ label: 'Close', value: true, primary: true }], body: el('div.about', el('img', { src: 'icons/icon.svg', width: 56, height: 56, alt: '' }), el('h2', 'Music Studio'), el('p', t('Make whole songs in your browser: generate, arrange, record and mix. Your music stays on this computer and is never uploaded.')), el('p.muted', t('Most instruments and drums are recordings of real ones, the rest is calculated by this app. Songs you make with them are yours, also for commercial use.'))) });
 }

@@ -40,7 +40,6 @@ export default {
   "Air pad": "Pad etéreo",
   "All": "Todo",
   "Most instruments and drums are recordings of real ones, the rest is calculated by this app. Songs you make with them are yours, also for commercial use.": "La mayoría de los instrumentos y baterías son grabaciones de instrumentos reales; el resto lo calcula esta aplicación. Las canciones que hagas con ellos son tuyas, también para uso comercial.",
-  "The recordings come from these free collections. Thank you!": "Las grabaciones proceden de estas colecciones libres. ¡Gracias!",
   "Some recorded sounds could not be loaded. Simpler sounds are used until you are online again.": "No se pudieron cargar algunos sonidos grabados. Se usarán sonidos más sencillos hasta que vuelvas a tener conexión.",
   "All styles": "Todos los estilos",
   "All tracks": "Todas las pistas",

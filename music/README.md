@@ -15,7 +15,8 @@ http://localhost:8130/music/. `?new=make`, `?new=beat`, `?new=blank` or `?new=<t
 - The generator (`generator.js`) composes with rules and a random seed: form, chords, grooves, bass, melody. The same
   settings and seed give the same song. There is no AI model.
 - 22 instruments and the four acoustic kits are recordings: one `samples/*.pack` each, fetched when a song first needs it
-  (`samples.js`) and built by `_src/samples/build.py` from free collections (`samples/credits.txt`). Raise `VERSION` in
+  (`samples.js`) and built by `_src/samples/build.py` from public domain (CC0) collections, listed in
+  `_src/samples/sources.json`; use no collection that requires a credit. Raise `VERSION` in
   `samples.js` when packs change. Synthesizers, electronic drums and reverbs are calculated (`instruments.js`,
   `kits.js`, `effects.js`); calculated versions also stand in when a pack cannot be loaded. Playback and export use the same graph (`engine.js`), so an export sounds like the song.
 - `automix.js` renders every track, measures its loudness (LUFS) and sets the faders by musical role. `LEVEL` and

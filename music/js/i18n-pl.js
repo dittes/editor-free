@@ -40,7 +40,6 @@ export default {
   "Air pad": "Powietrzny pad",
   "All": "Wszystko",
   "Most instruments and drums are recordings of real ones, the rest is calculated by this app. Songs you make with them are yours, also for commercial use.": "Większość instrumentów i perkusji to nagrania prawdziwych instrumentów, resztę oblicza ta aplikacja. Utwory, które z nich stworzysz, należą do ciebie, także do użytku komercyjnego.",
-  "The recordings come from these free collections. Thank you!": "Nagrania pochodzą z tych wolnych kolekcji. Dziękujemy!",
   "Some recorded sounds could not be loaded. Simpler sounds are used until you are online again.": "Nie udało się wczytać niektórych nagranych brzmień. Do czasu ponownego połączenia używane są prostsze brzmienia.",
   "All styles": "Wszystkie style",
   "All tracks": "Wszystkie ścieżki",

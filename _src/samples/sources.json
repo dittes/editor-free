@@ -1,8 +1,6 @@
 {
-  "salamander": { "repo": "sfzinstruments/SalamanderGrandPiano", "title": "Salamander Grand Piano", "by": "Alexander Holm", "licence": "CC BY 3.0" },
-  "rhodes": { "repo": "sfzinstruments/jlearman.jRhodes3d", "title": "jRhodes3d", "by": "Jeff Learman", "licence": "CC BY 4.0" },
   "spanish": { "repo": "freepats/spanish-classical-guitar", "title": "Spanish Classical Guitar", "by": "FreePats project", "licence": "CC0" },
-  "martin": { "repo": "sfzinstruments/Discord-SFZ-GM-Bank", "title": "Martin HD28 (Discord SFZ GM Bank)", "by": "Jeff Learman", "licence": "CC0" },
+  "gmbank": { "repo": "sfzinstruments/Discord-SFZ-GM-Bank", "title": "Martin HD28 and jRhodes (Discord SFZ GM Bank)", "by": "Jeff Learman", "licence": "CC0" },
   "emily": { "repo": "sfzinstruments/karoryfer.emilyguitar", "title": "Emilyguitar", "by": "Karoryfer Samples", "licence": "CC0" },
   "darkblack": { "repo": "sfzinstruments/karoryfer.black-and-blue-basses", "title": "Black And Blue Basses", "by": "Karoryfer Samples", "licence": "CC0" },
   "growly": { "repo": "sfzinstruments/karoryfer.growlybass", "title": "Growlybass", "by": "Karoryfer Samples", "licence": "CC0" },

@@ -5,23 +5,6 @@
 
 import { emit } from './store.js';
 
-/** Where the recordings come from. The two CC BY collections must be named wherever they are used. */
-export const SOUND_CREDITS = [
-  ['Salamander Grand Piano', 'Alexander Holm', 'CC BY 3.0', 'https://github.com/sfzinstruments/SalamanderGrandPiano'],
-  ['jRhodes3d', 'Jeff Learman', 'CC BY 4.0', 'https://github.com/sfzinstruments/jlearman.jRhodes3d'],
-  ['Spanish Classical Guitar', 'FreePats project', 'CC0', 'https://github.com/freepats/spanish-classical-guitar'],
-  ['Martin HD28 (Discord SFZ GM Bank)', 'Jeff Learman', 'CC0', 'https://github.com/sfzinstruments/Discord-SFZ-GM-Bank'],
-  ['Emilyguitar', 'Karoryfer Samples', 'CC0', 'https://github.com/sfzinstruments/karoryfer.emilyguitar'],
-  ['Black And Blue Basses', 'Karoryfer Samples', 'CC0', 'https://github.com/sfzinstruments/karoryfer.black-and-blue-basses'],
-  ['Growlybass', 'Karoryfer Samples', 'CC0', 'https://github.com/sfzinstruments/karoryfer.growlybass'],
-  ['Meatbass', 'Karoryfer Samples', 'CC0', 'https://github.com/sfzinstruments/karoryfer.meatbass'],
-  ['Weresax', 'Karoryfer Samples', 'CC0', 'https://github.com/sfzinstruments/karoryfer.weresax'],
-  ['Big Rusty Drums', 'Karoryfer Samples', 'CC0', 'https://github.com/sfzinstruments/karoryfer.big-rusty-drums'],
-  ['Virtuosity Drums', 'Versilian Studios and Karoryfer Samples', 'CC0', 'https://github.com/sfzinstruments/virtuosity_drums'],
-  ['Versilian Community Sample Library', 'Versilian Studios', 'CC0', 'https://github.com/sgossner/VCSL'],
-  ['VSCO 2 Community Edition', 'Versilian Studios', 'CC0', 'https://github.com/sgossner/VSCO-2-CE'],
-];
-
 const VERSION = 1;                      // raise when packs change, so that browsers fetch them again
 const KEEP = 260e6;                     // bytes of unpacked sound to keep in memory
 const packs = new Map(), sounds = new Map();

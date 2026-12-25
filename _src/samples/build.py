@@ -6,8 +6,8 @@
 The libraries (sources.json) are git repositories; clone each into <folder>/<owner>_<repo>.
 Every recording is trimmed, tuned, brought to the same loudness and, for held notes, given a
 seamless loop. A pack is one file: four bytes with the length of the list, the list as JSON,
-then the notes as MP3. music/samples/credits.txt names the collections; keep it and SOUND_CREDITS in samples.js in step
-with sources.json.
+then the notes as MP3. Only public domain (CC0) collections are used, so no credit has to be
+shown anywhere.
 """
 
 import json
@@ -215,12 +215,11 @@ def crunch_guitar():
 
 
 def instruments():
-    yield 'piano', lambda: struck('piano', 'salamander', r'^Samples/(?P<n>[A-G]#?\d)v(?P<l>\d+)\.flac', ['4', '9', '14'], [62, 96, 127],
+    yield 'piano', lambda: struck('piano', 'vcsl', r'Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_(?P<n>[A-G]#?\d)_(?P<l>vl[234])_rr1', ['vl2', 'vl3', 'vl4'], [62, 96, 127],
                                   tune=False, seconds=lambda p: float(np.interp(p, [21, 48, 72, 96, 108], [9, 8, 5.5, 2.6, 1.6])), quality=3)
-    yield 'epiano', lambda: struck('epiano', 'rhodes', r'^jRhodes3d-st/A_\d+_+(?P<n>[A-G][#b]?\d)_(?P<l>\d)', ['2', '3', '5'], [62, 100, 127],
-                                   seconds=lambda p: float(np.interp(p, [28, 60, 90], [6.5, 5, 2.5])), quality=3)
+    yield 'epiano', electric_piano
     yield 'nylon', lambda: struck('nylon', 'spanish', r'^samples/(?P<n>[A-G]#?\d)\.flac', ['x'], [127], seconds=lambda p: 5.5, step=2)
-    yield 'steel', lambda: struck('steel', 'martin', r'MartinGM2_\d+_+(?P<n>[A-G]b?\d)_1\.wav', ['x'], [127], seconds=lambda p: 5)
+    yield 'steel', lambda: struck('steel', 'gmbank', r'MartinGM2_\d+_+(?P<n>[A-G]b?\d)_1\.wav', ['x'], [127], seconds=lambda p: 5)
     yield 'eguitar', lambda: struck('eguitar', 'emily', r'^notes/(?P<n>[a-g]b?\d)_(?P<l>p|mf|f)_rr1', ['p', 'mf', 'f'], [70, 104, 127], seconds=lambda p: 5,
                                     mono=True, shape=lambda x, p: speaker(peak(saturate(x, 1.3), 3000, 3, .7)))
     yield 'crunch', crunch_guitar
@@ -244,6 +243,18 @@ def instruments():
     yield 'clarinet', lambda: held('clarinet', [('vsco', r'Clarinet/susLong/DCClar_susLong_(?P<n>[A-G]#?\d)_(?P<l>v[123])', ['v1', 'v3'], 0, 127)], [84, 127])
     yield 'sax', lambda: held('sax', [('weresax', r'Samples/alto/(?P<n>[a-g]b?\d)_(?P<l>p|f)_rr1_cnd', ['p', 'f'], 0, 127)], [84, 127])
     yield 'brass', brass_section
+
+
+def electric_piano():
+    """Recorded in one strength. Playing softer makes the tines rounder, playing harder makes the pickups growl."""
+    pack = Pack('epiano', 3)
+    for p, (f,) in collect('gmbank', r'005-Electric Piano 1/A_\d+_+(?P<n>[A-G][#b]?\d)_\d\.wav', ['x']).items():
+        x = note(load(f), p, .02, float(np.interp(p, [28, 60, 90], [6.5, 5, 2.5])))
+        x = x / np.abs(x).max()
+        pack.add(shelf(x, 900, -7, high=True), {'p': p, 'v': 62})
+        pack.add(x, {'p': p, 'v': 100})
+        pack.add(cut(saturate(x, 1.6, .25), max(25, freq(p) * .55)), {'p': p, 'v': 127})
+    pack.save()
 
 
 def pizzicato():
