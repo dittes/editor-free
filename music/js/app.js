@@ -9,7 +9,7 @@ import { t, LANG, LANGUAGES, setLang } from './i18n.js';
 import { registerExport, pdfPrintItems } from '../../shared/export.js';
 import { getTheme, setTheme, onThemeChange } from '../../shared/theme.js';
 import { Song, LANES, COLORS, uid } from './doc.js';
-import { Player } from './engine.js';
+import { Player, clipNotes } from './engine.js';
 import { Timeline } from './timeline.js';
 import { Dock } from './dock.js';
 import { Sidebar } from './sidebar.js';
@@ -69,14 +69,14 @@ function renderTabs() {
   }), ...(state.songs.length ? [el('button.icon-btn.tab-add', { 'data-tip': 'New song', html: icon('plus', 16), onclick: () => actions.newSong() })] : []));
 }
 
-let editTimer = 0, liveTimer = 0; const safeTimers = new Map();
+let editTimer = 0; const safeTimers = new Map();
 function addSong(s, { play = false } = {}) {
   state.songs.push(s);
   s.addEventListener('change', e => {
     const why = e.detail.reason; if (why === 'edit' || why === 'saved') keepSafe(s); if (s !== state.active) return;
     timeline.update(); dock.update(why); inspector.update(); if (why !== 'live') sidebar.update();
-    if (why === 'live') { player.refresh({ notes: false, restart: false }); clearTimeout(liveTimer); liveTimer = setTimeout(() => { player.events = null; }, 60); renderStatus(); return; }
-    if (why === 'edit') { clearTimeout(editTimer); clearTimeout(liveTimer); editTimer = setTimeout(() => player.refresh(), 12); }
+    if (why === 'live') { player.refresh({ live: true }); renderStatus(); return; }
+    if (why === 'edit') { clearTimeout(editTimer); editTimer = setTimeout(() => player.refresh(), 12); }
     renderChrome();
   });
   activate(s); if (play) player.play(0); return s;
@@ -265,7 +265,7 @@ Object.assign(actions, {
   selectAll() { const n = noteFocus(); if (n) n.selectAll(); else song()?.select(song().clips.map(c => c.id)); },
   muteClips() { const s = need(); if (!s) return; const v = !s.selected.every(c => c.mute); s.change(v ? 'Mute clips' : 'Unmute clips', () => { for (const c of s.selected) c.mute = v; }); },
   nudge(d) { const s = song(); if (!s?.sel.length) return false; s.change('Move clips', () => { const m = Math.max(d, -Math.min(...s.selected.map(c => c.start))); for (const c of s.selected) c.start += m; s.makeRoom(s.sel); }); return true; },
-  joinLoop(id) { const s = song(); s.change('Write out repeats', () => { const c = s.clipById(id), reps = Math.ceil((c.off + c.len) / c.size), notes = []; for (let k = 0; k < reps; k++) for (const n of c.notes) { const b = n.b + k * c.size - c.off; if (b > -1e-6 && b < c.len - 1e-6) notes.push({ ...n, id: uid('n'), b: Math.max(0, b), d: Math.min(n.d, c.len - b) }); } Object.assign(c, { notes, off: 0, size: c.len, lib: null }); }); },
+  joinLoop(id) { const s = song(); s.change('Write out repeats', () => { const c = s.clipById(id), notes = clipNotes(c, s.trackById(c.trackId).kind === 'drums').map(x => ({ ...x.n, id: uid('n'), b: x.b - c.start, d: x.d })); Object.assign(c, { notes, off: 0, size: c.len, lib: null }); }); },
   clipMenu(c, beat) {
     const s = song(), notes = c.type === 'notes', many = s.sel.length > 1;
     return [{ label: 'Edit', icon: 'pencil', disabled: many, action: () => dock.show('edit') }, notes ? { label: 'New idea', icon: 'dice', action: () => actions.newIdea() } : null, '-', { label: 'Split here', icon: 'scissors', action: () => actions.cutAt(s.sel, timeline.snap(beat)) }, { label: 'Duplicate', icon: 'duplicate', key: 'Mod+D', action: () => actions.duplicate() }, { label: 'Copy', icon: 'copy', key: 'Mod+C', action: () => actions.copy() }, { label: 'Cut', key: 'Mod+X', action: () => actions.copy(true) }, { label: c.mute ? 'Unmute' : 'Mute', icon: 'mute', key: 'M', action: () => actions.muteClips() }, { label: 'Rename', icon: 'editText', disabled: many, action: async () => { const v = await promptDialog('Rename clip', 'Name', c.name); if (v?.trim()) s.change('Rename clip', () => { s.clipById(c.id).name = v.trim(); }); } }, notes && c.off + c.len > c.size + .01 ? { label: 'Write out repeats', icon: 'loop', disabled: many, action: () => actions.joinLoop(c.id) } : null, '-', { label: 'Loop this part', icon: 'loop', action: () => { const a = Math.min(...s.selected.map(q => q.start)), z = Math.max(...s.selected.map(q => q.start + q.len)); s.change('Set loop', () => { s.loop = { on: true, s: a, e: z }; }); player.seek(a); } }, { label: 'Delete', icon: 'trash', key: 'Delete', action: () => actions.remove() }];

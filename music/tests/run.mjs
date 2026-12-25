@@ -92,6 +92,28 @@ await section('edit', {}, async (page, E, clean) => {
   await step('sections can be duplicated and moved with their clips', async () => { const r = await E(() => { const s = musicStudio.makeSong({ style: 'house', mood: 'happy', energy: .6, seconds: 60, seed: 2 }), end = s.end, n = s.clips.length, len = s.sections[0].len; s.change('x', () => s.duplicateSection(s.sections[0])); const a = [s.end - end, len, s.clips.length > n]; const order = s.sections.map(q => q.start); return [...a, order.every((v, i) => !i || v > order[i - 1])]; }); assert(r[0] === r[1] && r[2] && r[3], JSON.stringify(r)); });
   await step('loops can be added from the library', async () => { await E(() => { musicStudio.blankSong(); musicStudio.sidebar.show('loops'); }); await page.locator('.loop-add').nth(0).click(); await page.locator('.loop-add').nth(4).click(); await page.locator('.loop-add').nth(5).click(); const r = await E(() => { const s = musicStudio.state.active; return [s.clips.length, s.tracks.filter(t => s.clips.some(c => c.trackId === t.id)).length]; }); assert(r[0] === 3 && r[1] >= 2, JSON.stringify(r)); return r; });
   await step('one click in the mixer mutes a track', async () => { await E(() => musicStudio.dock.show('mixer')); await page.click('.dock-tools button:has-text("All tracks")'); await page.locator('.ch .mute').first().click(); assert(await E(() => musicStudio.state.active.tracks[0].mute), 'not muted'); await page.locator('.ch .mute').first().click(); });
+  await step('faders and effects change the sound without starting playback again', async () => {
+    await E(async () => { const m = musicStudio, p = m.player; m.dock.show('mixer'); await p.play(0); window.starts = 0; const f = p.startAt; p.startAt = function (...a) { window.starts++; return f.apply(this, a); }; });
+    const f = page.locator('.ch .fd').first(), box = await f.boundingBox(), vol = () => E(() => musicStudio.state.active.tracks[0].vol), a = await vol();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height * .4); await page.mouse.down(); for (let i = 1; i <= 12; i++) { await page.mouse.move(box.x + box.width / 2, box.y + box.height * (.4 + i * .03)); await wait(page, 30); } await page.mouse.up(); await wait(page, 150);
+    const b = await vol(), r = await E(async () => { const m = musicStudio, s = m.state.active, tr = s.tracks[0], w = ms => new Promise(f => setTimeout(f, ms)); s.change('Effect', () => { tr.fx.reverb.on = true; }); await w(100); const quiet = window.starts; s.change('Notes', () => { s.clips[0].notes.push({ id: 'x', b: 1.1, d: .5, p: 36, v: 90 }); }); await w(400); const { player: p } = m, out = [quiet, window.starts, p.playing]; delete p.startAt; p.stop(); return out; });
+    assert(a !== b, `the fader did not move: ${a} ${b}`); assert(r[0] === 0 && r[1] === 1 && r[2], JSON.stringify(r)); return r;
+  });
+  await step('a long note keeps sounding after a cut, in playback and in MIDI', async () => {
+    const r = await E(async () => {
+      const m = musicStudio, s = m.blankSong(), url = f => new URL(`js/${f}.js`, location.href).href, { clipNotes } = await import(url('engine')), { exportMidi, importMidi } = await import(url('project')), Song = s.constructor;
+      const tr = m.actions.addTrack('inst', { inst: 'strings' }) || s.tracks.at(-1), c = s.addNoteClip(tr.id, 0, { len: 8, notes: [{ id: 'n', b: 1, d: 6, p: 60, v: 90 }] }); s.select([c.id]); m.player.seek(4); m.actions.splitAtPlayhead();
+      const all = s.clips.filter(k => k.trackId === tr.id).flatMap(k => clipNotes(k)).map(x => [x.b, x.d]).sort((x, y) => x[0] - y[0]), t = new Song(); importMidi(t, exportMidi(s)); return { all, midi: t.clips.flatMap(k => k.notes.map(n => [k.start + n.b, n.d])).sort((x, y) => x[0] - y[0]) };
+    });
+    const want = JSON.stringify([[1, 3], [4, 3]]); assert(JSON.stringify(r.all) === want && JSON.stringify(r.midi) === want, JSON.stringify(r)); return r;
+  });
+  await step('a recorded note keeps its full length', async () => {
+    const r = await E(async () => {
+      const m = musicStudio, s = m.blankSong(), { placeNotes } = await import(new URL('js/recorder.js', location.href).href), tr = m.actions.addTrack('inst', { inst: 'strings' }) || s.tracks.at(-1), n = (b, d) => ({ id: `${b}`, b, d, p: 60, v: 90 });
+      const f = c => [c.len, ...c.notes.map(x => x.d)]; const a = f(placeNotes(s, tr, { start: 0, notes: [n(0, 8)] })), b = f(placeNotes(s, tr, { start: 4, notes: [n(0, 8)] })), late = f(placeNotes(s, tr, { start: 16, notes: [n(0, 4.1)] })); return [a, b, late];
+    });
+    assert(JSON.stringify(r) === '[[8,8],[12,8,8],[4,4]]', JSON.stringify(r)); return r;
+  });
   await step('unsaved songs come back after a reload', async () => {
     await E(() => { musicStudio.makeSong({ style: 'funk', mood: 'happy', energy: .6, seconds: 30, seed: 5 }); }); const name = await E(() => musicStudio.state.active.name); await wait(page, 1500); page.once('dialog', d => d.accept()); await page.reload(); await page.waitForFunction(() => window.musicStudio); await page.click(`.recent:has-text("${name}")`); await page.waitForFunction(() => musicStudio.state.active?.clips.length); assert(await E(() => musicStudio.state.active.name) === name, 'other song');
   });

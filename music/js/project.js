@@ -94,7 +94,7 @@ export function exportMidi(song) {
   const ppq = 480; let ch = 0;
   const tracks = song.tracks.filter(tr => tr.kind !== 'audio').map(tr => {
     const drums = tr.kind === 'drums'; if (!drums && ch === DRUM_CH) ch++; const channel = drums ? DRUM_CH : ch++ % 16;
-    const oct = (tr.sound?.octave || 0) * 12, notes = song.clips.filter(c => c.trackId === tr.id && c.notes && !c.mute).flatMap(clipNotes).map(n => { const b = swingBeat(n.b, song.swing); return { id: uid('n'), pitch: clamp(n.p + (drums ? 0 : oct), 0, 127), startTick: Math.round(b * ppq), durationTick: Math.max(1, Math.round((swingBeat(n.b + n.d, song.swing) - b) * ppq)), velocity: n.v }; }).sort((a, b) => a.startTick - b.startTick);
+    const oct = (tr.sound?.octave || 0) * 12, notes = song.clips.filter(c => c.trackId === tr.id && c.notes && !c.mute).flatMap(c => clipNotes(c, drums)).map(n => { const b = swingBeat(n.b, song.swing); return { id: uid('n'), pitch: clamp(n.p + (drums ? 0 : oct), 0, 127), startTick: Math.round(b * ppq), durationTick: Math.max(1, Math.round((swingBeat(n.b + n.d, song.swing) - b) * ppq)), velocity: n.v }; }).sort((a, b) => a.startTick - b.startTick);
     return { id: tr.id, name: tr.name, channel, program: drums ? 0 : instrumentById(tr.inst).gm || 0, volume: clamp(Math.round(100 + tr.vol * 2), 1, 127), pan: clamp(Math.round(64 + tr.pan * 63), 0, 127), notes, cc: tr.auto.vol.length ? Array.from({ length: Math.ceil(song.end) + 1 }, (_, b) => ({ tick: b * ppq, controller: 11, value: Math.round(laneValue(tr.auto.vol, b, 1) * 127) })) : [], events: [] };
   }).filter(x => x.notes.length);
   if (!tracks.length) return null;

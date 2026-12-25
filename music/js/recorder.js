@@ -73,10 +73,16 @@ export class Recorder {
 
 /** Puts recorded notes on the track: into the clip that is already there, otherwise into a new one. */
 export function placeNotes(song, track, rec, { snap = 0 } = {}) {
-  const bar = song.beatsPerBar, notes = rec.notes.map(n => ({ ...n, b: snap ? Math.round(n.b / snap) * snap : n.b })), last = Math.max(...notes.map(n => n.b + Math.min(n.d, .1)));
-  const there = song.clips.find(c => c.trackId === track.id && c.notes && c.start <= rec.start + 1e-6 && c.start + c.len >= rec.start + last - 1e-6);
-  if (there) { for (const n of notes) there.notes.push({ ...n, b: mod(rec.start + n.b - there.start + there.off, there.size) }); for (const n of there.notes) n.d = clamp(n.d, .05, there.size - n.b); there.lib = null; return there; }
-  const len = Math.ceil((last + .01) / bar) * bar; for (const n of notes) n.d = Math.min(n.d, len - n.b);
+  const bar = song.beatsPerBar, notes = rec.notes.map(n => ({ ...n, b: snap ? Math.round(n.b / snap) * snap : n.b })), first = n => rec.start + n.b, end = rec.start + Math.max(...notes.map(n => n.b + n.d)), onset = Math.max(...notes.map(first));
+  const there = song.clips.find(c => c.trackId === track.id && c.notes && c.start <= rec.start + 1e-6 && c.start + c.len > onset + 1e-6);
+  if (there) {
+    // A note held past the end makes the clip longer, up to the next one. Repeating clips keep their length.
+    const next = Math.min(Infinity, ...song.clips.filter(c => c.trackId === track.id && c.start > there.start + 1e-6).map(c => c.start)), long = Math.min(next - there.start, Math.ceil((end - there.start - .25) / bar) * bar);
+    if (long > there.len + 1e-6 && there.off === 0 && Math.abs(there.size - there.len) < 1e-6) there.size = there.len = long;
+    for (const n of notes) there.notes.push({ ...n, b: mod(rec.start + n.b - there.start + there.off, there.size) }); for (const n of there.notes) n.d = clamp(n.d, .05, there.size - n.b); there.lib = null; return there;
+  }
+  // Up to a sixteenth over the bar line is a late release, not another bar
+  const len = Math.ceil(Math.max(end - rec.start - .25, onset - rec.start + .01) / bar) * bar; for (const n of notes) n.d = Math.min(n.d, len - n.b);
   const c = song.addNoteClip(track.id, rec.start, { len, notes, name: track.name }); song.makeRoom([c.id]); return c;
 }
 

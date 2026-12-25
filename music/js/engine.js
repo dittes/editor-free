@@ -111,13 +111,15 @@ export function swingBeat(b, amount) {
   return cell + (x < .5 ? x * 2 * mid : mid + (x - .5) * 2 * (1 - mid)) / 2;
 }
 
-/** The notes of a clip as they sound, repeats included: { b: beat in the song, d: beats, p, v, n: the note }. */
-export function clipNotes(c) {
+/** The notes of a clip as they sound, repeats included: { b: beat in the song, d: beats, p, v, n: the note }.
+ *  A held note that began before the clip's edge (after a cut or trim) sounds from the edge on; drum hits don't. */
+export function clipNotes(c, drums = false) {
   const out = [], reps = c.loop ? Math.ceil((c.off + c.len) / c.size) : 1;
   for (let k = 0; k < reps; k++) for (const x of c.notes) {
     if (x.b >= c.size && c.loop) continue;
-    const at = x.b + k * c.size - c.off; if (at < -1e-6 || at >= c.len - 1e-6) continue;
-    out.push({ b: c.start + at, d: Math.min(x.d, c.len - at), p: x.p, v: x.v, n: x });
+    let at = x.b + k * c.size - c.off, d = x.d; if (at < -1e-6 && !drums) { d += at; at = 0; if (d < .06) continue; }
+    if (at < -1e-6 || at >= c.len - 1e-6) continue;
+    out.push({ b: c.start + at, d: Math.min(d, c.len - at), p: x.p, v: x.v, n: x });
   }
   return out;
 }
@@ -132,7 +134,7 @@ export async function buildEvents(song, only = null) {
     const mine = [];
     for (const c of song.clips) {
       if (c.trackId !== tr.id || c.mute) continue;
-      if (c.type === 'notes') for (const x of clipNotes(c)) { const b = swingBeat(x.b, song.swing); mine.push({ b, d: Math.max(.02, swingBeat(x.b + x.d, song.swing) - b), p: x.p, v: x.v, tr }); }
+      if (c.type === 'notes') for (const x of clipNotes(c, tr.kind === 'drums')) { const b = swingBeat(x.b, song.swing); mine.push({ b, d: Math.max(.02, swingBeat(x.b + x.d, song.swing) - b), p: x.p, v: x.v, tr }); }
       else jobs.push(processed(song, c).then(buffer => {
         if (!buffer) return;
         for (let at = 0, off = c.off; at < c.len - 1e-6;) {
@@ -155,7 +157,7 @@ export async function buildEvents(song, only = null) {
 /** Beats on which a "pump" track makes the others duck: kicks of a drum track, otherwise every note. */
 function duckBeats(song, id) {
   const tr = song.trackById(id); if (!tr) return [];
-  const all = song.clips.filter(c => c.trackId === id && c.type === 'notes' && !c.mute).flatMap(clipNotes).filter(x => tr.kind !== 'drums' || nearestPad(x.p) === 36);
+  const all = song.clips.filter(c => c.trackId === id && c.type === 'notes' && !c.mute).flatMap(c => clipNotes(c, tr.kind === 'drums')).filter(x => tr.kind !== 'drums' || nearestPad(x.p) === 36);
   return [...new Set(all.map(x => swingBeat(x.b, song.swing)))].sort((a, b) => a - b);
 }
 
@@ -235,6 +237,9 @@ export async function warmUp(events, onProgress) {
   for (const [inst, p] of need.values()) { noteBuffer(inst, p); i++; if (performance.now() - t > 40) { onProgress?.(i / need.size); await new Promise(r => setTimeout(r)); t = performance.now(); } }
 }
 
+/** Everything that is fixed when notes are scheduled. The rest of a track is read by the mixer while it plays. */
+const playedParts = s => JSON.stringify([s.bpm, s.sig, s.swing, s.key, s.loop, s.clips, s.tracks.map(({ id, kind, inst, kit, sound, sample, pads, auto, fx }) => [id, kind, inst, kit, sound, sample, pads, auto, fx.duck])]);
+
 // ─── Playback ─────────────────────────────────────────────────────────────────
 
 export class Player {
@@ -254,11 +259,13 @@ export class Player {
     this.stop(); this.allOff(); this.song = song; this.events = null; this.pos = song?._pos || 0;
     if (this.mixer) { this.mixer.dispose(); this.mixer = null; }
   }
-  /** Something in the song changed. Settings apply at once; notes and clips are scheduled again. */
-  async refresh({ notes = true } = {}) {
+  /** Something in the song changed. Mixer and effects apply at once, without an interruption; only when what
+   *  is played changed are the notes scheduled again. live: while a slider is still being dragged. */
+  async refresh({ live = false } = {}) {
     if (this.mixer && this.song) this.mixer.update(this.song);
-    if (notes) this.events = null;
-    if (this.playing) await this.restart(this.beat());
+    if (live) return;
+    if (this.events && this.sig === playedParts(this.song)) { for (const e of this.events) e.tr = this.song.trackById(e.tr.id); return; }   // undo makes new track objects
+    this.events = null; if (this.playing) await this.restart(this.beat());
   }
   get loop() { const l = this.song?.loop; return l?.on && l.e > l.s && !this.recording ? l : null; }
   beat() {
@@ -270,7 +277,7 @@ export class Player {
     const song = this.song; if (!song) return;
     if (this.ctx.state !== 'running') { try { await this.ctx.resume(); } catch { /* the browser waits for a click */ } }
     const id = ++this.run; this.ready();
-    if (!this.events) { emit('preparing', true); try { this.events = await buildEvents(song); await warmUp(this.events); } finally { emit('preparing', false); } if (id !== this.run) return; }
+    if (!this.events || this.sig !== playedParts(song)) { emit('preparing', true); try { const sig = playedParts(song), ev = await buildEvents(song); await warmUp(ev); if (id === this.run) { this.events = ev; this.sig = sig; } } finally { emit('preparing', false); } if (id !== this.run) return; }
     if (this.loop && (from < this.loop.s || from >= this.loop.e)) from = this.loop.s;
     else if (!this.loop && !this.recording && from >= song.end - .01) from = 0;
     this.playing = true; this.startAt(from, lead); emit('transport');
@@ -284,7 +291,7 @@ export class Player {
   }
   async restart(from) {
     const id = ++this.run;
-    if (!this.events) { const ev = await buildEvents(this.song); await warmUp(ev); if (id !== this.run || !this.playing) return; this.events = ev; from = this.beat(); }
+    if (!this.events) { const sig = playedParts(this.song), ev = await buildEvents(this.song); await warmUp(ev); if (id !== this.run || !this.playing) return; this.events = ev; this.sig = sig; from = this.beat(); }
     this.silence(); this.startAt(from);
   }
   startAt(from, lead = 0) {
