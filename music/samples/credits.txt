@@ -1,0 +1,57 @@
+Recorded instruments and drums of Music Studio
+
+Built by _src/samples/build.py from these collections. The recordings were trimmed, tuned, levelled,
+looped, mixed, equalized and compressed to MP3. Songs made with them may be used freely.
+
+Salamander Grand Piano, by Alexander Holm
+  Licence: CC BY 3.0 https://creativecommons.org/licenses/by/3.0/
+  Source: https://github.com/sfzinstruments/SalamanderGrandPiano
+
+jRhodes3d, by Jeff Learman
+  Licence: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+  Source: https://github.com/sfzinstruments/jlearman.jRhodes3d
+
+Spanish Classical Guitar, by FreePats project
+  Licence: CC0 https://creativecommons.org/publicdomain/zero/1.0/
+  Source: https://github.com/freepats/spanish-classical-guitar
+
+Martin HD28 (Discord SFZ GM Bank), by Jeff Learman
+  Licence: CC0 https://creativecommons.org/publicdomain/zero/1.0/
+  Source: https://github.com/sfzinstruments/Discord-SFZ-GM-Bank
+
+Emilyguitar, by Karoryfer Samples
+  Licence: CC0 https://creativecommons.org/publicdomain/zero/1.0/
+  Source: https://github.com/sfzinstruments/karoryfer.emilyguitar
+
+Black And Blue Basses, by Karoryfer Samples
+  Licence: CC0 https://creativecommons.org/publicdomain/zero/1.0/
+  Source: https://github.com/sfzinstruments/karoryfer.black-and-blue-basses
+
+Growlybass, by Karoryfer Samples
+  Licence: CC0 https://creativecommons.org/publicdomain/zero/1.0/
+  Source: https://github.com/sfzinstruments/karoryfer.growlybass
+
+Meatbass, by Karoryfer Samples
+  Licence: CC0 https://creativecommons.org/publicdomain/zero/1.0/
+  Source: https://github.com/sfzinstruments/karoryfer.meatbass
+
+Weresax, by Karoryfer Samples
+  Licence: CC0 https://creativecommons.org/publicdomain/zero/1.0/
+  Source: https://github.com/sfzinstruments/karoryfer.weresax
+
+Big Rusty Drums, by Karoryfer Samples
+  Licence: CC0 https://creativecommons.org/publicdomain/zero/1.0/
+  Source: https://github.com/sfzinstruments/karoryfer.big-rusty-drums
+
+Virtuosity Drums, by Versilian Studios and Karoryfer Samples
+  Licence: CC0 https://creativecommons.org/publicdomain/zero/1.0/
+  Source: https://github.com/sfzinstruments/virtuosity_drums
+
+Versilian Community Sample Library, by Versilian Studios
+  Licence: CC0 https://creativecommons.org/publicdomain/zero/1.0/
+  Source: https://github.com/sgossner/VCSL
+
+VSCO 2 Community Edition, by Versilian Studios
+  Licence: CC0 https://creativecommons.org/publicdomain/zero/1.0/
+  Source: https://github.com/sgossner/VSCO-2-CE
+

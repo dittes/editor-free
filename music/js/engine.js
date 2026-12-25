@@ -5,8 +5,9 @@
 import { emit } from './store.js';
 import { audioContext } from './lib.js';
 import { mtof, clamp, db2lin } from './theory.js';
-import { drumBuffer, nearestPad } from './kits.js';
-import { instrumentById, noteBuffer, isReady } from './instruments.js';
+import { drumBuffer, nearestPad, kitById, EXTRA_PADS } from './kits.js';
+import { instrumentById, noteBuffer, isReady, REC_LEVEL } from './instruments.js';
+import { loadPack, loadedPack, pickNote, pickHit, soundOf, unpackAll } from './samples.js';
 import { Strip, Rooms, Master, filterHz } from './effects.js';
 import { processed } from './process.js';
 import { LANES } from './doc.js';
@@ -22,19 +23,35 @@ function noiseBuffer(ctx) {
 }
 const velGain = v => (clamp(v, 1, 127) / 100) ** 1.5;
 
+/** The recording an instrument plays a note with: { of, zone, layered, sound }, or null if there is none or it is not loaded. */
+function recording(inst, tr, p, v) {
+  const of = inst.rec; if (!of) return null;
+  const pitch = clamp(p + (tr.sound?.octave || 0) * 12, 0, 127), zone = pickNote(of.pack, pitch, of.hard ? of.hard(v) : v), sound = zone && soundOf(zone);
+  return sound ? { of, zone, sound, layered: loadedPack(of.pack).some(z => z.p === zone.p && z !== zone) } : null;
+}
+
 /**
  * Starts one note of an instrument track. With dur the note ends by itself, without it the
  * note sounds until release(time). kill(time) stops it at once.
  */
 export function playNote(ctx, dest, tr, { p, v = 100, when = ctx.currentTime, dur = null, song = null }) {
-  const inst = instrumentById(tr.inst), snd = tr.sound || {}, pitch = clamp(p + (snd.octave || 0) * 12, 0, 127), tone = snd.tone || 0;
+  const inst = instrumentById(tr.inst), rec = recording(inst, tr, p, v), snd = tr.sound || {}, pitch = clamp(p + (snd.octave || 0) * 12, 0, 127), tone = snd.tone || 0;
   const out = ctx.createGain(); out.gain.value = 0; out.connect(dest);
-  const srcs = [], level = velGain(v) * (inst.gain || 1), rel = (inst.osc ? inst.amp[3] : inst.rel) + (snd.release || 0) * 2.5, att = (snd.attack || 0) * 1.2;
+  const srcs = [], level = velGain(v) * (rec ? rec.sound.gain * db2lin(REC_LEVEL[inst.id] || 0) : inst.gain || 1), rel = (rec?.of.rel ?? (inst.osc ? inst.amp[3] : inst.rel)) + (snd.release || 0) * 2.5, att = (snd.attack || 0) * 1.2;
   let head = out, natural = Infinity, amp;
   const chain = node => { node.connect(head); head = node; return node; };
   const filter = (type, f, q) => { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = clamp(f, 30, ctx.sampleRate * .45); b.Q.value = q; return b; };
 
-  if (inst.sampler || inst.make) {
+  if (rec) {
+    const { of, zone, layered, sound } = rec, rate = 2 ** ((pitch - zone.p) / 12);
+    // One recording for all strengths: softer notes are made duller. The tone control works on all.
+    const open = 700 * (18000 / 700) ** clamp(1 - (layered ? 0 : .45 * (1 - v / 127)) + tone * .5, 0, 1); if (open < 17000) chain(filter('lowpass', open, .5)); else if (tone > 0) chain(filter('highshelf', 3000, .7)).gain.value = tone * 9;
+    for (const [type, f, db] of of.tone || []) { const b = chain(filter(type, f, .6)); if (db) b.gain.value = db; }
+    const s = ctx.createBufferSource(); s.buffer = sound.buffer; s.playbackRate.value = rate; s.connect(head);
+    if (sound.loop) { s.loop = true; [s.loopStart, s.loopEnd] = sound.loop; } else natural = (sound.buffer.duration - sound.start) / rate;
+    s.start(when, sound.start); srcs.push(s); amp = [Math.max(.0015, (of.attack || 0) + att), 1, 1, rel];
+    if (of.vibrato) { const o = ctx.createOscillator(), a = ctx.createGain(); o.frequency.value = of.vibrato[0]; a.gain.setValueAtTime(0, when + .25); a.gain.linearRampToValueAtTime(rate * of.vibrato[1] * .000578, when + .7); o.connect(a); a.connect(s.playbackRate); o.start(when); srcs.push(o); }
+  } else if (inst.sampler || inst.make) {
     let buffer, rate;
     if (inst.sampler) {
       const s = tr.sample && song?.sources.get(tr.sample.sourceId); if (!s) { out.disconnect(); return null; }
@@ -69,12 +86,12 @@ export function playNote(ctx, dest, tr, { p, v = 100, when = ctx.currentTime, du
   }
 
   // Envelope: up in "a", down to "s" over "d", away in "r"
-  const [a, d, s, r] = amp, peak = level * (inst.make || inst.sampler ? 1 : .32), g = out.gain;
+  const [a, d, s, r] = amp, peak = level * (rec || inst.make || inst.sampler ? 1 : .32), g = out.gain;
   const at = t => (t <= when ? 0 : t < when + a ? peak * (t - when) / a : peak * (s + (1 - s) * Math.exp(-(t - when - a) * 3 / d)));
   g.setValueAtTime(0, when); g.linearRampToValueAtTime(peak, when + a);
   if (s < 1) g.setTargetAtTime(peak * s, when + a, d / 3);
   const stop = t => { for (const x of srcs) { try { x.stop(t); } catch { /* already over */ } } };
-  (srcs.find(x => x instanceof OscillatorNode) || srcs[0]).onended = () => out.disconnect();
+  (rec ? srcs[0] : srcs.find(x => x instanceof OscillatorNode) || srcs[0]).onended = () => out.disconnect();
   const release = t => { t = Math.max(t, when + Math.min(a, .01)); g.cancelScheduledValues(t); g.setValueAtTime(at(t), t); g.setTargetAtTime(0, t, Math.max(.004, r / 4)); const e = Math.min(t + r * 2 + .05, when + natural + .05); stop(e); return e; };
   const kill = t => { g.cancelScheduledValues(t); g.setTargetAtTime(0, t, .006); stop(Math.max(t, when) + .05); };
   const voice = { release, kill, end: Infinity };
@@ -84,11 +101,16 @@ export function playNote(ctx, dest, tr, { p, v = 100, when = ctx.currentTime, du
 
 /** Measured corrections in dB that make the kits equally loud. */
 const KIT_LEVEL = { studio: 4, rock: 1, boom: -.7, club: .4, lofi: 3, electro: -1.5, brush: 4.3 };
-export function playDrum(ctx, dest, tr, { p, v = 100, when = ctx.currentTime, dur = null, song = null }) {
+/** The balance of the recorded drums inside a kit, and of the recorded kits among each other, in dB. */
+const PAD_LEVEL = { 36: 16, 38: 10, 39: 7, 37: 5, 42: 6, 46: 8, 70: 6, 45: 12, 47: 12, 50: 12, 63: 9, 56: 3, 51: 7, 49: 11 }, REC_KIT_LEVEL = { studio: 0.5, rock: -0.3, lofi: -1, brush: 1.9, boom: -1, club: -1, electro: -3 };
+let liveTurn = 0;
+/** The recorded hit for a drum, or null for calculated drums. */
+function drumHit(tr, key, v, turn) { const kit = kitById(tr.kit), id = kit.pack || (kit.extras && EXTRA_PADS.includes(key) ? 'kit-extras' : null); return id && pickHit(id, key, v, turn); }
+export function playDrum(ctx, dest, tr, { p, v = 100, when = ctx.currentTime, dur = null, song = null, turn = liveTurn++ }) {
   const key = nearestPad(p), own = tr.pads?.[key], src = own && song?.sources.get(own.sourceId);
-  const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = src ? src.buffer : drumBuffer(tr.kit, key);
+  const hit = !src && drumHit(tr, key, v, turn), rec = hit && soundOf(hit), s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = src ? src.buffer : rec ? rec.buffer : drumBuffer(tr.kit, key);
   if (own?.tune) s.playbackRate.value = 2 ** (own.tune / 12);
-  g.gain.value = velGain(v) * .9 * db2lin(src ? own.gain || 0 : KIT_LEVEL[tr.kit] || 0); s.connect(g); g.connect(dest); s.start(when);
+  g.gain.value = velGain(v) * .9 * (rec ? rec.gain : 1) * db2lin(src ? own.gain || 0 : rec ? (PAD_LEVEL[key] || 0) + (REC_KIT_LEVEL[tr.kit] || 0) : KIT_LEVEL[tr.kit] || 0); s.connect(g); g.connect(dest); s.start(when, rec ? rec.start : 0);
   s.onended = () => g.disconnect();
   if (dur) { g.gain.setValueAtTime(g.gain.value, when + dur); g.gain.setTargetAtTime(0, when + dur, .012); s.stop(when + dur + .1); }
   const kill = t => { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, .006); try { s.stop(Math.max(t, when) + .05); } catch { /* over */ } };
@@ -146,8 +168,12 @@ export async function buildEvents(song, only = null) {
     if (tr.kind === 'drums') {
       // A closed hi-hat cuts off an open one
       mine.sort((x, y) => x.b - y.b);
+      // Each hit of a drum uses another recording than the one before, the same in playback and export
+      const count = {}; for (const x of mine) x.turn = count[x.p] = (count[x.p] ?? -1) + 1;
       mine.forEach((x, i) => { x.d = null; if (x.p === 46) { const next = mine.slice(i + 1).find(y => [42, 44, 46].includes(y.p) && y.b > x.b + .01); if (next) x.cut = next.b - x.b; } });
     }
+    const strum = tr.kind === 'inst' && instrumentById(tr.inst).rec?.strum;
+    if (strum) { mine.sort((x, y) => x.b - y.b || x.p - y.p); let i = 0, at = -1; for (const x of mine) { i = x.b - at < 1e-4 ? i + 1 : 0; at = i ? at : x.b; const late = Math.min(i * strum / song.spb, x.d * .3); if (i) { x.b += late; x.d -= late; } } }
     out.push(...mine);
   }
   await Promise.all(jobs);
@@ -213,7 +239,7 @@ function startEvent(ctx, mixer, song, ev, t, skip, maxBeats) {
   const spb = song.spb, dest = mixer.strip(ev.tr).in;
   if (!ev.buffer) {
     const dur = ev.d == null ? (ev.cut ? ev.cut * spb : null) : Math.min(ev.d - skip, maxBeats) * spb;
-    return playFor(ctx, dest, ev.tr, { p: ev.p, v: ev.v, when: t, dur, song });
+    return playFor(ctx, dest, ev.tr, { p: ev.p, v: ev.v, when: t, dur, song, turn: ev.turn });
   }
   const c = ev.c, len = Math.min(ev.d - skip, maxBeats) * spb, s = ctx.createBufferSource(), g = ctx.createGain(), base = db2lin(c.gain);
   s.buffer = ev.buffer; s.connect(g); g.connect(dest);
@@ -229,10 +255,23 @@ function startEvent(ctx, mixer, song, ev, t, skip, maxBeats) {
   return { end: t + len, release() {}, kill: at => { g.gain.cancelScheduledValues(at); g.gain.setTargetAtTime(0, at, .006); try { s.stop(Math.max(at, t) + .05); } catch { /* over */ } } };
 }
 
-/** Calculates the instrument notes a song needs, in small portions so the page stays responsive. */
+const packsOf = tr => { if (tr.kind === 'drums') { const k = kitById(tr.kit); return k.pack || (k.extras ? 'kit-extras' : null); } return tr.kind === 'inst' ? instrumentById(tr.inst).rec?.pack : null; };
+function zoneFor(tr, p, v, turn = 0) {
+  if (tr.kind === 'drums') return tr.pads?.[nearestPad(p)] ? null : drumHit(tr, nearestPad(p), v, turn);
+  const of = instrumentById(tr.inst).rec; return of ? pickNote(of.pack, clamp(p + (tr.sound?.octave || 0) * 12, 0, 127), of.hard ? of.hard(v) : v) : null;
+}
+/** Gets a track's sound ready for playing by hand: the notes in the middle, or every drum. */
+export async function prepareTrack(tr) {
+  const id = tr && packsOf(tr); if (!id || !await loadPack(id)) return;
+  if (tr.kind === 'drums') await unpackAll(loadedPack(id)); else await unpackAll(Array.from({ length: 13 }, (_, i) => zoneFor(tr, 36 + i * 3 + (instrumentById(tr.inst).group === 2 ? -12 : 12), 100)));
+}
+
+/** Loads the recordings and calculates the notes a song needs, in small portions so the page stays responsive. */
 export async function warmUp(events, onProgress) {
+  const played = events.filter(e => e.p !== undefined); await Promise.all([...new Set(played.map(e => packsOf(e.tr)).filter(Boolean))].map(loadPack));
+  await unpackAll(played.map(e => zoneFor(e.tr, e.p, e.v, e.turn)), onProgress);
   const need = new Map();
-  for (const e of events) if (e.p !== undefined && e.tr.kind === 'inst') { const inst = instrumentById(e.tr.inst), p = clamp(e.p + (e.tr.sound?.octave || 0) * 12, 0, 127); if (!isReady(inst, p)) need.set(`${inst.id}:${Math.round(p / 3)}`, [inst, p]); }
+  for (const e of events) if (e.p !== undefined && e.tr.kind === 'inst' && !recording(instrumentById(e.tr.inst), e.tr, e.p, e.v)) { const inst = instrumentById(e.tr.inst), p = clamp(e.p + (e.tr.sound?.octave || 0) * 12, 0, 127); if (!isReady(inst, p)) need.set(`${inst.id}:${Math.round(p / 3)}`, [inst, p]); }
   let i = 0, t = performance.now();
   for (const [inst, p] of need.values()) { noteBuffer(inst, p); i++; if (performance.now() - t > 40) { onProgress?.(i / need.size); await new Promise(r => setTimeout(r)); t = performance.now(); } }
 }
@@ -243,7 +282,7 @@ const playedParts = s => JSON.stringify([s.bpm, s.sig, s.swing, s.key, s.loop, s
 // ─── Playback ─────────────────────────────────────────────────────────────────
 
 export class Player {
-  constructor() { this.song = null; this.playing = false; this.pos = 0; this.voices = new Set(); this.held = new Map(); this.metronome = false; this.recording = false; this.events = null; this.run = 0; }
+  constructor() { this.song = null; this.playing = false; this.pos = 0; this.voices = new Set(); this.held = new Map(); this.waiting = new Set(); this.metronome = false; this.recording = false; this.events = null; this.run = 0; }
   get ctx() { return audioContext(); }
   ready() {
     if (!this.mixer) {
@@ -343,12 +382,14 @@ export class Player {
   // Notes played by hand: on-screen keys, computer keyboard, MIDI keyboard
   async noteOn(id, tr, p, v = 100) {
     if (this.ctx.state !== 'running') { try { await this.ctx.resume(); } catch { /* waits for a click */ } }
-    this.ready(); this.noteOff(id);
+    this.ready(); this.noteOff(id); this.waiting.add(id); await this.fetchSound(tr, p, v); if (!this.waiting.delete(id)) return;   // let go before the sound was there
     const x = playFor(this.ctx, this.mixer.strip(tr).in, tr, { p, v, when: this.ctx.currentTime + .004, song: this.song }); if (x) this.held.set(id, x);
   }
-  noteOff(id) { const v = this.held.get(id); if (v) { this.held.delete(id); v.release(this.ctx.currentTime + .005); } }
+  /** Waits only if the recording for this note has not been unpacked yet. */
+  async fetchSound(tr, p, v) { const id = packsOf(tr); if (!id) return; if (!loadedPack(id)) await loadPack(id); const z = zoneFor(tr, p, v, liveTurn); if (z && !soundOf(z)) await unpackAll([z]); }
+  noteOff(id) { this.waiting.delete(id); const v = this.held.get(id); if (v) { this.held.delete(id); v.release(this.ctx.currentTime + .005); } }
   allOff() { for (const id of [...this.held.keys()]) this.noteOff(id); }
-  blip(tr, p, v = 96, dur = .3) { this.ctx.resume().catch(() => {}); this.ready(); playFor(this.ctx, this.mixer.strip(tr).in, tr, { p, v, when: this.ctx.currentTime + .01, dur: tr.kind === 'drums' ? null : dur, song: this.song }); }
+  async blip(tr, p, v = 96, dur = .3) { this.ctx.resume().catch(() => {}); this.ready(); await this.fetchSound(tr, p, v); playFor(this.ctx, this.mixer.strip(tr).in, tr, { p, v, when: this.ctx.currentTime + .01, dur: tr.kind === 'drums' ? null : dur, song: this.song }); }
 }
 
 // ─── Loop preview ─────────────────────────────────────────────────────────────

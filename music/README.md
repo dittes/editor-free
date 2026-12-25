@@ -14,17 +14,19 @@ http://localhost:8130/music/. `?new=make`, `?new=beat`, `?new=blank` or `?new=<t
   fit together and follow a chord change. A clip keeps its recipe (`lib`) until its notes are edited.
 - The generator (`generator.js`) composes with rules and a random seed: form, chords, grooves, bass, melody. The same
   settings and seed give the same song. There is no AI model.
-- Instruments, drums and reverbs are calculated once per pitch (`instruments.js`, `kits.js`, `dsp.js`) and played as
-  buffers. Playback and export use the same graph (`engine.js`), so an export sounds like the song.
-- `automix.js` renders every track, measures its loudness (LUFS) and sets the faders by musical role. `LEVEL` in
-  `instruments.js` and `KIT_LEVEL` in `engine.js` are measured, so instruments are equally loud at the same fader:
+- 22 instruments and the four acoustic kits are recordings: one `samples/*.pack` each, fetched when a song first needs it
+  (`samples.js`) and built by `_src/samples/build.py` from free collections (`samples/credits.txt`). Raise `VERSION` in
+  `samples.js` when packs change. Synthesizers, electronic drums and reverbs are calculated (`instruments.js`,
+  `kits.js`, `effects.js`); calculated versions also stand in when a pack cannot be loaded. Playback and export use the same graph (`engine.js`), so an export sounds like the song.
+- `automix.js` renders every track, measures its loudness (LUFS) and sets the faders by musical role. `LEVEL` and
+  `REC_LEVEL` in `instruments.js` and `KIT_LEVEL`, `PAD_LEVEL` and `REC_KIT_LEVEL` in `engine.js` are measured, so instruments are equally loud at the same fader:
   measure again after changing a sound.
 - Stretching, pitch shift and pitch correction run in a worker (`process.js`, `dsp-worker.js`).
 - Projects (`.musicproj`) are ZIP files with `song.json` and the recordings. Unsaved songs are kept in IndexedDB.
 
 ## Files
 `doc.js` song and undo · `theory.js` keys and chords · `loops.js`, `compose.js`, `generator.js` music ·
-`instruments.js`, `kits.js`, `dsp.js`, `effects.js`, `engine.js`, `automix.js` sound · `recorder.js`,
+`instruments.js`, `samples.js`, `kits.js`, `dsp.js`, `effects.js`, `engine.js`, `automix.js` sound · `recorder.js`,
 `record-worklet.js` recording · `project.js`, `files.js`, `smf.js` formats · `timeline.js`, `noteedit.js`, `dock.js`,
 `sidebar.js`, `inspector.js`, `dialogs.js`, `sheet.js` interface · `app.js` shell and actions. `ui.js`, `i18n.js` and
 `recent.js` re-export `../shared/`.

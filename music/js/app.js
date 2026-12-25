@@ -9,7 +9,7 @@ import { t, LANG, LANGUAGES, setLang } from './i18n.js';
 import { registerExport, pdfPrintItems } from '../../shared/export.js';
 import { getTheme, setTheme, onThemeChange } from '../../shared/theme.js';
 import { Song, LANES, COLORS, uid } from './doc.js';
-import { Player, clipNotes } from './engine.js';
+import { Player, clipNotes, prepareTrack } from './engine.js';
 import { Timeline } from './timeline.js';
 import { Dock } from './dock.js';
 import { Sidebar } from './sidebar.js';
@@ -57,6 +57,7 @@ function activate(s) {
   if (state.recording) stopRecording();
   player.setSong(s); state.active = s; document.body.classList.toggle('no-doc', !s); document.body.classList.toggle('has-doc', !!s);
   timeline.setSong(s); sidebar.setSong(s); inspector.setSong(s); dock.setSong(s); if (!s) renderStart(); renderChrome();
+  if (s) readySound(s);
 }
 function renderChrome() {
   const s = song(); renderTabs(); $('#docTitle').textContent = s ? `${s.name}${s.dirty ? ' •' : ''}` : 'Music Studio';
@@ -69,12 +70,14 @@ function renderTabs() {
   }), ...(state.songs.length ? [el('button.icon-btn.tab-add', { 'data-tip': 'New song', html: icon('plus', 16), onclick: () => actions.newSong() })] : []));
 }
 
+/** The chosen track can be played on the keys at once: its recordings are fetched as soon as it is chosen. */
+let readyFor = ''; function readySound(s) { const tr = s.track, id = tr ? `${tr.inst || tr.kit}:${tr.sound?.octave || 0}` : ''; if (tr && id !== readyFor) { readyFor = id; prepareTrack(tr); } }
 let editTimer = 0; const safeTimers = new Map();
 function addSong(s, { play = false } = {}) {
   state.songs.push(s);
   s.addEventListener('change', e => {
     const why = e.detail.reason; if (why === 'edit' || why === 'saved') keepSafe(s); if (s !== state.active) return;
-    timeline.update(); dock.update(why); inspector.update(); if (why !== 'live') sidebar.update();
+    readySound(s); timeline.update(); dock.update(why); inspector.update(); if (why !== 'live') sidebar.update();
     if (why === 'live') { player.refresh({ live: true }); renderStatus(); return; }
     if (why === 'edit') { clearTimeout(editTimer); editTimer = setTimeout(() => player.refresh(), 12); }
     renderChrome();
@@ -389,6 +392,7 @@ function buildStatus() {
     el('div.sb-group', el('span', { html: icon('snap', 14) }), grid, el('div.tb-sep'), el('button.icon-btn.sm', { 'data-tip': 'Zoom out', 'data-key': 'Mod+-', html: icon('zoomOut', 16), onclick: () => timeline.zoomStep(-1) }), el('button.icon-btn.sm', { 'data-tip': 'Zoom in', 'data-key': 'Mod+=', html: icon('zoomIn', 16), onclick: () => timeline.zoomStep(1) }), el('button.icon-btn.sm', { 'data-tip': 'Show the whole song', 'data-key': 'Mod+0', html: icon('fitWidth', 16), onclick: () => timeline.fit() })));
 }
 function renderStatus() { const s = song(); if (!$('#sbInfo')) return; $('#sbInfo').textContent = s ? [t(s.tracks.length === 1 ? '1 track' : '{n} tracks', { n: s.tracks.length }), t(s.clips.length && s.barsOf(s.end) === 1 ? '1 bar' : '{n} bars', { n: s.clips.length ? s.barsOf(s.end) : 0 }), dialogs.time(s.end * s.spb), s.sel.length ? t('{n} selected', { n: s.sel.length }) : ''].filter(Boolean).join(' · ') : ''; const g = GRIDS.find(([v]) => s && gridIs(v)); $('#sbGrid').textContent = s ? t(g ? g[1] : String(s.grid)) : ''; }
+on('sounds-missing', () => toast('Some recorded sounds could not be loaded. Simpler sounds are used until you are online again.', { kind: 'warn', timeout: 7000 }));
 const working = { preparing: false, processing: false }; const setBusy = (k, v) => { working[k] = v; const n = $('#sbBusy'); if (n) n.textContent = working.processing ? t('Preparing recordings…') : working.preparing ? t('Preparing instruments…') : ''; }; on('preparing', v => setBusy('preparing', v)); on('processing', v => setBusy('processing', v));
 
 // ─── Layout ───────────────────────────────────────────────────────────────────

@@ -1,5 +1,6 @@
 // kits.js
-// Drum kits, calculated here rather than sampled: every sound is built from tones and
+// Drum kits. The acoustic kits are recordings (samples.js); the electronic kits, and every kit whose
+// recording cannot be loaded, are calculated here: every sound is built from tones and
 // filtered noise once, kept as an AudioBuffer and then simply played back.
 // Keys are General MIDI drum notes, so drum tracks export to MIDI unchanged.
 
@@ -23,14 +24,16 @@ export function nearestPad(k) {
 }
 
 export const KITS = [
-  { id: 'studio', name: 'Studio kit', desc: 'Natural and warm', kick: { f: 52, from: 150, drop: .035, decay: .32, click: .5, drive: 1.2 }, snare: { f: 190, tone: .55, decay: .19, hp: 1100, lp: 9500, snap: .8 }, hat: { decay: .045, open: .38, tone: .25, hp: 7200 }, tom: .5, clap: .16, crash: 1.7 },
-  { id: 'rock', name: 'Rock kit', desc: 'Big room, hard hits', kick: { f: 58, from: 210, drop: .025, decay: .28, click: .95, drive: 2.2 }, snare: { f: 205, tone: .8, decay: .26, hp: 700, lp: 11000, snap: 1.1, room: .5 }, hat: { decay: .06, open: .5, tone: .45, hp: 6000 }, tom: .62, clap: .2, crash: 2.2, room: .35 },
-  { id: 'boom', name: 'Boom kit', desc: 'Deep and long, for trap and hip-hop', kick: { f: 44, from: 130, drop: .06, decay: .85, click: .25, drive: 1.8 }, snare: { f: 180, tone: .5, decay: .15, hp: 1500, lp: 12000, snap: 1 }, hat: { decay: .035, open: .3, tone: .95, hp: 8200 }, tom: .7, clap: .2, crash: 1.4, electric: true },
-  { id: 'club', name: 'Club kit', desc: 'Punchy, for house and techno', kick: { f: 48, from: 260, drop: .03, decay: .36, click: .7, drive: 2.6 }, snare: { f: 200, tone: .45, decay: .17, hp: 1000, lp: 12000, snap: 1.1 }, hat: { decay: .05, open: .26, tone: .7, hp: 7000 }, tom: .4, clap: .22, crash: 1.5, electric: true },
-  { id: 'lofi', name: 'Lo-fi kit', desc: 'Dusty and soft', kick: { f: 55, from: 120, drop: .03, decay: .24, click: .2, drive: 2 }, snare: { f: 170, tone: .6, decay: .14, hp: 500, lp: 4200, snap: .6 }, hat: { decay: .04, open: .22, tone: .2, hp: 4500, lp: 8000 }, tom: .4, clap: .14, crash: 1, crush: 48 },
-  { id: 'electro', name: 'Electro kit', desc: 'Synthetic, 1980s', kick: { f: 50, from: 330, drop: .04, decay: .3, click: .35, drive: 1.6 }, snare: { f: 230, tone: .7, decay: .3, hp: 900, lp: 9000, snap: .9, gate: .2, room: .7 }, hat: { decay: .04, open: .3, tone: 1, hp: 6500 }, tom: .55, clap: .2, crash: 1.6, electric: true },
-  { id: 'brush', name: 'Jazz kit', desc: 'Quiet, with brushes', kick: { f: 60, from: 105, drop: .03, decay: .26, click: .12, drive: 1 }, snare: { f: 200, tone: .18, decay: .22, hp: 1400, lp: 7000, snap: .35, soft: .02 }, hat: { decay: .05, open: .4, tone: .35, hp: 6800 }, tom: .5, clap: .12, crash: 1.9 },
+  { id: 'studio', pack: 'kit-studio', name: 'Studio kit', desc: 'Natural and warm', kick: { f: 52, from: 150, drop: .035, decay: .32, click: .5, drive: 1.2 }, snare: { f: 190, tone: .55, decay: .19, hp: 1100, lp: 9500, snap: .8 }, hat: { decay: .045, open: .38, tone: .25, hp: 7200 }, tom: .5, clap: .16, crash: 1.7 },
+  { id: 'rock', pack: 'kit-rock', name: 'Rock kit', desc: 'Big room, hard hits', kick: { f: 58, from: 210, drop: .025, decay: .28, click: .95, drive: 2.2 }, snare: { f: 205, tone: .8, decay: .26, hp: 700, lp: 11000, snap: 1.1, room: .5 }, hat: { decay: .06, open: .5, tone: .45, hp: 6000 }, tom: .62, clap: .2, crash: 2.2, room: .35 },
+  { id: 'boom', extras: true, name: 'Boom kit', desc: 'Deep and long, for trap and hip-hop', kick: { f: 44, from: 130, drop: .06, decay: .85, click: .25, drive: 1.8 }, snare: { f: 180, tone: .5, decay: .15, hp: 1500, lp: 12000, snap: 1 }, hat: { decay: .035, open: .3, tone: .95, hp: 8200 }, tom: .7, clap: .2, crash: 1.4, electric: true },
+  { id: 'club', extras: true, name: 'Club kit', desc: 'Punchy, for house and techno', kick: { f: 48, from: 260, drop: .03, decay: .36, click: .7, drive: 2.6 }, snare: { f: 200, tone: .45, decay: .17, hp: 1000, lp: 12000, snap: 1.1 }, hat: { decay: .05, open: .26, tone: .7, hp: 7000 }, tom: .4, clap: .22, crash: 1.5, electric: true },
+  { id: 'lofi', pack: 'kit-lofi', name: 'Lo-fi kit', desc: 'Dusty and soft', kick: { f: 55, from: 120, drop: .03, decay: .24, click: .2, drive: 2 }, snare: { f: 170, tone: .6, decay: .14, hp: 500, lp: 4200, snap: .6 }, hat: { decay: .04, open: .22, tone: .2, hp: 4500, lp: 8000 }, tom: .4, clap: .14, crash: 1, crush: 48 },
+  { id: 'electro', extras: true, name: 'Electro kit', desc: 'Synthetic, 1980s', kick: { f: 50, from: 330, drop: .04, decay: .3, click: .35, drive: 1.6 }, snare: { f: 230, tone: .7, decay: .3, hp: 900, lp: 9000, snap: .9, gate: .2, room: .7 }, hat: { decay: .04, open: .3, tone: 1, hp: 6500 }, tom: .55, clap: .2, crash: 1.6, electric: true },
+  { id: 'brush', pack: 'kit-brush', name: 'Jazz kit', desc: 'Quiet, with brushes', kick: { f: 60, from: 105, drop: .03, decay: .26, click: .12, drive: 1 }, snare: { f: 200, tone: .18, decay: .22, hp: 1400, lp: 7000, snap: .35, soft: .02 }, hat: { decay: .05, open: .4, tone: .35, hp: 6800 }, tom: .5, clap: .12, crash: 1.9 },
 ];
+/** Drums that the electronic kits take from real recordings. */
+export const EXTRA_PADS = [39, 70, 63, 56, 51, 49];
 export const kitById = id => KITS.find(k => k.id === id) || KITS[0];
 
 // ─── Building blocks ──────────────────────────────────────────────────────────
@@ -65,7 +68,11 @@ function sweep(sec, from, to, drop, dec, { shape = 'sine', attack = .001 } = {})
 /** Six detuned square waves: the metallic part of hi-hats and cymbals. */
 function metal(sec, base = 1) {
   const x = zeros(sec);
-  for (const f of [205.3, 369.6, 304.4, 522.7, 540, 800]) for (let i = 0; i < x.length; i++) x[i] += (i * f * base * 1.9 / SR) % 1 < .5 ? .17 : -.17;
+  // Built from the overtones that can be heard; plain square waves would add false tones
+  for (const f0 of [205.3, 369.6, 304.4, 522.7, 540, 800]) for (let k = 1, f = f0 * base * 1.9; k * f < 20000; k += 2) {
+    const c = 2 * Math.cos(2 * Math.PI * k * f / SR), a = .17 * 4 / Math.PI / k; let y1 = -a * Math.sin(2 * Math.PI * k * f / SR), y = 0;
+    for (let i = 0; i < x.length; i++) { x[i] += y; const n = c * y - y1; y1 = y; y = n; }
+  }
   return x;
 }
 const mix = (len, ...parts) => { const out = zeros(len); for (const [x, g, at = 0] of parts) { const o = Math.round(at * SR); for (let i = 0; i < x.length && i + o < out.length; i++) out[i + o] += x[i] * g; } return out; };
