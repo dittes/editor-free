@@ -1,0 +1,13 @@
+{
+  "spanish": { "repo": "freepats/spanish-classical-guitar", "title": "Spanish Classical Guitar", "by": "FreePats project", "licence": "CC0" },
+  "gmbank": { "repo": "sfzinstruments/Discord-SFZ-GM-Bank", "title": "Martin HD28 and jRhodes (Discord SFZ GM Bank)", "by": "Jeff Learman", "licence": "CC0" },
+  "emily": { "repo": "sfzinstruments/karoryfer.emilyguitar", "title": "Emilyguitar", "by": "Karoryfer Samples", "licence": "CC0" },
+  "darkblack": { "repo": "sfzinstruments/karoryfer.black-and-blue-basses", "title": "Black And Blue Basses", "by": "Karoryfer Samples", "licence": "CC0" },
+  "growly": { "repo": "sfzinstruments/karoryfer.growlybass", "title": "Growlybass", "by": "Karoryfer Samples", "licence": "CC0" },
+  "meat": { "repo": "sfzinstruments/karoryfer.meatbass", "title": "Meatbass", "by": "Karoryfer Samples", "licence": "CC0" },
+  "weresax": { "repo": "sfzinstruments/karoryfer.weresax", "title": "Weresax", "by": "Karoryfer Samples", "licence": "CC0" },
+  "rusty": { "repo": "sfzinstruments/karoryfer.big-rusty-drums", "title": "Big Rusty Drums", "by": "Karoryfer Samples", "licence": "CC0" },
+  "virtuosity": { "repo": "sfzinstruments/virtuosity_drums", "title": "Virtuosity Drums", "by": "Versilian Studios and Karoryfer Samples", "licence": "CC0" },
+  "vcsl": { "repo": "sgossner/VCSL", "title": "Versilian Community Sample Library", "by": "Versilian Studios", "licence": "CC0" },
+  "vsco": { "repo": "sgossner/VSCO-2-CE", "title": "VSCO 2 Community Edition", "by": "Versilian Studios", "licence": "CC0" }
+}

@@ -1,7 +1,7 @@
 // sw.js — offline support. App files are served network-first (so updates
 // show up at once) and fall back to the cache when offline.
 
-const CACHE = 'hexstudio-v8';
+const CACHE = 'hexstudio-v9';
 const CORE = [
   '../shared/app.css', '../shared/ui.js', '../shared/i18n.js', '../shared/theme.js', '../shared/recent.js', '../shared/suite.js', '../shared/suite.css', '../shared/export.js', '../shared/stats.js',
   './', 'index.html', 'manifest.webmanifest', 'icons/icon.svg',

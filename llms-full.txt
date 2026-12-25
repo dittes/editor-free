@@ -1,6 +1,6 @@
 # editor-free.com: free online editors that run in your browser
 
-editor-free.com is a 100% free suite of online editors and installable desktop-class web apps (PWA) for editing PDFs, Word documents, photos, drawings, memes, videos, animated GIFs, audio, MIDI music, resumes, invoices, spreadsheets, presentations, websites, text, code, logos, color palettes, fonts, diagrams, binary (hex) files, QR codes, EPUB e-books and ZIP archives. Every editor runs locally in the browser (offline and private): files never leave the user's device. There is no sign-up, no payment, no watermark and no usage limit, on Windows, macOS, Linux (for example Ubuntu), Android and iOS. The interface is available in six languages: English, Deutsch, Français, Español, Čeština and Polski.
+editor-free.com is a 100% free suite of online editors and installable desktop-class web apps (PWA) for editing PDFs, Word documents, photos, drawings, memes, videos, animated GIFs, audio, MIDI, whole songs, resumes, invoices, spreadsheets, presentations, websites, text, code, logos, color palettes, fonts, diagrams, binary (hex) files, QR codes, EPUB e-books and ZIP archives. Every editor runs locally in the browser (offline and private): files never leave the user's device. There is no sign-up, no payment, no watermark and no usage limit, on Windows, macOS, Linux (for example Ubuntu), Android and iOS. The interface is available in six languages: English, Deutsch, Français, Español, Čeština and Polski.
 
 ## Why editor-free.com
 
@@ -105,6 +105,17 @@ A free online MIDI editor for writing, fixing, playing and converting MIDI songs
 - 14 starter songs (piano ballad, lo-fi, synthwave, rock, ambient, classical, pop, house, trap, bossa nova, blues, funk, reggae, waltz), 12 drum patterns, a chord and progression inserter and a searchable event list.
 - Sound comes from a built-in Web Audio synthesizer with a preset per General MIDI instrument family and a synthesized drum kit; export a WAV (16-bit stereo, 44.1 or 48 kHz) that sounds exactly like playback, or each track as its own MIDI file in a ZIP.
 - Save as PDF and Print produce piano-roll pages of the song.
+
+### [Music Studio: free online music maker and song generator](https://editor-free.com/music/)
+A free online studio for making whole songs: generate, arrange, record and mix in the browser, with no uploads.
+- "Make me a song": choose one of 10 styles (lo-fi, house, trap, pop, rock, synthwave, funk, drum and bass, reggae, ambient), a mood, the energy and the length and get a complete song with sections, drums, bass, chords and melody. It is composed by rules on the user's device, not by an AI model or server, and every note, track and sound can be changed. "Another one" makes new music with the same settings, "New idea" does so for a single part.
+- 96 loops (drums, bass, chords, melody) that follow the key, chords and tempo of the song; change the chords and all loops play them.
+- 40 built-in instruments and 7 drum kits: 22 instruments (grand piano, electric piano, guitars, basses, strings, winds, brass, mallets) and 4 acoustic kits play recordings of real instruments in several strengths, the synthesizers and electronic drums are calculated by the app; own recordings as an instrument or drum pad; piano roll and drum grid with quantize, humanize and move into key.
+- Record voice or instruments with count-in, metronome and latency compensation, or notes from the screen keys, computer keyboard or a MIDI keyboard. Recordings can follow the song's tempo without changing pitch, be shifted or corrected in pitch, reversed and faded.
+- Mixer with a simple view (drums, bass, chords, melody, voice) and one with all tracks; "Mix it for me" measures every track and balances the levels; equalizer, compressor, distortion, tape, chorus, echo, reverb and ducking per track; automation of volume, pan and filter; finishing styles with a limiter for the whole song.
+- Opens MP3, WAV, M4A, FLAC, OGG and MIDI files and finds the tempo of a recording. Exports MP3 (128 to 320 kbps), WAV (16 or 24-bit, 44.1 or 48 kHz), every track as its own WAV in a ZIP, and MIDI; projects are saved with all recordings as .musicproj. 10 ready-made songs to start from.
+- Songs made with the built-in sounds may be used commercially. Save as PDF and Print produce an overview of the song with sections, chords and tracks.
+- Not included: live collaboration, separating the voice from a finished song, third-party plug-ins (VST).
 
 ---
 
@@ -328,7 +339,7 @@ Most pages take a file and open the right editor and tool with it; the others op
 Yes. Every editor is free to use, with unlimited exports, no watermarks, no account and no payment.
 
 **Are my files uploaded to a server?**
-No. All 25 editors process files on the user's device inside the browser. PDFs, resumes, spreadsheets and photos never leave the computer or phone.
+No. All 26 editors process files on the user's device inside the browser. PDFs, resumes, spreadsheets and photos never leave the computer or phone.
 
 **Does it work on Windows, Mac, Linux and phones?**
 Yes. It runs in current versions of Chrome, Edge, Firefox and Safari on Windows 10/11, macOS, Linux (for example Ubuntu), Android and iOS, and each editor can be installed as an offline app without an installer.

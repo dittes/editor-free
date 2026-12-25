@@ -36,6 +36,7 @@ const SUITES = {
   logo: [`${node}/run.mjs $URL $OUT`, `${py}/verify.py $OUT`, `${node}/i18n.mjs $URL`],
   meme: [`${node}/run.mjs`, `${py}/verify.py $OUT`, `${node}/i18n.mjs`],
   midi: [`${node}/run.mjs $URL`],
+  music: [`${node}/run.mjs $URL $OUT`, `${py}/verify.py $OUT`, `${node}/i18n.mjs $URL`],
   pdf: [`${node}/run.mjs $URL`],
   photo: ['smoke', 't_core', 't_tools', 't_i18n', 't_mobile', 't_templates', 't_cutout'].map(t => `PHOTO_URL=$URL ${py}/${t}.py`),
   presentation: [`${node}/run.mjs $URL`],

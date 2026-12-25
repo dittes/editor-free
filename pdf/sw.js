@@ -2,7 +2,7 @@
 // show up at once) and fall back to the cache when offline. Large libraries
 // (OCR data, fonts) are cached the first time they are used.
 
-const CACHE = 'pdfstudio-v12';
+const CACHE = 'pdfstudio-v13';
 const CORE = [
   '../shared/app.css', '../shared/ui.js', '../shared/i18n.js', '../shared/theme.js', '../shared/recent.js', '../shared/suite.js', '../shared/suite.css', '../shared/export.js', '../shared/stats.js', '../shared/entry.js',
   './', 'index.html', 'manifest.webmanifest', 'icons/icon.svg',
