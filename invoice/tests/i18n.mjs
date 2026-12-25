@@ -46,6 +46,8 @@ async function check(lang) {
     await I.openFiles([new File(['x'], 'b.png', { type: 'image/png' }), new File(['x'], 'a.pdf'), new File(['%PDF-1.4 x'], 'a.pdf'), new File(['{'], 'a.json'), new File(['{}'], 'b.json'), new File(['<a/>'], 'a.xml'), new File(['<CrossIndustryDocument/>'], 'b.xml'), new File(['<a'], 'c.xml')]);
   });
   await shot('design');
+  await page.evaluate(() => { const I = invoiceStudio; I.actions.goTo({ sec: 'einv' }); }); await wait(150); await page.click('[data-eformat="pdf"]'); await wait(80); await page.click('[data-eformat="xrechnung"]'); await wait(150); await shot('einvoice');
+  await page.evaluate(() => { void invoiceStudio.actions.editNumbers(); }); await wait(300); await page.fill('[data-next="quote"]', 'x'); await page.evaluate(() => invoiceStudio.contacts.setNext('credit', 'K1')); await shot('numbers'); await page.fill('[data-next="quote"]', '1'); await page.evaluate(() => { localStorage['invoicestudio.numbers'] = JSON.stringify([{ key: 'invoice|Z9', id: 'other' }]); const n = document.querySelector('[data-next="invoice"]'); n.value = 'Z9'; n.dispatchEvent(new Event('input')); }); await page.evaluate(() => document.querySelector('.num-dialog .primary').click()); await wait(300);
   for (const n of [1, 2, 0]) { await page.locator('#rail button').nth(n).click(); await wait(120); await shot(`side-${n}`); }
   for (const f of ['zugferd', 'xrechnung', 'pdf']) { await page.evaluate(x => { void invoiceStudio.exportAs(x); }, f); await wait(900); await shot(`export-${f}`); await esc(); }
   // A foreign invoice with everything this app says about differences

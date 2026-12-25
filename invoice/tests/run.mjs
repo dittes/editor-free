@@ -125,6 +125,58 @@ async function origin() {
   await p.context().close();
 }
 
+// ─── Numbers count on from what you typed ───────────────────────────────────
+async function numbers() {
+  const p = await open(), y = new Date().getFullYear();
+  const no = async () => (await D(p)).meta.number, plus = async () => { await p.click('.tab-add'); await p.click('.dlg-footer .primary'); await wait(p, 400); return no(); };
+  const set = async (bind, v) => { await p.fill(`#inspector [data-bind="${bind}"]`, v); await p.keyboard.press('Tab'); await wait(p, 100); };
+  await p.click('.start-card >> nth=0'); await p.click('.dlg-footer .primary'); await wait(p, 400);
+  eq('first number', await no(), `INV-${y}-001`);
+  await set('meta.number', `INV-${y}-500`); ok('panel names the next number', (await p.locator('.num-next').innerText()).endsWith('\u2011501'));
+  eq('next invoice counts on without saving', await plus(), `INV-${y}-501`);
+  // On the page, with the number still being typed when the next invoice is made
+  await field(p, 'meta.number'); await p.keyboard.press('ControlOrMeta+a'); await p.keyboard.type('R-0099'); eq('own way of writing, typed on the page', await plus(), 'R-0100');
+  await p.evaluate(() => { const s = invoiceStudio.state; s.docs[0].change('x', d => { d.buyer.name = 'A'; }); }); eq('finishing an older one does not turn the count back', await plus(), 'R-0101');
+  // A corrected number is free again; undo takes the change back
+  await set('meta.number', 'R-0200'); await set('meta.number', 'R-0150'); eq('correcting a typo', await plus(), 'R-0151');
+  await set('meta.number', 'R-0900'); await p.keyboard.press('Escape'); await p.evaluate(() => { document.activeElement.blur(); invoiceStudio.undo(); }); await wait(p); eq('undo', [await no(), await plus()], ['R-0151', 'R-0152']);
+  // Letters only cannot count, the row goes on
+  await set('meta.number', 'ABC'); eq('letters only', await plus(), 'R-0152');
+  // Other kinds have their own row
+  await p.evaluate(() => { invoiceStudio.actions.setKind('quote'); }); await wait(p); eq('quote has its own row', await no(), `QU-${y}-001`); await p.evaluate(() => { invoiceStudio.actions.setKind('invoice'); }); await wait(p); eq('and back', await no(), 'R-0152');
+  // Saved numbers stay used
+  await save(p); await set('meta.number', 'R-0153'); await set('meta.number', 'R-0152'); ok('own saved number is no duplicate', !(await p.evaluate(() => invoiceStudio.findings(invoiceStudio.state.active).some(i => /already used/.test(i.text)))));
+  await wait(p, 1500); p.on('dialog', x => x.accept()); await p.reload(); await p.waitForSelector('.recent');
+  await p.click('.start-card >> nth=0'); await p.click('.dlg-footer .primary'); await wait(p, 400); eq('goes on after a reload', await no(), 'R-0153');
+  // The dialog
+  await p.click('.num-row .link-btn'); await p.waitForSelector('.num-dialog'); eq('dialog shows the next number', await p.inputValue('[data-next="invoice"]'), 'R-0154');
+  await p.fill('[data-next="invoice"]', 'abc'); await p.click('.num-dialog .primary'); ok('a number needs a digit', await p.locator('.num-dialog .field-hint.bad').count() === 1);
+  await p.fill('[data-next="invoice"]', '2025-07'); ok('preview', /2025-08|-01/.test(await p.locator('.num-dialog .field-hint').first().innerText()));
+  await p.fill('[data-next="invoice"]', 'X-41'); if (shots) await p.screenshot({ path: `${shots}/numbers.png` }); await p.click('.num-dialog .primary'); await wait(p);
+  eq('dialog sets the next number', [await plus(), await plus()], ['X-41', 'X-42']);
+  await set('buyer.name', 'B').catch(() => {}); await type(p, 'buyer.name', 'B'); eq('and counts on', await plus(), 'X-43');
+  // An example whose number you change counts too, an untouched one does not
+  await p.evaluate(() => { invoiceStudio.create({ sample: true }); }); await wait(p, 400); await type(p, 'buyer.name', 'C'); eq('example does not count', await plus(), 'X-44');
+  await p.evaluate(() => { invoiceStudio.create({ sample: true }); }); await wait(p, 400); await set('meta.number', 'X-70'); eq('changed example counts', await plus(), 'X-71');
+  eq('new year', await p.evaluate(async () => { const { nextNumber: n } = await import('./js/doc.js'); return [n('RE-2026-057', { year: 2027 }), n('RE-2026-057', { year: 2027, restart: false }), n('2026/9', { year: 2026 }), n('R99', { year: 2027 })]; }), ['RE-2027-001', 'RE-2027-058', '2026/10', 'R100']);
+  await p.context().close();
+}
+
+// ─── E-invoice is easy to find ──────────────────────────────────────────────
+async function einvoice() {
+  const p = await open({}, 'de');
+  eq('start cards', await p.locator('.start-card strong', { hasText: 'E-Rechnung (' }).allInnerTexts(), ['E-Rechnung (ZUGFeRD)', 'E-Rechnung (XRechnung)']);
+  await p.locator('.start-card', { hasText: 'XRechnung)' }).click(); await p.click('.dlg-footer .primary'); await wait(p, 500);
+  eq('card sets the format', (await D(p)).eformat, 'xrechnung'); eq('panel open', await p.locator('[data-eformat="xrechnung"]').getAttribute('aria-checked'), 'true'); ok('asks for the Leitweg-ID', await p.locator('.insp-body [data-bind="meta.buyerRef"]').isVisible());
+  ok('lists what is missing', await p.locator('.einv-status .chk-item').count() > 3); if (shots) await p.screenshot({ path: `${shots}/einvoice.png` });
+  await p.evaluate(() => { invoiceStudio.create({ sample: true }); invoiceStudio.actions.goTo({ sec: 'einv' }); }); await wait(p, 500); ok('ready', await p.locator('.einv-status .chk-fmt.ok').count() === 1);
+  await p.click('#toolbar [data-id="einvoice"]'); await p.waitForSelector('.exp-dialog'); eq('button opens ZUGFeRD', await p.locator('.exp-dialog .fmt-card[aria-checked="true"]').getAttribute('data-fmt'), 'zugferd'); await p.keyboard.press('Escape'); await wait(p, 250);
+  await p.click('[data-eformat="xrechnung"]'); await p.locator('.insp-body .btn.primary').click(); await p.waitForSelector('.exp-dialog'); eq('choice carries over', await p.locator('.exp-dialog .fmt-card[aria-checked="true"]').getAttribute('data-fmt'), 'xrechnung'); await p.keyboard.press('Escape'); await wait(p, 250);
+  await p.click('[data-eformat="pdf"]'); ok('Save without e-invoice when you want none', !(await save(p)).bytes.includes('factur-x')); await p.click('[data-eformat="zugferd"]'); ok('Save with it', (await save(p)).bytes.includes('factur-x'));
+  await p.evaluate(() => { invoiceStudio.actions.setKind('quote'); }); await wait(p); ok('not for quotes', await p.locator('#toolbar [data-id="einvoice"]').isDisabled() && !(await p.locator('[data-sec="einv"]').count()));
+  await p.context().close();
+}
+
 // ─── Hostile files, phone, service worker ───────────────────────────────────
 async function rest() {
   const p = await open();
@@ -141,7 +193,7 @@ async function rest() {
   ok('panel opens on a phone', await m.evaluate(() => document.body.classList.contains('insp-open') || !!document.querySelector('.inline-ed')));
   await m.context().close();
 }
-await Promise.all([desk, kinds, origin, rest].map(f => f().catch(e => ok(f.name, false, e.stack.slice(0, 600)))));
+await Promise.all([desk, kinds, origin, numbers, einvoice, rest].map(f => f().catch(e => ok(f.name, false, e.stack.slice(0, 600)))));
 await browser.close();
 console.log(`${n - bad} of ${n} checks passed`);
 process.exit(bad ? 1 : 0);

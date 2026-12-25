@@ -161,6 +161,30 @@ Total {sum}|Summe {sum}|Total {sum}|Total {sum}|Celkem {sum}|Razem {sum}
 Payment terms|Zahlungsbedingungen|Conditions de paiement|Condiciones de pago|Platební podmínky|Warunki płatności
 Invoice number|Rechnungsnummer|Numéro de facture|Número de factura|Číslo faktury|Numer faktury
 Period|Zeitraum|Période|Período|Období|Okres
+# E-invoice and numbers
+E-invoice|E-Rechnung|Facture électronique|Factura electrónica|E-faktura|E-faktura
+E-invoice (ZUGFeRD)|E-Rechnung (ZUGFeRD)|Facture électronique (ZUGFeRD)|Factura electrónica (ZUGFeRD)|E-faktura (ZUGFeRD)|E-faktura (ZUGFeRD)
+E-invoice (XRechnung)|E-Rechnung (XRechnung)|Facture électronique (XRechnung)|Factura electrónica (XRechnung)|E-faktura (XRechnung)|E-faktura (XRechnung)
+E-invoice (ZUGFeRD, PDF)…|E-Rechnung (ZUGFeRD, PDF)…|Facture électronique (ZUGFeRD, PDF)…|Factura electrónica (ZUGFeRD, PDF)…|E-faktura (ZUGFeRD, PDF)…|E-faktura (ZUGFeRD, PDF)…
+E-invoice (XRechnung, XML)…|E-Rechnung (XRechnung, XML)…|Facture électronique (XRechnung, XML)…|Factura electrónica (XRechnung, XML)…|E-faktura (XRechnung, XML)…|E-faktura (XRechnung, XML)…
+PDF without e-invoice|PDF ohne E-Rechnung|PDF sans facture électronique|PDF sin factura electrónica|PDF bez e-faktury|PDF bez e-faktury
+Change e-invoice format|Format der E-Rechnung ändern|Changer le format de la facture électronique|Cambiar formato de la factura electrónica|Změnit formát e-faktury|Zmień format e-faktury
+Export e-invoice…|E-Rechnung exportieren…|Exporter la facture électronique…|Exportar factura electrónica…|Exportovat e-fakturu…|Eksportuj e-fakturę…
+Export PDF…|PDF exportieren…|Exporter en PDF…|Exportar PDF…|Exportovat PDF…|Eksportuj PDF…
+None|Keine|Aucune|Ninguna|Žádná|Brak
+Invoice numbers…|Rechnungsnummern…|Numéros de facture…|Números de factura…|Čísla faktur…|Numery faktur…
+Invoice numbers|Rechnungsnummern|Numéros de facture|Números de factura|Čísla faktur|Numery faktur
+Next invoice: {no}|Nächste Rechnung: {no}|Prochaine facture : {no}|Próxima factura: {no}|Další faktura: {no}|Następna faktura: {no}
+Next quote: {no}|Nächstes Angebot: {no}|Prochain devis : {no}|Próximo presupuesto: {no}|Další nabídka: {no}|Następna oferta: {no}
+Next credit note: {no}|Nächste Rechnungskorrektur: {no}|Prochain avoir : {no}|Próxima rectificativa: {no}|Další dobropis: {no}|Następna korekta: {no}
+Change…|Ändern…|Modifier…|Cambiar…|Změnit…|Zmień…
+New documents get these numbers and count up from there. You can write them any way you like, for example 2026-0042 or R1001.|Neue Dokumente bekommen diese Nummern und zählen von dort aus weiter. Du kannst sie schreiben, wie du möchtest, zum Beispiel 2026-0042 oder R1001.|Les nouveaux documents reçoivent ces numéros et la suite continue à partir de là. Écrivez-les comme vous voulez, par exemple 2026-0042 ou R1001.|Los documentos nuevos reciben estos números y siguen contando a partir de ellos. Puedes escribirlos como quieras, por ejemplo 2026-0042 o R1001.|Nové dokumenty dostanou tato čísla a řada pokračuje od nich. Můžete je psát libovolně, například 2026-0042 nebo R1001.|Nowe dokumenty otrzymają te numery, a kolejne będą liczone od nich. Możesz je zapisać dowolnie, na przykład 2026-0042 lub R1001.
+The number has to contain a digit, so it can count up.|Die Nummer muss eine Ziffer enthalten, damit sie weiterzählen kann.|Le numéro doit contenir un chiffre pour pouvoir augmenter.|El número debe contener una cifra para poder seguir contando.|Číslo musí obsahovat číslici, aby se mohlo zvyšovat.|Numer musi zawierać cyfrę, aby można było liczyć dalej.
+This number is already used. The next free one is taken.|Diese Nummer ist schon vergeben. Es wird die nächste freie genommen.|Ce numéro est déjà utilisé. Le prochain numéro libre sera pris.|Este número ya está usado. Se tomará el siguiente libre.|Toto číslo je již použité. Použije se další volné.|Ten numer jest już użyty. Zostanie użyty następny wolny.
+Then {a}, {b} …|Danach {a}, {b} …|Puis {a}, {b} …|Después {a}, {b} …|Poté {a}, {b} …|Potem {a}, {b} …
+Start at 1 again each new year|Jedes Jahr wieder bei 1 beginnen|Recommencer à 1 chaque année|Empezar de nuevo en 1 cada año|Každý rok začít znovu od 1|Co roku zaczynaj znowu od 1
+Works when the number contains the year.|Das geht, wenn die Nummer das Jahr enthält.|Fonctionne si le numéro contient l’année.|Funciona si el número contiene el año.|Funguje, pokud číslo obsahuje rok.|Działa, gdy numer zawiera rok.
+Numbers saved|Nummern gespeichert|Numéros enregistrés|Números guardados|Čísla uložena|Zapisano numery
 # Contacts
 Customers|Kunden|Clients|Clientes|Zákazníci|Klienci
 Products and services|Produkte und Leistungen|Produits et prestations|Productos y servicios|Produkty a služby|Produkty i usługi
@@ -175,8 +199,6 @@ Load backup…|Sicherung laden…|Charger une sauvegarde…|Cargar copia…|Nač
 Saved only in this browser. Clearing its data deletes the lists, so keep a backup.|Nur in diesem Browser gespeichert. Wenn du seine Daten löschst, sind die Listen weg. Speichere daher eine Sicherung.|Enregistré uniquement dans ce navigateur. Effacer ses données supprime les listes : gardez une sauvegarde.|Guardado solo en este navegador. Si borras sus datos se pierden las listas, así que guarda una copia.|Uloženo pouze v tomto prohlížeči. Vymazáním jeho dat se seznamy smažou, proto si uložte zálohu.|Zapisane tylko w tej przeglądarce. Usunięcie jej danych kasuje listy, dlatego zachowaj kopię.
 # Export
 Export e-invoice|E-Rechnung exportieren|Exporter une facture électronique|Exportar factura electrónica|Exportovat elektronickou fakturu|Eksportuj e-fakturę
-ZUGFeRD (PDF with e-invoice)…|ZUGFeRD (PDF mit E-Rechnung)…|ZUGFeRD (PDF avec facture électronique)…|ZUGFeRD (PDF con factura electrónica)…|ZUGFeRD (PDF s elektronickou fakturou)…|ZUGFeRD (PDF z e-fakturą)…
-XRechnung (XML)…|XRechnung (XML)…|XRechnung (XML)…|XRechnung (XML)…|XRechnung (XML)…|XRechnung (XML)…
 PDF with the e-invoice inside. Readable for everyone, fits most companies.|PDF mit eingebetteter E-Rechnung. Für alle lesbar, passt für die meisten Firmen.|PDF contenant la facture électronique. Lisible par tous, convient à la plupart des entreprises.|PDF con la factura electrónica dentro. Lo puede leer cualquiera y sirve para la mayoría de las empresas.|PDF s vloženou elektronickou fakturou. Přečte ho každý, hodí se pro většinu firem.|PDF z e-fakturą w środku. Czytelny dla każdego, pasuje większości firm.
 XML file without a page to look at. For public authorities in Germany.|XML-Datei ohne sichtbare Seite. Für Behörden in Deutschland.|Fichier XML sans page à regarder. Pour les administrations en Allemagne.|Archivo XML sin página visible. Para organismos públicos en Alemania.|Soubor XML bez viditelné stránky. Pro úřady v Německu.|Plik XML bez widocznej strony. Dla urzędów w Niemczech.
 Only the page, no e-invoice.|Nur die Seite, keine E-Rechnung.|La page seule, sans facture électronique.|Solo la página, sin factura electrónica.|Pouze stránka, bez elektronické faktury.|Tylko strona, bez e-faktury.
