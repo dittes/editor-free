@@ -3,7 +3,7 @@
 // (HEIC decoder) are cached the first time they are used. The AI models are kept by
 // js/ai.js in a cache of their own, so a new version of the app does not load them again.
 
-const CACHE = 'photostudio-v8';
+const CACHE = 'photostudio-v9';
 const CORE = [
   '../shared/app.css', '../shared/ui.js', '../shared/i18n.js', '../shared/theme.js', '../shared/recent.js', '../shared/suite.js', '../shared/suite.css', '../shared/export.js', '../shared/stats.js', '../shared/entry.js',
   './', 'index.html', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png',

@@ -1,0 +1,13 @@
+/* Music Studio: accent colours over the shared design system (../../shared/app.css). */
+:root {
+  --accent: #9333ea;
+  --accent-hover: #7e22ce;
+  --accent-soft: rgba(147, 51, 234, .12);
+  --accent-text: #7e22ce;
+}
+[data-theme="dark"] {
+  --accent: #a855f7;
+  --accent-hover: #c084fc;
+  --accent-soft: rgba(168, 85, 247, .2);
+  --accent-text: #d8b4fe;
+}
