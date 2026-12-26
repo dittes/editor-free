@@ -12,7 +12,7 @@ Everything runs in the browser; the app uses the shared shell in `/shared/`.
 | `js/eimport.js` | Opens own PDFs, ZUGFeRD PDFs, XRechnung files and JSON |
 | `js/check.js` | What is missing by law, for e-invoices and for XRechnung |
 | `js/ops.js` | PDF/A-3 writer with the attachments `factur-x.xml` and `invoice-studio.json` |
-| `js/contacts.js` | Company, customers, products and used numbers (localStorage) |
+| `js/contacts.js` | Company, customers, products and the number sequences (localStorage) |
 | `js/labels.js` | Words printed on documents, units, countries, number formats |
 | `js/giro.js` | Payment QR code (EPC069-12) |
 
@@ -20,6 +20,13 @@ Everything runs in the browser; the app uses the shared shell in `/shared/`.
 
 - XRechnung 3.0.x. Version 4.0 is expected for 2027: the identifier is `XRECHNUNG` in `einvoice.js`.
 - ZUGFeRD 2.x / Factur-X 1.x, profile EN 16931. Files stay valid under ZUGFeRD 2.6.
+
+## Numbers
+
+- Invoices, quotes and credit notes each have their own row. The next number continues from the one set last, on the page, in the panel or under Document › Invoice numbers.
+- A number counts as soon as the document has a customer, an item or a number you typed. Until it is saved, exported or printed it is a draft: changing the number or removing the document from the recent list frees it.
+- Numbers of opened invoices from others and of untouched examples do not count.
+- With the year in the number, the count starts at 1 again each year; this can be switched off.
 
 ## Limits
 

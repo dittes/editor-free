@@ -9,6 +9,8 @@ import { word, dateText, today, addDays, daysBetween, money, num, parseNum, plai
 import { TAX_MODES, totals } from './calc.js';
 
 export const uid = () => Math.random().toString(36).slice(2, 10);
+/** What the recipient should get: a PDF with the e-invoice inside, the XML file or only the page. */
+export const EFORMATS = ['zugferd', 'xrechnung', 'pdf'];
 export const KINDS = { invoice: 'Invoice', quote: 'Quote', credit: 'Credit note' };
 
 const PARTY = { name: '', contact: '', street: '', line2: '', zip: '', city: '', country: 'DE', vatId: '', email: '' };
@@ -41,7 +43,7 @@ export function blankData(kind = 'invoice', { seller = null, lang = LANG, templa
   const s = { ...SELLER, ...(seller?.party || {}) };
   const vat = DEFAULT_VAT[s.country] ?? 19;
   return {
-    version: 1, docId: uid(), kind, lang, currency: seller?.currency || (s.country === 'CH' ? 'CHF' : 'EUR'),
+    version: 1, docId: uid(), kind, eformat: 'zugferd', lang, currency: seller?.currency || (s.country === 'CH' ? 'CHF' : 'EUR'),
     seller: s, buyer: { ...BUYER, country: s.country || 'DE' }, logo: seller?.logo || '',
     meta: { ...META, date, deliveryMode: kind === 'quote' ? 'none' : 'date', delivery: date, due: kind === 'invoice' ? addDays(date, seller?.days ?? 14) : '', valid: kind === 'quote' ? addDays(date, 30) : '' },
     items: [newItem({ vat })],
@@ -57,11 +59,11 @@ const str = o => { for (const k of Object.keys(o)) if (o[k] === null || o[k] ===
 const finite = v => (Number.isFinite(+v) ? +v : 0);
 
 /** Where a document came from, kept with it so that reopening never loses it:
-    { type: 'sample' | 'import', name, notes, derived } or null for the user's own. */
+    { type: 'sample' | 'import', name, notes, derived, number } or null for the user's own. */
 function originOf(o) {
   if (!['sample', 'import'].includes(o?.type)) return null;
   const notes = (Array.isArray(o.notes) ? o.notes : []).filter(n => Array.isArray(n) && typeof n[0] === 'string').map(([k, p]) => (p && typeof p === 'object' ? [k, p] : [k]));
-  return { type: o.type, name: String(o.name || ''), notes, derived: !!o.derived };
+  return { type: o.type, name: String(o.name || ''), notes, derived: !!o.derived, ...(typeof o.number === 'string' ? { number: o.number } : {}) };
 }
 
 /** Bring older, foreign or damaged data into the current shape. */
@@ -71,6 +73,7 @@ export function normalize(raw) {
   d.docId = /^\w{4,40}$/.test(d.docId) ? d.docId : uid();   // stays the same when the file is opened again
   d.origin = originOf(d.origin);
   if (!KINDS[d.kind]) d.kind = 'invoice';
+  if (!EFORMATS.includes(d.eformat)) d.eformat = 'zugferd';
   if (!/^(de|en|fr|es|cs|pl)$/.test(d.lang)) d.lang = LANG;
   if (!/^[A-Z]{3}$/.test(d.currency)) d.currency = 'EUR';
   const text = (base, o) => { const out = str({ ...base, ...(o && typeof o === 'object' ? o : {}) }); for (const k of Object.keys(base)) if (typeof base[k] === 'string') out[k] = String(out[k]); return out; };
@@ -129,13 +132,14 @@ export function defaultName(data) {
   return [word(data.lang, data.kind), data.meta.number, data.buyer.name].filter(Boolean).join(' ').replace(/[\\/:*?"<>|\n]+/g, '-').slice(0, 90);
 }
 
-/** RE-2026-009 → RE-2026-010; a new year restarts the count. */
-export function nextNumber(last, year = new Date().getFullYear()) {
+/** RE-2026-009 → RE-2026-010; a new year is written into the number and restarts the count. */
+export function nextNumber(last, { restart = true, year = new Date().getFullYear() } = {}) {
   const m = /^(.*?)(\d+)(\D*)$/s.exec(last || '');
   if (!m) return '';
   const old = /(^|\D)(20\d\d)(?=\D)/.exec(m[1]);
-  if (old && +old[2] < year) return `${m[1].replace(old[0], `${old[1]}${year}`)}${'1'.padStart(m[2].length, '0')}${m[3]}`;
-  return `${m[1]}${String(BigInt(m[2]) + 1n).padStart(m[2].length, '0')}${m[3]}`;
+  const turn = old && +old[2] < year;
+  if (turn && restart) return `${m[1].replace(old[0], `${old[1]}${year}`)}${'1'.padStart(m[2].length, '0')}${m[3]}`;
+  return `${turn ? m[1].replace(old[0], `${old[1]}${year}`) : m[1]}${String(BigInt(m[2]) + 1n).padStart(m[2].length, '0')}${m[3]}`;
 }
 const PREFIX = { invoice: { de: 'RE', en: 'INV', fr: 'FA', es: 'F', cs: 'FA', pl: 'FV' }, quote: { de: 'AN', en: 'QU', fr: 'DE', es: 'P', cs: 'NA', pl: 'OF' }, credit: { de: 'RK', en: 'CN', fr: 'AV', es: 'R', cs: 'DO', pl: 'KO' } };
 export const firstNumber = (kind, lang) => `${PREFIX[kind][lang] || PREFIX[kind].en}-${new Date().getFullYear()}-001`;
@@ -156,6 +160,8 @@ export class InvoiceDoc extends EventTarget {
     this.savedSnap = this.snapshot();
     this.dirty = false;
     this.recentId = null;
+    this.startNo = this.data.meta.number;
+    this.suggested = new Set();   // numbers the app chose, kept outside undo so that undo can't make them yours
   }
 
   get kind() { return this.data.kind; }
@@ -164,6 +170,9 @@ export class InvoiceDoc extends EventTarget {
   get ownSeller() { return !this.data.origin; }
   /** Does the number come from the user's own sequence? Also in a copy of an opened invoice. */
   get ownNumber() { return !this.data.origin || (this.data.origin.type === 'import' && this.data.origin.derived); }
+  /** Did you type another number since the document was opened? */
+  get numberChanged() { return this.data.meta.number !== this.startNo && !this.numberSuggested; }
+  get numberSuggested() { return this.suggested.has(this.data.meta.number); }
   get canUndo() { return this.undoStack.length > 0; }
   get canRedo() { return this.redoStack.length > 0; }
   snapshot() { return JSON.stringify(this.data); }
