@@ -5,7 +5,7 @@
 import { emit } from './store.js';
 import { audioContext } from './lib.js';
 import { mtof, clamp, db2lin } from './theory.js';
-import { drumBuffer, nearestPad, kitById, EXTRA_PADS } from './kits.js';
+import { drumBuffer, nearestPad, kitById } from './kits.js';
 import { instrumentById, noteBuffer, isReady, REC_LEVEL } from './instruments.js';
 import { loadPack, loadedPack, pickNote, pickHit, soundOf, unpackAll } from './samples.js';
 import { Strip, Rooms, Master, filterHz } from './effects.js';
@@ -23,10 +23,10 @@ function noiseBuffer(ctx) {
 }
 const velGain = v => (clamp(v, 1, 127) / 100) ** 1.5;
 
-/** The recording an instrument plays a note with: { of, zone, layered, sound }, or null if there is none or it is not loaded. */
+/** The sound from a pack that an instrument plays a note with: { of, zone, layered, sound }, or null if it is not loaded. */
 function recording(inst, tr, p, v) {
   const of = inst.rec; if (!of) return null;
-  const pitch = clamp(p + (tr.sound?.octave || 0) * 12, 0, 127), zone = pickNote(of.pack, pitch, of.hard ? of.hard(v) : v), sound = zone && soundOf(zone);
+  const pitch = clamp(p + (tr.sound?.octave || 0) * 12, 0, 127), zone = pickNote(of.pack, pitch, v), sound = zone && soundOf(zone);
   return sound ? { of, zone, sound, layered: loadedPack(of.pack).some(z => z.p === zone.p && z !== zone) } : null;
 }
 
@@ -44,13 +44,13 @@ export function playNote(ctx, dest, tr, { p, v = 100, when = ctx.currentTime, du
 
   if (rec) {
     const { of, zone, layered, sound } = rec, rate = 2 ** ((pitch - zone.p) / 12);
-    // One recording for all strengths: softer notes are made duller. The tone control works on all.
+    // One sound for all strengths: softer notes are made duller. The tone control works on all.
     const open = 700 * (18000 / 700) ** clamp(1 - (layered ? 0 : .45 * (1 - v / 127)) + tone * .5, 0, 1); if (open < 17000) chain(filter('lowpass', open, .5)); else if (tone > 0) chain(filter('highshelf', 3000, .7)).gain.value = tone * 9;
-    for (const [type, f, db] of of.tone || []) { const b = chain(filter(type, f, .6)); if (db) b.gain.value = db; }
+    // A filter that opens and closes with the tempo
+    if (of.wobble) { const b = chain(filter('lowpass', of.wobble, 4)), o = ctx.createOscillator(), a = ctx.createGain(); o.frequency.value = song ? 2 / song.spb : 3; a.gain.value = of.wobble * .7; o.connect(a); a.connect(b.frequency); o.start(when); srcs.push(o); }
     const s = ctx.createBufferSource(); s.buffer = sound.buffer; s.playbackRate.value = rate; s.connect(head);
     if (sound.loop) { s.loop = true; [s.loopStart, s.loopEnd] = sound.loop; } else natural = (sound.buffer.duration - sound.start) / rate;
-    s.start(when, sound.start); srcs.push(s); amp = [Math.max(.0015, (of.attack || 0) + att), 1, 1, rel];
-    if (of.vibrato) { const o = ctx.createOscillator(), a = ctx.createGain(); o.frequency.value = of.vibrato[0]; a.gain.setValueAtTime(0, when + .25); a.gain.linearRampToValueAtTime(rate * of.vibrato[1] * .000578, when + .7); o.connect(a); a.connect(s.playbackRate); o.start(when); srcs.push(o); }
+    s.start(when, sound.start); srcs.push(s); amp = [Math.max(.0015, att), 1, 1, rel];
   } else if (inst.sampler || inst.make) {
     let buffer, rate;
     if (inst.sampler) {
@@ -91,7 +91,7 @@ export function playNote(ctx, dest, tr, { p, v = 100, when = ctx.currentTime, du
   g.setValueAtTime(0, when); g.linearRampToValueAtTime(peak, when + a);
   if (s < 1) g.setTargetAtTime(peak * s, when + a, d / 3);
   const stop = t => { for (const x of srcs) { try { x.stop(t); } catch { /* already over */ } } };
-  (rec ? srcs[0] : srcs.find(x => x instanceof OscillatorNode) || srcs[0]).onended = () => out.disconnect();
+  (rec ? srcs.at(-1) : srcs.find(x => x instanceof OscillatorNode) || srcs[0]).onended = () => out.disconnect();
   const release = t => { t = Math.max(t, when + Math.min(a, .01)); g.cancelScheduledValues(t); g.setValueAtTime(at(t), t); g.setTargetAtTime(0, t, Math.max(.004, r / 4)); const e = Math.min(t + r * 2 + .05, when + natural + .05); stop(e); return e; };
   const kill = t => { g.cancelScheduledValues(t); g.setTargetAtTime(0, t, .006); stop(Math.max(t, when) + .05); };
   const voice = { release, kill, end: Infinity };
@@ -101,11 +101,11 @@ export function playNote(ctx, dest, tr, { p, v = 100, when = ctx.currentTime, du
 
 /** Measured corrections in dB that make the kits equally loud. */
 const KIT_LEVEL = { studio: 4, rock: 1, boom: -.7, club: .4, lofi: 3, electro: -1.5, brush: 4.3 };
-/** The balance of the recorded drums inside a kit, and of the recorded kits among each other, in dB. */
-const PAD_LEVEL = { 36: 16, 38: 10, 39: 7, 37: 5, 42: 6, 46: 8, 70: 6, 45: 12, 47: 12, 50: 12, 63: 9, 56: 3, 51: 7, 49: 11 }, REC_KIT_LEVEL = { studio: 0.5, rock: -0.3, lofi: -1, brush: 1.9, boom: -1, club: -1, electro: -3 };
+/** The balance of the drums from packs inside a kit, and of those kits among each other, in dB. */
+const PAD_LEVEL = { 36: 16, 38: 10, 39: 7, 37: 5, 42: 6, 46: 8, 70: 6, 45: 12, 47: 12, 50: 12, 63: 9, 56: 3, 51: 7, 49: 11 }, REC_KIT_LEVEL = { studio: 2.9, rock: -0.3, boom: 1.6, club: 2.5, lofi: 1.9, electro: -1.1, brush: 1.9 };
 let liveTurn = 0;
-/** The recorded hit for a drum, or null for calculated drums. */
-function drumHit(tr, key, v, turn) { const kit = kitById(tr.kit), id = kit.pack || (kit.extras && EXTRA_PADS.includes(key) ? 'kit-extras' : null); return id && pickHit(id, key, v, turn); }
+/** The hit from a pack for a drum, or null if it is not loaded. */
+function drumHit(tr, key, v, turn) { return pickHit(kitById(tr.kit).pack, key, v, turn); }
 export function playDrum(ctx, dest, tr, { p, v = 100, when = ctx.currentTime, dur = null, song = null, turn = liveTurn++ }) {
   const key = nearestPad(p), own = tr.pads?.[key], src = own && song?.sources.get(own.sourceId);
   const hit = !src && drumHit(tr, key, v, turn), rec = hit && soundOf(hit), s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = src ? src.buffer : rec ? rec.buffer : drumBuffer(tr.kit, key);
@@ -168,7 +168,7 @@ export async function buildEvents(song, only = null) {
     if (tr.kind === 'drums') {
       // A closed hi-hat cuts off an open one
       mine.sort((x, y) => x.b - y.b);
-      // Each hit of a drum uses another recording than the one before, the same in playback and export
+      // Each hit of a drum uses another sound than the one before, the same in playback and export
       const count = {}; for (const x of mine) x.turn = count[x.p] = (count[x.p] ?? -1) + 1;
       mine.forEach((x, i) => { x.d = null; if (x.p === 46) { const next = mine.slice(i + 1).find(y => [42, 44, 46].includes(y.p) && y.b > x.b + .01); if (next) x.cut = next.b - x.b; } });
     }
@@ -255,10 +255,10 @@ function startEvent(ctx, mixer, song, ev, t, skip, maxBeats) {
   return { end: t + len, release() {}, kill: at => { g.gain.cancelScheduledValues(at); g.gain.setTargetAtTime(0, at, .006); try { s.stop(Math.max(at, t) + .05); } catch { /* over */ } } };
 }
 
-const packsOf = tr => { if (tr.kind === 'drums') { const k = kitById(tr.kit); return k.pack || (k.extras ? 'kit-extras' : null); } return tr.kind === 'inst' ? instrumentById(tr.inst).rec?.pack : null; };
+const packsOf = tr => { if (tr.kind === 'drums') return kitById(tr.kit).pack; return tr.kind === 'inst' ? instrumentById(tr.inst).rec?.pack : null; };
 function zoneFor(tr, p, v, turn = 0) {
   if (tr.kind === 'drums') return tr.pads?.[nearestPad(p)] ? null : drumHit(tr, nearestPad(p), v, turn);
-  const of = instrumentById(tr.inst).rec; return of ? pickNote(of.pack, clamp(p + (tr.sound?.octave || 0) * 12, 0, 127), of.hard ? of.hard(v) : v) : null;
+  const of = instrumentById(tr.inst).rec; return of ? pickNote(of.pack, clamp(p + (tr.sound?.octave || 0) * 12, 0, 127), v) : null;
 }
 /** Gets a track's sound ready for playing by hand: the notes in the middle, or every drum. */
 export async function prepareTrack(tr) {
@@ -266,7 +266,7 @@ export async function prepareTrack(tr) {
   if (tr.kind === 'drums') await unpackAll(loadedPack(id)); else await unpackAll(Array.from({ length: 13 }, (_, i) => zoneFor(tr, 36 + i * 3 + (instrumentById(tr.inst).group === 2 ? -12 : 12), 100)));
 }
 
-/** Loads the recordings and calculates the notes a song needs, in small portions so the page stays responsive. */
+/** Loads the packs and calculates the notes a song needs, in small portions so the page stays responsive. */
 export async function warmUp(events, onProgress) {
   const played = events.filter(e => e.p !== undefined); await Promise.all([...new Set(played.map(e => packsOf(e.tr)).filter(Boolean))].map(loadPack));
   await unpackAll(played.map(e => zoneFor(e.tr, e.p, e.v, e.turn)), onProgress);
@@ -385,7 +385,7 @@ export class Player {
     this.ready(); this.noteOff(id); this.waiting.add(id); await this.fetchSound(tr, p, v); if (!this.waiting.delete(id)) return;   // let go before the sound was there
     const x = playFor(this.ctx, this.mixer.strip(tr).in, tr, { p, v, when: this.ctx.currentTime + .004, song: this.song }); if (x) this.held.set(id, x);
   }
-  /** Waits only if the recording for this note has not been unpacked yet. */
+  /** Waits only if the sound for this note has not been unpacked yet. */
   async fetchSound(tr, p, v) { const id = packsOf(tr); if (!id) return; if (!loadedPack(id)) await loadPack(id); const z = zoneFor(tr, p, v, liveTurn); if (z && !soundOf(z)) await unpackAll([z]); }
   noteOff(id) { this.waiting.delete(id); const v = this.held.get(id); if (v) { this.held.delete(id); v.release(this.ctx.currentTime + .005); } }
   allOff() { for (const id of [...this.held.keys()]) this.noteOff(id); }
