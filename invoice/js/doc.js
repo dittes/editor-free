@@ -59,11 +59,11 @@ const str = o => { for (const k of Object.keys(o)) if (o[k] === null || o[k] ===
 const finite = v => (Number.isFinite(+v) ? +v : 0);
 
 /** Where a document came from, kept with it so that reopening never loses it:
-    { type: 'sample' | 'import', name, notes, derived } or null for the user's own. */
+    { type: 'sample' | 'import', name, notes, derived, number } or null for the user's own. */
 function originOf(o) {
   if (!['sample', 'import'].includes(o?.type)) return null;
   const notes = (Array.isArray(o.notes) ? o.notes : []).filter(n => Array.isArray(n) && typeof n[0] === 'string').map(([k, p]) => (p && typeof p === 'object' ? [k, p] : [k]));
-  return { type: o.type, name: String(o.name || ''), notes, derived: !!o.derived };
+  return { type: o.type, name: String(o.name || ''), notes, derived: !!o.derived, ...(typeof o.number === 'string' ? { number: o.number } : {}) };
 }
 
 /** Bring older, foreign or damaged data into the current shape. */
@@ -161,7 +161,7 @@ export class InvoiceDoc extends EventTarget {
     this.dirty = false;
     this.recentId = null;
     this.startNo = this.data.meta.number;
-    this.autoNo = null;   // the number the app suggested
+    this.suggested = new Set();   // numbers the app chose, kept outside undo so that undo can't make them yours
   }
 
   get kind() { return this.data.kind; }
@@ -171,7 +171,8 @@ export class InvoiceDoc extends EventTarget {
   /** Does the number come from the user's own sequence? Also in a copy of an opened invoice. */
   get ownNumber() { return !this.data.origin || (this.data.origin.type === 'import' && this.data.origin.derived); }
   /** Did you type another number since the document was opened? */
-  get numberChanged() { return this.data.meta.number !== this.startNo && this.data.meta.number !== this.autoNo; }
+  get numberChanged() { return this.data.meta.number !== this.startNo && !this.numberSuggested; }
+  get numberSuggested() { return this.suggested.has(this.data.meta.number); }
   get canUndo() { return this.undoStack.length > 0; }
   get canRedo() { return this.redoStack.length > 0; }
   snapshot() { return JSON.stringify(this.data); }

@@ -166,10 +166,10 @@ function create({ kind = 'invoice', templateId = null, sample = false, lang = LA
     data.meta.number = contacts.suggestNumber(kind, lang, state.docs);
     if (co?.style && co.style.template !== tpl) { const tp = template(tpl); Object.assign(data.style, { template: tp.id, font: tp.font, accent: tp.accent, size: tp.size }); }
   }
-  if (sample) data.origin = { type: 'sample' };
+  if (sample) data.origin = { type: 'sample', number: data.meta.number };
   if (format) data.eformat = format;
   const doc = new InvoiceDoc(data);
-  if (!sample) doc.autoNo = data.meta.number;
+  if (!sample) doc.suggested.add(data.meta.number);
   addDoc(doc);
   if (format && kind !== 'quote') select('einv');
   return doc;
@@ -197,8 +197,9 @@ function derive(kind) {
   d.meta.number = contacts.suggestNumber(kind, d.lang, state.docs);
   if (was !== kind) { d.text.title = ''; d.text.terms = ''; if (Object.values(words[`intro_${was}`]).includes(d.text.intro)) d.text.intro = words[`intro_${kind}`][d.lang]; }
   d.items.forEach(i => { i.id = uid(); });
+  if (d.origin?.type === 'sample') d.origin.number = d.meta.number;
   const doc = new InvoiceDoc(d);
-  doc.autoNo = d.meta.number;
+  doc.suggested.add(d.meta.number);
   addDoc(doc);
   doc.savedSnap = ''; doc.emitChange({});
   toast(t({ invoice: 'Invoice created', quote: 'Quote created', credit: 'Credit note created' }[kind]), { kind: 'success' });
@@ -367,7 +368,7 @@ Object.assign(actions, {
       if (Object.values(words[`intro_${was}`]).includes(d.text.intro)) d.text.intro = words[`intro_${kind}`][d.lang];
       d.kind = kind;
       if (was === 'quote' && d.meta.deliveryMode === 'none') Object.assign(d.meta, { deliveryMode: 'date', delivery: d.meta.date || today() });
-      if (!d.meta.number || auto) { d.meta.number = contacts.suggestNumber(kind, d.lang, state.docs.filter(x => x !== doc)); doc.autoNo = d.meta.number; }
+      if (!d.meta.number || auto) { d.meta.number = contacts.suggestNumber(kind, d.lang, state.docs.filter(x => x !== doc)); doc.suggested.add(d.meta.number); }
       if (kind === 'invoice' && !d.meta.due) d.meta.due = addDays(d.meta.date || today(), 14);
       if (kind === 'quote' && !d.meta.valid) d.meta.valid = addDays(d.meta.date || today(), 30);
     });

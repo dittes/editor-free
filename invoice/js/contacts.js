@@ -69,9 +69,10 @@ export function trackNumber(doc, { sent = false } = {}) {
   const { kind, data } = doc, no = data.meta.number.trim(), id = data.docId, key = keyOf(kind, no);
   let all = used();
   const draft = all.find(x => x.id === id && x.draft);
-  const own = doc.ownNumber || (data.origin?.type === 'sample' && (doc.numberChanged || draft));
-  if (!own) return;
-  const inUse = no && (sent || doc.numberChanged || data.buyer.name.trim() || data.items.some(i => i.name.trim()));
+  // An example counts only with another number than the one it came with
+  const own = doc.ownNumber || (data.origin?.type === 'sample' && no !== (data.origin.number ?? doc.startNo));
+  if (!own && !draft) return;
+  const inUse = own && no && (sent || doc.numberChanged || data.buyer.name.trim() || data.items.some(i => i.name.trim()));
   if (draft && draft.key === key && inUse) { if (sent) prefs('numbers', all.map(x => (x === draft ? { key, id } : x))); return; }
   if (draft) all = release(all, draft);
   if (inUse && !all.some(x => x.key === key)) {
@@ -87,7 +88,7 @@ export function trackNumber(doc, { sent = false } = {}) {
 /** The number of a deleted draft can be used again. */
 export function releaseDraft(docId) { const all = used(), x = all.find(e => e.id === docId && e.draft); if (x) prefs('numbers', release(all, x)); }
 /** Did the app choose the number of this document? */
-export const autoNumber = doc => doc.data.meta.number === doc.autoNo || !!used().find(x => x.id === doc.data.docId && x.draft && x.auto && x.key === keyOf(doc.kind, doc.data.meta.number.trim()));
+export const autoNumber = doc => doc.numberSuggested || !!used().find(x => x.id === doc.data.docId && x.draft && x.auto && x.key === keyOf(doc.kind, doc.data.meta.number.trim()));
 
 export const isUsed = (kind, no) => used().some(x => x.key === keyOf(kind, no.trim()));
 /** True when another document has the same number. */
