@@ -50,10 +50,10 @@ export const MASTER_DEFAULTS = { vol: 0, style: 'natural', space: 1 };   // spac
 /** Finishing for the whole song. gain is how much louder the mix is pushed into the limiter. */
 export const MASTER_STYLES = {
   off: { name: 'Off', gain: 0 },
-  natural: { name: 'Natural', low: .5, mid: 0, high: 1, comp: [-16, 1.8], gain: 1.5 },
+  natural: { name: 'Natural', low: .5, mid: -.5, high: 2.5, comp: [-16, 1.8], gain: 1.5 },
   warm: { name: 'Warm', low: 2.5, mid: .5, high: -1.5, comp: [-18, 2], gain: 2 },
-  bright: { name: 'Bright', low: .5, mid: -1, high: 3.5, comp: [-18, 2], gain: 2 },
-  loud: { name: 'Loud', low: 1.5, mid: -.5, high: 2, comp: [-22, 3.2], gain: 5 },
+  bright: { name: 'Bright', low: .5, mid: -1, high: 4.5, comp: [-18, 2], gain: 2 },
+  loud: { name: 'Loud', low: 1.5, mid: -.5, high: 3, comp: [-22, 3.2], gain: 5 },
 };
 
 // ─── Reverb rooms ─────────────────────────────────────────────────────────────
@@ -178,7 +178,7 @@ export class Master {
     this.in.gain.cancelScheduledValues(0); this.in.gain.value = .8;
     let last = this.in; const add = x => { last.connect(x); last = x; this.nodes.push(x); return x; };
     const eq = (type, f, gain) => { if (!gain) return; const x = add(ctx.createBiquadFilter()); x.type = type; x.frequency.value = f; x.gain.value = gain; x.Q.value = .7; };
-    eq('lowshelf', 110, s.low); eq('peaking', 900, s.mid); eq('highshelf', 7000, s.high);
+    eq('lowshelf', 110, s.low); eq('peaking', 900, s.mid); eq('highshelf', 4500, s.high);
     if (s.comp) { const c = add(ctx.createDynamicsCompressor()); c.threshold.value = s.comp[0]; c.ratio.value = s.comp[1]; c.knee.value = 14; c.attack.value = .02; c.release.value = .22; }
     const push = add(ctx.createGain()); push.gain.value = db2lin(s.gain);
     // The limiter: the browser's compressor adds its own make-up gain, taken off again behind it

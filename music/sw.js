@@ -2,7 +2,8 @@
 // show up at once) and fall back to the cache when offline. Vendored libraries
 // are cached the first time they are used.
 
-const CACHE = 'musicstudio-v1';
+const CACHE = 'musicstudio-v2';
+const SOUNDS = 'musicsounds-2';   // the first set was replaced as a whole
 const CORE = [
   '../shared/app.css', '../shared/ui.js', '../shared/i18n.js', '../shared/theme.js', '../shared/recent.js', '../shared/suite.js', '../shared/suite.css', '../shared/export.js', '../shared/stats.js',
   './', 'index.html', 'manifest.webmanifest', 'icons/icon.svg',
@@ -21,7 +22,7 @@ self.addEventListener('install', e => {
 });
 
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('musicstudio-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('musicstudio-') && k !== CACHE || k.startsWith('musicsounds') && k !== SOUNDS).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
 self.addEventListener('fetch', e => {
@@ -29,8 +30,8 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
   const isVendor = url.pathname.includes('/vendor/'), isSound = url.pathname.endsWith('.pack');
   e.respondWith((async () => {
-    // Recorded instruments are large: kept apart so that an update of the app does not fetch them again
-    const cache = await caches.open(isSound ? 'musicsounds' : CACHE);
+    // The sounds are large: kept apart so that an update of the app does not fetch them again
+    const cache = await caches.open(isSound ? SOUNDS : CACHE);
     if (isVendor || isSound) {
       const hit = await cache.match(e.request);
       if (hit) return hit;

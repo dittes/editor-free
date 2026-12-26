@@ -99,21 +99,22 @@ await section('edit', {}, async (page, E, clean) => {
     const b = await vol(), r = await E(async () => { const m = musicStudio, s = m.state.active, tr = s.tracks[0], w = ms => new Promise(f => setTimeout(f, ms)); s.change('Effect', () => { tr.fx.reverb.on = true; }); await w(100); const quiet = window.starts; s.change('Notes', () => { s.clips[0].notes.push({ id: 'x', b: 1.1, d: .5, p: 36, v: 90 }); }); await w(400); const { player: p } = m, out = [quiet, window.starts, p.playing]; delete p.startAt; p.stop(); return out; });
     assert(a !== b, `the fader did not move: ${a} ${b}`); assert(r[0] === 0 && r[1] === 1 && r[2], JSON.stringify(r)); return r;
   });
-  await step('recorded instruments are loaded, in tune and hold long notes', async () => {
+  await step('all instruments are loaded, in tune and hold long notes', async () => {
     const r = await E(async () => {
       const url = f => new URL(`js/${f}.js`, location.href).href, { playFor, warmUp } = await import(url('engine')), { INSTRUMENTS } = await import(url('instruments')), { loadedPack } = await import(url('samples')), { KITS } = await import(url('kits')), bad = [];
       const render = async (tr, p, sec) => { const e = { b: 0, p, v: 95, tr }; await warmUp([e]); const c = new OfflineAudioContext(1, 44100 * sec, 44100); playFor(c, c.destination, tr, { p, v: 95, when: 0, dur: tr.kind === 'drums' ? null : sec, turn: 0 }); return (await c.startRendering()).getChannelData(0); };
       const level = (x, a, b) => { let s = 0; for (let i = a * 44100; i < b * 44100; i++) s += x[i] * x[i]; return Math.sqrt(s / (b - a) / 44100); };
-      for (const i of INSTRUMENTS.filter(x => x.rec)) {
-        const p = i.group === 2 ? 40 : 64, x = await render({ kind: 'inst', inst: i.id, sound: {} }, p, i.osc ? 9 : 2), f = 440 * 2 ** ((p - 69) / 12); if (!loadedPack(i.rec.pack)) bad.push(`${i.id}: not loaded`);
+      const holds = async i => { await render({ kind: 'inst', inst: i.id, sound: {} }, 60, .2); return loadedPack(i.rec.pack)?.some(z => z.loop); };
+      for (const i of INSTRUMENTS.filter(x => !x.sampler)) {
+        const long = await holds(i), p = i.group === 2 ? 40 : 64, x = await render({ kind: 'inst', inst: i.id, sound: {} }, p, long ? 9 : 2), f = 440 * 2 ** ((p - 69) / 12); if (!loadedPack(i.rec.pack)) bad.push(`${i.id}: not loaded`);
         // The note's own pitch must be clearly stronger than the semitones beside it (short notes and sections have a broad pitch)
         const at = hz => { let c = 0, s = 0; for (let k = 4410; k < 48510; k++) { c += x[k] * Math.cos(2 * Math.PI * hz * k / 44100); s += x[k] * Math.sin(2 * Math.PI * hz * k / 44100); } return Math.hypot(c, s); }, both = q => at(f * q) + at(2 * f * q);
-        if (both(1) < 2 * Math.max(both(2 ** (1 / 12)), both(2 ** (-1 / 12)))) bad.push(`${i.id}: out of tune`); if (i.osc && level(x, 8, 9) < level(x, 1, 2) * .3) bad.push(`${i.id}: fades away`);
+        if (both(1) < 2 * Math.max(both(2 ** (1 / 12)), both(2 ** (-1 / 12)))) bad.push(`${i.id}: out of tune`); if (long && level(x, 8, 9) < level(x, 1, 2) * .3) bad.push(`${i.id}: fades away`);
       }
-      for (const k of KITS.filter(x => x.pack)) if (level(await render({ kind: 'drums', kit: k.id, pads: {} }, 38, 1), 0, 1) < .01 || !loadedPack(k.pack)) bad.push(k.id); return bad;
+      for (const k of KITS) if (level(await render({ kind: 'drums', kit: k.id, pads: {} }, 38, 1), 0, 1) < .01 || !loadedPack(k.pack)) bad.push(k.id); return bad;
     }); assert(!r.length, r.join(', '));
   });
-  await step('without the recordings the calculated sounds play', async () => {
+  await step('without the packs simpler sounds play', async () => {
     const ctx = await browser.newContext(), p = await ctx.newPage(); await p.route('**/*.pack*', q => q.abort()); await p.goto(URL_); await p.waitForFunction(() => window.musicStudio);
     const r = await p.evaluate(async () => { const s = musicStudio.makeSong({ style: 'pop', mood: 'happy', energy: .6, seconds: 30, seed: 1 }); await musicStudio.player.play(20); await new Promise(f => setTimeout(f, 700)); return [musicStudio.player.playing, Math.max(...musicStudio.player.levels.master), s.tracks.length]; }); await ctx.close(); assert(r[0] && r[1] > .02, JSON.stringify(r));
   });

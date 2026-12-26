@@ -1,7 +1,7 @@
 // instruments.js
-// The instruments. Most are recordings of real instruments (samples.js). The others are calculated:
-// struck and plucked sounds once per few notes and then played from memory, sustained sounds
-// (organs, pads, synths) as live oscillators. All work the same in playback and in the offline export.
+// The instruments. Their notes are calculated in advance by _src/sounds and loaded as packs (samples.js).
+// When a pack cannot be loaded, the simpler sounds below are calculated here instead: struck and plucked
+// ones once per few notes and then played from memory, sustained ones as live oscillators.
 
 import { mtof, rng, clamp } from './theory.js';
 import { biquad, toBuffer } from './kits.js';
@@ -90,32 +90,29 @@ function boomBass(p, { decay = 1.8, drive = 1.6, from = 2.6 } = {}) {
 }
 
 // ─── The list ─────────────────────────────────────────────────────────────────
-// rec: a recorded instrument (samples.js); "hard" changes how hard it is played, "tone" its colour,
-// "strum" how many seconds lie between the strings of a chord. The
-// calculated sound beside it is only used when the recording cannot be loaded.
-// make: a calculated note. osc: live oscillators as [shape, ratio, detune in cents, level, pan].
+// make and osc are the simpler sounds: make a calculated note, osc live oscillators as [shape, ratio, detune in cents, level, pan].
 // amp: attack, decay, sustain, release. filter: [type, Hz, Q, sweep, sweep seconds].
 
 export const GROUPS = ['Keys', 'Guitar & strings', 'Bass', 'Synth', 'Pads & choir', 'Winds & brass', 'Bells & mallets'];
 export const INSTRUMENTS = [
-  { id: 'piano', name: 'Grand piano', group: 0, gm: 0, rec: { pack: 'piano' }, make: p => piano(p), rel: .22, vel: 1 },
-  { id: 'softpiano', name: 'Soft piano', group: 0, gm: 0, rec: { pack: 'piano', hard: v => v * .5, tone: [['lowpass', 3200]] }, make: p => piano(p, { dark: true, detune: .0006 }), rel: .3, vel: .8, gain: 1.05 },
-  { id: 'housepiano', name: 'Bright piano', group: 0, gm: 1, rec: { pack: 'piano', hard: () => 127, tone: [['highpass', 130], ['highshelf', 2600, 6]] }, make: p => piano(p, { bright: 2.4, detune: .001 }), rel: .16, vel: .7, gain: .9 },
-  { id: 'epiano', name: 'Electric piano', group: 0, gm: 4, rec: { pack: 'epiano' }, make: p => fm(p, { trem: .16 }), rel: .2, vel: .9 },
+  { id: 'piano', name: 'Grand piano', group: 0, gm: 0, make: p => piano(p), rel: .22, vel: 1 },
+  { id: 'softpiano', name: 'Soft piano', group: 0, gm: 0, make: p => piano(p, { dark: true, detune: .0006 }), rel: .3, vel: .8, gain: 1.05 },
+  { id: 'housepiano', name: 'Bright piano', group: 0, gm: 1, make: p => piano(p, { bright: 2.4, detune: .001 }), rel: .16, vel: .7, gain: .9 },
+  { id: 'epiano', name: 'Electric piano', group: 0, gm: 4, make: p => fm(p, { trem: .16 }), rel: .2, vel: .9 },
   { id: 'dxpiano', name: 'Glass piano', group: 0, gm: 5, make: p => fm(p, { ratio: 1, index: 1.1, tine: .5, tineRatio: 7, fall: 1.2 }), rel: .3, vel: .7 },
   { id: 'clav', name: 'Clavinet', group: 0, gm: 7, make: p => string(p, { damp: .18, decay: 1.6, pick: .07, bright: .95, len: 1.8 }), rel: .05, gain: .85 },
   { id: 'organ', name: 'Organ', group: 0, gm: 16, osc: [['sine', .5, 0, .3], ['sine', 1, 0, .5], ['sine', 1.5, 0, .22], ['sine', 2, 0, .3], ['sine', 4, 0, .12], ['sine', 6, 0, .06]], amp: [.006, .1, 1, .06], vibrato: [6.4, 7], gain: .5 },
-  { id: 'nylon', name: 'Acoustic guitar', group: 1, gm: 24, rec: { pack: 'nylon', strum: .013 }, make: p => string(p, { damp: .42, decay: 3.4, pick: .22, bright: .5, body: .5 }), rel: .14 },
-  { id: 'steel', name: 'Steel guitar', group: 1, gm: 25, rec: { pack: 'steel', strum: .015 }, make: p => string(p, { damp: .22, decay: 4, pick: .12, bright: .85, body: .25 }), rel: .14 },
-  { id: 'eguitar', name: 'Electric guitar', group: 1, gm: 27, rec: { pack: 'eguitar', strum: .009 }, make: p => string(p, { damp: .3, decay: 4.5, pick: .28, bright: .6 }), rel: .1 },
-  { id: 'crunch', name: 'Distorted guitar', group: 1, gm: 30, rec: { pack: 'crunch', strum: .006 }, make: p => string(p, { damp: .25, decay: 7, pick: .2, bright: .75, drive: 9, len: 5 }), rel: .08, gain: .62 },
-  { id: 'harp', name: 'Harp', group: 1, gm: 46, rec: { pack: 'harp', strum: .02 }, make: p => string(p, { damp: .5, decay: 3, pick: .45, bright: .45 }), rel: .5 },
-  { id: 'pizz', name: 'Plucked strings', group: 1, gm: 45, rec: { pack: 'pizz' }, make: p => string(p, { damp: .5, decay: .7, pick: .3, bright: .45, body: .8 }), rel: .15 },
-  { id: 'strings', name: 'String section', group: 1, gm: 48, rec: { pack: 'strings', attack: .03, rel: .32 }, osc: [['sawtooth', 1, -9, .3, -.6], ['sawtooth', 1, 8, .3, .6], ['sawtooth', 1, 2, .25, 0], ['sawtooth', 2, 5, .07, 0]], amp: [.11, .3, .9, .35], filter: ['lowpass', 2400, .5, 0, 0], vibrato: [5.2, 6], gain: .62 },
-  { id: 'violin', name: 'Violin', group: 1, gm: 40, rec: { pack: 'violin', attack: .015, rel: .14 }, osc: [['sawtooth', 1, 0, .6], ['sawtooth', 1, 5, .2]], amp: [.07, .2, .9, .15], filter: ['lowpass', 3300, 1.6, 0, 0], vibrato: [5.6, 16], gain: .55 },
-  { id: 'bass', name: 'Finger bass', group: 2, gm: 33, rec: { pack: 'bass' }, make: p => string(p, { damp: .5, decay: 2.6, pick: .25, bright: .3, sub: .9 }), rel: .07, gain: 1.1 },
-  { id: 'pickbass', name: 'Pick bass', group: 2, gm: 34, rec: { pack: 'pickbass' }, make: p => string(p, { damp: .3, decay: 3, pick: .1, bright: .8, sub: .7 }), rel: .06, gain: 1.05 },
-  { id: 'upright', name: 'Upright bass', group: 2, gm: 32, rec: { pack: 'upright' }, make: p => string(p, { damp: .5, decay: 1.3, pick: .35, bright: .3, sub: 1.1, body: .7 }), rel: .1, gain: 1.1 },
+  { id: 'nylon', name: 'Acoustic guitar', group: 1, gm: 24, make: p => string(p, { damp: .42, decay: 3.4, pick: .22, bright: .5, body: .5 }), rel: .14 },
+  { id: 'steel', name: 'Steel guitar', group: 1, gm: 25, make: p => string(p, { damp: .22, decay: 4, pick: .12, bright: .85, body: .25 }), rel: .14 },
+  { id: 'eguitar', name: 'Electric guitar', group: 1, gm: 27, make: p => string(p, { damp: .3, decay: 4.5, pick: .28, bright: .6 }), rel: .1 },
+  { id: 'crunch', name: 'Distorted guitar', group: 1, gm: 30, make: p => string(p, { damp: .25, decay: 7, pick: .2, bright: .75, drive: 9, len: 5 }), rel: .08, gain: .62 },
+  { id: 'harp', name: 'Harp', group: 1, gm: 46, make: p => string(p, { damp: .5, decay: 3, pick: .45, bright: .45 }), rel: .5 },
+  { id: 'pizz', name: 'Plucked strings', group: 1, gm: 45, make: p => string(p, { damp: .5, decay: .7, pick: .3, bright: .45, body: .8 }), rel: .15 },
+  { id: 'strings', name: 'String section', group: 1, gm: 48, osc: [['sawtooth', 1, -9, .3, -.6], ['sawtooth', 1, 8, .3, .6], ['sawtooth', 1, 2, .25, 0], ['sawtooth', 2, 5, .07, 0]], amp: [.11, .3, .9, .35], filter: ['lowpass', 2400, .5, 0, 0], vibrato: [5.2, 6], gain: .62 },
+  { id: 'violin', name: 'Violin', group: 1, gm: 40, osc: [['sawtooth', 1, 0, .6], ['sawtooth', 1, 5, .2]], amp: [.07, .2, .9, .15], filter: ['lowpass', 3300, 1.6, 0, 0], vibrato: [5.6, 16], gain: .55 },
+  { id: 'bass', name: 'Finger bass', group: 2, gm: 33, make: p => string(p, { damp: .5, decay: 2.6, pick: .25, bright: .3, sub: .9 }), rel: .07, gain: 1.1 },
+  { id: 'pickbass', name: 'Pick bass', group: 2, gm: 34, make: p => string(p, { damp: .3, decay: 3, pick: .1, bright: .8, sub: .7 }), rel: .06, gain: 1.05 },
+  { id: 'upright', name: 'Upright bass', group: 2, gm: 32, make: p => string(p, { damp: .5, decay: 1.3, pick: .35, bright: .3, sub: 1.1, body: .7 }), rel: .1, gain: 1.1 },
   { id: 'boom', name: 'Boom bass', group: 2, gm: 38, make: p => boomBass(p), rel: .09, gain: 1.15 },
   { id: 'synthbass', name: 'Synth bass', group: 2, gm: 38, osc: [['sawtooth', 1, 0, .6], ['square', .5, 0, .4]], amp: [.003, .4, .55, .07], filter: ['lowpass', 320, 5, 6, .16], gain: .8 },
   { id: 'subbass', name: 'Sub bass', group: 2, gm: 39, osc: [['sine', 1, 0, 1], ['triangle', 1, 0, .25]], amp: [.008, .2, .9, .08], gain: 1.1 },
@@ -129,14 +126,14 @@ export const INSTRUMENTS = [
   { id: 'warmpad', name: 'Warm pad', group: 4, gm: 89, osc: [['sawtooth', 1, -11, .32, -.7], ['sawtooth', 1, 11, .32, .7], ['triangle', .5, 0, .35, 0]], amp: [.4, .8, .85, .9], filter: ['lowpass', 1100, .7, .5, 1.4], gain: .62 },
   { id: 'airpad', name: 'Air pad', group: 4, gm: 88, osc: [['triangle', 1, -6, .4, -.8], ['triangle', 2, 7, .25, .8], ['sine', 3, 0, .08, 0]], amp: [.5, 1, .9, 1.4], noise: [.05, 5200], vibrato: [.4, 7], gain: .72 },
   { id: 'choir', name: 'Choir', group: 4, gm: 52, osc: [['sawtooth', 1, -8, .4, -.5], ['sawtooth', 1, 7, .4, .5], ['sawtooth', 1, 0, .3, 0]], amp: [.16, .4, .9, .4], formant: [[620, 9, 1], [1080, 10, .6], [2700, 12, .28]], vibrato: [5, 9], gain: 2.1 },
-  { id: 'flute', name: 'Flute', group: 5, gm: 73, rec: { pack: 'flute', attack: .01, rel: .1 }, osc: [['sine', 1, 0, .8], ['sine', 2, 0, .22], ['sine', 3, 0, .06]], amp: [.05, .2, .9, .1], noise: [.045, 2500], vibrato: [5, 11], gain: .85 },
-  { id: 'clarinet', name: 'Clarinet', group: 5, gm: 71, rec: { pack: 'clarinet', attack: .01, rel: .09, vibrato: [4.8, 5] }, osc: [['square', 1, 0, .6]], amp: [.035, .2, .9, .08], filter: ['lowpass', 1500, 1, 0, 0], vibrato: [4.8, 4], gain: .55 },
-  { id: 'sax', name: 'Saxophone', group: 5, gm: 66, rec: { pack: 'sax', attack: .005, rel: .1, vibrato: [5.2, 14] }, osc: [['sawtooth', 1, 0, .5], ['square', 1, 4, .25]], amp: [.03, .2, .85, .1], filter: ['lowpass', 1500, 2.6, .8, .12], vibrato: [5.2, 11], noise: [.02, 3000], gain: .55 },
-  { id: 'brass', name: 'Brass section', group: 5, gm: 61, rec: { pack: 'brass', attack: .005, rel: .11 }, osc: [['sawtooth', 1, -6, .4, -.4], ['sawtooth', 1, 6, .4, .4], ['sawtooth', 1, 0, .3, 0]], amp: [.025, .3, .8, .1], filter: ['lowpass', 700, 1.1, 3.8, .14], gain: .6 },
-  { id: 'bells', name: 'Bells', group: 6, gm: 14, rec: { pack: 'bells' }, make: p => modal(mtof(p), 4, [[.5, .3, 4], [1, .7, 3.4], [1.19, .35, 2.4], [1.56, .3, 2], [2, .6, 2.2], [2.74, .3, 1.3], [4.1, .2, .7]], { detune: .0006 }), rel: .8, gain: .85 },
+  { id: 'flute', name: 'Flute', group: 5, gm: 73, osc: [['sine', 1, 0, .8], ['sine', 2, 0, .22], ['sine', 3, 0, .06]], amp: [.05, .2, .9, .1], noise: [.045, 2500], vibrato: [5, 11], gain: .85 },
+  { id: 'clarinet', name: 'Clarinet', group: 5, gm: 71, osc: [['square', 1, 0, .6]], amp: [.035, .2, .9, .08], filter: ['lowpass', 1500, 1, 0, 0], vibrato: [4.8, 4], gain: .55 },
+  { id: 'sax', name: 'Saxophone', group: 5, gm: 66, osc: [['sawtooth', 1, 0, .5], ['square', 1, 4, .25]], amp: [.03, .2, .85, .1], filter: ['lowpass', 1500, 2.6, .8, .12], vibrato: [5.2, 11], noise: [.02, 3000], gain: .55 },
+  { id: 'brass', name: 'Brass section', group: 5, gm: 61, osc: [['sawtooth', 1, -6, .4, -.4], ['sawtooth', 1, 6, .4, .4], ['sawtooth', 1, 0, .3, 0]], amp: [.025, .3, .8, .1], filter: ['lowpass', 700, 1.1, 3.8, .14], gain: .6 },
+  { id: 'bells', name: 'Bells', group: 6, gm: 14, make: p => modal(mtof(p), 4, [[.5, .3, 4], [1, .7, 3.4], [1.19, .35, 2.4], [1.56, .3, 2], [2, .6, 2.2], [2.74, .3, 1.3], [4.1, .2, .7]], { detune: .0006 }), rel: .8, gain: .85 },
   { id: 'musicbox', name: 'Music box', group: 6, gm: 10, make: p => modal(mtof(p), 2.4, [[1, 1, 2], [2.98, .22, .9], [5.9, .1, .3]], { detune: .0003, strike: { len: .008, freq: 5000, level: .15 } }), rel: .7 },
-  { id: 'vibes', name: 'Vibraphone', group: 6, gm: 11, rec: { pack: 'vibes' }, make: p => modal(mtof(p), 3.2, [[1, 1, 3], [4, .2, .8], [9.9, .05, .2]], { detune: .0008 }), rel: .5 },
-  { id: 'marimba', name: 'Marimba', group: 6, gm: 12, rec: { pack: 'marimba' }, make: p => modal(mtof(p), 1.2, [[1, 1, .8], [3.93, .28, .22], [9.2, .1, .07]], { detune: 0, strike: { len: .01, freq: 1200, level: .25 } }), rel: .3 },
+  { id: 'vibes', name: 'Vibraphone', group: 6, gm: 11, make: p => modal(mtof(p), 3.2, [[1, 1, 3], [4, .2, .8], [9.9, .05, .2]], { detune: .0008 }), rel: .5 },
+  { id: 'marimba', name: 'Marimba', group: 6, gm: 12, make: p => modal(mtof(p), 1.2, [[1, 1, .8], [3.93, .28, .22], [9.2, .1, .07]], { detune: 0, strike: { len: .01, freq: 1200, level: .25 } }), rel: .3 },
   { id: 'kalimba', name: 'Kalimba', group: 6, gm: 108, make: p => modal(mtof(p), 1.8, [[1, 1, 1.4], [5.4, .22, .18], [6.7, .1, .12]], { detune: .0005, strike: { len: .012, freq: 2600, level: .2 } }), rel: .4 },
   { id: 'sampler', name: 'Your own sound', group: -1, gm: 0, sampler: true, rel: .08 },
 ];
@@ -144,8 +141,11 @@ export const INSTRUMENTS = [
 const LEVEL = { piano: 3.4, softpiano: 1.5, housepiano: 7.2, epiano: -.8, dxpiano: -.6, clav: 13.7, organ: 8.6, nylon: 8.4, steel: 10.3, eguitar: 8.2, crunch: 1.5, harp: 9.3, pizz: 11.7, strings: 12.4, violin: 12.3, bass: 3.9, pickbass: 6.1, upright: 5.2, boom: -.4, synthbass: 11.3, subbass: .2, growl: 8.7, sawlead: 12.5, supersaw: 11.7, squarelead: 11.4, softlead: 6.3, pluck: 14.8, chip: 15.3, warmpad: 11.3, airpad: 11, choir: 7.3, flute: 3.7, clarinet: 8.1, sax: 12.4, brass: 11.9, bells: 5, musicbox: -1.6, vibes: -.9, kalimba: 1.1, marimba: 2.9 };
 for (const i of INSTRUMENTS) i.gain = (i.gain || 1) * 10 ** ((LEVEL[i.id] || 0) / 20);
 
-/** The same for the recordings. */
-export const REC_LEVEL = { piano: 6.8, softpiano: 6.8, housepiano: 6.1, epiano: 4.1, nylon: 8.1, steel: 9.6, eguitar: 8.2, crunch: 8.2, harp: 11.3, pizz: 12.3, strings: 7.1, violin: 9, bass: 8.1, pickbass: 7.9, upright: 8.6, flute: 11, clarinet: 10.3, sax: 7.8, brass: 8, bells: 8, vibes: 8.1, marimba: 7.7 };
+/** The same for the packs. */
+export const REC_LEVEL = { piano: 7.2, softpiano: 7.3, housepiano: 7.3, epiano: 6.9, dxpiano: 7.5, clav: 13.5, organ: 9.8, nylon: 10.9, steel: 12.4, eguitar: 11, crunch: 8.4, harp: 11.5, pizz: 12.2, strings: 6, violin: 10.1, bass: 11.2, pickbass: 10.8, upright: 11.3, boom: 11.7, synthbass: 11, subbass: 11, growl: 6.9, sawlead: 6.4, supersaw: 5.7, squarelead: 10, softlead: 9.6, pluck: 8.7, chip: 9.6, warmpad: 8.3, airpad: 5.4, choir: 6.1, flute: 10.3, clarinet: 9.8, sax: 10.7, brass: 6.7, bells: 8.2, musicbox: 8.2, vibes: 8.1, marimba: 9, kalimba: 8.2 };
+/** How the packs are played: strum is how many seconds lie between the strings of a chord. */
+const PLAY = { nylon: { strum: .013 }, steel: { strum: .015 }, eguitar: { strum: .009 }, crunch: { strum: .006 }, harp: { strum: .02 }, growl: { wobble: 700 } };
+for (const i of INSTRUMENTS) if (!i.sampler) i.rec = { pack: i.id, rel: i.osc ? i.amp[3] : i.rel, ...PLAY[i.id] };
 
 export const instrumentById = id => INSTRUMENTS.find(i => i.id === id) || INSTRUMENTS[0];
 /** The instrument that comes closest to a General MIDI program (for imported files). */
