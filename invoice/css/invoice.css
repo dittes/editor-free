@@ -201,5 +201,13 @@ button.rb:hover, button.rb:focus-visible { border-color: var(--accent); color: v
 .help-text p { margin: 4px 0; }
 [hidden] { display: none !important; }
 
+.einv-cards { display: grid; gap: 6px; }
+.einv-cards .fmt-card { padding: 8px 10px; gap: 2px; }
+.einv-status { display: grid; gap: 2px; }
+.num-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-top: -4px; font-size: 12px; color: var(--text-2); }
+.num-row { flex-wrap: wrap; row-gap: 0; }
+.num-next { min-width: 0; }
+.inspector .insp-body .kind-seg .segmented { display: flex; flex-wrap: wrap; height: auto; }
+.inspector .insp-body .kind-seg .segmented button { flex: 1 1 auto; padding: 0 5px; font-size: 12px; }
 .mobile .fmt-cards { grid-template-columns: 1fr; }
 .mobile .insp-body .input { font-size: 16px; }

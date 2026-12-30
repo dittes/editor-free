@@ -151,7 +151,7 @@ A free resume editor with free templates, no paywall and no watermark.
 
 ### [Invoice Studio: free invoice generator with ZUGFeRD and XRechnung](https://editor-free.com/invoice/)
 A free invoice generator for freelancers and small businesses, without an account, a watermark or an upload.
-- Invoices, quotes and credit notes, written directly on the page. A quote becomes an invoice, and an invoice a credit note, with one click; document numbers count on by themselves.
+- Invoices, quotes and credit notes, written directly on the page. A quote becomes an invoice, and an invoice a credit note, with one click; document numbers count on by themselves from whatever number you type or set, with a restart each year if you like.
 - 7 templates with your own logo, accent colour and font; German business letter layout (DIN 5008) that fits window envelopes, A4 or US Letter.
 - E-invoices after EN 16931: ZUGFeRD / Factur-X (a PDF/A-3 with the invoice data inside) and XRechnung 3.0 as UBL or CII, including the Leitweg-ID for public authorities in Germany.
 - Reads e-invoices: open an XRechnung file or a ZUGFeRD PDF and see it as a normal page. Totals are recalculated and differences are pointed out. Attachments inside a file are not taken over.
