@@ -139,9 +139,9 @@ function buildMenu(items) {
     const checked = typeof item.checked === 'function' ? item.checked() : item.checked;
     const row = el('div.menu-item', { role: 'menuitem', 'aria-disabled': disabled ? 'true' : null },
       el('span.mi-check', checked ? { html: icon('check', 14) } : null),
-      el('span.mi-icon', item.icon ? { html: icon(item.icon, 16) } : null),
+      el('span.mi-icon', item.image ? el('img', { src: item.image, alt: '', width: 16, height: 16 }) : item.svg ? { html: item.svg } : item.icon ? { html: icon(item.icon, 16) } : null),
       el('span.mi-label', item.raw ? item.label : t(item.label)),
-      el('span.mi-key', item.submenu ? { html: icon('chevronRight', 14) } : keyLabel(item.key)),
+      el('span.mi-key', item.submenu ? { html: icon('chevronRight', 14) } : item.hint || keyLabel(item.key)),
     );
     if (disabled) row.classList.add('disabled');
     if (item.back) row.classList.add('menu-back');
