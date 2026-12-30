@@ -176,3 +176,10 @@
 .mobile .ev-row { height: 34px; }
 .mobile .chord-grid .btn, .mobile .transpose-row .btn { height: 34px; }
 .mobile .pr-hint { top: 30px; right: 8px; }
+
+/* Unsaved work on the start screen */
+.start-lost { margin-bottom: 20px; padding: 12px 14px; border: 1px solid var(--accent); border-radius: 12px; background: var(--accent-soft); }
+.start-lost .start-h { gap: 8px; margin: 0 0 4px; }
+.tb-btn.waiting svg { animation: midi-wait 1s ease-in-out infinite alternate; }
+@keyframes midi-wait { to { opacity: .35; } }
+.dialog .choice-size { display: inline-flex; gap: 8px; }

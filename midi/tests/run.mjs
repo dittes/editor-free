@@ -4,7 +4,7 @@
 //   python3 -m http.server 8130 &          (in the editor-free folder, so ../shared/ resolves)
 //   node midi/tests/run.mjs [http://localhost:8130/midi/]
 //
-// SECTIONS=desktop,dark,phone,lang runs only those parts. PLAYWRIGHT=/path/to/playwright/index.mjs if needed.
+// SECTIONS=desktop,sounds,dark,phone,lang runs only those parts. PLAYWRIGHT=/path/to/playwright/index.mjs if needed.
 
 import fs from 'fs';
 import path from 'path';
@@ -310,13 +310,21 @@ if (run('desktop')) {
   });
 
   await step('export to WAV: progress, 16-bit stereo 44.1 kHz, not silent (Python wave)', async () => {
-    const file = await download(page, async () => { await page.keyboard.press('Control+e'); await page.waitForSelector('.dialog'); await page.fill('.dialog .field input.input', 'rock'); await page.click('.dialog .btn.primary'); });
+    const file = await download(page, async () => { await page.keyboard.press('Control+e'); await page.waitForSelector('.dialog'); await page.locator('.dialog .segmented button', { hasText: 'WAV' }).click(); await page.fill('.dialog input[aria-label="File name"]', 'rock'); await page.click('.dialog .btn.primary'); });
     const w = verify('wav', file);
     const dur = await page.evaluate(() => window.midiStudio.state.active.duration);
     assert(w.channels === 2 && w.rate === 44100, JSON.stringify(w));
     assert(Math.abs(w.seconds - (dur + 2)) < 0.1, `wav ${w.seconds}s, song ${dur}s + 2 s tail`);
     assert(w.peak > 3000 && w.peak <= 32767 && w.rms > 100, JSON.stringify(w));
     return w;
+  });
+
+  await step('export to MP3: right length, title inside (ffprobe)', async () => {
+    const file = await download(page, async () => { await page.keyboard.press('Control+e'); await page.waitForSelector('.dialog'); await page.locator('.dialog .segmented button', { hasText: 'MP3' }).click(); await page.click('.dialog .btn.primary'); });
+    const m = JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-show_format', '-show_streams', '-of', 'json', file], { encoding: 'utf8' }));
+    const dur = await page.evaluate(() => window.midiStudio.state.active.duration);
+    assert(m.streams[0].codec_name === 'mp3' && m.streams[0].channels === 2 && Math.abs(+m.format.duration - dur - 2) < 0.15, JSON.stringify(m.format));
+    assert(m.format.tags?.title === 'Rock Drum Groove', JSON.stringify(m.format.tags));
   });
 
   await step('record with the computer keyboard (A S D), notes land on the track as one undo step', async () => {
@@ -410,7 +418,7 @@ if (run('desktop')) {
     const btn = page.locator('.ef-export').first();
     await btn.click();
     const items = await page.$$eval('.menu .menu-item', ns => ns.map(n => n.textContent));
-    assert(items.some(x => x.includes('MIDI')) && items.some(x => x.includes('WAV')) && items.some(x => x.includes('PDF')) && items.some(x => x.includes('Print')), items.join(' | '));
+    assert(items.some(x => x.includes('MIDI')) && items.some(x => x.includes('MP3, WAV')) && items.some(x => x.includes('PDF')) && items.some(x => x.includes('Print')), items.join(' | '));
     const file = await download(page, () => page.locator('.menu .menu-item', { hasText: 'PDF' }).first().click());
     const head = fs.readFileSync(file).subarray(0, 5).toString();
     assert(head === '%PDF-', head);
@@ -420,6 +428,71 @@ if (run('desktop')) {
     await page.evaluate(() => void window.midiStudio.newFromTemplate('synthwave'));
     await page.waitForTimeout(300);
     await page.screenshot({ path: path.join(OUT, 'shot-editor-light.png') });
+    assert(!page.errors.length, page.errors.join('\n'));
+  });
+  await page.context().close();
+}
+
+// ─── Instruments and unsaved work ─────────────────────────────────────────────
+
+if (run('sounds')) {
+  const page = await newPage();
+
+  await step('studio instruments: every program and drum sounds, in tune, and differs from the synthesizer', async () => {
+    const r = await page.evaluate(async () => {
+      const { sounds } = window.midiStudio;
+      const [{ renderSong }, { MidiDoc }] = await Promise.all(['player', 'doc'].map(m => import(new URL(`js/${m}.js`, location.href).href)));
+      const one = async (program, pitch, channel = 0) => {
+        const song = { ppq: 480, format: 1, tempoMap: [{ tick: 0, bpm: 120 }], timeSignatures: [{ tick: 0, num: 4, den: 4 }], tracks: [{ name: 'x', channel, program, notes: [{ pitch, startTick: 0, durationTick: 960, velocity: 100 }] }] };
+        return (await renderSong(MidiDoc.fromSong('t.mid', song), { sampleRate: 44100, startTick: 0, endTick: 960, tail: 0 })).channels[0];
+      };
+      const rms = x => Math.sqrt(x.reduce((s, v) => s + v * v, 0) / x.length);
+      const at = (x, hz) => { let a = 0, b = 0; const n = 22050, o = 11025; for (let i = 0; i < n; i++) { const w = x[o + i] * (1 - Math.cos(2 * Math.PI * i / n)); a += w * Math.cos(2 * Math.PI * hz * i / 44100); b += w * Math.sin(2 * Math.PI * hz * i / 44100); } return Math.hypot(a, b); };
+      const silent = [], off = [];
+      for (let g = 0; g < 128; g += 3) if (rms(await one(g, 60)) < 0.002) silent.push(g);
+      for (let k = 35; k <= 82; k++) if (rms(await one(0, k, 9)) < 0.0005) silent.push(`drum ${k}`);
+      // C#4 lies between the stored notes: it must sound at its own pitch, not at a neighbour's
+      for (const g of [0, 24, 40, 73]) { const x = await one(g, 61), hz = 277.18; if (!(at(x, hz) > 3 * Math.max(at(x, hz / 1.06), at(x, hz * 1.06)))) off.push(g); }
+      const a = await one(0, 60); sounds.setStudio(false); const b = await one(0, 60); sounds.setStudio(true);
+      let diff = 0; for (let i = 0; i < a.length; i++) diff += Math.abs(a[i] - b[i]);
+      const c = await one(0, 60); let same = 0; for (let i = 0; i < a.length; i++) same += Math.abs(a[i] - c[i]);
+      return { silent, off, diff, same };
+    });
+    assert(!r.silent.length && !r.off.length && r.diff > 100 && r.same === 0, JSON.stringify(r));
+  });
+
+  await step('a pack that cannot be loaded: the synthesizer plays and a message says so', async () => {
+    const p2 = await newPage();
+    await p2.route('**/*.pack*', route => route.abort());
+    await p2.evaluate(() => void window.midiStudio.newFromTemplate('ballad'));
+    await p2.keyboard.press('Space');
+    await p2.waitForFunction(() => window.midiStudio.player.playing);
+    await p2.waitForSelector('.toast');
+    assert((await p2.textContent('.toasts, .toast')).length > 5, 'no message');
+    await p2.waitForFunction(() => window.midiStudio.player.time() > 0.5);
+    await p2.context().close();
+  });
+
+  await step('unsaved work comes back after a reload, with loop, colours and controllers', async () => {
+    const before = await page.evaluate(async () => {
+      const m = window.midiStudio, d = m.newFromTemplate('lofi');
+      d.change('Test', () => { d.tracks[0].notes[0].pitch = 71; d.tracks[1].cc.push({ tick: 10, controller: 7, value: 55 }); d.loop = { enabled: true, startTick: 480, endTick: 960 }; });
+      await m.kept.now(d);
+      return JSON.stringify([d.song, d.loop, d.name]);
+    });
+    page.once('dialog', d => d.accept());
+    await page.reload();
+    await page.waitForSelector('.start-lost .recent');
+    await page.screenshot({ path: path.join(OUT, 'shot-lost.png') });
+    await page.click('.start-lost .recent');
+    await page.waitForFunction(() => window.midiStudio.state.active);
+    const after = await page.evaluate(() => { const d = window.midiStudio.state.active; return { s: JSON.stringify([d.song, d.loop, d.name]), dirty: d.dirty }; });
+    assert(after.s === before && after.dirty, 'the song came back changed');
+    // Discarded on closing
+    await page.evaluate(() => { const { state, kept } = window.midiStudio; state.active.markSaved(); return kept.drop(state.active.id); });
+    await page.reload();
+    await page.waitForSelector('.start-card');
+    assert(!(await page.locator('.start-lost').count()), 'still offered after saving');
     assert(!page.errors.length, page.errors.join('\n'));
   });
   await page.context().close();

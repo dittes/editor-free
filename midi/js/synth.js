@@ -56,7 +56,7 @@ const P = {
   pluck: { osc: [['sawtooth', 1, 0, 0.6], ['square', 2, 0, 0.15]], amp: [0.002, 1.1, 0, 0.15], filter: ['lowpass', 1800, 3, 3, 0.15], gain: 0.85 },
   steel: { osc: [['sine', 1, 0, 1]], fm: [2.3, 2, 0.6], amp: [0.002, 1, 0, 0.3], gain: 0.85 },
   wood: { osc: [['sine', 1, 0, 1]], amp: [0.001, 0.12, 0, 0.05], gain: 1.1 },
-  noiseFx: { osc: [['sine', 1, 0, 0.3]], amp: [0.05, 1, 0.5, 0.6], noise: 0.6, filter: ['bandpass', 1500, 1, 0, 0], gain: 0.6 },
+  noiseFx: { osc: [['sine', 1, 0, 0.12]], amp: [0.05, 1, 0.5, 0.6], noise: 1.6, airy: true, filter: ['bandpass', 1500, 1, 0, 0], gain: 0.6 },
 };
 
 export function presetFor(program) {
@@ -207,7 +207,7 @@ export function melodicVoice(ctx, dest, { program = 0, pitch = 60, velocity = 96
     n.loop = true;
     const ng = ctx.createGain();
     ng.gain.setValueAtTime(pr.noise, when);
-    ng.gain.setTargetAtTime(0, when + 0.01, 0.04);
+    if (!pr.airy) ng.gain.setTargetAtTime(0, when + 0.01, 0.04);   // a short breath, or wind and waves that stay
     n.connect(ng); ng.connect(node);
     oscs.push(n);
   }
