@@ -537,9 +537,41 @@ F: Otevře i TAR, TAR.GZ a GZ a soubory s heslem, které znáte.
 F: Chrome a Edge zapisují do složky, kterou zvolíte. Firefox a Safari soubory stáhnou.
 F: Soubory můžete také přejmenovat, smazat nebo přidat, aniž byste ZIP rozbalovali.
 Q: Otevře i RAR nebo 7z?
-A: Ne. Otevře ZIP, TAR, TAR.GZ a GZ a formáty, které jsou uvnitř ZIP, například EPUB nebo DOCX.
+A: Ano. Otevře také RAR, 7z, TAR, ISO, CAB a mnoho dalších a formáty, které jsou uvnitř ZIP, například EPUB nebo DOCX.
 Q: Můj ZIP je poškozený. Dá se přesto otevřít?
 A: Často ano. Soubory, které jdou ještě najít, se zachrání, jak je to jen možné.
+
+== open-rar | otevrit-rar | Otevřít RAR
+T: Otevřít RAR online zdarma – rozbalení bez WinRARu
+D: Otevřete soubory RAR v prohlížeči, podívejte se dovnitř a rozbalte vše nebo jen některé soubory, i s heslem. Zdarma, bez instalace a bez nahrávání.
+H: Otevřít soubor RAR
+L: Podívejte se, co je v souboru RAR, a vytáhněte, co potřebujete, bez instalace programu.
+S: Vyberte soubor RAR. Je-li rozdělený na části, vyberte všechny najednou.
+S: Projděte složky. Obrázky, videa, zvuk a text se otevřou v náhledu.
+S: Rozbalte vše, nebo jen vybrané soubory.
+F: Otevře staré i nové soubory RAR (RAR4 a RAR5), i s heslem, které znáte.
+F: Spojí rozdělené archivy jako .part1.rar, .part2.rar a .r00.
+F: Obsah můžete uložit jako ZIP nebo 7z, aby ho otevřel každý.
+Q: Mohu soubor RAR upravit?
+A: Ano, ale výsledek se uloží jako ZIP. Soubory RAR smějí zapisovat jen tvůrci WinRARu.
+Q: Otevře RAR, když jsem zapomněl(a) heslo?
+A: Ne. Hesla neuhaduje ani neprolamuje.
+
+== open-7z | otevrit-7z | Otevřít 7z
+T: Otevřít 7z online zdarma – rozbalení i vytvoření 7z
+D: Otevřete, rozbalte nebo upravte soubory 7z v prohlížeči a vytvořte nové s heslem. Zdarma, bez instalace a bez nahrávání.
+H: Otevřít soubor 7z
+L: Podívejte se, co je v souboru 7z, vytáhněte, co potřebujete, nebo ho upravte, bez instalace programu.
+S: Vyberte soubor 7z. Je-li rozdělený na části, vyberte všechny najednou.
+S: Projděte složky. Obrázky, videa, zvuk a text se otevřou v náhledu.
+S: Rozbalte vše nebo jen některé soubory, případně archiv upravte a uložte.
+F: Funguje s heslem, které znáte, i když jsou názvy souborů skryté.
+F: Každý archiv umí uložit jako 7z, podle přání s heslem a skrytými názvy souborů.
+F: Obsah můžete uložit jako ZIP, který se otevře bez dalšího programu.
+Q: Je 7z lepší než ZIP?
+A: Soubory 7z bývají menší. ZIP se otevře všude, i na starších počítačích. Pro posílání souborů je ZIP jistější volba.
+Q: Jak velké mohou soubory být?
+A: Archivy o několika stovkách megabajtů se otevřou dobře. Vytvoření velkého 7z trvá mnohem déle než vytvoření ZIPu.
 
 == create-zip | vytvorit-zip | Vytvořit ZIP
 T: Vytvořit soubor ZIP zdarma, bez nahrávání a registrace

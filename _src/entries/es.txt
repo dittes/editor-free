@@ -537,9 +537,41 @@ F: También abre TAR, TAR.GZ y GZ, y archivos con una contraseña que conozcas.
 F: Chrome y Edge escriben en la carpeta que elijas. Firefox y Safari descargan los archivos.
 F: También puedes cambiar nombres, borrar o añadir archivos sin descomprimir el ZIP.
 Q: ¿Puede abrir RAR o 7z?
-A: No. Abre ZIP, TAR, TAR.GZ y GZ, y formatos que por dentro son ZIP, como EPUB o DOCX.
+A: Sí. También abre RAR, 7z, TAR, ISO, CAB y muchos más, y formatos que por dentro son ZIP, como EPUB o DOCX.
 Q: Mi ZIP está dañado. ¿Puedo abrirlo igualmente?
 A: A menudo sí. Los archivos que aún se encuentran se recuperan en la medida de lo posible.
+
+== open-rar | abrir-rar | Abrir RAR
+T: Abrir archivos RAR online gratis – extraer sin WinRAR
+D: Abre archivos RAR en el navegador, mira dentro y extrae todo o solo algunos, también con contraseña. Gratis, sin instalar nada y sin subir archivos.
+H: Abrir un archivo RAR
+L: Mira qué hay en un archivo RAR y saca lo que necesitas, sin instalar ningún programa.
+S: Elige el archivo RAR. Si está dividido en partes, elígelas todas juntas.
+S: Recorre las carpetas. Imágenes, vídeos, sonido y texto se abren en una vista previa.
+S: Extrae todo o solo los archivos seleccionados.
+F: Abre archivos RAR antiguos y nuevos (RAR4 y RAR5), también con una contraseña que conoces.
+F: Une archivos divididos como .part1.rar, .part2.rar y .r00.
+F: Puedes guardar el contenido como ZIP o 7z para que cualquiera pueda abrirlo.
+Q: ¿Puedo cambiar un archivo RAR?
+A: Sí, pero el resultado se guarda como ZIP. Solo los creadores de WinRAR pueden escribir archivos RAR.
+Q: ¿Abre un RAR si he olvidado la contraseña?
+A: No. No adivina ni rompe contraseñas.
+
+== open-7z | abrir-7z | Abrir 7z
+T: Abrir archivos 7z online gratis – extraer y crear 7z
+D: Abre, extrae o cambia archivos 7z en el navegador y crea otros nuevos con contraseña. Gratis, sin instalar nada y sin subir archivos.
+H: Abrir un archivo 7z
+L: Mira qué hay en un archivo 7z, saca lo que necesitas o cámbialo, sin instalar ningún programa.
+S: Elige el archivo 7z. Si está dividido en partes, elígelas todas juntas.
+S: Recorre las carpetas. Imágenes, vídeos, sonido y texto se abren en una vista previa.
+S: Extrae todo o solo algunos archivos, o cambia el archivo comprimido y guárdalo.
+F: Funciona con una contraseña que conoces, también si los nombres están ocultos.
+F: Guarda cualquier archivo comprimido como 7z, con contraseña y nombres ocultos si quieres.
+F: Puedes guardar el contenido como ZIP, que se abre sin otro programa.
+Q: ¿Es mejor 7z que ZIP?
+A: Los 7z suelen ocupar menos. Un ZIP se abre en todas partes, también en ordenadores antiguos. Para enviar archivos, ZIP es la opción más segura.
+Q: ¿Qué tamaño pueden tener los archivos?
+A: Los de unos cientos de megabytes se abren bien. Crear un 7z grande tarda mucho más que crear un ZIP.
 
 == create-zip | crear-zip | Crear ZIP
 T: Crear un archivo ZIP gratis, sin subir nada ni registrarte

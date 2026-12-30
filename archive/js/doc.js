@@ -15,20 +15,24 @@ export const sameLock = (a, b) => a === b || (!!a && !!b && a.type === b.type &&
 
 /** Asks the user for the password of a content; set by the app. Returns false when cancelled. */
 let askPassword = async () => false;
+export const askFor = (...a) => askPassword(...a);
 export const onLocked = fn => { askPassword = fn; };
 
 export class Content {
   /** blob: the data itself, or with `header` the archive that holds it. method null means plain, not yet packed. */
-  constructor({ blob, header = -1, csize = null, size = null, method = null, crc = null, enc = null, lock = null, flags = 0, needed = 0, root = null }) {
-    Object.assign(this, { blob, header, method, crc, enc, lock, flags, needed, root });
-    this.csize = csize ?? blob.size;
-    this.size = size ?? (method === null ? blob.size : 0);
+  constructor({ blob, header = -1, csize = null, size = null, method = null, crc = null, enc = null, lock = null, flags = 0, needed = 0, root = null, seven = null }) {
+    Object.assign(this, { blob, header, method, crc, enc, lock, flags, needed, root, seven });
+    this.csize = csize ?? blob?.size ?? 0;
+    this.size = size ?? (method === null && blob ? blob.size : 0);
   }
   static plain(blob) { return new Content({ blob }); }
 
+  // seven: { source, index } when 7-Zip has to unpack it. method is a number in a ZIP, the name of the method elsewhere.
   get packed() { return this.method !== null; }
+  /** Can be copied into a ZIP as it is. */
+  get zipped() { return typeof this.method === 'number'; }
   get locked() { return !!this.enc && this.lock?.password == null; }
-  get readable() { return this.enc?.type !== 'other' && (!this.method || this.method === 8); }
+  get readable() { return this.enc?.type !== 'other' && (!!this.seven || !this.method || this.method === 8); }
 
   /** The bytes as they are stored in the archive. */
   async raw() {
@@ -43,6 +47,7 @@ export class Content {
   }
   /** Runs a codec job on this content and asks for the password as often as needed. */
   async job(op, out, opts) {
+    if (this.seven) { const blob = await this.data(opts); return op === 'test' ? { size: blob.size } : run({ op, src: { blob, method: null, size: blob.size, crc: null, enc: null }, out }, opts); }
     let retry = false, tried = null;
     for (;;) {
       if (this.enc && this.enc.type !== 'other' && (retry || this.lock.password === null) && !(await askPassword(this, retry, tried, opts?.group))) throw new ArchiveError('cancelled');
@@ -52,6 +57,7 @@ export class Content {
   }
   /** The unpacked data as a Blob. */
   async data(opts) {
+    if (this.seven) { const blob = await this.seven.source.get(this.seven.index, opts); this.size = blob.size; return blob; }
     if (this.method === null) return this.blob;
     if (this.method === 0 && !this.enc) return this.raw();
     return (await this.job('convert', null, opts)).blob;
@@ -75,6 +81,7 @@ export class ArchiveDoc extends EventTarget {
     super();
     Object.assign(this, { id: uid('d'), name, format, entries, comment, lock });
     this.fileHandle = null; this.fileSize = 0; this.parent = null; this.level = 6;
+    this.origin = null; this.hideNames = false; // origin: the format it was opened from, when saving makes another one
     this.past = []; this.future = []; this.version = 0; this.saved = 0; this.stamp = 0;
     this.cwd = '';
   }
@@ -82,6 +89,7 @@ export class ArchiveDoc extends EventTarget {
   get canUndo() { return this.past.length > 0; }
   get canRedo() { return this.future.length > 0; }
   get isZip() { return this.format === 'zip'; }
+  get canLock() { return this.format === 'zip' || this.format === '7z'; }
 
   // ─── Changes ───────────────────────────────────────────────────────────────
 

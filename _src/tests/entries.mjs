@@ -55,6 +55,8 @@ const CASES = [
   ['images-to-gif', f('x.jpg', 'y.jpg'), `document.querySelectorAll('.pc-strip > *').length === 2`, 1, null, `${S.anim}.state.active?.s.layers[0].frames.length === 2`],
   ['compress-gif', f('g.gif'), `document.querySelector('.ex-tabs [aria-checked=true]').dataset.format === 'gif' && !document.querySelector('.export-dlg .primary').disabled`, 1, /g\.gif$/],
   ['open-zip', f('z.zip'), `${S.arc}.state.active.root.count === 2`],
+  ['open-rar', [path.join(root, 'archive/tests/files/rar5.rar')], `${S.arc}.state.active.root.count === 6`],
+  ['open-7z', ['vol.7z.001', 'vol.7z.002'].map(n => path.join(root, 'archive/tests/files', n)), `${S.arc}.state.active.root.count === 6`],
   ['create-zip', f('t1.txt', 'x.jpg'), `${S.arc}.state.active.root.count === 2 && ${S.arc}.state.active.dirty`],
   ['zip-password', f('z.zip'), `!!document.querySelector('.dialog input[type=password]') && ${S.arc}.state.active.root.count === 2`, 1],
   ['zip-password', f('t1.txt', 't2.txt'), `!!document.querySelector('.dialog input[type=password]') && ${S.arc}.state.active.dirty`, 1],

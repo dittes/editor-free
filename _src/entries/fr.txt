@@ -537,9 +537,41 @@ F: Ouvre aussi TAR, TAR.GZ et GZ, et les fichiers dont vous connaissez le mot de
 F: Chrome et Edge écrivent dans un dossier de votre choix. Firefox et Safari téléchargent les fichiers.
 F: Vous pouvez aussi renommer, supprimer ou ajouter des fichiers sans décompresser le ZIP.
 Q: Peut-il ouvrir RAR ou 7z ?
-A: Non. Il ouvre ZIP, TAR, TAR.GZ et GZ, et les formats qui sont en fait des ZIP, comme EPUB ou DOCX.
+A: Oui. Il ouvre aussi RAR, 7z, TAR, ISO, CAB et bien d'autres, et les formats qui sont en fait des ZIP, comme EPUB ou DOCX.
 Q: Mon ZIP est abîmé. Puis-je quand même l'ouvrir ?
 A: Souvent, oui. Les fichiers encore repérables sont récupérés dans la mesure du possible.
+
+== open-rar | ouvrir-rar | Ouvrir un RAR
+T: Ouvrir un fichier RAR en ligne – extraire sans WinRAR
+D: Ouvrez un fichier RAR dans votre navigateur, regardez dedans et extrayez tout ou partie, même avec mot de passe. Gratuit, sans installation ni envoi.
+H: Ouvrir un fichier RAR
+L: Voyez ce que contient un fichier RAR et prenez ce qu'il vous faut, sans installer de programme.
+S: Choisissez le fichier RAR. S'il est en plusieurs parties, choisissez-les toutes ensemble.
+S: Parcourez les dossiers. Images, vidéos, sons et textes s'ouvrent en aperçu.
+S: Extrayez tout, ou seulement les fichiers sélectionnés.
+F: Ouvre les anciens et les nouveaux RAR (RAR4 et RAR5), même avec un mot de passe que vous connaissez.
+F: Réunit les archives fractionnées comme .part1.rar, .part2.rar et .r00.
+F: Vous pouvez enregistrer le contenu en ZIP ou 7z, pour que tout le monde puisse l'ouvrir.
+Q: Puis-je modifier un fichier RAR ?
+A: Oui, mais le résultat est enregistré en ZIP. Seuls les créateurs de WinRAR ont le droit d'écrire des fichiers RAR.
+Q: Peut-il ouvrir un RAR dont j'ai oublié le mot de passe ?
+A: Non. Il ne devine pas et ne force pas les mots de passe.
+
+== open-7z | ouvrir-7z | Ouvrir un 7z
+T: Ouvrir un fichier 7z en ligne – extraire et créer des 7z
+D: Ouvrez, extrayez ou modifiez des fichiers 7z dans votre navigateur et créez-en avec mot de passe. Gratuit, sans installation ni envoi.
+H: Ouvrir un fichier 7z
+L: Voyez ce que contient un fichier 7z, prenez ce qu'il vous faut ou modifiez-le, sans installer de programme.
+S: Choisissez le fichier 7z. S'il est en plusieurs parties, choisissez-les toutes ensemble.
+S: Parcourez les dossiers. Images, vidéos, sons et textes s'ouvrent en aperçu.
+S: Extrayez tout ou partie des fichiers, ou modifiez l'archive et enregistrez-la.
+F: Fonctionne avec un mot de passe que vous connaissez, même si les noms des fichiers sont masqués.
+F: Enregistre toute archive en 7z, avec mot de passe et noms masqués si vous voulez.
+F: Vous pouvez enregistrer le contenu en ZIP, qui s'ouvre sans programme supplémentaire.
+Q: Le 7z est-il meilleur que le ZIP ?
+A: Les 7z sont souvent plus petits. Un ZIP s'ouvre partout, même sur d'anciens ordinateurs. Pour envoyer des fichiers, le ZIP est le choix le plus sûr.
+Q: Quelle taille les fichiers peuvent-ils avoir ?
+A: Les archives de quelques centaines de mégaoctets s'ouvrent bien. Créer un grand 7z prend beaucoup plus de temps que créer un ZIP.
 
 == create-zip | creer-zip | Créer un ZIP
 T: Créer un fichier ZIP gratuitement, sans envoi ni compte

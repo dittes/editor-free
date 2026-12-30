@@ -15,6 +15,8 @@ IMG = "image/*,.heic,.heif,.avif,.webp"
 VIDEO = "video/*,.mp4,.mov,.webm,.mkv,.m4v"
 GIF = "image/gif,image/webp,image/png,.apng"
 ZIP = ".zip,.tar,.tgz,.gz,.epub,.docx,.xlsx,.pptx,.jar,.cbz,application/zip"
+RAR = ".rar,.cbr,.r00,.r01,.r02,.r03,.r04,.r05,application/vnd.rar,application/x-rar-compressed"
+SEVEN = ".7z,.cb7,.001,.002,.003,.004,.005,.006,.007,.008,.009,application/x-7z-compressed"
 AUDIO = "audio/*,.mp3,.wav,.flac,.ogg,.m4a,.opus"
 
 # Order = order in the lists. task = name in the editor's registerEntry() call.
@@ -51,7 +53,9 @@ ENTRIES = [
     {"id": "compress-gif", "app": "animation", "task": "compress", "accept": GIF, "related": ["gif-editor", "compress-image", "compress-video", "mp4-to-gif"]},
     {"id": "record-screen", "app": "screen-recorder", "start": "/screen-recorder/#mode=both", "related": ["record-webcam", "trim-video", "compress-video", "mp4-to-gif"]},
     {"id": "record-webcam", "app": "screen-recorder", "start": "/screen-recorder/#mode=camera", "related": ["record-screen", "trim-video", "compress-video", "mp4-to-mp3"]},
-    {"id": "open-zip", "app": "archive", "task": "open", "accept": ZIP, "multiple": True, "related": ["create-zip", "zip-password", "compress-pdf", "compress-image"]},
+    {"id": "open-zip", "app": "archive", "task": "open", "accept": ZIP, "multiple": True, "related": ["open-rar", "open-7z", "create-zip", "zip-password"]},
+    {"id": "open-rar", "app": "archive", "task": "open", "accept": RAR, "multiple": True, "related": ["open-7z", "open-zip", "create-zip", "zip-password"]},
+    {"id": "open-7z", "app": "archive", "task": "open", "accept": SEVEN, "multiple": True, "related": ["open-rar", "open-zip", "create-zip", "zip-password"]},
     {"id": "create-zip", "app": "archive", "task": "zip", "accept": "", "multiple": True, "related": ["open-zip", "zip-password", "compress-pdf", "compress-image"]},
     {"id": "zip-password", "app": "archive", "task": "password", "accept": "", "multiple": True, "related": ["create-zip", "open-zip", "sign-pdf", "merge-pdf"]},
     {"id": "create-invoice", "app": "invoice", "start": "/invoice/?task=new", "related": ["open-xrechnung", "sign-pdf", "merge-pdf", "templates"]},

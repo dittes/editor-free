@@ -277,14 +277,14 @@ A free editor for writing, editing and publishing EPUB e-books, without an accou
 - Book check: broken links, missing pictures, missing picture descriptions, ISBN check digit and invalid markup; accessibility metadata is written into the file.
 - Export EPUB, PDF in book format through the browser's print dialog, a single HTML file, Markdown, plain text and the cover as JPG.
 
-### [Archive Studio: free online ZIP opener and editor](https://editor-free.com/archive/)
-A free tool for opening, extracting, changing and creating ZIP files, without an account or an upload.
-- Open ZIP (also ZIP64 with files over 4 GB), TAR, TAR.GZ and GZ, and formats that are ZIP files inside, such as EPUB, DOCX, XLSX, JAR and CBZ. RAR and 7z files cannot be opened.
+### [Archive Studio: free online ZIP, RAR and 7z opener](https://editor-free.com/archive/)
+A free tool for opening, extracting, changing and creating ZIP and other archives, without an account or an upload.
+- Open ZIP (also ZIP64 with files over 4 GB), RAR (all versions), 7z, TAR, TAR.GZ, GZ, XZ, BZ2, Zstandard, ISO, CAB, LZH, CPIO, DEB, RPM and more, archives split into parts (.part1.rar, .7z.001), and formats that are ZIP files inside, such as EPUB, DOCX, XLSX, JAR and CBZ. Changes to a RAR or ISO are saved as a new ZIP; RAR files cannot be written.
 - Look at pictures, sound, video and text without extracting; extract everything or only selected files. Chrome and Edge write straight into a folder; Firefox and Safari download the files.
 - Change an archive directly: add files and folders, rename, move, replace, delete, edit text files, open an archive inside the archive. Files that were not touched are copied without recompressing them.
-- Passwords: opens AES-128, AES-192, AES-256 and ZipCrypto archives, protects with AES-256 or ZipCrypto, and removes a password that the user knows. It does not crack passwords.
+- Passwords: opens AES-128, AES-192, AES-256 and ZipCrypto archives and protected RAR and 7z files, protects with AES-256 or ZipCrypto (in a 7z the file names can be hidden too), and removes a password that the user knows. It does not crack passwords.
 - Check: tests the checksum of every file and points out paths that lead outside the archive, names Windows does not allow, duplicates, programs and hidden system files such as __MACOSX and .DS_Store. Archives with a damaged or missing directory are recovered as far as possible.
-- Split one archive into several smaller ZIPs that each open on their own, choose the compression level, convert between ZIP, TAR and TAR.GZ, repair file names in old encodings, and export the file list as CSV or PDF.
+- Split one archive into several smaller ZIPs that each open on their own, choose the compression level, convert between ZIP, 7z, TAR and TAR.GZ, repair file names in old encodings, and export the file list as CSV or PDF.
 
 ---
 
@@ -323,6 +323,8 @@ Most pages take a file and open the right editor and tool with it; the others op
 - [Record screen](https://editor-free.com/record-screen/): Record your screen in the browser, with camera and microphone. No time limit, no watermark, no account, nothing uploaded.
 - [Record webcam](https://editor-free.com/record-webcam/): Record a video with your webcam and microphone, trim it and save it as MP4 or WebM. Free, no watermark, no account, no upload.
 - [Open ZIP](https://editor-free.com/open-zip/): Open ZIP, TAR and GZ files, look inside and extract all or single files. Free, no installation, and nothing is uploaded.
+- [Open RAR](https://editor-free.com/open-rar/): Open RAR files in your browser, look inside and extract all or single files, also with a password. Free, no installation, and nothing is uploaded.
+- [Open 7z](https://editor-free.com/open-7z/): Open 7z files in your browser, extract or change them, and create new ones with a password. Free, no installation, and nothing is uploaded.
 - [Create ZIP](https://editor-free.com/create-zip/): Pack several files into one ZIP in your browser, with or without a password. Free, no installation, and nothing is uploaded.
 - [ZIP password](https://editor-free.com/password-protect-zip/): Create a ZIP with a password or protect an existing one with AES-256. Free, in your browser, and your files are never uploaded.
 - [Create invoice](https://editor-free.com/create-invoice/): Write an invoice with your logo in the browser and save it as PDF, ZUGFeRD or XRechnung. Free, no account, no watermark, no upload.
