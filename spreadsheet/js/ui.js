@@ -8,3 +8,6 @@ export function plainSelect(options, value, onChange) {
   if (onChange) s.addEventListener('change', () => onChange(s.value));
   return s;
 }
+
+/** A coloured square for a menu row. */
+export const swatch = c => `<svg viewBox="0 0 16 16" width="16" height="16"><rect x="1.5" y="1.5" width="13" height="13" rx="3.5" fill="${c}" stroke="currentColor" stroke-opacity=".25"/></svg>`;

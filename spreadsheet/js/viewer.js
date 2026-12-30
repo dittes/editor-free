@@ -14,6 +14,8 @@ import * as formulaMod from './formula.js';
 import { key, colName, addr, rangeAddr, parseRange, formulaRefs, FUNCTION_NAMES, SIGNATURES, MAX_ROWS, MAX_COLS, FErr, quoteSheet, valueText } from './formula.js';
 import { DEFAULT_COL_W, DEFAULT_ROW_H, norm, sortCompare } from './doc.js';
 import { render as formatRender } from './format.js';
+import { LOC, toLocal, fromLocal, localFn, englishFn, localSignature, typing } from './locale.js';
+import * as notes from './notes.js';
 import { chartData, renderChart } from './charts.js';
 
 const FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, Roboto, "Helvetica Neue", Arial, sans-serif';
@@ -292,6 +294,7 @@ export class Viewer {
       g.stroke();
     }
     this.vis = { colsF, colsS, rowsF, rowsS };
+    notes.reposition(this);
     this.renderCharts(false);
     this.positionEditor();
   }
@@ -311,7 +314,7 @@ export class Viewer {
       g.stroke();
     }
     const cfFor = (r, cc, cell) => this.cfStyle(r, cc, cell);
-    const texts = [];
+    const texts = [], marks = [];
     // Fills (and overflow bookkeeping)
     for (const { r, y, h } of rows) {
       if (!h) continue;
@@ -323,6 +326,7 @@ export class Viewer {
         if (fill) { g.fillStyle = fill; g.fillRect(Math.round(x) - 1, Math.round(y) - 1, Math.round(x + w) - Math.round(x) + 0.5, Math.round(y + h) - Math.round(y) + 0.5); }
         if (cf?.bar) { g.fillStyle = cf.bar.color; g.globalAlpha = 0.35; g.fillRect(x + 2, y + 3, Math.max(0, (w - 4) * cf.bar.frac), h - 6); g.globalAlpha = 1; }
         if (cell && (cell.raw != null || cell.formula != null)) texts.push({ r, cc, x, y, w, h, cell, cf });
+        if (cell?.note) marks.push([x + w, y]);
       }
     }
     // Merged blocks: background covers inner grid lines
@@ -333,6 +337,7 @@ export class Viewer {
       g.fillStyle = cf?.fill || cell?.style?.fill || c.bg;
       g.fillRect(rc.x - 0.5, rc.y - 0.5, rc.w - 0.5, rc.h - 0.5);
       if (cell && (cell.raw != null || cell.formula != null)) texts.push({ r: m.r1, cc: m.c1, x: rc.x, y: rc.y, w: rc.w, h: rc.h, cell, cf, merged: true });
+      if (cell?.note) marks.push([rc.x + rc.w, rc.y]);
     }
     // Text that starts left of the view but overflows into it
     const firstC = cols[0].c;
@@ -366,6 +371,9 @@ export class Viewer {
     const vmap = new Map(s.validations.flatMap(v => [v]).map(v => [v.id, v]));
     void vmap;
     for (const t of texts) this.drawText(g, t, s, showF, inMerge);
+    // Cells with a note have a small corner
+    g.fillStyle = '#f59e0b';
+    for (const [x, y] of marks) { const k = 7 * Math.min(1.4, z); g.beginPath(); g.moveTo(x - k - 1, y); g.lineTo(x - 1, y); g.lineTo(x - 1, y + k); g.fill(); }
   }
 
   drawText(g, { r, cc, x, y, w, h, cell, cf, merged }, s, showF, inMerge) {
@@ -381,12 +389,12 @@ export class Viewer {
       return;
     }
     let text, color;
-    if (showF && cell.formula != null) { text = `=${cell.formula}`; }
+    if (showF && cell.formula != null) { text = `=${toLocal(cell.formula)}`; }
     else { const d = formatRender(cell.value, cell.fmt); text = d.text; color = d.color; }
     if (text === '' || text == null) return;
     const px = (st.size ? st.size * 4 / 3 : BASE_FONT_PX) * z;
     g.font = `${st.i ? 'italic ' : ''}${cf?.b || st.b ? '600 ' : ''}${px}px ${FONT}`;
-    g.fillStyle = color || cf?.color || st.color || (cell.value instanceof FErr ? '#b42318' : this.colors.text);
+    g.fillStyle = color || cf?.color || st.color || (linkOf(cell) ? '#1d4ed8' : null) || (cell.value instanceof FErr ? '#b42318' : this.colors.text);
     const isNum = typeof cell.value === 'number' && !(showF && cell.formula != null);
     const isBoolErr = typeof cell.value === 'boolean' || cell.value instanceof FErr;
     const align = st.align || (isNum ? 'right' : isBoolErr ? 'center' : 'left');
@@ -431,8 +439,8 @@ export class Viewer {
       const tw = g.measureText(line).width;
       const tx = align === 'right' ? x + w - pad - tw : align === 'center' ? x + (w - tw) / 2 : x + pad + (st.indent || 0) * 10 * z;
       g.fillText(line, tx, ty);
-      if (st.u || st.s) {
-        g.fillRect(tx, st.u ? ty + px * 0.12 : ty - px * 0.3, tw, Math.max(1, px * 0.07));
+      if (st.u || st.s || linkOf(cell)) {
+        g.fillRect(tx, !st.s || st.u ? ty + px * 0.12 : ty - px * 0.3, tw, Math.max(1, px * 0.07));
       }
       ty += lh;
     }
@@ -570,7 +578,7 @@ export class Viewer {
         if (typeof v === 'number') nums.push(v);
         if (rule.type === 'dup' || rule.type === 'unique') { if (v !== null && v !== undefined && v !== '') { const kk = String(v).toLowerCase(); counts.set(kk, (counts.get(kk) || 0) + 1); } }
       }
-      const prep = { rule, min: nums.length ? Math.min(...nums) : 0, max: nums.length ? Math.max(...nums) : 0, avg: nums.length ? nums.reduce((a, b) => a + b, 0) / nums.length : 0, counts };
+      const prep = { rule, min: nums.length ? nums.reduce((x, y) => Math.min(x, y)) : 0, max: nums.length ? nums.reduce((x, y) => Math.max(x, y)) : 0, avg: nums.length ? nums.reduce((a, b) => a + b, 0) / nums.length : 0, counts };
       if (rule.type === 'top' || rule.type === 'bottom') {
         const sorted = [...nums].sort((a, b) => (rule.type === 'top' ? b - a : a - b));
         prep.threshold = sorted[Math.min(sorted.length, Math.max(1, +rule.a || 10)) - 1];
@@ -619,7 +627,7 @@ export class Viewer {
         case 'scale': {
           if (num === null) break;
           const t = p.max === p.min ? 0.5 : (num - p.min) / (p.max - p.min);
-          out = { ...(out || {}), fill: mix(rule.colors?.[0] || '#f8696b', rule.colors?.[1] || '#63be7b', t) };
+          out = { ...(out || {}), fill: rule.colors?.length > 2 ? (t < 0.5 ? mix(rule.colors[0], rule.colors[1], t * 2) : mix(rule.colors[1], rule.colors[2], t * 2 - 1)) : mix(rule.colors?.[0] || '#f8696b', rule.colors?.[1] || '#63be7b', t) };
           continue;
         }
         case 'bars': {
@@ -910,12 +918,16 @@ export class Viewer {
     this.select(rg);
   }
 
+  /** Text or a web address a formula or a person put behind a cell. */
+  linkAt(r, c) { return linkOf(this.doc?.getCell(r, c)); }
+
   // ─── Pointer ───────────────────────────────────────────────────────────────
 
   onHover(e) {
     if (!this.doc || e.buttons) return;
     const { X, Y } = this.localXY(e);
     this.scroller.style.cursor = this.cursorAt(X, Y);
+    notes.hover(this, this.hit(X, Y));
   }
 
   cursorAt(X, Y) {
@@ -972,6 +984,7 @@ export class Viewer {
     if (this.editing) this.commitEdit(0, 0, { keepFocus: true });
     if (touch) return this.touchSelect(e, h, X, Y);
     e.preventDefault();
+    if ((e.ctrlKey || e.metaKey) && h.r >= 0 && h.c >= 0 && this.linkAt(h.r, h.c)) { emit('open-link', this.linkAt(h.r, h.c)); return; }
     this.pointSelect(h, X, Y, e);
     this.scroller.setPointerCapture(e.pointerId);
     const anchor = { ...this.doc.activeCell };
@@ -1002,6 +1015,7 @@ export class Viewer {
       this.scroller.removeEventListener('pointermove', mv);
       this.scroller.removeEventListener('pointerup', up);
       this.scroller.removeEventListener('pointercancel', up);
+      if (state.painter) emit('paint-format');
       // A click on a checkbox cell toggles it
       if (kind === 'cell') {
         const p = this.localXY(ev);
@@ -1269,7 +1283,7 @@ export class Viewer {
       if (e.key === 'Enter') { e.preventDefault(); this.commitEdit(e.shiftKey ? -1 : 1, 0, { all: mod }); return; }
       if (e.key === 'Tab') { e.preventDefault(); this.commitEdit(0, e.shiftKey ? -1 : 1); return; }
       if (e.key === 'Escape') { e.preventDefault(); this.cancelEdit(); return; }
-      if (e.key === 'F2') { e.preventDefault(); ed.mode = ed.mode === 'edit' ? 'enter' : 'edit'; emit('status', ed.mode === 'edit' ? t('Edit mode: arrow keys move the cursor') : t('Enter mode: arrow keys finish the entry')); return; }
+      if (e.key === 'F2' && !e.shiftKey) { e.preventDefault(); ed.mode = ed.mode === 'edit' ? 'enter' : 'edit'; emit('status', ed.mode === 'edit' ? t('Edit mode: arrow keys move the cursor') : t('Enter mode: arrow keys finish the entry')); return; }
       if (e.key === 'F4' && this.isFormulaEdit()) { e.preventDefault(); this.cycleAbsolute(); return; }
       if (ed.mode === 'enter' && /^Arrow/.test(e.key)) {
         if (this.isFormulaEdit() && this.canInsertRef(true)) { e.preventDefault(); this.arrowRef(e); return; }
@@ -1288,7 +1302,7 @@ export class Viewer {
       if (e.key === 'End') { e.preventDefault(); const u = doc.usedRange(); this.selectCell(u.r2, u.c2); return; }
       return; // app.js handles the rest
     }
-    if (e.key === 'F2') { e.preventDefault(); const a = doc.activeCell; this.startEdit('edit', doc.editText(a.r, a.c)); return; }
+    if (e.key === 'F2' && !e.shiftKey) { e.preventDefault(); const a = doc.activeCell; this.startEdit('edit', doc.editText(a.r, a.c)); return; }
     if (e.key === 'Escape') { if (state.clipboard) { state.clipboard = null; this.requestRender(); } emit('escape'); return; }
     if (e.key === 'Delete' || e.key === 'Backspace') {
       e.preventDefault();
@@ -1473,6 +1487,8 @@ export class Viewer {
     if (this.pointing && this.pointing.end === pos) return true;
     const before = text.slice(0, pos).replace(/\s+$/, '');
     if (viaKeys && inp.selectionStart !== text.length) return false;
+    // "0," in =A1*0,5 is a number, not the next argument
+    if (LOC.dec === ',' && /(^|[^\p{L}\d])\d+,$/u.test(before)) return false;
     return /[=(,;+\-*/^&<>:]$/.test(before);
   }
 
@@ -1612,12 +1628,14 @@ export class Viewer {
     const v = inp.value, pos = inp.selectionStart ?? v.length;
     if (!v.startsWith('=')) { this.hideSuggest(); this.hint.hidden = true; return; }
     const before = v.slice(0, pos);
-    const m = /(?:^=|[=(,;+\-*/^&<>\s])([A-Za-z][A-Za-z0-9.]*)$/.exec(before);
+    const m = /(?:^=|[=(,;+\-*/^&<>\s])([\p{L}][\p{L}\d.]*)$/u.exec(before);
     if (m && m[1].length >= 1 && !/^\$?[A-Za-z]{1,3}\$?\d+$/.test(m[1])) {
       const pre = m[1].toUpperCase();
-      const list = FUNCTION_NAMES.filter(f => f.startsWith(pre)).slice(0, 8);
+      const starts = LOCAL_NAMES.filter(([f]) => f.startsWith(pre));
+      // SUM finds SUMME in German too, and Swiss or old keyboards may lack Ä or É
+      const list = (starts.length ? starts : LOCAL_NAMES.filter(([f, en]) => en.startsWith(pre) || plain(f).startsWith(plain(pre)))).slice(0, 8).map(x => x[0]);
       if (list.length && !(list.length === 1 && list[0] === pre)) {
-        this.suggest.replaceChildren(...list.map((f, i) => el(`div.sg-item${i === 0 ? '.on' : ''}`, { dataset: { fn: f }, onpointerdown: ev => { ev.preventDefault(); this.acceptSuggestion(f); } }, el('b', f), SIGNATURES[f] ? el('span', SIGNATURES[f].replace(/^[^(]+/, '')) : null)));
+        this.suggest.replaceChildren(...list.map((f, i) => el(`div.sg-item${i === 0 ? '.on' : ''}`, { dataset: { fn: f }, onpointerdown: ev => { ev.preventDefault(); this.acceptSuggestion(f); } }, el('b', f), signature(f) ? el('span', signature(f).replace(/^[^(]+/, '')) : null)));
         this.suggest.hidden = false;
         this.suggestPrefix = m[1];
         this.hint.hidden = true;
@@ -1630,9 +1648,9 @@ export class Viewer {
     for (let i = before.length - 1; i >= 0; i--) {
       const ch = before[i];
       if (ch === ')') depth++;
-      else if (ch === '(') { if (depth === 0) { const mm = /([A-Za-z][A-Za-z0-9.]*)$/.exec(before.slice(0, i)); fn = mm?.[1]?.toUpperCase(); break; } depth--; }
+      else if (ch === '(') { if (depth === 0) { const mm = /(\p{L}[\p{L}\d.]*)$/u.exec(before.slice(0, i)); fn = mm?.[1]?.toUpperCase(); break; } depth--; }
     }
-    if (fn && SIGNATURES[fn]) { this.hint.textContent = SIGNATURES[fn]; this.hint.hidden = false; }
+    if (fn && signature(fn)) { this.hint.textContent = signature(fn); this.hint.hidden = false; }
     else this.hint.hidden = true;
   }
   hideSuggest() { this.suggest.hidden = true; }
@@ -1655,7 +1673,7 @@ export class Viewer {
     const doc = this.doc;
     let text = this.editor.value;
     if (text.startsWith('=')) text = autoClose(text);
-    if (text.startsWith('+') && /^\+[\d(A-Za-z]/.test(text) && !/^\+\d+(\.\d+)?$/.test(text)) text = `=${text.slice(1)}`;
+    if (text.startsWith('+') && /^\+[\d(A-Za-z]/.test(text) && !/^\+[\d.,\s]+$/.test(text)) text = `=${text.slice(1)}`;
     const sheet = doc.sheetById(ed.sheetId) || doc.sheet;
     // Validation
     const v = this.validationAt(ed.r, ed.c, sheet);
@@ -1668,7 +1686,7 @@ export class Viewer {
     if (all && (doc.selection.r1 !== doc.selection.r2 || doc.selection.c1 !== doc.selection.c2)) {
       const sel = { ...doc.selection };
       doc.change('Fill selection', () => { for (let r = sel.r1; r <= sel.r2; r++) for (let c = sel.c1; c <= sel.c2; c++) { if (text.startsWith('=')) { doc.input(r, c, text, sheet); } else doc.input(r, c, text, sheet); } });
-      if (text.startsWith('=')) doc.change('Fill selection', () => { const f = text.slice(1); for (let r = sel.r1; r <= sel.r2; r++) for (let c = sel.c1; c <= sel.c2; c++) doc.input(r, c, `=${this.formulaMod.shiftFormula(f, r - ed.r, c - ed.c)}`, sheet); });
+      if (text.startsWith('=')) doc.change('Fill selection', () => { const f = fromLocal(text.slice(1)); for (let r = sel.r1; r <= sel.r2; r++) for (let c = sel.c1; c <= sel.c2; c++) doc.enter(r, c, `=${this.formulaMod.shiftFormula(f, r - ed.r, c - ed.c)}`, sheet); });
     } else if (changed) {
       doc.change('Typing', () => doc.input(ed.r, ed.c, text, sheet));
     }
@@ -1689,15 +1707,17 @@ export class Viewer {
     if (!keepFocus) this.focusGrid();
   }
 
+  typedNumber(text) { const v = this.formulaMod.parseInput(text, typing()).value; return typeof v === 'number' ? v : null; }
+
   validInput(v, text) {
     if (v.type === 'list') {
       const vals = this.listValues(v).map(x => x.toLowerCase());
       return text.startsWith('=') || vals.includes(text.toLowerCase());
     }
     if (v.type === 'number') {
-      const n = +text.replace(/,/g, '');
       if (text.startsWith('=')) return true;
-      if (isNaN(n)) return false;
+      const n = this.typedNumber(text);
+      if (n === null) return false;
       if (v.min !== '' && v.min != null && n < +v.min) return false;
       if (v.max !== '' && v.max != null && n > +v.max) return false;
     }
@@ -1819,6 +1839,21 @@ function insertAtCaret(inp, text) {
 }
 
 /** Adds missing closing brackets and quotes, as Excel does on Enter. */
+/** The address behind a cell: set by hand, from =HYPERLINK(), or a web address typed as text. */
+function linkOf(cell) {
+  if (!cell) return null;
+  if (cell.link) return cell.link;
+  if (cell.formula && /^HYPERLINK\(\s*"/i.test(cell.formula)) return /^HYPERLINK\(\s*"([^"]+)"/i.exec(cell.formula)?.[1] || null;
+  return cell.formula == null && typeof cell.value === 'string' && /^(https?:\/\/|mailto:)\S+$/i.test(cell.value) ? cell.value : null;
+}
+
+const plain = s => s.normalize('NFD').replace(/\p{M}/gu, '');
+let LOCAL_NAMES = [];
+/** Function names in the language in use, sorted: [shown, English]. */
+export function refreshNames() { LOCAL_NAMES = FUNCTION_NAMES.map(n => [localFn(n), n]).sort((a, b) => a[0].localeCompare(b[0])); }
+refreshNames();
+const signature = f => localSignature(SIGNATURES[englishFn(f)]);
+
 function autoClose(text) {
   let depth = 0, q = false;
   for (const ch of text) { if (ch === '"') q = !q; else if (!q && ch === '(') depth++; else if (!q && ch === ')') depth--; }

@@ -10,6 +10,7 @@ import { t } from './i18n.js';
 import { FORMATS, formatKind, render as formatRender } from './format.js';
 import { addr, rangeAddr, FErr, MAX_ROWS, MAX_COLS, key } from './formula.js';
 import { CHART_TYPES, PALETTES } from './charts.js';
+import { LOC, shownNumber, toLocal } from './locale.js';
 import * as tools from './tools.js';
 import { pivotPanel } from './pivot-ui.js';
 
@@ -92,7 +93,7 @@ export class Inspector {
     const numSec = this.section('Number format',
       fmtSel,
       el('div.tog-row',
-        this.tog('currency', 'US dollar', () => act.setFormat('"$"#,##0.00')),
+        this.tog('currency', 'Currency', () => act.setFormat(LOC.currency)),
         this.tog('percent', 'Percent', () => act.setFormat('0%')),
         this.tog('hash2', 'Number with separators', () => act.setFormat('#,##0.00')),
         this.tog('decDec', 'Fewer decimals', () => act.decimals(-1)),
@@ -143,7 +144,7 @@ export class Inspector {
     const cfSec = this.section('Conditional formatting',
       ...rules.map(r => el('div.rule-item',
         el('span.rule-sw', { style: { background: r.type === 'scale' ? `linear-gradient(90deg, ${r.colors?.[0] || '#f8696b'}, ${r.colors?.[1] || '#63be7b'})` : r.type === 'bars' ? (r.colors?.[0] || '#16a34a') : r.style?.fill || '#fff', color: r.style?.color || '' } }, r.style?.b ? 'B' : ''),
-        el('button.rule-body', { onclick: () => tools.cfDialog(r) }, el('strong', t((tools.CF_TYPES.find(x => x[0] === r.type) || [, r.type])[1]) + (r.a !== undefined && r.a !== '' && !['scale', 'bars', 'dup', 'unique', 'empty', 'notEmpty', 'aboveAvg', 'belowAvg'].includes(r.type) ? ` ${r.a}${r.type === 'between' ? `–${r.b}` : ''}` : '')), el('span', rangeAddr(r.range))),
+        el('button.rule-body', { onclick: () => tools.cfDialog(r) }, el('strong', t((tools.CF_TYPES.find(x => x[0] === r.type) || [, r.type])[1]) + (r.a !== undefined && r.a !== '' && !['scale', 'bars', 'dup', 'unique', 'empty', 'notEmpty', 'aboveAvg', 'belowAvg'].includes(r.type) ? ` ${r.type === 'formula' ? `=${toLocal(String(r.a).replace(/^=/, ''))}` : shownNumber(r.a)}${r.type === 'between' ? `–${shownNumber(r.b)}` : ''}` : '')), el('span', rangeAddr(r.range))),
         el('button.icon-btn.sm', { 'data-tip': 'Delete rule', 'aria-label': t('Delete rule'), html: icon('trash', 14), onclick: () => d.change('Delete rule', () => { d.sheet.conditionalRules = d.sheet.conditionalRules.filter(x => x.id !== r.id); }) }))),
       el('div.chip-row',
         el('button.chip', { onclick: () => act.quickCF('bars') }, t('Data bars')),
@@ -155,7 +156,7 @@ export class Inspector {
     // Validation
     const v = this.viewer.validationAt(a.r, a.c);
     const valSec = this.section('Data validation',
-      v ? el('p.insp-help.tight', v.type === 'list' ? t('Dropdown list: {items}', { items: this.viewer.listValues(v).slice(0, 8).join(', ') }) : v.type === 'checkbox' ? t('Checkbox (TRUE / FALSE)') : t('Number between {a} and {b}', { a: v.min || '−∞', b: v.max || '∞' })) : null,
+      v ? el('p.insp-help.tight', v.type === 'list' ? t('Dropdown list: {items}', { items: this.viewer.listValues(v).slice(0, 8).join(', ') }) : v.type === 'checkbox' ? t('Checkbox (TRUE / FALSE)') : t('Number between {a} and {b}', { a: shownNumber(v.min) || '−∞', b: shownNumber(v.max) || '∞' })) : null,
       el('div.tog-row',
         el('button.btn.sm', { onclick: () => tools.validationDialog() }, el('span', { html: icon('dropdown', 14) }), t(v ? 'Edit…' : 'Dropdown or checkbox…')),
         !v ? el('button.btn.sm', { onclick: () => act.quickCheckbox() }, el('span', { html: icon('check', 14) }), t('Checkboxes')) : null));

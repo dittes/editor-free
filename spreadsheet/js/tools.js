@@ -13,6 +13,7 @@ import { WorkbookDoc, uid, norm } from './doc.js';
 import { TEMPLATES, buildTemplate } from './templates.js';
 import { CHART_TYPES, PALETTES, chartData, renderChart, svgToPng } from './charts.js';
 import { FUNCTION_NAMES, SIGNATURES, rangeAddr, parseRange, colName, quoteSheet, key, MAX_ROWS, MAX_COLS } from './formula.js';
+import { LOC, localFn, localSignature, toLocal, fromLocal, plainNumber, shownNumber } from './locale.js';
 import { render as formatRender } from './format.js';
 import { initPivots, pivotDialog, sortPivot, lockedNote } from './pivot-ui.js';
 
@@ -94,8 +95,8 @@ export async function exportAs(d, target, opts = {}) {
   switch (target) {
     case 'xlsx': return { blob: await ops.writeXlsx(d), name: `${stem(d.name)}.xlsx` };
     case 'ods': return { blob: await ops.writeOds(d), name: `${stem(d.name)}.ods` };
-    case 'csv': return { blob: ops.writeCSV(opts.sheet || d.sheet, opts.delimiter || ',', { bom: opts.bom }), name: `${stem(d.name)}${d.sheets.length > 1 ? ` - ${(opts.sheet || d.sheet).name}` : ''}.csv` };
-    case 'tsv': return { blob: ops.writeCSV(opts.sheet || d.sheet, '\t'), name: `${stem(d.name)}.tsv` };
+    case 'csv': return { blob: ops.writeCSV(opts.sheet || d.sheet, opts.delimiter || ',', { bom: opts.bom, dec: opts.dec }), name: `${stem(d.name)}${d.sheets.length > 1 ? ` - ${(opts.sheet || d.sheet).name}` : ''}.csv` };
+    case 'tsv': return { blob: ops.writeCSV(opts.sheet || d.sheet, '\t', { dec: LOC.dec }), name: `${stem(d.name)}.tsv` };
     case 'json': return { blob: ops.writeJSON(d), name: `${stem(d.name)}.json` };
     case 'pdf': return { blob: await ops.writePdf(d, { ...state.opts.pdf, chartImages: s => chartImages(d, s), ...opts }), name: `${stem(d.name)}.pdf` };
   }
@@ -147,7 +148,7 @@ function fileIcon(name) {
 
 export async function cleanDialog(source = null) {
   // Source: a CSV file, or the current sheet when one is open
-  let rows, name;
+  let rows, name, delim = LOC.dec === ',' ? ';' : ',', dec = LOC.dec;
   if (source === 'sheet' && doc()) {
     rows = ops.sheetRows(doc().sheet, { display: true });
     name = `${stem(doc().name)} - ${doc().sheet.name}`;
@@ -158,7 +159,7 @@ export async function cleanDialog(source = null) {
     name = stem(f.name);
     try {
       const ext = ops.extOf(f.name);
-      if (['csv', 'tsv', 'txt', 'tab'].includes(ext)) rows = ops.parseCSV(ops.decodeText(new Uint8Array(await f.arrayBuffer())), ext === 'tsv' || ext === 'tab' ? '\t' : state.opts.csv.delimiter);
+      if (['csv', 'tsv', 'txt', 'tab'].includes(ext)) { const text = ops.decodeText(new Uint8Array(await f.arrayBuffer())); delim = ext === 'tsv' || ext === 'tab' ? '\t' : ops.detectDelimiter(text); rows = ops.parseCSV(text, delim); dec = undefined; }
       else { const data = await ops.readWorkbook(f); rows = ops.sheetRows(data.sheets[0], { display: true }); }
     } catch (err) { toast(t('"{name}" could not be opened: {msg}', { name: f.name, msg: err.message }), { kind: 'error' }); return; }
   }
@@ -212,10 +213,10 @@ export async function cleanDialog(source = null) {
   });
   if (!res || !result) return;
   if (res === 'csv') {
-    await app.saveBytesAs(new Blob([ops.toCSV(result)], { type: 'text/csv' }), `${name}-clean.csv`);
+    await app.saveBytesAs(new Blob([(delim === ';' ? '\ufeff' : '') + ops.toCSV(result, delim === '\t' ? ',' : delim)], { type: 'text/csv' }), `${name}-clean.csv`);
     return;
   }
-  const s = ops.sheetFromRows(name.slice(0, 31) || 'Clean', result, { header: o.header });
+  const s = ops.sheetFromRows(name.slice(0, 31) || 'Clean', result, { header: o.header, dec });
   const d = new WorkbookDoc(`${name}-clean`, { sheets: [s], format: 'csv' });
   d.isNew = true;
   app.addDoc(d);
@@ -381,13 +382,13 @@ export async function pdfDialog(d = doc()) {
 // ─── Functions ────────────────────────────────────────────────────────────────
 
 const CATS = {
-  Math: 'ABS CEILING CEILING.MATH COMBIN DEGREES EVEN EXP FACT FLOOR FLOOR.MATH GCD INT LCM LN LOG LOG10 MOD MROUND ODD PI POWER PRODUCT QUOTIENT RADIANS RAND RANDBETWEEN ROUND ROUNDDOWN ROUNDUP SIGN SQRT SUM SUMIF SUMIFS SUMPRODUCT SUMSQ TRUNC SIN COS TAN ASIN ACOS ATAN ATAN2',
-  Statistics: 'AVERAGE AVERAGEA AVERAGEIF AVERAGEIFS CORREL COUNT COUNTA COUNTBLANK COUNTIF COUNTIFS LARGE MAX MAXIFS MEDIAN MIN MINIFS MODE MODE.SNGL PERCENTILE PERCENTILE.EXC PERCENTILE.INC QUARTILE QUARTILE.INC RANK RANK.EQ SMALL STDEV STDEV.P STDEV.S STDEVP VAR VAR.P VAR.S VARP',
-  Lookup: 'CHOOSE COLUMN COLUMNS HLOOKUP INDEX LOOKUP MATCH ROW ROWS TRANSPOSE VLOOKUP XLOOKUP XMATCH',
-  Logical: 'AND FALSE IF IFERROR IFNA IFS NOT OR SWITCH TRUE XOR',
+  Math: 'ABS CEILING CEILING.MATH COMBIN DEGREES EVEN EXP FACT FLOOR FLOOR.MATH GCD INT LCM LN LOG LOG10 MOD MROUND ODD PI POWER PRODUCT QUOTIENT RADIANS RAND RANDBETWEEN ROMAN ROUND ROUNDDOWN ROUNDUP SEQUENCE SIGN SQRT SUBTOTAL SUM SUMIF SUMIFS SUMPRODUCT SUMSQ TRUNC SIN COS TAN ASIN ACOS ATAN ATAN2',
+  Statistics: 'AVERAGE AVERAGEA AVERAGEIF AVERAGEIFS CORREL COUNT COUNTA COUNTBLANK COUNTIF COUNTIFS FORECAST GEOMEAN INTERCEPT LARGE MAX MAXIFS MEDIAN MIN MINIFS MODE MODE.SNGL PERCENTILE PERCENTILE.EXC PERCENTILE.INC PERMUT QUARTILE QUARTILE.INC RANK RANK.EQ RSQ SLOPE SMALL STDEV STDEV.P STDEV.S STDEVP VAR VAR.P VAR.S VARP',
+  Lookup: 'ADDRESS CHOOSE COLUMN COLUMNS FILTER HLOOKUP HYPERLINK INDEX INDIRECT LOOKUP MATCH OFFSET ROW ROWS SORT SORTBY TRANSPOSE UNIQUE VLOOKUP XLOOKUP XMATCH',
+  Logical: 'AND FALSE IF IFERROR IFNA IFS LET NOT OR SWITCH TRUE XOR',
   Text: 'CHAR CLEAN CODE CONCAT CONCATENATE DOLLAR EXACT FIND FIXED LEFT LEN LOWER MID NUMBERVALUE PROPER REPLACE REPT RIGHT SEARCH SUBSTITUTE T TEXT TEXTAFTER TEXTBEFORE TEXTJOIN TRIM UNICHAR UNICODE UPPER VALUE',
   'Date & time': 'DATE DATEDIF DATEVALUE DAY DAYS DAYS360 EDATE EOMONTH HOUR ISOWEEKNUM MINUTE MONTH NETWORKDAYS NOW SECOND TIME TIMEVALUE TODAY WEEKDAY WEEKNUM WORKDAY YEAR YEARFRAC',
-  Financial: 'FV IPMT IRR NPER NPV PMT PPMT PV RATE SLN',
+  Financial: 'EFFECT FV IPMT IRR NOMINAL NPER NPV PMT PPMT PV RATE SLN XIRR XNPV',
   Information: 'ERROR.TYPE ISBLANK ISERR ISERROR ISEVEN ISLOGICAL ISNA ISNONTEXT ISNUMBER ISODD ISREF ISTEXT N NA TYPE',
 };
 
@@ -398,13 +399,14 @@ export async function insertFunctionDialog() {
   const list = el('div.fn-list', { tabindex: 0 });
   const sig = el('div.fn-sig');
   const search = el('input.input', { placeholder: t('Search functions'), type: 'search' });
-  const names = () => (cat === 'All' ? FUNCTION_NAMES : CATS[cat].split(' ')).filter(n => n.includes(q.toUpperCase()));
+  const flat = s => s.toUpperCase().normalize('NFD').replace(/\p{M}/gu, '');
+  const names = () => (cat === 'All' ? FUNCTION_NAMES : CATS[cat].split(' ')).filter(n => n.includes(q.toUpperCase()) || flat(localFn(n)).includes(flat(q))).sort((a, b) => localFn(a).localeCompare(localFn(b)));
   let close;
   const draw = () => {
     const ns = names();
     if (!ns.includes(chosen)) chosen = ns[0] || '';
-    list.replaceChildren(...ns.map(n => el(`div.fn-item${n === chosen ? '.on' : ''}`, { onclick: () => { chosen = n; draw(); }, ondblclick: () => close?.(true) }, n)));
-    sig.textContent = SIGNATURES[chosen] || (chosen ? `${chosen}(…)` : '');
+    list.replaceChildren(...ns.map(n => el(`div.fn-item${n === chosen ? '.on' : ''}`, { onclick: () => { chosen = n; draw(); }, ondblclick: () => close?.(true), title: localFn(n) === n ? null : n }, localFn(n))));
+    sig.textContent = localSignature(SIGNATURES[chosen]) || (chosen ? `${localFn(chosen)}(…)` : '');
     list.querySelector('.on')?.scrollIntoView({ block: 'nearest' });
   };
   search.addEventListener('input', () => { q = search.value.trim(); draw(); });
@@ -420,20 +422,20 @@ export async function insertFunctionDialog() {
     onOpen: (_, c) => { close = c; },
   });
   if (!res || !chosen) return;
-  const v = app.viewer;
+  const v = app.viewer, fname = localFn(chosen);
   if (v.editing && v.editor.value.startsWith('=')) {
     const inp = v.editor;
     const pos = inp.selectionStart ?? inp.value.length;
-    inp.value = `${inp.value.slice(0, pos)}${chosen}(${inp.value.slice(pos)}`;
+    inp.value = `${inp.value.slice(0, pos)}${fname}(${inp.value.slice(pos)}`;
     inp.focus();
-    inp.setSelectionRange(pos + chosen.length + 1, pos + chosen.length + 1);
+    inp.setSelectionRange(pos + fname.length + 1, pos + fname.length + 1);
     v.onEditorInput();
   } else {
     // Suggest a range: the numbers above, or to the left
     const a = d.activeCell;
     let arg = '';
     if (['SUM', 'AVERAGE', 'COUNT', 'MAX', 'MIN', 'MEDIAN', 'PRODUCT', 'COUNTA'].includes(chosen)) arg = autoSumRange(d, a.r, a.c) || '';
-    v.startEdit('enter', `=${chosen}(${arg}`);
+    v.startEdit('enter', `=${fname}(${arg}`);
   }
 }
 
@@ -464,12 +466,12 @@ export function autoSum(fn = 'SUM') {
   // A selected block of numbers: totals go below each column
   if (s.r1 !== s.r2 || s.c1 !== s.c2) {
     const r = s.r2 + 1;
-    d.change('AutoSum', () => { for (let c = s.c1; c <= s.c2; c++) d.input(r, c, `=${fn}(${rangeAddr({ r1: s.r1, c1: c, r2: s.r2, c2: c })})`); });
+    d.change('AutoSum', () => { for (let c = s.c1; c <= s.c2; c++) d.enter(r, c, `=${fn}(${rangeAddr({ r1: s.r1, c1: c, r2: s.r2, c2: c })})`); });
     v.select({ r1: r, c1: s.c1, r2: r, c2: s.c2 });
     return;
   }
   const rg = autoSumRange(d, s.r1, s.c1);
-  v.startEdit('enter', `=${fn}(${rg || ''}${rg ? ')' : ''}`);
+  v.startEdit('enter', `=${localFn(fn)}(${rg || ''}${rg ? ')' : ''}`);
 }
 
 // ─── Names & go to ────────────────────────────────────────────────────────────
@@ -496,7 +498,7 @@ export async function defineNameDialog(preset = {}) {
   const rg = parseRange(txt.slice(bang + 1).replace(/\$/g, ''));
   if (!rg || !d.sheetByName(sheetName)) { toast(t('"{ref}" is not a cell, range or name.', { ref: txt }), { kind: 'warn' }); return; }
   const n = name.value.trim().toUpperCase();
-  d.change('Define name', () => { d.names[n] = { sheet: d.sheetByName(sheetName).name, ...norm(rg), label: name.value.trim() }; d.structural = true; });
+  d.change('Define name', () => { d.names[n] = { sheet: d.sheetByName(sheetName).name, ...norm(rg), name: name.value.trim(), label: name.value.trim() }; d.structural = true; });
   emit('status', t('Name "{name}" defined', { name: name.value.trim() }));
 }
 
@@ -607,9 +609,9 @@ export function filterMenu({ c, x, y }) {
   draw();
   const all = el('button.link-btn', { type: 'button', onclick: () => { const allOn = hidden.size > 0; hidden.clear(); if (!allOn) values.forEach(v => hidden.add(v.text)); draw(); } }, t('Select all / none'));
   const condOp = selectEl([['', 'No condition'], ['gt', 'Greater than'], ['lt', 'Less than'], ['eq', 'Equal to'], ['contains', 'Contains'], ['notEmpty', 'Not empty']], colF.cond?.op || '', null);
-  const condVal = el('input.input.sm', { value: colF.cond?.a ?? '' });
+  const condVal = el('input.input.sm', { value: shownNumber(colF.cond?.a) });
   const apply = () => {
-    const cond = condOp.value ? { op: condOp.value, a: condVal.value } : null;
+    const cond = condOp.value ? { op: condOp.value, a: condOp.value === 'contains' ? condVal.value : plainNumber(condVal.value) } : null;
     d.change('Filter', () => { s.filter.cols[c] = { hidden: [...hidden], cond }; });
     close();
   };
@@ -662,9 +664,9 @@ export async function cfDialog(rule = null) {
   if (!d) return;
   const r = rule ? structuredClone(rule) : { type: 'gt', a: '', b: '', style: CF_STYLES[0][2], colors: ['#f8696b', '#63be7b'], range: { ...d.selection } };
   const rangeIn = el('input.input', { value: rangeAddr(r.range), spellcheck: false });
-  const a = el('input.input', { value: r.a ?? '' }), b = el('input.input', { value: r.b ?? '' });
+  const a = el('input.input', { value: r.type === 'formula' && r.a ? `=${toLocal(String(r.a).replace(/^=/, ''))}` : shownNumber(r.a) }), b = el('input.input', { value: shownNumber(r.b) });
   const styleSel = selectEl(CF_STYLES.map(([k, l]) => [k, l]), CF_STYLES.find(s => JSON.stringify(s[2]) === JSON.stringify(r.style))?.[0] || 'green', v => { r.style = CF_STYLES.find(s => s[0] === v)[2]; });
-  const c1 = el('input.sw-custom', { type: 'color', value: r.colors?.[0] || '#f8696b' }), c2 = el('input.sw-custom', { type: 'color', value: r.colors?.[1] || '#63be7b' });
+  const c1 = el('input.sw-custom', { type: 'color', value: r.colors?.[0] || '#f8696b' }), c2 = el('input.sw-custom', { type: 'color', value: r.colors?.at(-1) || '#63be7b' });
   const valueRow = el('div.row2', field('Value', a), field('and', b));
   const fmtRow = field('Format with', styleSel);
   const colorsRow = field('Colours', el('div.row2', c1, c2));
@@ -688,7 +690,7 @@ export async function cfDialog(rule = null) {
   if (!res) return;
   const rg = parseRange(rangeIn.value.trim().replace(/\$/g, '').replace(/^.*!/, ''));
   if (!rg) { toast(t('"{ref}" is not a cell, range or name.', { ref: rangeIn.value }), { kind: 'warn' }); return; }
-  Object.assign(r, { range: rg, a: a.value, b: b.value, colors: r.type === 'bars' ? [c1.value] : [c1.value, c2.value] });
+  Object.assign(r, { range: rg, a: r.type === 'formula' ? (a.value.trim() ? `=${fromLocal(a.value.trim().replace(/^=/, ''))}` : '') : r.type === 'contains' ? a.value : plainNumber(a.value), b: plainNumber(b.value), colors: r.type === 'bars' ? [c1.value] : r.colors?.length > 2 ? [c1.value, r.colors[1], c2.value] : [c1.value, c2.value] });
   d.change(rule ? 'Edit conditional format' : 'Conditional format', () => {
     const list = d.sheet.conditionalRules;
     if (rule) { const i = list.findIndex(x => x.id === rule.id); if (i >= 0) list[i] = { ...r, id: rule.id }; }
@@ -706,7 +708,7 @@ export async function validationDialog() {
   const v = existing ? structuredClone(existing) : { type: 'list', list: [], source: '' };
   const listIn = el('textarea.input', { rows: 4, placeholder: t('One item per line') }, (v.list || []).join('\n'));
   const srcIn = el('input.input', { value: v.source || '', placeholder: 'Sheet2!A2:A10', spellcheck: false });
-  const min = el('input.input', { value: v.min ?? '', type: 'text', inputmode: 'decimal' }), max = el('input.input', { value: v.max ?? '', type: 'text', inputmode: 'decimal' });
+  const min = el('input.input', { value: shownNumber(v.min), type: 'text', inputmode: 'decimal' }), max = el('input.input', { value: shownNumber(v.max), type: 'text', inputmode: 'decimal' });
   const listRow = el('div.stack', field('Items', listIn), field('…or take the items from a range', srcIn));
   const numRow = el('div.row2', field('Minimum', min), field('Maximum', max));
   const typeSel = segmented([['list', 'Dropdown list'], ['checkbox', 'Checkbox'], ['number', 'Number range']], v.type, x => { v.type = x; sync(); });
@@ -727,7 +729,7 @@ export async function validationDialog() {
     if (res === 'remove') return;
     const nv = { id: uid('v'), range: sel, type: v.type };
     if (v.type === 'list') { nv.list = listIn.value.split('\n').map(x => x.trim()).filter(Boolean); if (srcIn.value.trim()) nv.source = srcIn.value.trim().replace(/^=/, ''); }
-    if (v.type === 'number') { nv.min = min.value.trim(); nv.max = max.value.trim(); }
+    if (v.type === 'number') { nv.min = plainNumber(min.value.trim()); nv.max = plainNumber(max.value.trim()); }
     s.validations.push(nv);
     if (v.type === 'checkbox') {
       for (let r = sel.r1; r <= Math.min(sel.r2, sel.r1 + 5000); r++) for (let c = sel.c1; c <= Math.min(sel.c2, sel.c1 + 100); c++) {
@@ -759,7 +761,7 @@ export async function findReplaceDialog(replace = false) {
       for (const [r, c] of keys) {
         const cell = s.cells.get(key(r, c));
         if (cell.raw == null && cell.formula == null) continue;
-        const text = opts.formulas && cell.formula != null ? `=${cell.formula}` : d.display(r, c, s).text;
+        const text = opts.formulas && cell.formula != null ? `=${toLocal(cell.formula)}` : d.display(r, c, s).text;
         const hay = norm2(String(text));
         if (opts.whole ? hay === needle : hay.includes(needle)) out.push({ s, r, c });
       }
