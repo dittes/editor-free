@@ -1516,6 +1516,12 @@ document.addEventListener('scroll', () => {
 
 // ─── Export button (shared title-bar button; Save as PDF and Print in every app) ───
 registerExport({
+  // "Open in…": how the file for another editor is made (shared/open-in.js)
+  openIn: {
+    can: () => state.active.noteCount > 0,
+    mid: () => ({ bytes: tools.midiBytes(state.active), name: `${tools.stem(state.active.name)}.mid` }),
+    wav: async () => ({ bytes: (await withBusy('Rendering audio…', p => tools.renderWav(state.active, { onProgress: p }))).bytes, name: `${tools.stem(state.active.name)}.wav` }),
+  },
   enabled: () => !!state.active,
   items: () => [
     { label: 'MIDI file (.mid)…', icon: 'midiFile', key: 'Mod+Shift+S', action: saveAs },

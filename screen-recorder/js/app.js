@@ -876,6 +876,14 @@ const linked = /[#&]mode=(both|screen|camera|voice)/.exec(location.hash)?.[1];
 if (linked) { history.replaceState(null, '', location.pathname + location.search); newRecording(linked, { ask: false }); }
 
 registerExport({
+  // "Open in…": how the file for another editor is made (shared/open-in.js)
+  openIn: {
+    can: form => form !== 'mp3' || ops.hasSound(state.active),
+    project: () => actions.toVideoStudio(),   // opens Video Studio itself, with every recording on its own track
+    png: async () => { const d = state.active; return { blob: await ops.stillFrame(d, viewer.player.time), name: `${ops.safeName(d.name)}.png` }; },
+    mp4: () => tools.quickFile(app, 'mp4'),
+    mp3: () => tools.quickFile(app, 'mp3'),
+  },
   enabled: () => state.active?.phase === 'ready',
   items: exportItems,
   // PDF and print: one page with twelve frames of the recording

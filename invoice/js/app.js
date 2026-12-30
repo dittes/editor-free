@@ -981,7 +981,10 @@ $('#mBackdrop').addEventListener('click', closeSheets);
 $('#sidebar').addEventListener('click', e => { if (isMobile() && e.target.closest('.tpl-card, .book-use')) setTimeout(closeSheets, 150); });
 buildStatus();
 activate(null);
-registerExport({ enabled: () => !!state.active, ownPrintKey: true, print: printDoc, savePdf: () => exportAs('pdf'), items: exportItems });
+registerExport({
+  // "Open in…": how the file for another editor is made (shared/open-in.js)
+  openIn: { pdf: () => { viewer.finishEditing(); return withBusy('Saving…', () => output(state.active, autoFormat(state.active))); } },
+  enabled: () => !!state.active, ownPrintKey: true, print: printDoc, savePdf: () => exportAs('pdf'), items: exportItems });
 
 // ─── Entry pages: ?task=<name>, with files chosen there (see shared/entry.js) ───
 registerEntry({

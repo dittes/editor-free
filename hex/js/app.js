@@ -1082,6 +1082,8 @@ function exportItems() {
 }
 const PDF_DUMP_LIMIT = 64 * 1024;
 registerExport({
+  // "Open in…": how the file for another editor is made (shared/open-in.js)
+  openIn: { file: () => ({ name: state.active.name, make: () => ({ blob: state.active.toBlob(), name: state.active.name }) }) },
   enabled: () => !!state.active,
   items: exportItems,
   pages: async () => {

@@ -1459,6 +1459,8 @@ document.addEventListener('scroll', () => {
 
 // ─── Export button (shared title-bar button; Save as PDF and Print in every app) ───
 registerExport({
+  // "Open in…": how the file for another editor is made (shared/open-in.js)
+  openIn: Object.fromEntries(['xlsx', 'csv'].map(f => [f, () => { if (viewer.editing) viewer.commitEdit(0, 0); return tools.exportAs(state.active, f); }])),
   enabled: () => !!state.active,
   ownPrintKey: true,
   savePdf: () => tools.pdfDialog(),

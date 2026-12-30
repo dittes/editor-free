@@ -470,7 +470,15 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:' && !navigator.
 
 buildMenubar(); buildToolbar(); buildStatus(); activate(null);
 window.musicStudio = { state, player, timeline, dock, sidebar, inspector, recorder, keys, actions, project, safety, Song, blankSong, fromTemplate, makeSong, openFiles, openProject, save, exportSong, exportTracks, exportMidi, undo, redo, record, stopRecording, closeSong, livePlay, togglePlay };
-registerExport({ enabled: () => !!song(), items: exportItems, pages: () => ({ images: songSheets(song()), name: song().name }) });
+const songSound = async format => { const s = song(); player.stop(); return { bytes: (await busy('Creating the audio file…', p => project.exportAudio(s, { format }, p))).bytes, name: `${safeName(s.name)}.${format}` }; };
+registerExport({
+  // "Open in…": how the file for another editor is made (shared/open-in.js)
+  openIn: {
+    can: form => (form === 'mid' ? song().clips.some(c => c.notes?.length) : song().clips.some(c => !c.mute)),
+    wav: () => songSound('wav'), mp3: () => songSound('mp3'),
+    mid: () => { const bytes = project.exportMidi(song()); return bytes && { bytes, name: `${safeName(song().name)}.mid` }; },
+  },
+  enabled: () => !!song(), items: exportItems, pages: () => ({ images: songSheets(song()), name: song().name }) });
 const start = new URLSearchParams(location.search).get('new'); if (start === 'make') actions.makeSong(); else if (start === 'beat') beatMaker(); else if (start === 'blank') blankSong(); else if (start) fromTemplate(start);
 
 // ─── Entry pages, main page and "Open in…": ?task=<name>, with files (see shared/entry.js) ───

@@ -1164,6 +1164,8 @@ activate(null);
 
 // Shared title-bar Export button (Save as PDF and Print in every app)
 registerExport({
+  // "Open in…": how the file for another editor is made (shared/open-in.js)
+  openIn: { png: () => { const d = state.active; viewer.applyTransform(); return tools.pictureFile(d); } },
   enabled: () => !!state.active,
   items: exportItems,
   pages: async () => {

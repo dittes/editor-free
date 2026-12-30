@@ -1404,6 +1404,11 @@ function exportItems() {
         { label: 'Mockups…', icon: 'mockup', action: () => runTool('mockups') },];
 }
 registerExport({
+  // "Open in…": how the file for another editor is made (shared/open-in.js)
+  openIn: {
+    png: async () => { const d = state.active; return { bytes: await ops.rasterize(d, { ...ops.fitSize(d, 2000), format: 'png' }), name: `${tools.stem(d.name)}.png` }; },
+    svg: () => { const d = state.active; return { data: sceneSVG(d, { liveText: false, title: tools.stem(d.name) }).svg, name: `${tools.stem(d.name)}.svg` }; },
+  },
   enabled: () => !!state.active,
   items: exportItems,
   pages: async () => {

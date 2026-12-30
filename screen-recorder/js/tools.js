@@ -72,6 +72,13 @@ export async function exportDialog(app, preset = null) {
   await runExport(app, format, { ...opts, short: opts.short ? +opts.short : null, name: ops.safeName(name.value || doc.name) });
 }
 
+/** The finished recording without asking, to hand it to another editor. Null when stopped. */
+export async function quickFile(app, format) {
+  const doc = app.doc;
+  const blob = await withCancel('Exporting…', (onProgress, signal) => (format === 'mp3' ? ops.renderSound(doc, { format, onProgress, signal }) : ops.renderVideo(doc, { format, onProgress, signal })));
+  return blob && { blob, name: `${ops.safeName(doc.name)}.${format}` };
+}
+
 export async function runExport(app, format, { short = null, fps = 30, quality = 'standard', name = ops.safeName(app.doc.name) } = {}) {
   const doc = app.doc;
   try {

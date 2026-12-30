@@ -11,7 +11,7 @@ import { send } from './entry.js';
 import { APPS } from './suite.js';
 import { editorsFor } from './filetypes.js';
 
-/** from → [to, form], the most useful editor first. Every form needs a maker in the app it comes from. */
+/** from → [to, form], the most useful editor first; of two forms for one editor the first possible one counts. Every form needs a maker in the app it comes from. */
 export const ROUTES = {
   pdf: [['document', 'docx'], ['spreadsheet', 'xlsx'], ['presentation', 'pptx'], ['photo', 'png'], ['text', 'txt']],
   document: [['pdf', 'pdf'], ['ebook', 'docx'], ['website', 'html'], ['text', 'txt']],
@@ -22,7 +22,7 @@ export const ROUTES = {
   invoice: [['pdf', 'pdf']],
   photo: [['drawing', 'png'], ['meme', 'png'], ['presentation', 'png'], ['document', 'png'], ['pdf', 'pdf'], ['animation', 'png'], ['video', 'png'], ['color', 'png']],
   drawing: [['photo', 'png'], ['animation', 'png'], ['meme', 'png'], ['presentation', 'png'], ['document', 'png'], ['pdf', 'pdf'], ['video', 'png']],
-  meme: [['photo', 'png'], ['animation', 'gif'], ['presentation', 'png'], ['document', 'png']],
+  meme: [['photo', 'png'], ['animation', 'gif'], ['animation', 'png'], ['presentation', 'png'], ['document', 'png']],
   animation: [['video', 'mp4'], ['meme', 'gif'], ['presentation', 'mp4'], ['photo', 'png']],
   video: [['audio', 'mp3'], ['animation', 'mp4'], ['presentation', 'mp4'], ['photo', 'png']],
   'screen-recorder': [['video', 'project'], ['presentation', 'mp4'], ['animation', 'mp4'], ['audio', 'mp3'], ['photo', 'png']],
@@ -122,11 +122,11 @@ export function openInItems(makers) {
   if (makers.file) {
     const f = makers.file();   // { name, type?, make } or null
     if (!f) return [];
-    return editorsFor(f.name, f.type || '').filter(e => e.app !== here && !e.general && NAMES.has(e.app))
+    return editorsFor(f.name, f.type || '').filter(e => e.app !== here && !e.general && !e.only && NAMES.has(e.app))
       .map(({ app, task }) => row(app, '', () => openIn({ app, task, make: f.make })));
   }
   const can = form => makers[form] && (!makers.can || makers.can(form));
-  return (ROUTES[here] || []).filter(([, form]) => can(form)).map(([app, form]) => row(app, form));
+  return (ROUTES[here] || []).filter(([, form]) => can(form)).filter(([app], i, all) => all.findIndex(r => r[0] === app) === i).map(([app, form]) => row(app, form));
 }
 
 /** One "Open in…" entry with a submenu, for the Export button and the File menu. */

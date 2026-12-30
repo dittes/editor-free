@@ -1097,6 +1097,11 @@ function exportItems() {
         { label: 'Plain text (.txt)', icon: 'text', action: exportText },];
 }
 registerExport({
+  // "Open in…": how the file for another editor is made (shared/open-in.js)
+  openIn: {
+    pdf: async () => { const doc = state.active; return { bytes: await buildOutput(doc), name: `${doc.name}.pdf` }; },
+    txt: () => { viewer.finishEditing(); return { data: toPlainText(state.active.data), name: `${state.active.name}.txt` }; },
+  },
   enabled: () => !!state.active,
   ownPrintKey: true,
   print: printDoc,

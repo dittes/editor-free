@@ -494,24 +494,29 @@ export async function exportImagesTool({ format = 'png' } = {}) {
   await app.downloadMany(files, `${stem(doc.name)}-images.zip`);
 }
 
-export async function exportTextTool() {
-  const bytes = await app.exportForTool();
-  const text = await withProgress('Extracting text…', p => ops.pdfToText(bytes, p));
-  if (!text.trim()) { toast(t('No text found. If this is a scan, run Recognise text (OCR) first.'), { kind: 'warn', timeout: 6000 }); return; }
-  download(new Blob([text], { type: 'text/plain;charset=utf-8' }), `${stem(app.doc.name)}.txt`);
+/** The document in another format: { blob, name }, or null when it holds no text. */
+export async function convertTo(format) {
+  const name = `${stem(app.doc.name)}.${format}`, bytes = await app.exportForTool();
+  if (format === 'txt') {
+    const text = await withProgress('Extracting text…', p => ops.pdfToText(bytes, p));
+    if (!text.trim()) { toast(t('No text found. If this is a scan, run Recognise text (OCR) first.'), { kind: 'warn', timeout: 6000 }); return null; }
+    return { blob: new Blob([text], { type: 'text/plain;charset=utf-8' }), name };
+  }
+  if (format === 'png') {   // the page in view
+    const page = app.viewer.current;
+    const [im] = await withProgress('Rendering pages…', p => ops.renderPages(bytes, { pages: [page], dpi: 200, mime: 'image/png', onPage: p }));
+    return { blob: new Blob([im.bytes], { type: 'image/png' }), name: `${stem(app.doc.name)}-${page + 1}.png` };
+  }
+  const out = format === 'docx' ? await withProgress('Converting to Word…', p => ops.pdfToDocx(bytes, { mode: 'text', onProgress: p }))
+    : await withProgress('Converting to Excel…', p => ops.pdfToXlsx(bytes, { onProgress: p }));
+  return { blob: new Blob([out], { type: OFFICE[format] }), name };
 }
+const OFFICE = { docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' };
+const save = async format => { const f = await convertTo(format); if (f) download(f.blob, f.name); };
 
-export async function exportWordTool() {
-  const bytes = await app.exportForTool();
-  const out = await withProgress('Converting to Word…', p => ops.pdfToDocx(bytes, { mode: 'text', onProgress: p }));
-  download(new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }), `${stem(app.doc.name)}.docx`);
-}
-
-export async function exportExcelTool() {
-  const bytes = await app.exportForTool();
-  const out = await withProgress('Converting to Excel…', p => ops.pdfToXlsx(bytes, { onProgress: p }));
-  download(new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `${stem(app.doc.name)}.xlsx`);
-}
+export const exportTextTool = () => save('txt');
+export const exportWordTool = () => save('docx');
+export const exportExcelTool = () => save('xlsx');
 
 // ─── Remove blank pages ───────────────────────────────────────────────────────
 

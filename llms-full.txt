@@ -9,6 +9,7 @@ editor-free.com is a 100% free suite of online editors and installable desktop-c
 - Desktop-app experience in any browser: menus, keyboard shortcuts, tabs for several files, drag and drop, light and dark themes, undo and redo.
 - Consistent across editors: the app icon in the top-left corner opens a list of all editors and the main page; a language button switches the interface language for the whole suite; a highlighted Export button in the title bar offers the editor's own formats plus "Save as PDF" and "Print".
 - Cross-platform PWA: use it instantly in the browser, or install any editor as an offline app on Windows 10/11, macOS, Linux, Android and iOS, without an installer.
+- The editors work together: "Open in…" in the Export menu sends the open work straight to another fitting editor, for example a chart into a presentation or a recording into the video editor. The file stays in the browser.
 - A free, privacy-first alternative for everyday tasks that often need paid or account-based tools.
 
 ---

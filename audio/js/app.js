@@ -1474,7 +1474,18 @@ document.addEventListener('scroll', () => {
 }, true);
 
 // ─── Export button (shared title-bar button; Save as PDF and Print in every app) ───
+async function audioFile(format) {
+  const doc = state.active;
+  if (!doc.duration) { toast(t('There is nothing to export yet.'), { kind: 'warn' }); return null; }
+  const out = await withBusy('Exporting…', p => tools.exportAudio(doc, { format, onProgress: p }));
+  return { ...out, name: `${tools.stem(doc.name)}.${out.ext}` };
+}
 registerExport({
+  // "Open in…": how the file for another editor is made (shared/open-in.js)
+  openIn: {
+    wav: () => audioFile('wav16'),
+    mp3: () => audioFile('mp3-192'),
+  },
   enabled: () => !!state.active,
   items: () => [
     { label: 'Save as / Convert…', icon: 'download', key: 'Mod+Shift+S', action: saveAs },

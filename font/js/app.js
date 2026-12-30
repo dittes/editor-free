@@ -843,6 +843,8 @@ activate(null);
 
 // Shared title-bar Export button (Save as PDF and Print in every app)
 registerExport({
+  // "Open in…": how the file for another editor is made (shared/open-in.js)
+  openIn: {},
   enabled: () => !!state.active,
   items: exportItems,
   pages: async () => { const d = state.active; return { name: `${tools.fileBase(d)}-specimen`, pdf: await ops.specimenPDF(d, { pangram, title: fullName(d.info) }) }; },

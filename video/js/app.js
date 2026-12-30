@@ -10,7 +10,7 @@ import { registerExport, pdfPrintItems } from '../../shared/export.js';
 import { getTheme, setTheme, onThemeChange } from '../../shared/theme.js';
 import { registerEntry } from '../../shared/entry.js';
 import { handoffId, takeHandoff } from '../../shared/handoff.js';
-import { VideoDoc, uid, clipEnd, clipDur, timecode, aspectOf, ASPECTS, isPicture, isStill } from './doc.js';
+import { VideoDoc, uid, clipEnd, clipDur, timecode, aspectOf, ASPECTS, isPicture, isStill, hasSound } from './doc.js';
 import { loadFonts } from './titles.js';
 import { Viewer } from './viewer.js';
 import { Sidebar, EXPORT_PRESETS, TEXT_PRESETS } from './sidebar.js';
@@ -1532,6 +1532,13 @@ void formatBytes;
 
 // ─── Export button (shared title-bar button; Save as PDF and Print in every app) ───
 registerExport({
+  // "Open in…": how the file for another editor is made (shared/open-in.js)
+  openIn: {
+    can: form => (form === 'mp3' ? state.active.clips.some(c => hasSound(c, state.active.source(c.sourceId))) : state.active.clips.length > 0),
+    mp3: () => tools.quickFile(state.active, 'mp3'),
+    mp4: () => tools.quickFile(state.active, 'mp4'),
+    png: async () => ({ blob: await player.snapshot(), name: `${state.active.name}.png` }),
+  },
   enabled: () => !!state.active,
   items: () => [
     { label: 'Export video…', icon: 'export', key: 'Mod+E', action: () => runTool('export') },

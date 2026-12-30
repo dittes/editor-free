@@ -221,7 +221,7 @@ async function openFiles(files, handles = []) {
     else toast(ext === 'pdf' ? t('PDF files open in PDF Studio, which you find in the menu at the top left.') : t('"{name}" is not a text document.', { name: f.name }), { kind: 'warn', timeout: 5000 });
   }
   if (pics.length && !texts.length) {
-    if (!state.active) await tools.createNew().ready;
+    if (!state.active) { await tools.createNew().ready; state.active.name = docxName(pics[0].name); renderChrome(); }
     await addPictures(pics);
   }
   return last;
@@ -988,6 +988,12 @@ activate(null);
 
 // Shared title-bar Export button (Save as PDF and Print in every app)
 registerExport({
+  // "Open in…": how the file for another editor is made (shared/open-in.js)
+  openIn: {
+    docx: async () => { const doc = state.active, bytes = await buildBytes(doc); return bytes && { bytes, name: docxName(doc.name) }; },
+    html: () => tools.buildExport('html'),
+    txt: () => tools.buildExport('txt'),
+  },
   enabled: () => !!state.active,
   items: exportItems,
   pages: async () => ({ name: state.active.name, pdf: await tools.pdfBytes() }),

@@ -1243,6 +1243,12 @@ function exportItems() {
   ];
 }
 registerExport({
+  // "Open in…": how the file for another editor is made (shared/open-in.js)
+  openIn: {
+    can: () => !!(state.active.nodes.length || state.active.edges.length),
+    png: async () => { viewer.finishEditing(); return { ...await tools.render(state.active, { format: 'png', background: true }), name: `${tools.stem(state.active.name)}.png` }; },
+    mmd: () => { viewer.finishEditing(); return { data: formats.dataToMermaid(state.active.data), name: `${tools.stem(state.active.name)}.mmd` }; },
+  },
   enabled: () => !!state.active, items: exportItems,
   savePdf: () => runTool('export', { format: 'pdf' }),
   pages: async () => { viewer.finishEditing(); return { name: state.active.name, pdf: (await tools.render(state.active, { format: 'pdf', page: 'a4', background: true })).bytes }; },
