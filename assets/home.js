@@ -106,7 +106,9 @@ async function go(app, task, button) {
   if (lang !== 'en') try { localStorage.setItem('editorfree.lang', lang); } catch { /* storage is switched off */ }
   // Merging starts with the first file, which has to be a PDF.
   // A file whose content was recognised gets the ending the editors go by ("notes" → "notes.txt").
-  const named = files.map((f, i) => (app !== 'hex' && endings[i] && !extOf(f.name) ? new File([f], `${f.name}.${endings[i]}`, { type: f.type, lastModified: f.lastModified }) : f));
+  // Packing and the hex view keep every name as it is.
+  const keep = app === 'hex' || (app === 'archive' && task !== 'open');
+  const named = files.map((f, i) => (!keep && endings[i] && !extOf(f.name) ? new File([f], `${f.name}.${endings[i]}`, { type: f.type, lastModified: f.lastModified }) : f));
   const list = task === 'merge' ? [...named].sort((a, b) => /\.pdf$/i.test(b.name) - /\.pdf$/i.test(a.name)) : named;
   const id = await send(list);
   location.href = `/${app}/?task=${task}${id ? `&files=${id}` : ''}`;

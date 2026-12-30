@@ -79,6 +79,13 @@ test('files that fit no editor together, and unknown files', async page => {
   await page.click('.general button');
   await page.waitForFunction(() => { try { return window.hexStudio.state.active.name === 'old.rar'; } catch { return false; } });
 });
+test('a new ZIP keeps the names of files without an ending', async page => {
+  await page.goto(base);
+  await choose(page, ['notes', 'a.pdf']);
+  await page.click('.quick .task >> text=Create ZIP');
+  await page.waitForFunction(() => { try { return window.archiveStudio.state.active.entries.length === 2; } catch { return false; } });
+  is(await page.evaluate(() => window.archiveStudio.state.active.entries.map(e => e.path).sort()), ['a.pdf', 'notes']);
+});
 test('drop, folder and paste', async page => {
   await page.goto(base);
   const send = (type, name) => page.evaluate(([t, n]) => {
