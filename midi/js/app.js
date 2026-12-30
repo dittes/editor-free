@@ -8,6 +8,7 @@ import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
 import { registerExport, pdfPrintItems } from '../../shared/export.js';
 import { getTheme, setTheme, onThemeChange } from '../../shared/theme.js';
+import { registerEntry } from '../../shared/entry.js';
 import { MidiDoc, uid, fmtTime } from './doc.js';
 import { Player } from './player.js';
 import { PianoRoll, CC_NAMES } from './viewer.js';
@@ -1571,3 +1572,6 @@ registerExport({
   const id = new URLSearchParams(location.search).get('new');
   if (id) newFromTemplate(id);
 }
+
+// ─── Entry pages, main page and "Open in…": ?task=<name>, with files (see shared/entry.js) ───
+registerEntry({ active: () => !!state.active, tasks: { open: files => openFiles(files) } });

@@ -8,6 +8,7 @@ import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
 import { registerExport, pdfPrintItems } from '../../shared/export.js';
 import { getTheme, setTheme, onThemeChange } from '../../shared/theme.js';
+import { registerEntry } from '../../shared/entry.js';
 import { Song, LANES, COLORS, uid } from './doc.js';
 import { Player, clipNotes, prepareTrack } from './engine.js';
 import { Timeline } from './timeline.js';
@@ -471,3 +472,6 @@ buildMenubar(); buildToolbar(); buildStatus(); activate(null);
 window.musicStudio = { state, player, timeline, dock, sidebar, inspector, recorder, keys, actions, project, safety, Song, blankSong, fromTemplate, makeSong, openFiles, openProject, save, exportSong, exportTracks, exportMidi, undo, redo, record, stopRecording, closeSong, livePlay, togglePlay };
 registerExport({ enabled: () => !!song(), items: exportItems, pages: () => ({ images: songSheets(song()), name: song().name }) });
 const start = new URLSearchParams(location.search).get('new'); if (start === 'make') actions.makeSong(); else if (start === 'beat') beatMaker(); else if (start === 'blank') blankSong(); else if (start) fromTemplate(start);
+
+// ─── Entry pages, main page and "Open in…": ?task=<name>, with files (see shared/entry.js) ───
+registerEntry({ active: () => !!song(), tasks: { open: files => openFiles(files, { own: true }) } });

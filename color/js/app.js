@@ -882,7 +882,7 @@ registerExport({
 // ─── Entry pages: ?task=<name>, with files chosen there (see shared/entry.js) ───
 registerEntry({
   active: () => state.active,
-  tasks: { picture: files => openFiles(files) },
+  tasks: { open: files => openFiles(files), picture: files => openFiles(files) },
 });
 
 // Expose for debugging and tests

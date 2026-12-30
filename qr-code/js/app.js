@@ -8,6 +8,7 @@ import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
 import { registerExport, pdfPrintItems } from '../../shared/export.js';
 import { getTheme, setTheme, onThemeChange } from '../../shared/theme.js';
+import { registerEntry } from '../../shared/entry.js';
 import { QrDoc, uid, PAYLOAD_TYPES, EMPTY_FIELDS } from './doc.js';
 import { Viewer } from './viewer.js';
 import { Sidebar, TYPE_INFO } from './sidebar.js';
@@ -927,3 +928,6 @@ window.qrStudio = { state, app, viewer, sidebar, inspector, actions, tools, ops,
 document.addEventListener('scroll', () => {
   for (const n of [document.documentElement, document.body]) if (n.scrollTop || n.scrollLeft) { n.scrollTop = 0; n.scrollLeft = 0; }
 }, true);
+
+// ─── Entry pages, main page and "Open in…": ?task=<name>, with files (see shared/entry.js) ───
+registerEntry({ active: () => !!state.active, tasks: { open: files => openFiles(files) } });

@@ -1415,4 +1415,4 @@ registerExport({
 });
 
 // ─── Entry pages: ?task=<name>, with files chosen there (see shared/entry.js) ───
-registerEntry({ active: () => state.active, noFile: ['templates'], tasks: { templates: () => runTool('templates') } });
+registerEntry({ active: () => state.active, noFile: ['templates'], tasks: { open: files => openFiles(files), templates: () => runTool('templates') } });

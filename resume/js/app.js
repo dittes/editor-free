@@ -1105,4 +1105,4 @@ registerExport({
 });
 
 // ─── Entry pages: ?task=<name>, with files chosen there (see shared/entry.js) ───
-registerEntry({ active: () => state.active, noFile: ['new'], tasks: { new: newResume } });
+registerEntry({ active: () => state.active, noFile: ['new'], tasks: { open: files => openFiles(files), new: newResume } });
