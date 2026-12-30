@@ -24,8 +24,9 @@ const pairs = new Set();
 for (const app of fs.readdirSync(ROOT)) for (const x of extensionsOf(app)) for (const e of editorsFor(x)) pairs.add(`${e.app}:${e.task}`);
 const missing = [...pairs].filter(p => {
   const [app, task] = p.split(':');
-  const js = fs.readFileSync(path.join(ROOT, app, 'js/app.js'), 'utf8'), at = js.search(/registerEntry\(\{|const TASKS = \{/);
-  return at < 0 || !new RegExp(`(^|[\\s{,])'?${task}'?\\s*[:,(]`).test(js.slice(at, at + 2500));
+  const js = fs.readFileSync(path.join(ROOT, app, 'js/app.js'), 'utf8');
+  // The tasks are listed in the call, or in a table that the call names.
+  return ![js.indexOf('registerEntry({'), js.indexOf('const TASKS = {')].some(at => at >= 0 && new RegExp(`(^|[\\s{,])'?${task}'?\\s*[:,(]`).test(js.slice(at, at + 2500)));
 });
 is(`${pairs.size} pairs of editor and task exist`, missing, []);
 process.exit(bad ? 1 : 0);
