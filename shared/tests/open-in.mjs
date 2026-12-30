@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 const require = createRequire(import.meta.url);
 let pw; try { pw = require('playwright'); } catch { pw = require('/opt/node22/lib/node_modules/playwright'); }
-const base = process.argv[2] || 'http://localhost:8765', shots = process.argv[4];
+const base = (process.argv[2] || 'http://localhost:8765').replace(/\/+$/, ''), shots = process.argv[4];
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const browser = await pw.chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required'] });
 let passed = 0; const failed = [];
@@ -93,8 +93,8 @@ async function start(ctx, app) {
   if (typeof s !== 'string') {
     const input = await page.evaluateHandle(() => { const i = document.createElement('input'); i.type = 'file'; document.body.append(i); return i; });
     await input.setInputFiles(s);
-    await input.evaluate(async i => { const { send } = await import('/shared/entry.js'); location.assign(`?task=open&files=${await send(i.files)}`); });
-    await page.waitForTimeout(300);
+    const id = await input.evaluate(async i => (await import('/shared/entry.js')).send(i.files));
+    await page.goto(`${base}/${app}/?task=open&files=${id}`);
     await page.waitForFunction(g => window[g], GLOBAL[app]);
   } else if (s === '@record') {
     await page.click('[data-task="camera"]');
