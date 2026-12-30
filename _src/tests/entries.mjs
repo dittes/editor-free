@@ -21,7 +21,7 @@ const f = (...n) => n.map(x => path.join(fx, x));
 
 // [entry, files, check run in the editor, dialog expected, download expected after pressing the main button]
 const S = { pdf: 'pdfStudio', photo: 'photoStudio', video: 'videoStudio', audio: 'audioStudio', text: 'textStudio', site: 'websiteStudio', doc: 'documentStudio',
-  meme: 'memeStudio', anim: 'animationStudio', rec: 'screenRecorder', arc: 'archiveStudio', inv: 'invoiceStudio', col: 'colorStudio' };
+  meme: 'memeStudio', anim: 'animationStudio', rec: 'screenRecorder', arc: 'archiveStudio', inv: 'invoiceStudio', music: 'musicStudio', col: 'colorStudio' };
 const CASES = [
   ['merge-pdf', f('a.pdf', 'b.pdf'), `${S.pdf}.state.active.pages.length === 5 && document.body.classList.contains('organize')`],
   ['merge-pdf', f('a.pdf', 'x.jpg'), `${S.pdf}.state.active.pages.length === 4`],
@@ -39,6 +39,9 @@ const CASES = [
   ['heic-to-jpg', f('p.heic'), `document.querySelector('.format-card.on strong').textContent === 'JPG'`, 1, /p\.jpg$/],
   ['heic-to-jpg', f('p.heic', 'q.heic'), `document.querySelectorAll('.batch-item').length === 2`, 1, /\.zip$/],
   ['jpg', f('x.jpg'), `${S.photo}.state.active.name === 'x.jpg'`],
+  // The real model: the cat stays, the corner of the picture becomes transparent.
+  ['remove-background', f('cat.jpg'), `${S.photo}.state.active.name === 'cat.jpg'`, 1, null,
+    `${S.photo}.state.active.cutout && (() => { const d = ${S.photo}.state.active, s = d.outputSize, c = ${S.photo}.ops.renderDoc(d, { width: s.w, height: s.h }), x = c.getContext('2d'), a = (u, v) => x.getImageData(Math.round(u * s.w), Math.round(v * s.h), 1, 1).data[3]; return a(.02, .02) < 5 && a(.5, .6) > 250; })()`],
   ['compress-video', f('v.webm'), `${S.video}.state.active.clips.length > 0 && !!document.querySelector('.res-est')`, 1],
   ['trim-video', f('v.webm'), `!!document.querySelector('.trim-track')`, 1],
   ['mp4-to-gif', f('v.webm'), `[...document.querySelectorAll('.dialog [aria-checked="true"]')].some(b => b.textContent === 'GIF')`, 1, /\.gif$/],
@@ -66,6 +69,7 @@ const BLANK = [['json-formatter', `${S.text}.state.active.language === 'json'`],
   ['meme-maker', `!!${S.meme}.state.active && ${S.meme}.sidebar.view !== 'layers'`], ['create-invoice', `!!document.querySelector('.gal-dialog')`],
   ['record-screen', `${S.rec}.state.active.phase === 'setup' && ${S.rec}.state.active.want.screen && ${S.rec}.state.active.want.camera`],
   ['record-webcam', `${S.rec}.state.active.phase === 'setup' && !${S.rec}.state.active.want.screen && ${S.rec}.state.active.want.camera`],
+  ['song-generator', `document.querySelectorAll('.make-dlg .tiles:first-of-type .tile').length >= 10`],
   ['contrast-checker', `${S.col}.state.view === 'contrast'`], ['gradient-generator', `${S.col}.state.view === 'gradient'`]];
 
 // A check may throw while the editor is still loading: that means "not yet".
@@ -109,7 +113,7 @@ for (const [id, files, check, dialog, download, after] of CASES) session(async (
       const got = download && page.waitForEvent('download', { timeout: 60000 });
       await page.locator('.dialog .dlg-footer .primary, .dialog button.primary').last().click();
       if (got) { note = (await got).suggestedFilename(); if (!download.test(note)) throw new Error(`downloaded ${note}`); }
-      if (after) await page.waitForFunction(soon(after), null, { timeout: 20000 });
+      if (after) await page.waitForFunction(soon(after), null, { timeout: id === 'remove-background' ? 120000 : 20000 });
     }
     report(!errors.length, name, errors.join(' | ') || note);
   } catch (err) { report(false, name, `${err.message.split('\n')[0]} ${errors.join(' | ')}`); }

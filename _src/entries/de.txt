@@ -235,6 +235,27 @@ A: Es gibt keinen. Beide Endungen stehen für dasselbe Format.
 Q: Wird ein JPG bei jedem Speichern schlechter?
 A: Ein wenig, denn JPG lässt jedes Mal feine Details weg. Mach alle Änderungen in einem Durchgang und behalte das Original, oder speichere zwischendurch als PNG.
 
+== remove-background | hintergrund-entfernen | Hintergrund entfernen
+T: Hintergrund entfernen kostenlos – Bild ohne Upload
+D: Menschen, Tiere und Produkte freistellen und als transparentes PNG in voller Größe speichern. Kostenlos, ohne Konto, ohne Upload.
+H: Hintergrund aus einem Bild entfernen
+L: Stell einen Menschen, ein Tier oder ein Produkt frei, lass den Hintergrund transparent oder setz einen neuen dahinter.
+S: Wähle ein Bild aus. Beim ersten Mal bestätigst du den Download des KI-Modells.
+S: Der Hintergrund verschwindet. Fehlt etwas oder ist etwas übrig, korrigierst du die Kanten mit dem Pinsel.
+S: Speichere das Bild als transparentes PNG oder WebP, oder wähle vorher einen neuen Hintergrund.
+F: Das KI-Modell läuft auf deinem Gerät. Es wird einmal geladen (etwa 60 bis 75 MB) und funktioniert danach auch offline.
+F: Das Bild behält seine volle Größe in Pixeln.
+F: Neuer Hintergrund: eine Farbe, ein Verlauf, das unscharfe Original oder ein eigenes Bild, auf Wunsch mit Schatten.
+F: Das Originalfoto wird nicht verändert, und du kannst den Hintergrund jederzeit zurückholen.
+Q: Wird mein Foto hochgeladen?
+A: Nein. Nur das KI-Modell wird auf dein Gerät geladen. Das Foto wird in deinem Browser freigestellt und nirgendwohin gesendet.
+Q: Wie lange dauert das?
+A: Meist ein paar Sekunden bis eine halbe Minute, je nach Gerät. Beim ersten Mal kommt der Download dazu.
+Q: Warum ist der Hintergrund nach dem Speichern weiß?
+A: JPG-Dateien können nicht transparent sein. Speichere als PNG oder WebP, damit der Hintergrund durchsichtig bleibt.
+Q: Kann ich mehrere Bilder auf einmal freistellen?
+A: Nein, immer ein Bild nach dem anderen. So kannst du bei jedem die Kanten prüfen und korrigieren.
+
 == compress-video | video-komprimieren | Video komprimieren
 T: Video komprimieren kostenlos – auf 8, 25 oder 50 MB
 D: MP4, MOV und WebM für E-Mail, Discord und WhatsApp verkleinern, nach Größe oder Qualität. Kostenlos, ohne Wasserzeichen, ohne Upload.
@@ -319,6 +340,26 @@ Q: Kann ich auch andere Formate als MP3 öffnen?
 A: Ja: WAV, FLAC, OGG und M4A und den Ton von Videos.
 Q: Leidet die Qualität, wenn ich eine MP3 erneut speichere?
 A: Ein wenig, denn MP3 wird jedes Mal neu komprimiert. Nimm 320 kbit/s, oder WAV, wenn du später weiterarbeiten willst.
+
+== song-generator | song-generator | Song-Generator
+T: Song-Generator kostenlos – Songs erzeugen und bearbeiten
+D: Stil, Stimmung und Länge wählen und einen ganzen Instrumental-Song bekommen. Jede Note änderbar, Export als MP3, WAV oder MIDI. Kostenlos.
+H: Song-Generator
+L: Wähle Stil und Stimmung und bekomme einen ganzen Song mit Schlagzeug, Bass, Akkorden und Melodie, den du beliebig ändern kannst.
+S: Wähle einen von 10 Stilen, eine Stimmung, die Energie und eine Länge von 30 Sekunden bis 3 Minuten.
+S: Hör dir den Song an. Passt er nicht, klick auf „Noch einer“ oder ändere einzelne Teile.
+S: Exportiere ihn als MP3, WAV oder MIDI.
+F: Stile: Lo-fi, House, Trap, Pop, Rock, Synthwave, Funk, Drum and Bass, Reggae und Ambient.
+F: Du kannst jede Note, jedes Instrument und jeden Akkord ändern, und jede Spur hat ihren eigenen Platz im Mixer.
+F: Du kannst deine Stimme oder ein Instrument dazu aufnehmen.
+F: Beliebig viele Songs, und nichts wird hochgeladen.
+Q: Schreibt eine KI die Songs?
+A: Nein. Die Songs entstehen nach musikalischen Regeln und mit Zufall, direkt in deinem Browser. Deshalb bekommst du echte Noten auf einzelnen Spuren und keine fertige Aufnahme.
+Q: Hat der Song Gesang oder einen Text?
+A: Nein, die Songs sind instrumental. Du kannst deinen eigenen Gesang im selben Fenster aufnehmen und die Tonhöhe korrigieren.
+Q: Darf ich die Songs in Videos oder geschäftlich verwenden?
+A: Ja. Songs mit den eingebauten Klängen darfst du auch kommerziell nutzen.
+B: Song erzeugen
 
 == json-formatter | json-formatieren | JSON formatieren
 T: JSON formatieren und prüfen kostenlos – im Browser
