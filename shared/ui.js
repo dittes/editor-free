@@ -157,7 +157,7 @@ function buildMenu(items) {
         // Phones: drill down in place instead of opening a menu beside this one
         const r = menu.getBoundingClientRect();
         const parent = openMenu;
-        const back = { label: item.label, icon: 'chevronLeft', back: true, action: () => setTimeout(() => {
+        const back = { label: item.label, raw: item.raw, icon: 'chevronLeft', back: true, action: () => setTimeout(() => {
           const m = showMenu(items, r.left, r.top, { onClose: parent?.onClose });
           void m;
         }) };
