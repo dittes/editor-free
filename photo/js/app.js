@@ -3,7 +3,7 @@
 // actions every part of the interface calls.
 
 import { state, emit, on, setTool, select, prefs, saveToolOpts } from './store.js';
-import { $, el, showMenu, closeMenus, toast, dialog, progress, download, pickFiles as pick, initTooltips, segmented, keyLabel, isMac, formatBytes } from './ui.js';
+import { $, el, showMenu, closeMenus, toast, dialog, progress, download, pickFiles as pick, initTooltips, segmented, slider, keyLabel, isMac, formatBytes } from './ui.js';
 import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
 import { PhotoDoc, uid, ADJUST_DEFAULTS } from './doc.js';
@@ -22,6 +22,8 @@ import { fflate } from './lib.js';
 import { registerExport, pdfPrintItems } from '../../shared/export.js';
 import { getTheme, setTheme, onThemeChange } from '../../shared/theme.js';
 import { registerEntry } from '../../shared/entry.js';
+import { unsaved } from '../../shared/unsaved.js';
+import { isProject, writeProject, readProject } from './project.js';
 
 // ─── Boot ─────────────────────────────────────────────────────────────────────
 
@@ -103,8 +105,24 @@ function renderTabs() {
   }), el('button.icon-btn.tab-add', { 'data-tip': 'Open photo', 'data-key': 'Mod+O', html: icon('plus', 16), onclick: () => openDialog() }));
 }
 
+// A copy of unsaved work stays in this browser until it is saved or closed
+const keeper = unsaved('photostudio', {
+  write: writeProject, busy: () => !!viewer.drag || !!viewer.editing,
+  thumb: doc => { try { return renderThumb(doc, 200).toDataURL('image/webp', 0.8); } catch { return null; } },
+});
+async function openUnsaved(r) {
+  const p = progress('Opening…');
+  try {
+    const doc = await readProject(r.bytes);
+    await keeper.drop(r.id);
+    doc.dirty = true;
+    addDoc(doc);
+  } catch (err) { console.warn(err); toast(t('"{name}" could not be opened. The file may be damaged or in a format this browser cannot read.', { name: r.name }), { kind: 'error' }); } finally { p.done(); }
+}
+
 function addDoc(doc) {
   state.docs.push(doc);
+  keeper.watch(doc);
   doc.addEventListener('change', e => {
     if (doc === state.active && e.detail?.reason !== 'live') renderChrome();
     if (e.detail?.reason !== 'live') scheduleRecentThumb(doc);
@@ -125,6 +143,7 @@ async function closeDoc(doc, { force = false } = {}) {
     if (!res) return false;
     if (res === 'save' && !(await save())) return false;
   }
+  keeper.close(doc);
   const i = state.docs.indexOf(doc);
   state.docs.splice(i, 1);
   if (state.active === doc) activate(state.docs[Math.min(i, state.docs.length - 1)] || null);
@@ -135,20 +154,21 @@ async function closeDoc(doc, { force = false } = {}) {
 
 // ─── Opening files ────────────────────────────────────────────────────────────
 
-const ACCEPT = 'image/*,.heic,.heif,.avif,.webp';
+const ACCEPT = 'image/*,.heic,.heif,.avif,.webp,.tif,.tiff,.dng,.cr2,.cr3,.nef,.arw,.orf,.rw2,.raf,.photo';
 
 async function openBytes(bytes, name, { handle = null, recentId = null, remember = true } = {}) {
   const existing = handle && (await findOpenByHandle(handle));
   if (existing) { activate(existing); return existing; }
-  const mime = ops.sniffMime(bytes);
-  if (!mime || mime === 'image/tiff') {
-    toast(mime === 'image/tiff' ? t('TIFF files cannot be opened in this browser. Convert them to JPG or PNG first.') : t('"{name}" is not an image this app can open.', { name }), { kind: 'error', timeout: 6000 });
+  const mime = ops.sniffMime(bytes), project = isProject(bytes);
+  if (!mime && !project) {
+    toast(t('"{name}" is not an image this app can open.', { name }), { kind: 'error', timeout: 6000 });
     return null;
   }
   const p = progress(mime === 'image/heic' ? 'Decoding HEIC photo…' : 'Opening…');
   try {
-    const doc = await PhotoDoc.open(bytes, name);
-    doc.fileHandle = handle;
+    const doc = project ? await readProject(bytes) : await PhotoDoc.open(bytes, name);
+    if (project) { doc.name = name; doc.projectHandle = handle; }
+    else doc.fileHandle = handle;
     doc.recentId = recentId || uid('r');
     addDoc(doc);
     if (remember) {
@@ -167,7 +187,7 @@ async function openBytes(bytes, name, { handle = null, recentId = null, remember
 }
 
 async function findOpenByHandle(handle) {
-  for (const d of state.docs) if (d.fileHandle && await d.fileHandle.isSameEntry?.(handle).catch(() => false)) return d;
+  for (const d of state.docs) if (d.projectHandle && await d.projectHandle.isSameEntry?.(handle).catch(() => false)) return d; else if (d.fileHandle && await d.fileHandle.isSameEntry?.(handle).catch(() => false)) return d;
   return null;
 }
 
@@ -184,7 +204,7 @@ async function openFiles(files, handles = []) {
 async function openDialog() {
   if (window.showOpenFilePicker) {
     try {
-      const handles = await showOpenFilePicker({ multiple: true, types: [{ description: t('Images'), accept: { 'image/*': ['.jpg', '.jpeg', '.png', '.webp', '.avif', '.gif', '.bmp', '.heic', '.heif', '.ico', '.svg'] } }] });
+      const handles = await showOpenFilePicker({ multiple: true, types: [{ description: t('Images'), accept: { 'image/*': ['.jpg', '.jpeg', '.png', '.webp', '.avif', '.gif', '.bmp', '.heic', '.heif', '.ico', '.svg', '.tif', '.tiff', '.dng', '.cr2', '.cr3', '.nef', '.arw', '.orf', '.rw2', '.raf'], 'application/x-photostudio': ['.photo'] } }] });
       const files = await Promise.all(handles.map(h => h.getFile()));
       return openFiles(files, handles);
     } catch (err) { if (err.name === 'AbortError') return null; }
@@ -260,6 +280,7 @@ async function save() {
   const doc = state.active;
   if (!doc) return false;
   viewer.finishEditing();
+  if (doc.projectHandle !== undefined) return saveProject();
   const fmt = doc.saveFormat || ops.formatFromMime(doc.mime);
   // A JPEG cannot hold a cutout's transparency: let the user pick a format instead
   const loses = fmt === 'jpeg' && doc.isTransparent;
@@ -277,6 +298,33 @@ async function save() {
     }
   }
   return saveAs();
+}
+
+/** A .photo file keeps the original, the layers and every setting. */
+async function saveProject(asNew = false) {
+  const doc = state.active;
+  if (!doc) return false;
+  viewer.finishEditing();
+  try {
+    const bytes = await withBusy('Saving…', () => writeProject(doc)), file = `${ops.stem(doc.name)}.photo`;
+    if (!asNew && doc.projectHandle?.createWritable) {
+      const w = await doc.projectHandle.createWritable();
+      await w.write(bytes); await w.close();
+      toast(t('Saved'), { kind: 'success', timeout: 1600 });
+    } else {
+      const handle = await saveBytesAs(bytes, file, 'photo');
+      if (handle === false) return false;
+      doc.projectHandle = handle;
+      doc.name = handle?.name || file;
+    }
+    doc.markSaved();
+    return true;
+  } catch (err) {
+    if (err.name === 'AbortError') return false;
+    console.error(err);
+    toast(t('The image could not be saved: {msg}', { msg: err.message }), { kind: 'error', timeout: 8000 });
+    return false;
+  }
 }
 
 async function saveAs() {
@@ -298,7 +346,7 @@ async function saveAs() {
 
 /** Ask where to save (File System Access API) or download. Returns the handle, null after a download, or false when cancelled. */
 async function saveBytesAs(bytes, name, fmt) {
-  const f = ops.FORMATS[fmt] || ops.FORMATS[ops.formatFromMime(ops.sniffMime(bytes))] || ops.FORMATS.png;
+  const f = fmt === 'photo' ? { mime: 'application/x-photostudio', ext: 'photo', label: 'Photo Studio' } : ops.FORMATS[fmt] || ops.FORMATS[ops.formatFromMime(ops.sniffMime(bytes))] || ops.FORMATS.png;
   if (window.showSaveFilePicker) {
     try {
       const handle = await showSaveFilePicker({ suggestedName: name, types: [{ description: f.label, accept: { [f.mime]: [`.${f.ext}`] } }] });
@@ -381,6 +429,7 @@ Object.assign(actions, {
     if (id === 'auto') return actions.autoEnhance(true);
     doc.change('Apply filter', () => {
       doc.adjustments.filterPreset = id;
+      doc.adjustments.filterStrength = 100;
       if (id === 'none') Object.assign(doc.adjustments, { ...ADJUST_DEFAULTS });
     });
   },
@@ -396,6 +445,16 @@ Object.assign(actions, {
       if (fromTile) doc.adjustments.filterPreset = 'none';
     });
     toast(t('Auto-enhanced. Fine-tune with the sliders, or undo.'), { timeout: 2600 });
+  },
+
+  /** Filter and sliders of one photo for others. Auto-enhance's levels stay behind: they fit only this photo. */
+  copyAdjustments() {
+    prefs('look', { ...state.active.adjustments, levels: null });
+    toast(t('Adjustments copied. Open another photo and choose Image > Paste adjustments.'), { kind: 'success', timeout: 4000 });
+  },
+  pasteAdjustments() {
+    const doc = state.active, look = prefs('look');
+    if (doc && look) doc.change('Paste adjustments', () => { doc.adjustments = { ...ADJUST_DEFAULTS, ...look, levels: doc.adjustments.levels }; });
   },
 
   setAdjust(k, v) {
@@ -640,23 +699,35 @@ on('choosephoto', id => gallery.chooseForFrame(id));
 // so the crop frame stays visible. The panel still has every option.
 const cropBar = el('div.m-cropbar#cropBar', { hidden: true });
 $('#viewerWrap').append(cropBar);
+function straightenRow() {
+  const doc = state.active;
+  let from = null;
+  const row = slider(-45, 45, 0.5, doc.straighten || 0, (v, final) => {
+    from ||= doc.snapshot();
+    doc.setStraighten(v, from);
+    if (final) { doc.commitFrom('Straighten', from, { reason: 'crop-rotate' }); from = null; } else doc.live();
+  }, n => `${(+n).toFixed(1)}°`);
+  row.firstChild.setAttribute('aria-label', t('Straighten'));
+  return row;
+}
 function renderCropBar() {
   const show = isMobile() && state.tool === 'crop' && !!state.active;
   const was = !cropBar.hidden;
   cropBar.hidden = !show;
   if (!show) { if (was) viewer.applyFit(); return; }
   const btn = (ic, tip, fn) => el('button.icon-btn', { type: 'button', 'aria-label': t(tip), html: icon(ic, 20), onclick: fn });
-  cropBar.replaceChildren(
+  cropBar.replaceChildren(...[
     el('div.m-aspects', ...ASPECTS.map(([id, label]) => el(`button.chip${state.cropAspect === id ? '.on' : ''}`, {
       type: 'button', onclick: () => { viewer.setCropAspect(id); renderCropBar(); },
     }, t(label)))),
+    state.active.template ? null : straightenRow(),
     el('div.m-croprow',
       btn('rotateLeft', 'Rotate left', () => actions.rotate(-1)),
       btn('flipH', 'Flip horizontal', () => actions.flip(true)),
       btn('sliders', 'More options', () => toggleInspector()),
       el('div.grow'),
       el('button.btn', { type: 'button', onclick: () => viewer.cropCancel() }, t('Cancel')),
-      el('button.btn.primary', { type: 'button', onclick: () => viewer.cropApply() }, t('Apply'))));
+      el('button.btn.primary', { type: 'button', onclick: () => viewer.cropApply() }, t('Apply')))].filter(Boolean));
   if (!was) viewer.fit();
 }
 on('tool', renderCropBar);
@@ -731,6 +802,7 @@ function menus() {
       '-',
       { label: 'Save', icon: 'save', key: 'Mod+S', action: save, disabled: noDoc },
       { label: 'Save as…', icon: 'download', key: 'Mod+Shift+S', action: saveAs, disabled: noDoc },
+      { label: 'Save as project…', icon: 'layers', action: () => saveProject(true), disabled: noDoc },
       { label: 'Export as', icon: 'convert', disabled: noDoc, submenu: [
         { label: 'JPG…', raw: true, action: () => tools.convertTool({ title: 'Export', defaultFormat: 'jpeg' }) },
         { label: 'PNG…', raw: true, action: () => tools.convertTool({ title: 'Export', defaultFormat: 'png' }) },
@@ -794,9 +866,11 @@ function menus() {
       { label: 'Filters', icon: 'filter', disabled: noDoc, submenu: [
         { label: 'Original', action: () => actions.applyPreset('none'), checked: () => state.active?.adjustments.filterPreset === 'none' },
         '-',
-        ...[['bw', 'B&W'], ['warm', 'Warm'], ['cool', 'Cool'], ['vivid', 'Vivid'], ['fade', 'Fade'], ['noir', 'Noir'], ['sepia', 'Sepia'], ['vintage', 'Vintage']]
+        ...[['bw', 'B&W'], ['warm', 'Warm'], ['cool', 'Cool'], ['vivid', 'Vivid'], ['fade', 'Fade'], ['noir', 'Noir'], ['sepia', 'Sepia'], ['vintage', 'Vintage'], ['cinema', 'Cinema'], ['golden', 'Golden'], ['film', 'Film'], ['rose', 'Rose'], ['dramatic', 'Drama']]
           .map(([id, label]) => ({ label, action: () => actions.applyPreset(id), checked: () => state.active?.adjustments.filterPreset === id })),
       ] },
+      { label: 'Copy adjustments', icon: 'copy', action: () => actions.copyAdjustments(), disabled: () => !state.active?.hasAdjustments },
+      { label: 'Paste adjustments', action: () => actions.pasteAdjustments(), disabled: () => noDoc() || !prefs('look') },
       { label: 'Reset adjustments', icon: 'sliders', action: () => actions.resetAdjustments(), disabled: () => !state.active?.hasAdjustments },
     ]],
     ['Insert', [
@@ -1134,7 +1208,7 @@ function showAbout() {
     body: el('div.about', el('img', { src: 'icons/icon.svg', width: 56, height: 56, alt: '' }),
       el('h2', 'Photo Studio'),
       el('p', t('A photo editor that runs entirely in your browser. Your photos are opened, edited and saved on this device and are never uploaded anywhere.')),
-      el('p.muted', t('Built with exifr, UPNG.js, pako, fflate, libheif and ONNX Runtime. Cutouts use IS-Net, object removal uses MI-GAN. Works offline once loaded.'))),
+      el('p.muted', t('Built with exifr, UPNG.js, UTIF.js, pako, fflate, libheif and ONNX Runtime. Cutouts use IS-Net, object removal uses MI-GAN. Works offline once loaded.'))),
   });
 }
 
@@ -1183,7 +1257,8 @@ async function renderStartIfVisible() {
 }
 
 async function renderStart() {
-  recentCache = await recent.list();
+  const [list, lost] = await Promise.all([recent.list(), keeper.list()]);
+  recentCache = list;
   const start = $('#start');
   if (state.active) return;
   const card = (ic, title, desc, fn) => el('button.start-card', { onclick: fn },
@@ -1193,14 +1268,15 @@ async function renderStart() {
     el('div.recent-name', r.name),
     el('div.recent-meta', [typeof r.pages === 'string' ? r.pages : '', new Date(r.date).toLocaleDateString()].filter(Boolean).join(' · ')),
     el('span.recent-x', { 'data-tip': 'Remove from list', html: icon('close', 12), onclick: async e => { e.stopPropagation(); await recent.forget(r.id); renderStart(); } })));
-  start.replaceChildren(el('div.start-inner',
+  start.replaceChildren(el('div.start-inner', ...[
     el('div.start-hero',
       el('img', { src: 'icons/icon.svg', width: 54, height: 54, alt: '' }),
       el('div', el('h1', 'Photo Studio'), el('p', t('Crop, resize, compress, convert and retouch photos. Everything happens on your device; nothing is uploaded.')))),
+    keeper.section(lost, { t, title: 'Unsaved photos from your last visit', open: openUnsaved, refresh: renderStart, icon: icon('photo', 32), close: icon('close', 12) }),
     el('div.start-drop', { id: 'startDrop' },
       el('div', { html: icon('photo', 34) }),
       el('div.sd-title', t('Drop photos here')),
-      el('div.sd-sub', t('JPG, PNG, WebP, HEIC, AVIF, GIF')),
+      el('div.sd-sub', t('JPG, PNG, WebP, HEIC, AVIF, GIF, TIFF and camera RAW')),
       el('div.row.gap.center',
         el('button.btn.primary.lg', { onclick: openDialog }, t('Open a photo…')),
         el('button.btn.lg.m-only', { onclick: takePhoto }, el('span', { html: icon('camera', 18) }), t('Take photo'))),
@@ -1210,18 +1286,18 @@ async function renderStart() {
       card('eraser', 'Remove objects', 'Paint over it and it is gone', () => withPhoto(() => chooseTool('erase'))),
       card('templates', 'Templates & collages', 'Social posts, collages and product pictures', () => runTool('templates')),
       card('passport', 'Passport photo', 'Right size, with a print sheet', () => runTool('passport')),
-      card('crop', 'Crop & rotate', 'Square, 16:9, 4:5 and more', () => withPhoto(() => chooseTool('crop'))),
+      card('crop', 'Crop & rotate', 'Straighten, square, 16:9, 4:5', () => withPhoto(() => chooseTool('crop'))),
       card('resize', 'Resize image', 'Pixels, percent or social media sizes', () => withPhoto(() => runTool('resize'))),
       card('compress', 'Compress image', 'See the exact file size before saving', () => withPhoto(() => runTool('compress'))),
       card('convert', 'Convert format', 'HEIC, PNG, WebP to JPG and back, or ICO', () => withPhoto(() => runTool('convert'))),
-      card('sliders', 'Adjust & filters', 'Auto-enhance, B&W, warm, cool, vivid', () => withPhoto(() => { if (isMobile()) toggleInspector(); })),
+      card('sliders', 'Adjust & filters', 'Light, colour, tone curve, 13 filters', () => withPhoto(() => { if (isMobile()) toggleInspector(); })),
       card('pixelate', 'Annotate & redact', 'Blur faces, add arrows and text', () => withPhoto(() => chooseTool('pixelate'))),
       card('watermark', 'Watermark', 'Text or logo, in a corner or tiled', () => withPhoto(() => runTool('watermark'))),
       card('shield', 'Strip EXIF & batch', 'Remove GPS, convert many photos to ZIP', () => runTool('batch'))),
     el('p.start-privacy', el('span', { html: icon('shield', 15) }), t('Private by design: your photos never leave this device. Works offline.')),
     recentEls.length ? el('div.start-recent', el('div.start-h', el('span', t('Recent files')), el('div.grow'),
       el('button.link-btn', { onclick: async () => { await recent.clear(); renderStart(); } }, t('Clear list'))), el('div.recent-grid', ...recentEls)) : null,
-  ));
+  ].filter(Boolean)));
 }
 
 // ─── Drag and drop ────────────────────────────────────────────────────────────
@@ -1387,7 +1463,7 @@ buildStatus();
 activate(null);
 
 // Expose for debugging and tests
-window.photoStudio = { state, app, viewer, sidebar, inspector, openBytes, save, saveAs, actions, tools, gallery, ops, menus, chooseTool, runTool, toggleCompare, undo, redo };
+window.photoStudio = { keeper, saveProject, state, app, viewer, sidebar, inspector, openBytes, save, saveAs, actions, tools, gallery, ops, menus, chooseTool, runTool, toggleCompare, undo, redo };
 
 // The window itself never scrolls; focus moves into off-screen helpers must not shift the app.
 document.addEventListener('scroll', () => {

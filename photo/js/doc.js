@@ -21,10 +21,17 @@ export const uid = (p = 'o') => `${p}${Date.now().toString(36)}${(counter++).toS
 
 export const ADJUST_DEFAULTS = Object.freeze({
   exposure: 0, contrast: 0, saturation: 0, temperature: 0, sharpness: 0, vignette: 0,
-  filterPreset: 'none', levels: null,
+  highlights: 0, shadows: 0, vibrance: 0, tint: 0, clarity: 0, grain: 0,
+  filterPreset: 'none', filterStrength: 100, levels: null,
+  curve: null,                  // tone curves {rgb, r, g, b}: points [x, y] from 0 to 1
 });
 
-export const ADJUST_KEYS = ['exposure', 'contrast', 'saturation', 'temperature', 'sharpness', 'vignette'];
+export const ADJUST_GROUPS = [
+  ['Light', ['exposure', 'contrast', 'highlights', 'shadows']],
+  ['Colour', ['saturation', 'vibrance', 'temperature', 'tint']],
+  ['Detail', ['sharpness', 'clarity', 'vignette', 'grain']],
+];
+export const ADJUST_KEYS = ADJUST_GROUPS.flatMap(g => g[1]);
 
 const FULL = Object.freeze({ x: 0, y: 0, w: 1, h: 1 });
 
@@ -59,6 +66,7 @@ export class PhotoDoc extends EventTarget {
     this.rotation = 0;
     this.flipH = false;
     this.flipV = false;
+    this.straighten = 0;          // degrees clockwise, -45 … 45; the photo is enlarged so that no empty corners show
     this.scale = { x: 1, y: 1 };  // output size relative to the cropped original
     this.adjustments = { ...ADJUST_DEFAULTS };
     this.objects = [];
@@ -73,7 +81,7 @@ export class PhotoDoc extends EventTarget {
     const doc = new PhotoDoc(name);
     doc.sourceBytes = bytes;
     doc.mime = sniffMime(bytes) || '';
-    const img = await decodeImage(bytes, doc.mime);
+    const img = await decodeImage(bytes, doc.mime, name);
     doc.bitmap = img.bitmap;
     doc.preview = img.preview;
     doc.naturalWidth = img.width;
@@ -132,7 +140,7 @@ export class PhotoDoc extends EventTarget {
 
   get hasAdjustments() {
     const a = this.adjustments;
-    return ADJUST_KEYS.some(k => a[k]) || a.filterPreset !== 'none' || !!a.levels;
+    return ADJUST_KEYS.some(k => a[k]) || a.filterPreset !== 'none' || !!a.levels || !!a.curve;
   }
 
   findObject(id) {
@@ -149,10 +157,45 @@ export class PhotoDoc extends EventTarget {
   /** Whether the finished picture has transparent areas because of an edit. */
   get isTransparent() { return !this.backdrop && !!(this.cutout || this.template); }
 
-  /** Oriented fractions → original pixels (undoes rotation and flips). */
+  /** How much a straightened photo is enlarged to keep filling its frame. */
+  get straightenZoom() {
+    const { W, H } = this.oriented, a = Math.abs(this.straighten || 0) * Math.PI / 180;
+    return Math.cos(a) + Math.sin(a) * Math.max(W / H, H / W);
+  }
+
+  /**
+   * Turn the photo by a small angle. Everything drawn on it follows, so a blur box still covers its face.
+   * from: snapshot of the state before the slider was moved.
+   */
+  setStraighten(angle, from = this.snapshot()) {
+    this.straighten = from.straighten || 0;
+    this.objects = structuredClone(from.objects);
+    if (this.template) return;
+    const { W, H } = this.oriented, z0 = this.straightenZoom, a0 = this.straighten;
+    this.straighten = Math.max(-45, Math.min(45, angle));
+    const k = this.straightenZoom / z0, a = (this.straighten - a0) * Math.PI / 180, c = Math.cos(a) * k, s = Math.sin(a) * k;
+    if (!a) return;
+    const map = (u, v) => { const x = (u - 0.5) * W, y = (v - 0.5) * H; return [(x * c - y * s) / W + 0.5, (x * s + y * c) / H + 0.5]; };
+    const around = r => {                                   // the upright box around the turned one
+      const p = [[r.x, r.y], [r.x + r.w, r.y], [r.x, r.y + r.h], [r.x + r.w, r.y + r.h]].map(q => map(...q));
+      const xs = p.map(q => q[0]), ys = p.map(q => q[1]), x = Math.min(...xs), y = Math.min(...ys);
+      return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
+    };
+    const centred = r => { const [x, y] = map(r.x + r.w / 2, r.y + r.h / 2); return { x: x - r.w * k / 2, y: y - r.h * k / 2, w: r.w * k, h: r.h * k }; };
+    for (const o of this.objects) {
+      if (o.type === 'image') { const [x, y] = map(o.x + o.w / 2, o.y + o.h / 2); o.x = x - o.w / 2; o.y = y - o.h / 2; }
+      else transformObject(o, map, o.type.startsWith('redact') ? around : centred, { W, H, W2: W, H2: H });
+    }
+  }
+
+  /** Oriented fractions → original pixels (undoes straightening, rotation and flips). */
   toNatural(u, v) {
     const { W, H } = this.oriented;
     let x = u * W - W / 2, y = v * H - H / 2;
+    if (this.straighten) {
+      const q = -this.straighten * Math.PI / 180, z = this.straightenZoom;
+      [x, y] = [(x * Math.cos(q) - y * Math.sin(q)) / z, (x * Math.sin(q) + y * Math.cos(q)) / z];
+    }
     if (this.flipH) x = -x;
     if (this.flipV) y = -y;
     const a = -this.rotation * Math.PI / 180, c = Math.round(Math.cos(a)), s = Math.round(Math.sin(a));
@@ -163,7 +206,7 @@ export class PhotoDoc extends EventTarget {
 
   snapshot() {
     return structuredClone({
-      crop: this.crop, rotation: this.rotation, flipH: this.flipH, flipV: this.flipV, scale: this.scale,
+      crop: this.crop, rotation: this.rotation, flipH: this.flipH, flipV: this.flipV, straighten: this.straighten, scale: this.scale,
       adjustments: this.adjustments, objects: this.objects, meta: this.meta,
       cutout: this.cutout, patches: this.patches, backdrop: this.backdrop, collage: this.collage,
     });
@@ -259,6 +302,7 @@ export class PhotoDoc extends EventTarget {
   flip(horizontal) {
     const { W, H } = this.oriented;
     if (horizontal) this.flipH = !this.flipH; else this.flipV = !this.flipV;
+    this.straighten = -this.straighten || 0;
     const map = horizontal ? (x, y) => [1 - x, y] : (x, y) => [x, 1 - y];
     const mapRect = r => horizontal ? { ...r, x: 1 - r.x - r.w } : { ...r, y: 1 - r.y - r.h };
     this.crop = mapRect(this.crop);

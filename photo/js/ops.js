@@ -6,6 +6,7 @@
 import { applyAdjustments, boxBlurRGBA } from './pixels.js';
 import { drawObjects, makeMapping } from './objects.js';
 import { upng, libheif } from './lib.js';
+import { decodeTiffOrRaw, isRawContainer } from './raw.js';
 
 // ─── Formats ──────────────────────────────────────────────────────────────────
 
@@ -30,6 +31,7 @@ export function sniffMime(b) {
   if (b[0] === 0 && b[1] === 0 && b[2] === 1 && b[3] === 0) return 'image/x-icon';
   const ascii = (s, e) => String.fromCharCode(...b.slice(s, e));
   if (ascii(0, 4) === 'RIFF' && ascii(8, 12) === 'WEBP') return 'image/webp';
+  if (isRawContainer(b)) return 'image/x-raw';
   if (ascii(4, 8) === 'ftyp') {
     const brand = ascii(8, 12);
     if (/avi[fs]/.test(brand)) return 'image/avif';
@@ -40,7 +42,7 @@ export function sniffMime(b) {
   return null;
 }
 
-export const isImageName = name => /\.(jpe?g|jfif|png|gif|webp|avif|heic|heif|bmp|ico|svg)$/i.test(name || '');
+export const isImageName = name => /\.(jpe?g|jfif|png|gif|webp|avif|heic|heif|bmp|ico|svg|tiff?|dng|cr2|cr3|nef|arw|orf|rw2|raf)$/i.test(name || '');
 
 // ─── Canvas helpers ───────────────────────────────────────────────────────────
 
@@ -63,13 +65,14 @@ const PREVIEW_MAX = 2400;
  * Decode image bytes. Returns the full bitmap (EXIF orientation applied), a smaller
  * preview bitmap for fast screen work, and the upright size.
  */
-export async function decodeImage(bytes, mime) {
+export async function decodeImage(bytes, mime, name = '') {
   let bitmap;
   const blob = new Blob([bytes], { type: mime || 'application/octet-stream' });
   try {
     bitmap = await createImageBitmap(blob, { imageOrientation: 'from-image' });
   } catch (err) {
-    if (mime === 'image/heic' || mime === 'image/avif') bitmap = await decodeHeif(bytes);
+    if (mime === 'image/tiff' || mime === 'image/x-raw') bitmap = await decodeTiffOrRaw(bytes, name);
+    else if (mime === 'image/heic' || mime === 'image/avif') bitmap = await decodeHeif(bytes);
     else if (mime === 'image/svg+xml') bitmap = await decodeViaImg(blob);
     else throw err;
   }
@@ -183,6 +186,7 @@ export function toOriginalPixels(ctx, doc, region, w, h) {
   ctx.scale(w / region.w, h / region.h);
   ctx.translate(-region.x, -region.y);
   ctx.translate(W / 2, H / 2);
+  if (doc.straighten) { ctx.rotate(doc.straighten * Math.PI / 180); ctx.scale(doc.straightenZoom, doc.straightenZoom); }
   ctx.scale(doc.flipH ? -1 : 1, doc.flipV ? -1 : 1);
   ctx.rotate(doc.rotation * Math.PI / 180);
   ctx.translate(-doc.naturalWidth / 2, -doc.naturalHeight / 2);
@@ -595,15 +599,20 @@ function insertApp1(jpeg, payload) {
  * Metadata is always removed (the pixels are re-encoded and nothing else is copied)
  * unless keepCamera is set and the input and output are JPEG.
  */
-export async function convertFile(bytes, { format, quality, maxSide, colors, keepCamera = false }) {
+export async function convertFile(bytes, { format, quality, maxSide, colors, keepCamera = false, name = '', adjustments = null }) {
   const mime = sniffMime(bytes);
-  const img = await decodeImage(bytes, mime);
+  const img = await decodeImage(bytes, mime, name);
   let w = img.width, h = img.height;
   if (maxSide && Math.max(w, h) > maxSide) { const k = maxSide / Math.max(w, h); w = Math.round(w * k); h = Math.round(h * k); }
   const canvas = newCanvas(w, h);
   const ctx = canvas.getContext('2d');
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(await stepDown(img.bitmap, w, h), 0, 0, w, h);
+  if (adjustments) {
+    const px = ctx.getImageData(0, 0, w, h);
+    applyAdjustments(px, adjustments, w / img.width);
+    ctx.putImageData(px, 0, 0);
+  }
   img.bitmap.close?.();
   if (img.preview !== img.bitmap) img.preview.close?.();
   let out = await encodeCanvas(canvas, { format, quality, colors });
