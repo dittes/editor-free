@@ -220,6 +220,9 @@ function makers() {
   return { ...(pdf ? { pdf } : {}), ...reg.openIn };
 }
 
+/** The "Open in…" entry alone, for a context menu. */
+export const openInItem = () => openInMenu(makers());
+
 /** Menu items "Save as PDF…", "Print…" and "Open in…", for the app's own File menu. */
 export function pdfPrintItems() {
   const off = () => !!(reg?.enabled && !reg.enabled());

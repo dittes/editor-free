@@ -1247,6 +1247,13 @@ void TEXT_EXT;
 
 // ─── Export button (shared title-bar button; Save as PDF and Print in every app) ───
 registerExport({
+  // "Open in…": how the file for another editor is made (shared/open-in.js)
+  openIn: {
+    file: () => {
+      const doc = state.active, name = doc.name.includes('.') ? doc.name : tools.withExt(doc.name, ops.extFor(doc.language));
+      return { name, make: () => ({ data: doc.text, name }) };
+    },
+  },
   enabled: () => !!state.active,
   items: () => [
     { label: 'Export…', icon: 'download', key: 'Mod+E', action: () => runTool('export') },

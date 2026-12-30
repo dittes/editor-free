@@ -1396,6 +1396,15 @@ document.addEventListener('scroll', () => {
 
 // ─── Export button (shared title-bar button; Save as PDF and Print in every app) ───
 registerExport({
+  // "Open in…": how the file for another editor is made (shared/open-in.js)
+  openIn: {
+    png: () => withBusy('Exporting…', async () => {
+      const doc = state.active, format = doc.isTransparent || (doc.mime !== 'image/jpeg' && !doc.template) ? 'png' : 'jpeg'; // keep transparency, and photos small
+      viewer.finishEditing();
+      const out = await ops.exportDoc(doc, { format, quality: 0.95, meta: 'none' });
+      return { bytes: out.bytes, mime: out.mime, name: `${ops.stem(doc.name)}.${ops.FORMATS[format].ext}` };
+    }),
+  },
   enabled: () => !!state.active,
   ownPrintKey: true,
   print: printDoc,

@@ -947,7 +947,15 @@ document.body.classList.add('no-doc');
 activate(null);
 
 // Shared title-bar Export button (Save as PDF and Print in every app)
+const canvasFile = async (c, name) => ({ blob: await new Promise(r => c.toBlob(r, 'image/png')), name: `${formats.stem(name)}.png` });
 registerExport({
+  // "Open in…": how the file for another editor is made (shared/open-in.js)
+  openIn: {
+    can: form => form !== 'gif' || state.active.times().length > 1,
+    png: () => { const d = state.active; return canvasFile(snapshot(d, Math.min(d.t, d.s.dur - 0.1)), d.name); },
+    gif: () => tools.quickRender('gif'),
+    mp4: () => tools.quickRender('mp4'),
+  },
   enabled: () => !!state.active,
   items: exportItems,
   pages: async () => { const d = state.active; await ensureFonts(d); return { name: d.name, images: [{ canvas: snapshot(d, Math.min(d.t, d.s.dur - 0.1), Math.max(1, Math.min(3, 1600 / Math.max(d.s.w, d.s.h))), { bg: d.s.bg || '#ffffff' }) }] }; },

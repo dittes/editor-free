@@ -6,7 +6,7 @@ import { state, emit, on, prefs } from './store.js';
 import { $, el, showMenu, closeMenus, toast, dialog, progress, promptDialog, download, initTooltips, keyLabel, isMac } from './ui.js';
 import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
-import { registerExport, refresh as refreshExport, pdfPrintItems } from '../../shared/export.js';
+import { registerExport, refresh as refreshExport, pdfPrintItems, openInItem } from '../../shared/export.js';
 import { registerEntry } from '../../shared/entry.js';
 import { getTheme, setTheme, onThemeChange } from '../../shared/theme.js';
 import { ArchiveDoc, Content, makeEntry, uid, baseOf, dirOf, joinPath } from './doc.js';
@@ -14,7 +14,7 @@ import { Viewer, formatSize, files as fileCount, items as itemCount, keyOf, DRAG
 import { Sidebar } from './sidebar.js';
 import { Inspector } from './inspector.js';
 import { openViewer } from './preview.js';
-import { kindOf } from './types.js';
+import { kindOf, mimeOf } from './types.js';
 import * as tools from './tools.js';
 import * as ops from './ops.js';
 import * as recent from './recent.js';
@@ -411,6 +411,7 @@ Object.assign(actions, {
     showMenu([
       { label: text ? 'View and edit' : 'Open', icon: one?.dir ? 'folderOpen' : text ? 'editText' : 'eye', key: 'Enter', action: () => actions.openRow(one), disabled: !one },
       ...(state.query && one ? [{ label: 'Show in its folder', icon: 'folderOpen', action: () => (one.dir ? (viewer.open(dirOf(one.path)), viewer.reveal([keyOf(one)])) : viewer.showEntries([file.id])) }] : []),
+      ...(file ? [openInItem()] : []),
       { label: 'Extract…', icon: 'download', key: 'Mod+E', action: () => actions.extractSelected() },
       { label: 'Put into a new ZIP', icon: 'zip', action: () => actions.toNewArchive() },
       '-',
@@ -881,7 +882,14 @@ buildStatus();
 activate(null);
 
 // Shared title-bar Export button (Save as PDF and Print list the files)
+/** One file of the archive, for another editor. */
+const entryFile = entry => (entry.content.readable ? {
+  name: baseOf(entry.path),
+  make: async () => ({ blob: await tools.busy('Opening…', o => entry.content.data(o)), name: baseOf(entry.path), mime: mimeOf(entry.path) }),
+} : null);
 registerExport({
+  // "Open in…": how the file for another editor is made (shared/open-in.js)
+  openIn: { file: () => (viewer.selected.length === 1 && !viewer.selected[0].dir ? entryFile(viewer.selected[0].entry) : null) },
   enabled: () => !!state.active,
   items: exportItems,
   pages: async () => ({ name: state.active.name, text: ops.listText(state.active, formatSize), mono: true }),

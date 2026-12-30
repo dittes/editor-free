@@ -37,6 +37,22 @@ export function newBlank(themeId = 'coral') {
   return doc;
 }
 
+/** A new deck whose first slide shows one picture or video, as large as it fits. */
+export async function newFromMedia(file) {
+  const doc = new DeckDoc(`${ops.stem(file.name)}.pptx`, { theme: cloneTheme(themeById('coral')), slides: [newSlide()] });
+  doc.isNew = true;
+  doc.format = 'pptx';
+  app.addDoc(doc);
+  await (isVideoFile(file) ? insertVideos : insertImages)([file]);
+  const o = doc.slide.objects[0];
+  if (o) {
+    const k = Math.min(0.92 / o.w, 0.9 / o.h), w = o.w * k, h = o.h * k;
+    Object.assign(o, { x: (1 - w) / 2, y: (1 - h) / 2, w, h });
+    app.viewer.render();
+  }
+  return doc;
+}
+
 export function newFromTemplate(id) {
   const tpl = TEMPLATES.find(x => x.id === id);
   const data = buildTemplate(id);

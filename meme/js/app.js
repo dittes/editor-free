@@ -19,7 +19,7 @@ import { buildTemplate, byId } from './templates.js';
 import { stickerSize } from './art.js';
 import { readPicture, readClip, isVideo, isPicture } from './media.js';
 import { renderCanvas, prepare, timing } from './render.js';
-import { writeMeme, readMeme, stillBlob, thumb } from './files.js';
+import { writeMeme, readMeme, stillBlob, movingBlob, thumb } from './files.js';
 import * as recent from './recent.js';
 
 const APP = 'Meme Studio';
@@ -949,6 +949,16 @@ document.addEventListener('keyup', e => { if (e.key === ' ') { viewer.spaceDown 
 // ─── Start ────────────────────────────────────────────────────────────────────
 
 registerExport({
+  // "Open in…": how the file for another editor is made (shared/open-in.js)
+  openIn: {
+    can: form => form !== 'gif' || timing(state.active).dur > 0,
+    png: async () => { const d = state.active; viewer.stopEdit(); return { blob: await stillBlob(d, 'png', { time: viewer.time }), name: `${tools.stem(d.name)}.png` }; },
+    gif: async () => {
+      const d = state.active, p = progress('Creating the animation…');
+      viewer.stopEdit();
+      try { return { blob: await movingBlob(d, 'gif', { width: Math.min(640, d.out), onProgress: f => p.set(f) }), name: `${tools.stem(d.name)}.gif` }; } finally { p.done(); }
+    },
+  },
   enabled: () => !!state.active,
   items: exportItems,
   pages: async () => { await prepare(state.active); return { name: state.active.name, images: [{ canvas: await renderCanvas(state.active, Math.max(1200, state.active.out), { time: viewer.time }) }] }; },

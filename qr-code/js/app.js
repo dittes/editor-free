@@ -905,6 +905,8 @@ activate(null);
 
 // Shared title-bar Export button (Save as PDF and Print in every app)
 registerExport({
+  // "Open in…": how the file for another editor is made (shared/open-in.js)
+  openIn: { png: () => tools.buildExport('png'), svg: () => tools.buildExport('svg') },
   enabled: () => !!state.active && !!viewer.scene,
   items: exportItems,
   pages: async () => {

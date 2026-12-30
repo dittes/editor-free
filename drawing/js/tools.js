@@ -86,6 +86,9 @@ export async function makeFile(doc, o) {
   return writePicture(doc, o);
 }
 
+/** The finished picture as a PNG, to hand it to another editor. */
+export const pictureFile = async doc => ({ bytes: await makeFile(doc, { format: 'png', transparent: !doc.bg }), name: `${stem(doc.name)}.png` });
+
 export async function quickExport(format, extra = {}) {
   const doc = app.doc, p = progress('Exporting…');
   try {

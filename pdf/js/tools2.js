@@ -18,11 +18,12 @@ const PPTX = 'application/vnd.openxmlformats-officedocument.presentationml.prese
 
 // ─── Simple conversions ───────────────────────────────────────────────────────
 
-export async function exportPptTool() {
+export async function pptxFile() {
   const bytes = await app.exportForTool();
   const out = await withProgress('Converting to PowerPoint…', p => extra.pdfToPptx(bytes, { onProgress: p }));
-  download(new Blob([out], { type: PPTX }), `${stem(app.doc.name)}.pptx`);
+  return { blob: new Blob([out], { type: PPTX }), name: `${stem(app.doc.name)}.pptx` };
 }
+export async function exportPptTool() { const f = await pptxFile(); download(f.blob, f.name); }
 
 export async function extractImagesTool() {
   const bytes = await app.exportForTool();

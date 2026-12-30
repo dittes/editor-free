@@ -281,6 +281,18 @@ export async function exportTool(start = null) {
   if (url) setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+/** The whole animation without asking, to hand it to another editor. */
+export async function quickRender(format) {
+  const doc = state.active, { s } = doc;
+  app.viewer.stop(); app.viewer.stopEdit();
+  const k = format === 'gif' ? Math.min(1, 640 / Math.max(s.w, s.h)) : 1, r = format === 'gif' ? v => Math.max(1, Math.round(v)) : even;
+  const p = progress('Creating the file…');
+  try {
+    const { blob } = await render(doc, { format, w: r(s.w * k), h: r(s.h * k), fps: doc.smooth ? Math.min(s.fps, 50) : null, quality: 0.8, repeat: 1, loop: s.loop, bg: format === 'mp4' ? s.bg || '#ffffff' : s.bg || null }, { onProgress: f => p.set(f) });
+    return { blob, name: `${stem(doc.name)}.${format}` };
+  } finally { p.done(); }
+}
+
 /** The picture at the playhead as a PNG. */
 export async function saveStill() {
   const doc = state.active, c = snapshot(doc, Math.min(doc.t, doc.s.dur - 0.1)), blob = await new Promise(r => c.toBlob(r, 'image/png'));
