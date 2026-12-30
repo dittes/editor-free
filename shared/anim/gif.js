@@ -2,7 +2,7 @@
 // GIF reader and writer. The writer stores only what changes between frames, merges frames that
 // look the same and supports transparency. Runs in a worker or on the page.
 
-import { Histogram, Matcher, mapPixels } from './quant.js';
+import { Histogram, Matcher, mapPixels } from './palette.js';
 
 export class Bytes {
   constructor(size = 1 << 16) { this.b = new Uint8Array(size); this.n = 0; }
