@@ -8,6 +8,7 @@ import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
 import { registerExport, pdfPrintItems } from '../../shared/export.js';
 import { getTheme, setTheme, onThemeChange } from '../../shared/theme.js';
+import { registerEntry } from '../../shared/entry.js';
 import { uid, maxLayers } from './doc.js';
 import { makeCanvas, scaleCanvas, blit, toBlob, cropCanvas, readPixels, hexToRgb } from './canvas.js';
 import { initBrushes, pickBrush, setBrush, MAX_SIZE } from './brushes.js';
@@ -1163,6 +1164,8 @@ activate(null);
 
 // Shared title-bar Export button (Save as PDF and Print in every app)
 registerExport({
+  // "Open in…": how the file for another editor is made (shared/open-in.js)
+  openIn: { png: () => { const d = state.active; viewer.applyTransform(); return tools.pictureFile(d); } },
   enabled: () => !!state.active,
   items: exportItems,
   pages: async () => {
@@ -1186,3 +1189,6 @@ window.drawingStudio = { state, app, viewer, sidebar, inspector, optbar, quickba
 document.addEventListener('scroll', () => {
   for (const n of [document.documentElement, document.body]) if (n.scrollTop || n.scrollLeft) { n.scrollTop = 0; n.scrollLeft = 0; }
 }, true);
+
+// ─── Entry pages, main page and "Open in…": ?task=<name>, with files (see shared/entry.js) ───
+registerEntry({ active: () => !!state.active, tasks: { open: files => openFiles(files) } });

@@ -208,6 +208,13 @@ const FORMATS = [
   ['cover', 'Cover picture (JPG)', '1600 × 2560 pixels, as book shops ask for', 'image'],
 ];
 
+/** The book as one web page or as text, to hand it to another editor. */
+export async function buildExport(format) {
+  const doc = state.active;
+  app.viewer.flush();
+  return { bytes: enc(format === 'html' ? await toHtml(doc) : toText(doc)), name: `${fileBase(doc)}.${format}` };
+}
+
 export async function exportAs(format) {
   const doc = state.active;
   if (!doc) return;

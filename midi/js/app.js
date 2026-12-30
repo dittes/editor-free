@@ -8,6 +8,7 @@ import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
 import { registerExport, pdfPrintItems } from '../../shared/export.js';
 import { getTheme, setTheme, onThemeChange } from '../../shared/theme.js';
+import { registerEntry } from '../../shared/entry.js';
 import { MidiDoc, uid, fmtTime } from './doc.js';
 import { Player } from './player.js';
 import { PianoRoll, CC_NAMES } from './viewer.js';
@@ -1515,6 +1516,12 @@ document.addEventListener('scroll', () => {
 
 // ─── Export button (shared title-bar button; Save as PDF and Print in every app) ───
 registerExport({
+  // "Open in…": how the file for another editor is made (shared/open-in.js)
+  openIn: {
+    can: () => state.active.noteCount > 0,
+    mid: () => ({ bytes: tools.midiBytes(state.active), name: `${tools.stem(state.active.name)}.mid` }),
+    wav: async () => ({ bytes: (await withBusy('Rendering audio…', p => tools.renderWav(state.active, { onProgress: p }))).bytes, name: `${tools.stem(state.active.name)}.wav` }),
+  },
   enabled: () => !!state.active,
   items: () => [
     { label: 'MIDI file (.mid)…', icon: 'midiFile', key: 'Mod+Shift+S', action: saveAs },
@@ -1571,3 +1578,6 @@ registerExport({
   const id = new URLSearchParams(location.search).get('new');
   if (id) newFromTemplate(id);
 }
+
+// ─── Entry pages, main page and "Open in…": ?task=<name>, with files (see shared/entry.js) ───
+registerEntry({ active: () => !!state.active, tasks: { open: files => openFiles(files) } });

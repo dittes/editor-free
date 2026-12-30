@@ -137,8 +137,8 @@ async function closeDoc(doc, { force = false } = {}) {
 // ─── Opening files ────────────────────────────────────────────────────────────
 
 async function openFile(file, { handle = null, recentId = null, background = false } = {}) {
-  if (/^image\//.test(file.type) && state.active) { tools.insertImages([file]); return state.active; }
-  if (isVideoFile(file) && state.active) { tools.insertVideos([file]); return state.active; }
+  if (/^image\//.test(file.type)) { if (!state.active) return tools.newFromMedia(file); tools.insertImages([file]); return state.active; }
+  if (isVideoFile(file)) { if (!state.active) return tools.newFromMedia(file); tools.insertVideos([file]); return state.active; }
   const existing = handle && (await findOpenByHandle(handle));
   if (existing) { if (!background) activate(existing); return existing; }
   const p = progress('Opening…');
@@ -1316,6 +1316,8 @@ document.addEventListener('scroll', () => {
 
 // ─── Export button (shared title-bar button; Save as PDF and Print in every app) ───
 registerExport({
+  // "Open in…": how the file for another editor is made (shared/open-in.js)
+  openIn: { png: () => { finishEditing(); return ops.writeImages(state.active, { format: 'png', scale: 2, only: [state.active.slide] }); } },
   enabled: () => !!state.active,
   ownPrintKey: true,
   savePdf: () => exportFile('pdf'),

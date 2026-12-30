@@ -8,6 +8,7 @@ import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
 import { registerExport, pdfPrintItems } from '../../shared/export.js';
 import { getTheme, setTheme, onThemeChange } from '../../shared/theme.js';
+import { registerEntry } from '../../shared/entry.js';
 import { BookDoc } from './doc.js';
 import { readEpub, uid, extOf } from './epub.js';
 import { KINDS, GROUPS } from './templates.js';
@@ -1117,6 +1118,8 @@ activate(null);
 
 // Shared title-bar Export button (Save as PDF and Print in every app)
 registerExport({
+  // "Open in…": how the file for another editor is made (shared/open-in.js)
+  openIn: { html: () => tools.buildExport('html'), txt: () => tools.buildExport('txt') },
   enabled: () => !!state.active,
   items: exportItems,
   pages: async () => { viewer.flush(); return { name: state.active.name, html: await tools.printHtml(state.active) }; },
@@ -1136,3 +1139,6 @@ window.ebookStudio = { state, app, viewer, writer, sidebar, inspector, actions, 
 document.addEventListener('scroll', () => {
   for (const n of [document.documentElement, document.body]) if (n.scrollTop || n.scrollLeft) { n.scrollTop = 0; n.scrollLeft = 0; }
 }, true);
+
+// ─── Entry pages, main page and "Open in…": ?task=<name>, with files (see shared/entry.js) ───
+registerEntry({ active: () => !!state.active, tasks: { open: files => openFiles(files) } });

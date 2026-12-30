@@ -8,6 +8,7 @@ import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
 import { registerExport, pdfPrintItems } from '../../shared/export.js';
 import { getTheme, setTheme, onThemeChange } from '../../shared/theme.js';
+import { registerEntry } from '../../shared/entry.js';
 import { HexDoc, uid, MEMORY_COPY_LIMIT } from './doc.js';
 import { Viewer } from './viewer.js';
 import { Sidebar } from './sidebar.js';
@@ -1081,6 +1082,8 @@ function exportItems() {
 }
 const PDF_DUMP_LIMIT = 64 * 1024;
 registerExport({
+  // "Open in…": how the file for another editor is made (shared/open-in.js)
+  openIn: { file: () => ({ name: state.active.name, make: () => ({ blob: state.active.toBlob(), name: state.active.name }) }) },
   enabled: () => !!state.active,
   items: exportItems,
   pages: async () => {
@@ -1095,3 +1098,6 @@ registerExport({
     return { name: doc.name, text, mono: true };
   },
 });
+
+// ─── Entry pages, main page and "Open in…": ?task=<name>, with files (see shared/entry.js) ───
+registerEntry({ active: () => !!state.active, tasks: { open: files => openFiles(files) } });

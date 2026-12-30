@@ -184,12 +184,17 @@ function choice(name, value, title, desc, checked, onPick, side, disabled) {
   return n;
 }
 
-export async function runExport(doc, o) {
-  const base = (doc.name || 'video').replace(/\.[^.]+$/, '');
+/** The video or its sound without asking, to hand it to another editor. Null when stopped. */
+export async function quickFile(doc, format) {
+  const size = ops.outputSize(doc), { fps } = doc.settings;
+  const blob = await renderBlob(doc, { format, start: 0, end: doc.duration, ...size, fps, bitrate: ops.videoBitrate(size.width, size.height, fps), audio: true });
+  return blob && { blob, name: `${(doc.name || 'video').replace(/\.[^.]+$/, '')}.${format}` };
+}
+
+/** Renders with a progress window; null when it was stopped. */
+async function renderBlob(doc, o) {
   const fmt = o.format;
-  let blob = null;
-  try {
-    blob = await withCancel(fmt === 'gif' ? 'Creating GIF…' : fmt === 'mp3' || fmt === 'wav' ? 'Exporting audio…' : 'Exporting video…', async (p, signal) => {
+  return withCancel(fmt === 'gif' ? 'Creating GIF…' : fmt === 'mp3' || fmt === 'wav' ? 'Exporting audio…' : 'Exporting video…', async (p, signal) => {
       if (fmt === 'mp3' || fmt === 'wav') return ops.renderAudio(doc, { format: fmt, start: o.start, end: o.end }, p, signal);
       if (fmt === 'gif') return ops.renderGif(doc, { width: o.gifWidth, fps: o.gifFps, start: o.start, end: o.end }, p, signal);
       if (o.fast) {
@@ -206,7 +211,13 @@ export async function runExport(doc, o) {
       }
       return ops.renderFfmpeg(doc, opts, p, signal);
     });
-  } catch (err) {
+}
+
+export async function runExport(doc, o) {
+  const base = (doc.name || 'video').replace(/\.[^.]+$/, '');
+  const fmt = o.format;
+  let blob = null;
+  try { blob = await renderBlob(doc, o); } catch (err) {
     console.error(err);
     toast(t('Export failed: {msg}', { msg: err?.message || String(err) }), { kind: 'error', timeout: 9000 });
     return null;

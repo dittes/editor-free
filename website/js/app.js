@@ -1335,6 +1335,10 @@ function exportItems() {
         { label: 'E-mail HTML (inlined CSS)…', icon: 'email', action: () => runTool('exportEmail') },];
 }
 registerExport({
+  // "Open in…": how the file for another editor is made (shared/open-in.js)
+  openIn: {
+    html: async () => { const doc = state.active; viewer.finishEditing(); viewer.flushCode(); return { data: await ops.exportSingle(doc.site, doc.page), name: doc.page.filename }; },
+  },
   enabled: () => !!state.active,
   items: exportItems,
   pages: async () => {

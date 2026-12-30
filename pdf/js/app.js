@@ -1445,6 +1445,8 @@ function exportItems() {
         { label: 'Optimised for the web…', icon: 'globe', action: () => runTool('optimizeWeb') },];
 }
 registerExport({
+  // "Open in…": how the file for another editor is made (shared/open-in.js)
+  openIn: { docx: () => tools.convertTo('docx'), xlsx: () => tools.convertTo('xlsx'), pptx: () => tools2.pptxFile(), txt: () => tools.convertTo('txt'), png: () => tools.convertTo('png') },
   enabled: () => !!state.active,
   ownPrintKey: true,
   print: printDoc,

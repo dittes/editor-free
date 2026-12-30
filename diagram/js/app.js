@@ -8,6 +8,7 @@ import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
 import { registerExport, pdfPrintItems } from '../../shared/export.js';
 import { getTheme, setTheme, onThemeChange } from '../../shared/theme.js';
+import { registerEntry } from '../../shared/entry.js';
 import { DiagramDoc, uid, emptyData } from './doc.js';
 import { Viewer } from './viewer.js';
 import { Sidebar, buildTemplate } from './sidebar.js';
@@ -1242,6 +1243,12 @@ function exportItems() {
   ];
 }
 registerExport({
+  // "Open in…": how the file for another editor is made (shared/open-in.js)
+  openIn: {
+    can: () => !!(state.active.nodes.length || state.active.edges.length),
+    png: async () => { viewer.finishEditing(); return { ...await tools.render(state.active, { format: 'png', background: true }), name: `${tools.stem(state.active.name)}.png` }; },
+    mmd: () => { viewer.finishEditing(); return { data: formats.dataToMermaid(state.active.data), name: `${tools.stem(state.active.name)}.mmd` }; },
+  },
   enabled: () => !!state.active, items: exportItems,
   savePdf: () => runTool('export', { format: 'pdf' }),
   pages: async () => { viewer.finishEditing(); return { name: state.active.name, pdf: (await tools.render(state.active, { format: 'pdf', page: 'a4', background: true })).bytes }; },
@@ -1267,3 +1274,6 @@ document.addEventListener('scroll', () => { for (const n of [document.documentEl
   const tpl = TEMPLATES.find(x => x.id === new URLSearchParams(location.search).get('new'));
   if (tpl) actions.useTemplate(tpl, { newTab: true });
 }
+
+// ─── Entry pages, main page and "Open in…": ?task=<name>, with files (see shared/entry.js) ───
+registerEntry({ active: () => !!state.active, tasks: { open: files => openFiles(files) } });

@@ -1,12 +1,13 @@
 // export.js (shared by all editor-free.com apps)
 // The prominent "Export" button in every app's title bar. Each app registers what it can
 // export (its own formats) and how to turn the open document into printable pages; this
-// module adds "Save as PDF…" and "Print…" for every app in the same way.
+// module adds "Save as PDF…", "Print…" and "Open in…" for every app in the same way.
 //
 //   registerExport({
 //     savePdf, print: optional, when the app has its own PDF dialog or print path
 //     enabled: () => !!state.active,          // grey out without a document
 //     items:   () => [...menu items],         // the app's own export formats (showMenu items)
+//     openIn:  { png: () => ({ blob, name }), … }, // how "Open in…" gets the file for another editor, see open-in.js
 //     pages:   async () => ({ name, ...one of:
 //       { pdf: Uint8Array }                     // the app already writes a real PDF
 //       { images: [{ canvas | blob, width, height }] }  // width/height in PDF points
@@ -19,6 +20,7 @@
 
 import { LANG } from './i18n.js';
 import { showMenu, toast, download, closeMenus } from './ui.js';
+import { openInMenu } from './open-in.js';
 
 const V = new URL('./vendor/', import.meta.url).href;
 
@@ -208,12 +210,26 @@ export async function printDoc() {
   }
 }
 
-/** Menu items "Save as PDF…" and "Print…", for the app's own File menu. */
+/** What "Open in…" can hand over. Every app that can print pages can also give another editor a PDF. */
+function makers() {
+  if (!reg?.openIn || (reg.enabled && !reg.enabled())) return null;
+  const pdf = reg.pages && (async () => {
+    const out = await reg.pages();
+    return out && { bytes: await buildPdf(out), name: `${baseName(out.name)}.pdf`, mime: 'application/pdf' };
+  });
+  return { ...(pdf ? { pdf } : {}), ...reg.openIn };
+}
+
+/** The "Open in…" entry alone, for a context menu. */
+export const openInItem = () => openInMenu(makers());
+
+/** Menu items "Save as PDF…", "Print…" and "Open in…", for the app's own File menu. */
 export function pdfPrintItems() {
   const off = () => !!(reg?.enabled && !reg.enabled());
   return [
     { label: T.pdf, raw: true, icon: 'fileText', key: 'Mod+Alt+P', action: savePdf, disabled: off },
     { label: T.print, raw: true, icon: 'print', key: 'Mod+P', action: printDoc, disabled: off },
+    openInMenu(makers()),
   ];
 }
 
