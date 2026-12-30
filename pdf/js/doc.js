@@ -9,6 +9,8 @@
 
 import { pdfLib, openPdfjs } from './lib.js';
 import { removeContent, redrawImage } from './content.js';
+import { pageFonts, FACES } from './faces.js';
+import { richLines } from './rich.js';
 import { loadDoc, frame, hexColor, unlock, redact, collectGarbage, fontFor, pruneDanglingAnnots } from './ops.js';
 
 let nextId = 1;
@@ -174,7 +176,8 @@ export class PdfDoc extends EventTarget {
     if (!texts.length && !imgs.length) return moved;
     try {
       const f = frame(page);
-      const res = await removeContent(page, texts.map(o => o.cover), imgs.map(o => o.source), f.toPdf);
+      const fonts = (await pageFonts(this.sources.get(entry.src), entry.index)).byRes;
+      const res = await removeContent(page, texts.map(o => o.cut || [o.cover]), imgs.map(o => o.source), f.toPdf, fonts);
       texts.forEach((o, i) => { if (res.text[i]) ctx.skipCover.add(o.id); });
       for (const o of imgs) {
         const im = res.images.get(`${o.source.name}#${o.source.n}`);
@@ -375,6 +378,84 @@ class DrawContext {
     return this.images.get(assetId);
   }
 
+  /** Text of the page that was edited: each part in its own font and colour, lines broken as on the screen. */
+  async richText(page, o, f) {
+    const { PDFName, PDFOperator, PDFHexString, PDFNumber, rgb, degrees, setFillingColor } = this.lib;
+    const lh = o.lh || LINE_HEIGHT, size = o.size;
+    const boxW = o.w * f.W, lead = (lh - LINE_HEIGHT) * size / 2;
+    const fonts = page.node.Resources()?.lookup(PDFName.of('Font'));
+    const rad = f.rot * Math.PI / 180, cos = Math.cos(rad), sin = Math.sin(rad);
+    const ls = (o.ls || 0) * size, ws = (o.ws || 0) * size;
+    const indent = o.indent || 0, left = Math.max(0, -indent);
+    const fmt = v => +v.toFixed(4);
+    for (const [n, line] of richLines(o).entries()) {
+      // Pieces in one font: letters the page's own font lacks are set in the closest standard font
+      const pieces = [];
+      for (const part of line.parts) {
+        const s = o.styles[part.style] || o.styles[0], k = size * (s.k || 1);
+        let face = s.face ? FACES.get(s.face) : null;
+        if (face && !fonts?.has?.(PDFName.of(face.res))) face = null;
+        for (const ch of part.text) {
+          const own = !!face?.chars.has(ch);
+          const prev = pieces[pieces.length - 1];
+          const p = prev && prev.s === s && (prev.own === own || ch === ' ') ? prev : { s, k, own, face, text: '', gaps: 0 };
+          if (p !== prev) pieces.push(p);
+          p.text += ch;
+          if (ch === ' ') p.gaps++;
+        }
+      }
+      const spaceIn = new Map();
+      for (const p of pieces) {
+        p.font = await this.font(p.s.font, p.s.bold, p.s.italic, p.own ? 'x' : p.text);
+        const std = p.font.widthOfTextAtSize(' ', p.k);
+        spaceIn.set(p, p.face?.chars.has(' ') ? p.face.width(' ') / 1000 * p.k : std);
+        p.w = 0;
+        for (const ch of p.text) p.w += (ch === ' ' ? spaceIn.get(p) + ws : p.own ? p.face.width(ch) / 1000 * p.k : p.font.widthOfTextAtSize(ch, p.k)) + ls;
+      }
+      const gaps = pieces.reduce((a, p) => a + p.gaps, 0);
+      const lineW = pieces.reduce((a, p) => a + p.w, 0) - (pieces.length ? ls : 0);
+      const first = n === 0 ? indent : 0;
+      const room = boxW - left - first - lineW;
+      const more = o.align === 'justify' && !line.end && gaps && room > 0 ? room / gaps : 0;
+      let x = left + first + (o.align === 'center' ? room / 2 : o.align === 'right' ? room : 0);
+      const base = lead + n * size * lh + size * o.bl;
+      for (const p of pieces) {
+        const at = f.toPdf(o.x + x / f.W, o.y + (base - (p.s.rise || 0) * size) / f.H);
+        const c = hexColor(p.s.color || '#000000');
+        if (p.own) {
+          // [<codes> shift <codes>] TJ, spaces included so the text can still be searched
+          const arr = this.doc.context.obj([]);
+          let hex = '';
+          const flush = () => { if (hex) arr.push(PDFHexString.of(hex)); hex = ''; };
+          const move = pt => { if (Math.abs(pt) > 0.001) { flush(); arr.push(PDFNumber.of(fmt(-pt * 1000 / p.k))); } };
+          for (const ch of p.text) {
+            const code = p.face.chars.get(ch);
+            if (code !== undefined) hex += code.toString(16).padStart(p.face.bytes * 2, '0');
+            if (ch === ' ') move((code === undefined ? spaceIn.get(p) : 0) + ws + more + ls);
+            else move(ls);
+          }
+          flush();
+          page.pushOperators(
+            PDFOperator.of('q'), setFillingColor(rgb(c.r, c.g, c.b)), PDFOperator.of('BT'),
+            PDFOperator.of('Tf', [PDFName.of(p.face.res), PDFNumber.of(fmt(p.k))]),
+            PDFOperator.of('Tm', [cos, sin, -sin, cos, at.x, at.y].map(v => PDFNumber.of(fmt(v)))),
+            PDFOperator.of('TJ', [arr]), PDFOperator.of('ET'), PDFOperator.of('Q'));
+        } else {
+          // Word by word, so that widened spaces land where the screen shows them
+          let wx = 0;
+          for (const word of ls ? [...p.text] : p.text.split(/( )/)) {
+            if (word && word !== ' ') {
+              const q = f.toPdf(o.x + (x + wx) / f.W, o.y + (base - (p.s.rise || 0) * size) / f.H);
+              page.drawText(word, { ...q, size: p.k, font: p.font, color: rgb(c.r, c.g, c.b), rotate: degrees(f.rot) });
+            }
+            wx += word === ' ' ? spaceIn.get(p) + ws + more + ls : word ? p.font.widthOfTextAtSize(word, p.k) + ls * word.length : 0;
+          }
+        }
+        x += p.w + p.gaps * more;
+      }
+    }
+  }
+
   async draw(page, o) {
     const { rgb, degrees, BlendMode, LineCapStyle, PDFName, PDFString, PDFHexString } = this.lib;
     const f = frame(page);
@@ -475,6 +556,7 @@ class DrawContext {
         }
         const text = o.text.replace(/\t/g, '    ');
         if (!text.trim()) break;
+        if (o.runs) { await this.richText(page, o, f); break; }
         const family = o.font || 'helvetica';
         const font = await this.font(family, o.bold, o.italic, text);
         const size = o.size;

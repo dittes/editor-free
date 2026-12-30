@@ -54,12 +54,12 @@ export function parseOps(s) {
         if (d === 92) i += 2;
         else { if (d === 40) depth++; else if (d === 41) depth--; i++; }
       }
-      push({ str: true }, at); continue;
+      push({ str: true, a: at, b: i }, at); continue;
     }
     if (c === 60) { // < hex > or <<
       if (s.charCodeAt(i + 1) === 60) { i += 2; const d = []; stack.push(d); if (!(stack.length > 1) && argStart < 0) argStart = at; continue; }
       const j = s.indexOf('>', i); i = j < 0 ? n : j + 1;
-      push({ str: true }, at); continue;
+      push({ str: true, a: at, b: i }, at); continue;
     }
     if (c === 62 && s.charCodeAt(i + 1) === 62) { i += 2; const d = stack.pop(); push(d || [], at); continue; }
     if (c === 91) { i++; stack.push([]); if (stack.length === 1 && argStart < 0) argStart = at; continue; }
@@ -108,29 +108,92 @@ const mul = (m, n) => [
 const apply = (m, x, y) => ({ x: x * m[0] + y * m[2] + m[4], y: x * m[1] + y * m[3] + m[5] });
 const ID = [1, 0, 0, 1, 0, 0];
 
-/** Text-showing operations (with the point where each starts) and image draws, in PDF user space. */
-export function analyse(s, xobjectKind) {
+/** The bytes of a string token, as a latin1 string. */
+function stringBytes(s, tok) {
+  const raw = s.slice(tok.a, tok.b);
+  if (raw[0] === '<') {
+    const hex = raw.replace(/[^0-9a-fA-F]/g, '');
+    let out = '';
+    for (let i = 0; i < hex.length; i += 2) out += String.fromCharCode(parseInt(hex.slice(i, i + 2).padEnd(2, '0'), 16));
+    return out;
+  }
+  const ESC = { n: '\n', r: '\r', t: '\t', b: '\b', f: '\f' };
+  return raw.slice(1, raw.endsWith(')') ? -1 : undefined)
+    .replace(/\\(\r\n|[0-7]{1,3}|[\s\S])|\r\n?/g, (m, e) => (e === undefined ? '\n' : /^[0-7]/.test(e) ? String.fromCharCode(parseInt(e, 8) & 255) : /^[\r\n]/.test(e) ? '' : ESC[e] ?? e));
+}
+
+const hex2 = v => Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16).padStart(2, '0');
+const rgbHex = (r, g, b) => `#${hex2(r)}${hex2(g)}${hex2(b)}`;
+/** Colour operands as #rrggbb, or null when only the finished page can tell (CMYK, spot colours, patterns). */
+function toHex(a) {
+  if (a.some(v => typeof v !== 'number')) return null;
+  if (a.length === 1) return rgbHex(a[0], a[0], a[0]);
+  if (a.length === 3) return rgbHex(...a);
+  return a.length === 4 && !a[0] && !a[1] && !a[2] && a[3] === 1 ? '#000000' : null;
+}
+
+/**
+ * Text-showing operations and image draws, in PDF user space. Each text has the point where it
+ * starts and its colour. When fonts (resource name -> { sure, bytes, widths, dw }) are given it
+ * also has its glyphs, so the position stays exact and single letters can be taken out.
+ */
+export function analyse(s, xobjectKind, fonts = null, plainSpace = () => false) {
   const ops = parseOps(s);
   const texts = [], images = [];
-  let ctm = ID, stack = [], tm = ID, tlm = ID, TL = 0;
+  let g = { ctm: ID, font: null, size: 0, tc: 0, tw: 0, th: 1, rise: 0, mode: 0, fill: '#000000', plain: true }, TL = 0, tm = ID, tlm = ID;
+  const stack = [];
   const imgCount = new Map();
   const nextLine = (tx, ty) => { tlm = mul([1, 0, 0, 1, tx, ty], tlm); tm = tlm; };
   ops.forEach((o, k) => {
     const a = o.args;
     switch (o.op) {
-      case 'q': stack.push(ctm); break;
-      case 'Q': ctm = stack.pop() || ID; break;
-      case 'cm': if (a.length === 6) ctm = mul(a, ctm); break;
+      case 'q': stack.push({ ...g }); break;
+      case 'Q': g = stack.pop() || { ...g, ctm: ID }; break;
+      case 'cm': if (a.length === 6) g.ctm = mul(a, g.ctm); break;
+      case 'g': case 'rg': case 'k': g.fill = toHex(a); g.plain = true; break;
+      case 'cs': g.plain = plainSpace(a[0]?.name); g.fill = g.plain ? '#000000' : null; break;
+      case 'sc': case 'scn': g.fill = g.plain ? toHex(a) : null; break;
+      case 'Tf': g.font = a[0]?.name ?? null; g.size = a[1] || 0; break;
+      case 'Tc': g.tc = a[0] || 0; break;
+      case 'Tw': g.tw = a[0] || 0; break;
+      case 'Tz': g.th = (a[0] ?? 100) / 100; break;
+      case 'Ts': g.rise = a[0] || 0; break;
+      case 'Tr': g.mode = a[0] || 0; break;
       case 'BT': tm = tlm = ID; break;
       case 'Tm': if (a.length === 6) tm = tlm = a.slice(); break;
       case 'Td': nextLine(a[0] || 0, a[1] || 0); break;
       case 'TD': TL = -(a[1] || 0); nextLine(a[0] || 0, a[1] || 0); break;
       case 'TL': TL = a[0] || 0; break;
       case 'T*': nextLine(0, -TL); break;
-      case "'": case '"': nextLine(0, -TL); // falls through
+      case '"': g.tw = a[0] || 0; g.tc = a[1] || 0; // falls through
+      case "'": nextLine(0, -TL); // falls through
       case 'Tj': case 'TJ': {
-        const p = apply(mul(tm, ctm), 0, 0);
-        texts.push({ k, x: p.x, y: p.y });
+        const p = apply(mul(tm, g.ctm), 0, g.rise);
+        const text = { k, x: p.x, y: p.y, color: g.mode === 1 || g.mode === 3 ? null : g.fill, hidden: g.mode === 3, op: o.op, size: g.size };
+        const font = fonts?.get(g.font);
+        if (font?.sure && g.size) {
+          const parts = o.op === 'TJ' ? (Array.isArray(a[0]) ? a[0] : []) : [a[a.length - 1]];
+          const m = mul(tm, g.ctm);
+          let x = 0;
+          text.glyphs = [];
+          for (const part of parts) {
+            if (typeof part === 'number') { x -= part / 1000 * g.size * g.th; text.glyphs.push({ num: part }); continue; }
+            if (!part?.str) continue;
+            const bytes = stringBytes(s, part);
+            for (let i = 0; i < bytes.length; i += font.bytes) {
+              const raw = bytes.slice(i, i + font.bytes);
+              const code = font.bytes === 2 ? (raw.charCodeAt(0) << 8) | (raw.charCodeAt(1) || 0) : raw.charCodeAt(0);
+              const w = (font.widths[font.cids ? font.cids[code] : code] ?? font.dw) / 1000 * g.size;
+              const adv = w + g.tc + (font.bytes === 1 && code === 32 ? g.tw : 0);
+              const mid = apply(m, x + w * g.th / 2, g.rise);
+              text.glyphs.push({ raw, adv, x: mid.x, y: mid.y });
+              x += adv * g.th;
+            }
+          }
+          tm = mul([1, 0, 0, 1, x, 0], tm);
+        }
+        if (o.op === '"') { text.aw = a[0]; text.ac = a[1]; }
+        texts.push(text);
         break;
       }
       case 'Do': {
@@ -138,6 +201,7 @@ export function analyse(s, xobjectKind) {
         if (!name || xobjectKind(name) !== 'Image') break;
         const n = imgCount.get(name) || 0;
         imgCount.set(name, n + 1);
+        const ctm = g.ctm;
         const pts = [apply(ctm, 0, 0), apply(ctm, 1, 0), apply(ctm, 0, 1), apply(ctm, 1, 1)];
         const xs = pts.map(p => p.x), ys = pts.map(p => p.y);
         images.push({ k, name, n, ctm, rect: { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) } });
@@ -146,6 +210,22 @@ export function analyse(s, xobjectKind) {
     }
   });
   return { ops, texts, images };
+}
+
+/** Text operation without the glyphs that keep() refuses; what follows on the line stays where it was. */
+function withoutGlyphs(t, drop) {
+  let out = '', hex = '', shift = 0;
+  const flush = () => { if (hex) { out += `<${hex}>`; hex = ''; } };
+  const gap = () => { if (Math.abs(shift) > 1e-6) { flush(); out += ` ${+shift.toFixed(3)} `; shift = 0; } };
+  for (const gl of t.glyphs) {
+    if (gl.num !== undefined) { shift += gl.num; continue; }
+    if (drop.has(gl)) { shift -= gl.adv * 1000 / t.size; continue; }
+    gap();
+    for (const c of gl.raw) hex += c.charCodeAt(0).toString(16).padStart(2, '0');
+  }
+  gap(); flush();
+  const lead = t.op === "'" ? 'T* ' : t.op === '"' ? `${t.aw} Tw ${t.ac} Tc T* ` : '';
+  return `${lead}[${out}] TJ`;
 }
 
 // ─── pdf-lib page helpers ─────────────────────────────────────────────────────
@@ -181,6 +261,23 @@ async function kindOf(page) {
     const obj = ctx.lookup(xo.get(PDFName.of(name)));
     const sub = obj?.dict?.get(PDFName.of('Subtype'));
     return sub ? sub.asString().slice(1) : null;
+  };
+}
+
+/** Colour spaces whose numbers are plain grey or RGB values. */
+async function plainSpaces(page) {
+  const { PDFName, PDFDict, PDFArray, PDFNumber } = await pdfLib();
+  const ctx = page.doc.context, res = page.node.Resources();
+  const cs = res && ctx.lookup(res.get(PDFName.of('ColorSpace')));
+  return name => {
+    if (/^(Device|Cal)(Gray|RGB)$/.test(name || '')) return true;
+    const v = cs instanceof PDFDict && name ? ctx.lookup(cs.get(PDFName.of(name))) : null;
+    if (v instanceof PDFName) return /^\/(Device|Cal)(Gray|RGB)$/.test(v.asString());
+    if (!(v instanceof PDFArray)) return false;
+    const kind = ctx.lookup(v.get(0))?.asString?.();
+    if (kind === '/CalRGB' || kind === '/CalGray') return true;
+    const n = kind === '/ICCBased' ? ctx.lookup(ctx.lookup(v.get(1))?.dict?.get(PDFName.of('N'))) : null;
+    return n instanceof PDFNumber && n.asNumber() < 4;
   };
 }
 
@@ -238,40 +335,69 @@ export async function pageImages(src, index) {
   return imageCache.get(key);
 }
 
+// ─── Text of a source page ────────────────────────────────────────────────────
+
+/** Names of the fonts the page sets, in order, as written in its resources. */
+export async function fontNames(src, index) {
+  const page = (await libDoc(src)).getPage(index);
+  return parseOps(await readContent(page)).filter(o => o.op === 'Tf').map(o => o.args[0]?.name);
+}
+
+const textCache = new Map();
+
+/** Where the page's text operations start and their colours. */
+export function pageTexts(src, index) {
+  const key = `${src.id}:${index}`;
+  if (!textCache.has(key)) {
+    textCache.set(key, (async () => {
+      const page = (await libDoc(src)).getPage(index);
+      const { byRes } = await (await import('./faces.js')).pageFonts(src, index);
+      return analyse(await readContent(page), await kindOf(page), byRes, await plainSpaces(page)).texts.map(({ x, y, color, hidden }) => ({ x, y, color, hidden }));
+    })().catch(err => { console.warn('pageTexts', err); return []; }));
+  }
+  return textCache.get(key);
+}
+
 // ─── Rewriting a page on export ───────────────────────────────────────────────
 
 /**
  * Remove original content from a placed pdf-lib page.
- * textRects: page-fraction rectangles; text runs that start inside them are removed.
- * images: [{ name, n }] image draws to remove.
- * Returns { text: [bool per rect], images: Map key -> ctm } so callers know what worked.
+ * textCuts: per edit a list of page-fraction rectangles; letters whose middle is inside are removed.
+ * images: [{ name, n }] image draws to remove. fonts: see analyse().
+ * Returns { text: [bool per edit], images: Map key -> image } so callers know what worked.
  */
-export async function removeContent(page, textRects, images, toPdf) {
+export async function removeContent(page, textCuts, images, toPdf, fonts) {
   const lib = await pdfLib();
   const s = await readContent(page);
-  const { ops, texts, images: found } = analyse(s, await kindOf(page));
-  const drop = new Set();
-  const pdfRects = textRects.map(r => {
+  const { ops, texts, images: found } = analyse(s, await kindOf(page), fonts);
+  const drop = new Set(), rewrite = new Map();
+  const cuts = textCuts.map(list => list.map(r => {
     const a = toPdf(r.x, r.y), b = toPdf(r.x + r.w, r.y + r.h);
-    return { x0: Math.min(a.x, b.x) - 0.5, y0: Math.min(a.y, b.y) - 0.5, x1: Math.max(a.x, b.x) + 0.5, y1: Math.max(a.y, b.y) + 0.5 };
-  });
-  const textHit = pdfRects.map(() => false);
+    return { x0: Math.min(a.x, b.x) - 0.3, y0: Math.min(a.y, b.y) - 0.3, x1: Math.max(a.x, b.x) + 0.3, y1: Math.max(a.y, b.y) + 0.3 };
+  }));
+  const textHit = cuts.map(() => false);
+  // Invisible text (a recognised scan) goes too, but the picture under it still needs covering
+  const hit = (p, hidden) => {
+    let any = false;
+    cuts.forEach((list, i) => { if (list.some(r => p.x >= r.x0 && p.x <= r.x1 && p.y >= r.y0 && p.y <= r.y1)) { if (!hidden) textHit[i] = true; any = true; } });
+    return any;
+  };
   for (const tx of texts) {
-    pdfRects.forEach((r, i) => {
-      if (tx.x >= r.x0 && tx.x <= r.x1 && tx.y >= r.y0 && tx.y <= r.y1) { drop.add(tx.k); textHit[i] = true; }
-    });
+    if (!tx.glyphs) { if (hit(tx, tx.hidden)) drop.add(tx.k); continue; }
+    const gone = new Set(tx.glyphs.filter(g => g.raw !== undefined && hit(g, tx.hidden)));
+    if (gone.size) rewrite.set(tx.k, withoutGlyphs(tx, gone));
   }
   const imageHit = new Map();
   for (const want of images) {
     const im = found.find(f => f.name === want.name && f.n === want.n);
     if (im) { drop.add(im.k); imageHit.set(`${want.name}#${want.n}`, im); }
   }
-  if (!drop.size) return { text: textHit, images: imageHit };
+  if (!drop.size && !rewrite.size) return { text: textHit, images: imageHit };
 
   let out = '', pos = 0;
   ops.forEach((o, k) => {
-    if (!drop.has(k)) return;
-    out += s.slice(pos, o.start);
+    if (!drop.has(k) && !rewrite.has(k)) return;
+    out += s.slice(pos, o.start) + (rewrite.get(k) ?? '');
     pos = o.end;
   });
   out += s.slice(pos);

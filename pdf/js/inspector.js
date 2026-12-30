@@ -6,6 +6,7 @@ import { state, emit, on, saveToolOpts, select } from './store.js';
 import { el, colorRow, slider, selectEl, segmented, formatBytes, checkboxEl } from './ui.js';
 import { icon } from './icons.js';
 import { t } from './i18n.js';
+import { restyle } from './rich.js';
 import { describe, measureText, fitText, bounds } from './objects.js';
 
 const TOOL_NAMES = {
@@ -98,7 +99,8 @@ export class Inspector {
         const size = el('input.input.num', { type: 'number', min: 4, max: 300, step: 0.5, value: o.size });
         size.addEventListener('change', () => set('size', Math.max(4, Math.min(300, +size.value || 12))));
         c.push(this.prop('Font', el('div.row',
-          selectEl([['helvetica', 'Sans serif'], ['times', 'Serif'], ['courier', 'Monospace']], o.font || 'helvetica', v => set('font', v)),
+          selectEl([...(o.original?.styles[0].face ? [['original', 'Original font']] : []), ['helvetica', 'Sans serif'], ['times', 'Serif'], ['courier', 'Monospace']],
+            o.original?.styles[0].face && !o.replaced ? 'original' : o.font || 'helvetica', v => { set('font', v); if (v === 'original' || o.original) this.render(); }),
           size, el('span.unit', 'pt'))));
         const toggle = (key, ic, tip) => {
           const b = el('button.tog', { type: 'button', 'aria-pressed': String(!!o[key]), 'data-tip': tip, html: icon(ic, 16) });
@@ -107,7 +109,7 @@ export class Inspector {
         };
         c.push(this.prop('Style', el('div.row',
           el('div.tog-group', toggle('bold', 'bold', 'Bold'), toggle('italic', 'italic', 'Italic')),
-          segmented([['left', 'Align left', 'alignLeft'], ['center', 'Centre', 'alignCenter'], ['right', 'Align right', 'alignRight']], o.align || 'left', v => set('align', v)))));
+          segmented([['left', 'Align left', 'alignLeft'], ['center', 'Centre', 'alignCenter'], ['right', 'Align right', 'alignRight'], ...(o.runs && o.wrap ? [['justify', 'Justified', 'alignJustify']] : [])], o.align || 'left', v => set('align', v)))));
         color('Colour', 'color');
         if (o.id) color('Background', 'fill', true);
         if (o.cover) c.push(this.prop('Cover colour', colorRow(o.cover.fill, v => set('cover.fill', v))));
@@ -166,11 +168,12 @@ export class Inspector {
       if (!before) before = doc.snapshot();
       if (key === 'cover.fill') obj.cover.fill = value;
       else if (key === 'type') obj.type = value;
+      else if (obj.type === 'text') restyle(obj, key, value);
       else obj[key] = value;
       if (obj.type === 'text') fitText(obj, page);
       // Newly drawn objects of this kind use the same settings
       const toolKey = obj.type === 'ink' ? 'pen' : obj.type;
-      if (state.opts[toolKey] && key in state.opts[toolKey] && key !== 'text') { state.opts[toolKey][key] = value; saveToolOpts(); }
+      if (state.opts[toolKey] && key in state.opts[toolKey] && key !== 'text' && !obj.runs) { state.opts[toolKey][key] = value; saveToolOpts(); }
       this.viewer.refreshPage(page.id);
       if (final) {
         this.busy = true;
