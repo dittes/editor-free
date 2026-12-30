@@ -862,7 +862,10 @@ async function renderStart() {
 async function gifTask(file) {
   const f = file || (await pick({ accept: 'image/gif,image/webp,image/png,video/*' }))[0];
   if (!f) return;
-  const d = await memeFromFile(f, 'above');
+  shakeStill(await memeFromFile(f, 'above'));
+}
+/** A picture that does not move gets a shake, so it can become a GIF. */
+function shakeStill(d) {
   if (d && !timing(d).dur) { d.change('Movement', x => { x.motion.kind = 'shake'; }); toast(t('This picture does not move, so Meme Studio shakes it. Change it under Movement.'), { timeout: 6000 }); }
 }
 async function fryTask() { const d = await withPicture('classic'); if (d) deepFry(); }
@@ -967,7 +970,7 @@ registerEntry({
   noFile: ['templates'],
   tasks: {
     open: async files => { for (const f of files) await openFile(f); },
-    gif: files => gifTask(files[0]),
+    gif: files => (files.length ? gifTask(files[0]) : shakeStill(state.active)),
     templates: async () => { await newFrom('classic'); showTab('templates'); },
   },
 });
