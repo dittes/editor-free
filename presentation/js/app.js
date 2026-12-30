@@ -42,7 +42,6 @@ tools.initTools(app);
 
 applyTheme(getTheme());
 initTooltips();
-document.querySelectorAll('#menuBtn, #menubar, #toolbar, #rail, #viewer, #inspector').forEach(n => n.setAttribute('aria-label', t(n.getAttribute('aria-label'))));
 document.body.classList.toggle('mac', isMac);
 if (prefs('inspector') === false) document.body.classList.add('insp-collapsed');
 

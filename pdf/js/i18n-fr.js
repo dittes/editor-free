@@ -678,4 +678,5 @@ export default {
   "New from template": "Nouveau à partir d’un modèle",
   "New from template…": "Nouveau à partir d’un modèle…",
   "Click a field to type in it, or print the page and fill it in by hand.": "Cliquez dans un champ pour écrire, ou imprimez la page et remplissez-la à la main.",
+  "Show sub-entries": "Afficher les sous-entrées",
 };

@@ -678,4 +678,5 @@ export default {
   "New from template": "Nový ze šablony",
   "New from template…": "Nový ze šablony…",
   "Click a field to type in it, or print the page and fill it in by hand.": "Klikněte do pole a pište, nebo stránku vytiskněte a vyplňte ručně.",
+  "Show sub-entries": "Zobrazit podpoložky",
 };

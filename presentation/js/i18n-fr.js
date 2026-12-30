@@ -460,4 +460,8 @@ export default {
   "Vertical position": "Position verticale",
   "\"{name}\" is too large (over 500 MB).": "« {name} » est trop volumineux (plus de 500 Mo).",
   "This browser cannot play \"{name}\". MP4 videos (H.264) work everywhere.": "Ce navigateur ne peut pas lire « {name} ». Les vidéos MP4 (H.264) fonctionnent partout.",
+  "Light mode": "Mode clair",
+  "Muted": "Atténué",
+  "Delete row": "Supprimer la ligne",
+  "Delete column": "Supprimer la colonne",
 };

@@ -390,4 +390,7 @@ export default {
   "Ctrl": "Ctrl",
   "Shift": "Shift",
   "OK": "OK",
+  "No colour": "Bez koloru",
+  "Custom colour": "Własny kolor",
+  "Logo": "Logo",
 };

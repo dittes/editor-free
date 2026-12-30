@@ -600,4 +600,5 @@ export default {
   "First name Last name": "Imię Nazwisko",
   "has successfully completed the course “(title)” from (date) to (date).": "ukończył(a) z powodzeniem kurs „(tytuł)” w dniach od (data) do (data).",
   "Congratulations on this achievement!": "Gratulujemy tego osiągnięcia!",
+  "Custom colour": "Własny kolor",
 };

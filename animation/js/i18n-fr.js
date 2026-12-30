@@ -560,4 +560,6 @@ export default {
   "{n} frames, {s} s": "{n} images, {s} s",
   "{n} frames, {s} seconds": "{n} images, {s} secondes",
   "{n} layers": "{n} calques",
+  "No colour": "Aucune couleur",
+  "Custom colour": "Couleur personnalisée",
 };

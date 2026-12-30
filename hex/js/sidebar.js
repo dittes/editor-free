@@ -185,6 +185,7 @@ export class Sidebar {
     this.q = el('input.input', { type: 'search', placeholder: t('Find…'), spellcheck: false, autocomplete: 'off', 'aria-label': t('Find') });
     this.r = el('input.input', { type: 'text', placeholder: t('Replace with…'), spellcheck: false, autocomplete: 'off', 'aria-label': t('Replace with'), value: o.replace || '' });
     this.kind = selectEl(SEARCH_KINDS, o.kind, v => { o.kind = v; saveToolOpts(); this.updateSearchHints(); });
+    this.kind.setAttribute('aria-label', t('Search type'));
     this.caseBox = checkboxEl('Match case', o.matchCase, v => { o.matchCase = v; saveToolOpts(); });
     this.hint = el('div.field-hint');
     this.count = el('span.search-count');

@@ -560,4 +560,6 @@ export default {
   "{n} frames, {s} s": "{n} klatek, {s} s",
   "{n} frames, {s} seconds": "{n} klatek, {s} s",
   "{n} layers": "Warstwy: {n}",
+  "No colour": "Bez koloru",
+  "Custom colour": "Własny kolor",
 };

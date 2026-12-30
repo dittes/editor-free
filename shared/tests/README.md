@@ -12,6 +12,7 @@ On every pull request `.github/workflows/tests.yml` does the same for the editor
 
 - `site.mjs` always runs. It needs no browser: scripts parse, offline file lists and imports point to real files, and the generated pages match `_src`.
 - `open-in.mjs` makes something in every editor and sends it through "Open in…" to every editor listed there (`ROUTES` in `shared/open-in.js`). A new editor needs a starting file in its `START`. One editor only: `node shared/tests/open-in.mjs <address> chart`.
+- `names.mjs` clicks through every editor and fails for a button, field or menu entry that a screen reader can't name, or whose name is not translated. An icon button is named after its tooltip (`data-tip`) by `shared/names.js`, so it needs nothing more; anything else needs an `aria-label` or a visible caption. `PHONE=1` checks the phone layout, `NAMES_LANG=fr` another language.
 - A new editor gets one line in `SUITES` in `run.mjs`. `site.mjs` fails until it is there.
 - The log ends with the browser's last messages when a command fails. If the browser itself closed there: Playwright's pages are private windows, and in those Chromium 153 crashes when a page reads a file handle of the private file system back from IndexedDB. `archive/tests/run.mjs` uses a normal profile for that.
 - Tests that only measure time or depend on fonts of one computer are not stable there; give waits a condition instead of a fixed time.

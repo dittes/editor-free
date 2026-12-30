@@ -560,4 +560,6 @@ export default {
   "{n} frames, {s} s": "{n} Bilder, {s} s",
   "{n} frames, {s} seconds": "{n} Bilder, {s} Sekunden",
   "{n} layers": "{n} Ebenen",
+  "No colour": "Keine Farbe",
+  "Custom colour": "Eigene Farbe",
 };

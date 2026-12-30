@@ -733,4 +733,11 @@ export default {
   "{n} pivot table(s) use Excel features that are not available here. Their values are kept, but they no longer update.": "{n} tabla(s) dinámica(s) usan funciones de Excel que no existen aquí. Se conservan los valores, pero ya no se actualizan.",
   "OpenDocument files keep the values of a pivot table only. Save as .xlsx to keep it live.": "Los archivos OpenDocument solo conservan los valores de una tabla dinámica. Guarda como .xlsx para que siga activa.",
   "Saved as an .xlsx file, because a text file cannot hold a pivot table.": "Guardado como .xlsx, porque un archivo de texto no puede contener una tabla dinámica.",
+  "Custom colour": "Color personalizado",
+  "Light mode": "Modo claro",
+  "Ocean": "Océano",
+  "Sunset": "Atardecer",
+  "Mono": "Monocromo",
+  "Pastel": "Pastel",
+  "Forest": "Bosque",
 };

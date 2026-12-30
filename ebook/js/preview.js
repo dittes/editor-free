@@ -32,6 +32,7 @@ export class Preview {
       segmented(Object.entries(DEVICES).map(([id, d]) => [id, d.label]), this.opts.device, v => set('device', v)),
       el('div.row', el('button.icon-btn.sm', { 'data-tip': 'Smaller text', html: icon('textSmaller', 18), onclick: () => set('size', Math.max(11, this.opts.size - 1.5)) }), el('button.icon-btn.sm', { 'data-tip': 'Larger text', html: icon('textLarger', 18), onclick: () => set('size', Math.min(32, this.opts.size + 1.5)) })),
       selectEl([['light', 'White'], ['sepia', 'Sepia'], ['night', 'Night']], this.opts.theme, v => set('theme', v)));
+    this.bar.querySelector('select').setAttribute('aria-label', t('Background'));
     host.append(this.bar, this.stage);
     this.host = host;
     this.ready = pageFrame(this.frame).then(fd => {

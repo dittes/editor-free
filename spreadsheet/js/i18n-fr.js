@@ -733,4 +733,11 @@ export default {
   "{n} pivot table(s) use Excel features that are not available here. Their values are kept, but they no longer update.": "{n} tableau(x) croisé(s) utilisent des fonctions d’Excel absentes ici. Leurs valeurs sont conservées, mais ne se mettent plus à jour.",
   "OpenDocument files keep the values of a pivot table only. Save as .xlsx to keep it live.": "Les fichiers OpenDocument ne gardent que les valeurs d’un tableau croisé. Enregistrez en .xlsx pour qu’il reste actif.",
   "Saved as an .xlsx file, because a text file cannot hold a pivot table.": "Enregistré en .xlsx, car un fichier texte ne peut pas contenir de tableau croisé.",
+  "Custom colour": "Couleur personnalisée",
+  "Light mode": "Mode clair",
+  "Ocean": "Océan",
+  "Sunset": "Coucher de soleil",
+  "Mono": "Monochrome",
+  "Pastel": "Pastel",
+  "Forest": "Forêt",
 };

@@ -678,4 +678,5 @@ export default {
   "New from template": "Nuevo desde plantilla",
   "New from template…": "Nuevo desde plantilla…",
   "Click a field to type in it, or print the page and fill it in by hand.": "Haz clic en un campo para escribir, o imprime la página y rellénala a mano.",
+  "Show sub-entries": "Mostrar subentradas",
 };

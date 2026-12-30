@@ -460,4 +460,8 @@ export default {
   "Vertical position": "Svislá pozice",
   "\"{name}\" is too large (over 500 MB).": "„{name}“ je příliš velké (přes 500 MB).",
   "This browser cannot play \"{name}\". MP4 videos (H.264) work everywhere.": "Tento prohlížeč nepřehraje „{name}“. Videa MP4 (H.264) fungují všude.",
+  "Light mode": "Světlý režim",
+  "Muted": "Tlumená",
+  "Delete row": "Odstranit řádek",
+  "Delete column": "Odstranit sloupec",
 };

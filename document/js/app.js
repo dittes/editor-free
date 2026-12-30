@@ -642,7 +642,7 @@ function colorMenu(kind, r) {
   const text = kind === 'color', set = v => { closeMenus(); prefs(kind, v); editor.format(text ? { color: v || undefined } : { hl: v || undefined, shd: undefined }, text ? 'Text colour' : 'Highlight'); editor.focus(); updateToolbar(); };
   const well = el('input.sw.custom', { type: 'color', value: /^#/.test(sel.rp?.color || '') ? sel.rp.color : '#1d4ed8', 'aria-label': t('Own colour'), onchange: e => set(e.target.value) });
   const m = showMenu([{ label: text ? 'Automatic' : 'No highlight', action: () => set('') }], r.left, r.bottom + 4, { minWidth: 178 });
-  m.append(el('div.swatches', { style: { padding: '6px 10px 8px', maxWidth: '170px' } }, ...(text ? COLORS.map(c => [c, c]) : MARKS).map(([k, c]) => el('button.sw', { type: 'button', 'aria-label': k, style: { '--c': c }, onclick: () => set(k) })), text ? well : null));
+  m.append(el('div.swatches', { style: { padding: '6px 10px 8px', maxWidth: '170px' } }, ...(text ? COLORS.map(c => [c, c]) : MARKS).map(([k, c]) => el('button.sw', { type: 'button', 'aria-label': c, style: { '--c': c }, onclick: () => set(k) })), text ? well : null));
 }
 
 function updateToolbar() {

@@ -2,10 +2,10 @@
 // show up at once) and fall back to the cache when offline. Vendored libraries
 // are cached the first time they are used.
 
-const CACHE = 'musicstudio-v3';
+const CACHE = 'musicstudio-v4';
 const SOUNDS = 'musicsounds-2';   // the first set was replaced as a whole
 const CORE = [
-  '../shared/app.css', '../shared/ui.js', '../shared/i18n.js', '../shared/theme.js', '../shared/recent.js', '../shared/suite.js', '../shared/suite.css', '../shared/export.js', '../shared/entry.js', '../shared/open-in.js', '../shared/filetypes.js', '../shared/stats.js',
+  '../shared/app.css', '../shared/ui.js', '../shared/names.js', '../shared/i18n.js', '../shared/theme.js', '../shared/recent.js', '../shared/suite.js', '../shared/suite.css', '../shared/export.js', '../shared/entry.js', '../shared/open-in.js', '../shared/filetypes.js', '../shared/stats.js',
   './', 'index.html', 'manifest.webmanifest', 'icons/icon.svg',
   'css/app.css', 'css/music.css',
   'js/app.js', 'js/automix.js', 'js/compose.js', 'js/dialogs.js', 'js/doc.js', 'js/dock.js', 'js/dsp-worker.js',

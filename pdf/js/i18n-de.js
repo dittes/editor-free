@@ -675,5 +675,6 @@ const DE = {
   "New from template": "Neu aus Vorlage",
   "New from template…": "Neu aus Vorlage …",
   "Click a field to type in it, or print the page and fill it in by hand.": "Klicke in ein Feld, um zu schreiben, oder drucke die Seite aus und fülle sie von Hand aus.",
+  "Show sub-entries": "Untereinträge anzeigen",
 };
 export default DE;
