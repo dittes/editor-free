@@ -13,8 +13,8 @@ import { blockers } from './check.js';
 import { findings } from './sidebar.js';
 import { prefs } from './store.js';
 import { DOC_LANGS, parseNum } from './labels.js';
-import { KINDS } from './doc.js';
-import { company } from './contacts.js';
+import { KINDS, nextNumber } from './doc.js';
+import { company, suggestNumber, isUsed, setNext, setYearly, yearly } from './contacts.js';
 
 /** Resolves with { kind, templateId, sample, lang } or null. */
 export async function newDialog({ kind = 'invoice' } = {}) {
@@ -62,18 +62,22 @@ export async function output(doc, format, { syntax = 'ubl', source = true } = {}
   return { bytes: await buildPdf(doc.data, res, { zugferd: format === 'zugferd', source }), name: `${name}.pdf`, kind: 'pdf', pages: res.pages.length };
 }
 
-/** Best format when nobody is asked (Save): a ZUGFeRD PDF as soon as it is complete. */
-export const autoFormat = doc => (doc.kind !== 'quote' && !blockers(findings(doc), 'zugferd').length ? 'zugferd' : 'pdf');
+/** Best format when nobody is asked (Save): a ZUGFeRD PDF as soon as it is complete, unless
+    you want no e-invoice. */
+export const autoFormat = doc => (doc.kind !== 'quote' && doc.data.eformat !== 'pdf' && !blockers(findings(doc), 'zugferd').length ? 'zugferd' : 'pdf');
+
+/** The choices for an invoice, in the panel and in the export dialog. */
+export const FORMATS = [
+  ['zugferd', 'ZUGFeRD', 'PDF with the e-invoice inside. Readable for everyone, fits most companies.'],
+  ['xrechnung', 'XRechnung', 'XML file without a page to look at. For public authorities in Germany.'],
+  ['pdf', 'PDF', 'Only the page, no e-invoice.'],
+];
 
 export async function exportDialog(doc, { saveBytes, goTo, format = null }) {
   const list = findings(doc), quote = doc.kind === 'quote';
-  let fmt = format || (quote ? 'pdf' : autoFormat(doc)), syntax = prefs('syntax') || 'ubl', source = prefs('source') ?? true, out = null, run = 0, closeIt = null;
+  let fmt = format || (quote ? 'pdf' : doc.data.eformat), syntax = prefs('syntax') || 'ubl', source = prefs('source') ?? true, out = null, run = 0, closeIt = null;
   const name = el('input.input', { type: 'text' }), info = el('div.exp-info'), issues = el('div.exp-issues');
-  const formats = quote ? [['pdf', 'PDF', 'For e-mail and printing']] : [
-    ['zugferd', 'ZUGFeRD', 'PDF with the e-invoice inside. Readable for everyone, fits most companies.'],
-    ['xrechnung', 'XRechnung', 'XML file without a page to look at. For public authorities in Germany.'],
-    ['pdf', 'PDF', 'Only the page, no e-invoice.'],
-  ];
+  const formats = quote ? [['pdf', 'PDF', 'For e-mail and printing']] : FORMATS;
   const cards = formats.map(([id, label, desc]) => el('button.fmt-card', { type: 'button', role: 'radio', dataset: { fmt: id }, onclick: () => { fmt = id; name.value = ''; refresh(); } }, el('strong', label), el('span', t(desc))));
   const syn = field('Syntax', segmented([['ubl', 'UBL'], ['cii', 'CII']], syntax, v => { syntax = v; prefs('syntax', v); refresh(); }));
   const src = el('div', checkboxEl('Include editable data', source, v => { source = v; prefs('source', v); refresh(); }), el('p.dlg-hint', t('Lets you open the PDF here again and keep editing. Leave it out if the recipient should not have it.')));
@@ -104,6 +108,30 @@ export async function exportDialog(doc, { saveBytes, goTo, format = null }) {
   if (!file.toLowerCase().endsWith(`.${out.kind}`)) file += `.${out.kind}`;
   const handle = await saveBytes(out.bytes, file, out.kind);
   return handle === false ? null : { handle, fmt, source };
+}
+
+/** Set the next number for invoices, quotes and credit notes. Resolves true when saved. */
+export async function numbersDialog({ lang, openDocs = [], kind = 'invoice' }) {
+  const restart = { on: yearly() };
+  const rows = Object.entries(KINDS).map(([k, label]) => {
+    const start = suggestNumber(k, lang, openDocs), input = el('input.input', { type: 'text', value: start, spellcheck: false, autocomplete: 'off', dataset: { next: k }, autofocus: k === kind || null }), hint = el('span.field-hint');
+    const show = () => {
+      const v = input.value.trim(), a = nextNumber(v, { restart: restart.on }), bad = !a;
+      hint.textContent = bad ? t('The number has to contain a digit, so it can count up.') : isUsed(k, v) ? t('This number is already used. The next free one is taken.') : t('Then {a}, {b} …', { a, b: nextNumber(a, { restart: restart.on }) });
+      hint.classList.toggle('bad', bad || isUsed(k, v));
+      return !bad;
+    };
+    input.addEventListener('input', show); show();
+    const f = field(label, input); f.append(hint);
+    return { k, start, input, show, f };
+  });
+  const body = el('div.stack', el('p.dlg-hint', t('New documents get these numbers and count up from there. You can write them any way you like, for example 2026-0042 or R1001.')), ...rows.map(r => r.f),
+    checkboxEl('Start at 1 again each new year', restart.on, v => { restart.on = v; rows.forEach(r => r.show()); }), el('p.dlg-hint', t('Works when the number contains the year.')));
+  const ok = await dialog({ title: 'Invoice numbers', body, width: 440, className: 'num-dialog', buttons: [{ label: 'Cancel', value: null }, { label: 'Save', value: true, primary: true }], validate: () => { const wrong = rows.find(r => !r.show()); wrong?.input.focus(); return !wrong; } });
+  if (!ok) return false;
+  setYearly(restart.on);
+  for (const r of rows) if (r.input.value.trim() !== r.start) setNext(r.k, r.input.value);
+  return true;
 }
 
 export async function rateDialog(value) {

@@ -2,6 +2,7 @@
 //   - every script parses
 //   - every file an editor keeps for offline use exists (one missing file breaks the whole offline copy)
 //   - every import points to a file
+//   - no file has a name that ad blockers refuse
 //   - every editor with tests runs in shared/tests/run.mjs
 //   - the generated pages match _src
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -36,6 +37,13 @@ check('imports point to files', own.filter(f => !/(^|\/)tests\//.test(f)).flatMa
   const src = fs.readFileSync(f, 'utf8');
   return [...src.matchAll(/^\s*(?:import|export)\s[^'"`;]*?from\s*'(\.[^']+)'|^\s*import\s*'(\.[^']+)'/gm)].map(m => (m[1] || m[2]).split('?')[0]).filter(i => !fs.existsSync(path.join(path.dirname(f), i))).map(i => `${f}: ${i}`);
 }));
+
+// Ad blockers refuse files by name: /quant.js once kept a whole editor from starting. Only the plain path rules are
+// checked, which are the ones that can hit files on our own site. Without a connection the check is skipped.
+const LISTS = ['easylist', 'easyprivacy'].map(n => `https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/thirdparties/easylist/${n}.txt`);
+const rules = await Promise.all(LISTS.map(async u => { const r = await fetch(u, { signal: AbortSignal.timeout(20000) }); if (!r.ok) throw new Error(`HTTP ${r.status}`); return (await r.text()).split('\n').map(l => l.trim()); }))
+  .then(l => l.flat().filter(r => /^\/[\w./-]{3,}$/.test(r)).map(r => r.toLowerCase()), err => { console.log(`  (ad-block lists not reachable, file names not checked: ${err.message})`); return null; });
+if (rules) check(`no file name is on an ad-block list (${rules.length} rules)`, files.filter(f => !/(^|\/)(tests|_src|\.github)\//.test(f)).flatMap(f => { const r = rules.find(q => `/${f}`.toLowerCase().includes(q)); return r ? [`${f}: blocked by ${r}`] : []; }));
 
 const runner = fs.readFileSync('shared/tests/run.mjs', 'utf8');
 check('all editors with tests are in shared/tests/run.mjs', apps.filter(a => fs.existsSync(`${a}/tests`) && !new RegExp(`^  '?${a}'?: \\[|^  ${a}: \\[`, 'm').test(runner)));

@@ -10,7 +10,9 @@ import { FAMILIES } from './fonts.js';
 import { TEMPLATES, ACCENTS } from './templates.js';
 import { fieldType, KINDS, VAT_RATES, taxNote } from './doc.js';
 import { DOC_LANGS, CURRENCIES, UNITS, unitName, countryList, num, pct, money } from './labels.js';
-import { ibanOk } from './check.js';
+import { ibanOk, blockers } from './check.js';
+import { findings } from './sidebar.js';
+import { FORMATS } from './tools.js';
 import { saveCustomer, saveProduct } from './contacts.js';
 
 const TAX_LABELS = [['standard', 'Normal VAT'], ['small', 'Small business (§ 19 UStG)'], ['reverse', 'Reverse charge'], ['intra', 'Supply within the EU'], ['export', 'Export outside the EU'], ['exempt', 'Exempt for another reason']];
@@ -20,6 +22,7 @@ export class Inspector {
     this.root = root; this.viewer = viewer; this.actions = actions;
     this.doc = null;
     this.open = 'doc';
+    on('rendered', () => this.einvStatus());
     on('selection', s => { if (s && s.sec !== 'item') this.open = s.sec; this.render(); });
   }
 
@@ -92,8 +95,10 @@ export class Inspector {
   }
 
   renderSections() {
+    const einv = this.doc.kind !== 'quote';
+    if (!einv && this.open === 'einv') this.open = 'doc';
     const defs = [
-      ['doc', 'fileText', 'Document', () => this.docForm()], ['buyer', 'user', 'Customer', () => this.buyerForm()], ['seller', 'briefcase', 'Your company', () => this.sellerForm()],
+      ['doc', 'fileText', 'Document', () => this.docForm()], ...(einv ? [['einv', 'code', 'E-invoice', () => this.einvForm()]] : []), ['buyer', 'user', 'Customer', () => this.buyerForm()], ['seller', 'briefcase', 'Your company', () => this.sellerForm()],
       ['tax', 'percent', 'VAT, discount, shipping', () => this.taxForm()], ['pay', 'bank', 'Payment', () => this.payForm()], ['design', 'palette', 'Design', () => this.designForm()],
     ];
     for (const [id, ic, title, body] of defs) {
@@ -102,13 +107,15 @@ export class Inspector {
         el('span', { html: icon(ic, 17) }), el('span.acc-title', t(title)), el('span.acc-sum'), el('span.acc-caret', { html: icon(on_ ? 'chevronUp' : 'chevronDown', 14) }));
       this.root.append(el(`section.acc${on_ ? '.open' : ''}`, head, on_ ? el('div.insp-body', ...body().filter(Boolean)) : null));
     }
-    this.summaries();
+    this.summaries(); this.einvStatus();
   }
 
   summaries() {
     const doc = this.doc, d = doc?.data;
     if (!d) return;
-    const text = { doc: d.meta.number, buyer: d.buyer.name, seller: d.seller.name, tax: d.taxMode === 'standard' ? '' : t(TAX_LABELS.find(x => x[0] === d.taxMode)[1]), pay: d.pay.iban ? `… ${d.pay.iban.replace(/\s/g, '').slice(-4)}` : '', design: t(TEMPLATES.find(x => x.id === d.style.template).name) };
+    const next = this.root.querySelector('.num-next');
+    if (next) next.textContent = t({ invoice: 'Next invoice: {no}', quote: 'Next quote: {no}', credit: 'Next credit note: {no}' }[d.kind], { no: this.actions.nextNumber(d.kind).replace(/-/g, '\u2011') });
+    const text = { doc: d.meta.number, einv: d.eformat === 'pdf' ? t('None') : FORMATS.find(f => f[0] === d.eformat)[1], buyer: d.buyer.name, seller: d.seller.name, tax: d.taxMode === 'standard' ? '' : t(TAX_LABELS.find(x => x[0] === d.taxMode)[1]), pay: d.pay.iban ? `… ${d.pay.iban.replace(/\s/g, '').slice(-4)}` : '', design: t(TEMPLATES.find(x => x.id === d.style.template).name) };
     for (const h of this.root.querySelectorAll('.acc-head')) h.querySelector('.acc-sum').textContent = h.getAttribute('aria-expanded') === 'true' ? '' : text[h.dataset.sec];
   }
 
@@ -118,8 +125,9 @@ export class Inspector {
     const doc = this.doc, d = doc.data, m = d.meta;
     const mode = selectEl([['date', 'On one day'], ['period', 'Over a period'], ['none', 'Not stated']], m.deliveryMode, v => this.change('Edit field', x => { x.meta.deliveryMode = v; if (v === 'period' && !x.meta.from) { x.meta.from = x.meta.delivery || x.meta.date; x.meta.to = x.meta.date; } if (v === 'date' && !x.meta.delivery) x.meta.delivery = x.meta.date; }));
     return [
-      field('Type', segmented(Object.entries(KINDS), d.kind, v => this.actions.setKind(v))),
-      this.pair(this.f('Number', 'meta.number'), this.f('Date', 'meta.date')),
+      el('div.kind-seg', field('Type', segmented(Object.entries(KINDS), d.kind, v => this.actions.setKind(v)))),
+      this.pair(this.f('Number', 'meta.number', { spellcheck: false }), this.f('Date', 'meta.date')),
+      el('div.num-row', el('span.num-next'), el('button.link-btn', { type: 'button', onclick: () => this.actions.editNumbers() }, t('Change…'))),
       d.kind === 'invoice' ? this.f('Due date', 'meta.due') : d.kind === 'quote' ? this.f('Valid until', 'meta.valid') : this.pair(this.f('Corrects invoice', 'meta.refNo'), this.f('Dated', 'meta.refDate')),
       field('Date of supply', mode),
       m.deliveryMode === 'date' ? this.f('Date', 'meta.delivery') : m.deliveryMode === 'period' ? this.pair(this.f('From', 'meta.from'), this.f('To', 'meta.to')) : null,
@@ -131,6 +139,27 @@ export class Inspector {
         field('Currency', selectEl([...new Set([...CURRENCIES, d.currency])].map(c => [c, c]), d.currency, v => this.change('Change currency', x => { x.currency = v; })))),
       this.area('Introduction', 'text.intro'), this.area('Terms', 'text.terms'), this.area('Closing text', 'text.outro'),
     ];
+  }
+
+  // ─── E-invoice ──────────────────────────────────────────────────────
+
+  einvForm() {
+    const d = this.doc.data;
+    const cards = FORMATS.map(([id, label, desc]) => el('button.fmt-card', { type: 'button', role: 'radio', 'aria-checked': String(d.eformat === id), dataset: { eformat: id }, onclick: () => { this.change('Change e-invoice format', x => { x.eformat = id; }); this.root.querySelector(`[data-eformat="${id}"]`)?.focus(); } }, el('strong', id === 'pdf' ? t('PDF without e-invoice') : label), el('span', t(desc))));
+    return [
+      el('div.einv-cards', { role: 'radiogroup', 'aria-label': t('E-invoice') }, ...cards),
+      d.eformat === 'xrechnung' ? this.f('Leitweg-ID or customer’s reference', 'meta.buyerRef', { spellcheck: false }, 'German public authorities give you a Leitweg-ID, for example 04011000-12345-03.') : null,
+      el('div.einv-status'),
+      el('button.btn.primary', { type: 'button', onclick: () => this.actions.exportEinvoice() }, t(d.eformat === 'pdf' ? 'Export PDF…' : 'Export e-invoice…')),
+    ];
+  }
+  /** What the chosen format still needs; follows every edit. */
+  einvStatus() {
+    const box = this.root.querySelector('.einv-status');
+    if (!box || !this.doc) return;
+    const stop = blockers(findings(this.doc), this.doc.data.eformat), n = stop.length;
+    box.replaceChildren(el(`div.chk-fmt${n ? '' : '.ok'}`, el('span', { html: icon(n ? 'warnTri' : 'okCircle', 18) }), el('div', el('strong', n ? t(n === 1 ? '1 detail missing' : '{n} details missing', { n }) : t('Ready to export')))),
+      ...stop.map(i => el(`button.chk-item.${i.level}`, { type: 'button', onclick: () => this.actions.goTo(i) }, el('span.chk-ic', { html: icon('failCircle', 16) }), el('span', t(i.text, i.params)), el('span.chk-go', { html: icon('chevronRight', 13) }))));
   }
 
   // ─── Customer and company ───────────────────────────────────────────

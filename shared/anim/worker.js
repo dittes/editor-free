@@ -1,7 +1,7 @@
 // worker.js: encodes GIF and APNG frames off the page's main thread.
 import { GifWriter } from './gif.js';
 import { ApngWriter, apngPalette } from './png.js';
-import { Histogram } from './quant.js';
+import { Histogram } from './palette.js';
 
 let writer = null, samples = [], queue = Promise.resolve();
 const handle = async ({ op, id, ...m }) => {
