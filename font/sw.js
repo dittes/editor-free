@@ -2,7 +2,7 @@
 // show up at once) and fall back to the cache when offline. Libraries and
 // fonts are cached the first time they are used.
 
-const CACHE = 'fontstudio-v6';
+const CACHE = 'fontstudio-v7';
 const CORE = [
   '../shared/app.css', '../shared/ui.js', '../shared/i18n.js', '../shared/theme.js', '../shared/recent.js', '../shared/suite.js', '../shared/suite.css', '../shared/export.js', '../shared/entry.js', '../shared/open-in.js', '../shared/filetypes.js', '../shared/stats.js',
   './', 'index.html', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
@@ -12,7 +12,7 @@ const CORE = [
   'js/otf/names.js', 'js/otf/sfnt.js', 'js/otf/glyf.js', 'js/otf/cff.js', 'js/otf/parse.js', 'js/otf/hb.js', 'js/otf/build.js',
   'js/ui.js', 'js/store.js', 'js/icons.js', 'js/i18n.js', 'js/i18n-de.js', 'js/i18n-fr.js', 'js/i18n-es.js', 'js/i18n-cs.js', 'js/i18n-pl.js',
   'js/recent.js', 'js/lib.js', 'js/woff2-worker.js',
-  'vendor/fflate/fflate.js', 'vendor/paper/paper-core.min.js', 'vendor/woff2/woff2.js', 'vendor/harfbuzz/harfbuzz-subset.wasm',
+  'vendor/fflate/fflate.js', '../shared/vendor/paper/paper-core.min.js', '../shared/trace.js', 'vendor/woff2/woff2.js', 'vendor/harfbuzz/harfbuzz-subset.wasm',
 ];
 
 self.addEventListener('install', e => {

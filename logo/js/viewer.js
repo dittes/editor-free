@@ -9,6 +9,7 @@ import { uid } from './doc.js';
 import { objectSVG, backgroundSVG } from './render.js';
 import { box, aabb, corners, unionBounds, hitTest, moveBy, scaleAbout, rotateAbout, refit, normAngle, pathFromAbsolute } from './objects.js';
 import { fitText, fitCurved, cssFamily, layoutText } from './text.js';
+import { NodeEditor } from './nodes.js';
 
 const CREATE_TOOLS = ['rect', 'circle', 'polygon', 'star', 'line'];
 const HANDLE_DIRS = { nw: [-1, -1], n: [0, -1], ne: [1, -1], e: [1, 0], se: [1, 1], s: [0, 1], sw: [-1, 1], w: [-1, 0] };
@@ -61,10 +62,11 @@ export class Viewer {
     this.editor.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== this.editor) this.finishEditing(); }, 0));
 
     new ResizeObserver(() => { if (this.mode === 'fit') this.fit(); else this.layout(); }).observe(root);
-    on('selection', () => { this.drawOverlay(); });
+    on('selection', ids => { if (this.nodes && !(ids.length === 1 && ids[0] === this.nodes.id)) this.endNodes(); this.drawOverlay(); });
     on('tool', tool => {
       root.dataset.tool = tool;
       if (tool !== 'pen' && this.pen) this.finishPen();
+      if (tool !== 'select' && tool !== 'hand') this.endNodes();
       this.drawOverlay();
     });
     on('fonts', () => {
@@ -78,6 +80,7 @@ export class Viewer {
 
   setDoc(doc) {
     this.finishEditing();
+    this.endNodes();
     this.doc?.removeEventListener('change', this.onChange);
     this.doc = doc;
     this.pen = null;
@@ -162,6 +165,7 @@ export class Viewer {
     // drop selection of objects that no longer exist
     const sel = state.selection.filter(id => doc.find(id));
     if (sel.length !== state.selection.length) select(sel);
+    this.nodes?.refresh();
     if (this._lastSize !== `${ab.width}x${ab.height}`) { this._lastSize = `${ab.width}x${ab.height}`; if (this.mode === 'fit') this.fit(); else this.layout(); }
     else { this.drawHelpers(); this.drawOverlay(); }
     if (this.editingId) this.positionEditor();
@@ -211,6 +215,10 @@ export class Viewer {
       if (o) s += o.type === 'line' ? `<line class="hover" x1="${S(o.x1 * W, 0)[0]}" y1="${S(0, o.y1 * H)[1]}" x2="${S(o.x2 * W, 0)[0]}" y2="${S(0, o.y2 * H)[1]}"/>` : `<polygon class="hover" points="${pts(o.type === 'group' ? rectPts(aabb(o, W, H)) : corners(o, W, H))}"/>`;
     }
     const sel = this.selectedObjects();
+    if (this.nodes) {
+      ov.innerHTML = this.nodes.svg(S) + this.guideLines(S);
+      return;
+    }
     const showHandles = ['select'].includes(state.tool) && !this.editingId && !(this.drag && this.drag.kind === 'marquee');
     if (sel.length) {
       // thin outline for each member of a multi-selection
@@ -253,10 +261,7 @@ export class Viewer {
       }
     }
     // smart guides
-    for (const g of this.guides) {
-      if (g.axis === 'x') { const [x] = S(g.v, 0); s += `<line class="guide" x1="${x}" y1="0" x2="${x}" y2="100%"/>`; }
-      else { const [, y] = S(0, g.v); s += `<line class="guide" x1="0" y1="${y}" x2="100%" y2="${y}"/>`; }
-    }
+    s += this.guideLines(S);
     // marquee
     if (this.drag?.kind === 'marquee' && this.drag.rect) {
       const r = this.drag.rect;
@@ -266,6 +271,37 @@ export class Viewer {
     // pen preview
     if (this.pen) s += this.penPreview(S);
     ov.innerHTML = s;
+  }
+
+  guideLines(S) {
+    return this.guides.map(g => {
+      if (g.axis === 'x') { const [x] = S(g.v, 0); return `<line class="guide" x1="${x}" y1="0" x2="${x}" y2="100%"/>`; }
+      const [, y] = S(0, g.v);
+      return `<line class="guide" x1="0" y1="${y}" x2="100%" y2="${y}"/>`;
+    }).join('');
+  }
+
+  // ─── Editing the points of a path (js/nodes.js) ─────────────────────────────
+
+  editNodes(id) {
+    this.finishEditing();
+    if (this.doc?.get(id)?.type !== 'path') return;
+    if (state.tool !== 'select') setTool('select');
+    this.nodes = null;
+    select(id);
+    this.nodes = new NodeEditor(this, id);
+    this.hoverId = null;
+    this.root.classList.add('nodes');
+    this.drawOverlay();
+    emit('nodes');
+  }
+
+  endNodes() {
+    if (!this.nodes) return;
+    this.nodes = null;
+    this.root.classList.remove('nodes');
+    this.drawOverlay();
+    emit('nodes');
   }
 
   // ─── Hit testing ────────────────────────────────────────────────────────────
@@ -313,6 +349,10 @@ export class Viewer {
     if (pan) { this.beginPan(e); return; }
     this.root.setPointerCapture(e.pointerId);
 
+    if (tool === 'select' && this.nodes) {
+      if (this.nodes.down(e, p)) this.drag = { kind: 'nodes' }; else this.beginPan(e);
+      return;
+    }
     if (tool === 'select') {
       const h = this.handleAt(e);
       if (h) { this.beginTransform(e, h, p); return; }
@@ -354,7 +394,7 @@ export class Viewer {
     const p = this.toArt(e.clientX, e.clientY);
     const d = this.drag;
     if (!d) {
-      if (state.tool === 'select' && e.pointerType !== 'touch') {
+      if (state.tool === 'select' && !this.nodes && e.pointerType !== 'touch') {
         const h = this.hitTop(p.x, p.y);
         const id = h?.id || null;
         if (id !== this.hoverId) { this.hoverId = id; this.drawOverlay(); }
@@ -368,6 +408,7 @@ export class Viewer {
       this.layout();
       return;
     }
+    if (d.kind === 'nodes') return this.nodes?.move(e, p);
     if (d.kind === 'marquee') {
       const r = { x: Math.min(d.start.x, p.x), y: Math.min(d.start.y, p.y), w: Math.abs(p.x - d.start.x), h: Math.abs(p.y - d.start.y) };
       d.rect = r;
@@ -392,6 +433,7 @@ export class Viewer {
     this.guides = [];
     if (!d) return;
     try { this.root.releasePointerCapture(e.pointerId); } catch { /* not captured */ }
+    if (d.kind === 'nodes') { this.nodes?.up(cancelled); return; }
     if (cancelled && d.before) { this.doc.restore(d.before); this.render(); return; }
     if (d.kind === 'marquee') { select(state.selection); this.drawOverlay(); return; }
     if (d.kind === 'pan') return;
@@ -445,6 +487,7 @@ export class Viewer {
     const p = this.toArt(e.clientX, e.clientY);
     if (state.tool === 'pen') { this.finishPen(); return; }
     if (state.tool !== 'select') return;
+    if (this.nodes) { this.nodes.double(p); return; }
     const sel = this.selectedObjects();
     let o = sel.length === 1 ? sel[0] : this.hitTop(p.x, p.y);
     if (!o || !hitTest(o, p.x, p.y, this.W, this.H, 6 / this.zoom)) o = this.hitTop(p.x, p.y);
@@ -455,12 +498,14 @@ export class Viewer {
       return;
     }
     if (o.type === 'text' || o.type === 'curvedText') this.startEditing(o.id);
+    else if (o.type === 'path' && !o.locked) this.editNodes(o.id);
   }
 
   // ─── Pinch zoom (two fingers) ───────────────────────────────────────────────
 
   startPinch() {
     // a second finger cancels whatever the first one started
+    if (this.drag?.kind === 'nodes') this.nodes?.up(true);
     if (this.drag?.before) { this.doc.restore(this.drag.before); this.render(); }
     this.drag = null;
     const [a, b] = [...this.pointers.values()];

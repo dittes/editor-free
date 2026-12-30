@@ -206,3 +206,32 @@ button, .menu-item, .chip, .icon-cell { touch-action: manipulation; }
 .size-field .unit { color: var(--text-3, var(--muted)); font-size: 12px; }
 /* Template and recent thumbnails stay on a light checkerboard in dark mode: most logos use dark ink */
 .tpl-thumb.checker, .recent-thumb.checker { background: #ffffff repeating-conic-gradient(#eef0f3 0 25%, transparent 0 50%) 0 0 / 10px 10px; }
+
+/* Edit points */
+.viewer.nodes { cursor: default; }
+.overlay circle.pen-node, .overlay rect.pen-node { pointer-events: none; }
+.quick-btn:disabled { opacity: .45; }
+
+/* Document colours: each one is a colour field */
+.sw-any { width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .18); cursor: pointer; appearance: none; -webkit-appearance: none; overflow: hidden; }
+.sw-any::-webkit-color-swatch-wrapper { padding: 0; }
+.sw-any::-webkit-color-swatch { border: 0; background: var(--c) !important; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .18); }
+.sw-any::-moz-color-swatch { border: 0; border-radius: 50%; }
+.sw-any:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Picture to shapes, recolour */
+.vec-dlg { display: flex; flex-direction: column; gap: 16px; }
+.vec-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.vec-pair figure { margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.vec-pair figcaption { font-size: 12px; color: var(--text-2); text-align: center; }
+.vec-out { height: min(320px, 40dvh); border-radius: 10px; box-shadow: inset 0 0 0 1px var(--border-soft); display: grid; place-items: center; overflow: hidden; }
+.vec-out img { width: 100%; height: 100%; object-fit: contain; min-height: 0; }
+.idea-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.idea { padding: 6px; border: 0; border-radius: 12px; background: var(--surface-2); display: flex; flex-direction: column; gap: 6px; box-shadow: inset 0 0 0 1px var(--border-soft); }
+.idea:hover { background: var(--hover); }
+.idea[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--accent); }
+.idea-pic { aspect-ratio: 4 / 3; border-radius: 8px; overflow: hidden; }
+.idea-pic img { width: 100%; height: 100%; display: block; }
+.idea-row { display: flex; height: 8px; border-radius: 4px; overflow: hidden; }
+.idea-row i { flex: 1; }
+@media (max-width: 760px) { .vec-out { height: 26dvh; } .vec-pair { gap: 8px; } .idea-grid { grid-template-columns: repeat(2, 1fr); } }

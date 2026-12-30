@@ -3,7 +3,7 @@
 // brand kit, new document, template gallery, Monogram Maker and Curved Text Emblem.
 
 import { state, prefs } from './store.js';
-import { el, dialog, segmented, slider, checkboxEl, colorRow, field, selectEl, formatBytes, toast, progress, canWebp } from './ui.js';
+import { el, pickFiles, dialog, segmented, slider, checkboxEl, colorRow, field, selectEl, formatBytes, toast, progress, canWebp } from './ui.js';
 import { icon } from './icons.js';
 import { t } from './i18n.js';
 import * as ops from './ops.js';
@@ -11,6 +11,10 @@ import { sceneSVG } from './render.js';
 import { TEMPLATES, buildTemplate, buildMonogram, buildEmblem, MONO_FRAMES, EMBLEM_RINGS, EMBLEM_CENTERS, initials } from './templates.js';
 import { LOGO_PALETTE } from './inspector.js';
 import * as mock from './mockup.js';
+import { IDEAS, ideaMap, recolor } from './recolor.js';
+import { readPicture, tracePicture, shapesToObjects } from './vectorize.js';
+import { select } from './store.js';
+import { uid } from './doc.js';
 import { FAMILIES, familyFonts, cssFamily, ensureFont } from './text.js';
 
 let app;
@@ -427,6 +431,79 @@ export async function templateTool() {
   if (!chosen) return;
   document.querySelector('.backdrop.show .dlg-x')?.click();
   await app.applyTemplate(chosen, { name: nameIn.value, tagline: tagIn.value }, { newTab: true });
+}
+
+// ─── Picture to shapes ────────────────────────────────────────────────────────
+
+export async function vectorizeTool(file) {
+  if (!file) [file] = await pickFiles({ accept: 'image/png,image/jpeg,image/webp,image/gif,image/bmp,image/avif' });
+  if (!file) return;
+  let pic;
+  try { pic = await readPicture(file); } catch { toast(t('"{name}" could not be opened. The file may be damaged.', { name: file.name }), { kind: 'error', timeout: 6000 }); return; }
+  const doc = state.active;
+  const o = { colors: 6, detail: 60, removeBackground: true, ...(prefs('vectorize') || {}) };
+  const url = URL.createObjectURL(file);
+  const before = el('img', { src: url, alt: '' }), after = el('div.vec-out.checker'), info = el('p.dlg-hint');
+  let res = null;
+  const update = debounce(() => {
+    res = tracePicture(pic, { ...o, detail: o.detail / 100 });
+    const H = 1000 * res.height / res.width, objs = shapesToObjects(res, { x: 0, y: 0, w: 1000, h: H }, 1000, H);
+    after.replaceChildren(el('img', { src: svgUrl(sceneSVG({ artboard: { width: 1000, height: H }, objects: objs }).svg), alt: '' }));
+    after.dataset.shapes = res.shapes.length;
+    info.textContent = res.shapes.length ? t('{n} colours, {p} points', { n: res.shapes.length, p: res.shapes.reduce((s, x) => s + x.contours.reduce((a, c) => a + c.n.length, 0), 0) }) : t('No shapes found. Try more colours, or keep the background.');
+  }, 60);
+  const body = el('div.vec-dlg',
+    el('div.vec-pair', el('figure', el('div.vec-out.checker', before), el('figcaption', t('Picture'))), el('figure', after, el('figcaption', t('Shapes')))),
+    el('div.stack',
+      field('Colours', slider(2, 16, 1, o.colors, v => { o.colors = v; update(); })),
+      field('Detail', slider(0, 100, 5, o.detail, v => { o.detail = v; update(); }, v => `${v} %`)),
+      checkboxEl('Remove the background', o.removeBackground, v => { o.removeBackground = v; update(); }),
+      info,
+      el('p.dlg-hint', t('Works best with logos, icons and drawings in a few flat colours. For a black and white sketch, choose 2 colours.'))));
+  update();
+  const ok = await dialog({ title: 'Picture to shapes', body, width: 860, className: 'vectorize-dialog', buttons: [{ label: 'Cancel', value: null }, { label: doc ? 'Add to the logo' : 'Create logo', value: true, primary: true }], validate: () => !!res?.shapes.length });
+  URL.revokeObjectURL(url);
+  if (!ok) return;
+  prefs('vectorize', o);
+  const name = stem(file.name).replace(/\.[^.]+$/, '');
+  if (!doc || state.active !== doc) {
+    const k = 1000 / Math.max(res.width, res.height), W = Math.max(16, Math.round(res.width * k)), H = Math.max(16, Math.round(res.height * k));
+    app.newDoc({ artboard: { width: W, height: H, bgType: 'transparent' }, objects: shapesToObjects(res, { x: 0, y: 0, w: W, h: H }, W, H) }, name);
+    return;
+  }
+  const { width: W, height: H } = doc.artboard, k = doc.objects.length ? 0.6 : 0.9;
+  const objs = shapesToObjects(res, { x: W * (1 - k) / 2, y: H * (1 - k) / 2, w: W * k, h: H * k }, W, H);
+  const obj = objs.length > 1 ? { id: uid(), type: 'group', name, children: objs } : { ...objs[0], name };
+  doc.change('Picture to shapes', () => doc.objects.push(obj));
+  select(obj.id);
+}
+
+// ─── Recolour the whole logo ──────────────────────────────────────────────────
+
+export async function recolorTool() {
+  const doc = state.active;
+  await ops.prepare(doc);
+  const colors = ops.docColors(doc);
+  if (!colors.length) { toast(t('This logo has no colours to change yet.')); return; }
+  const o = { keepNeutral: true, turn: 0, pick: -1 };
+  const grid = el('div.idea-grid');
+  const make = p => {
+    const c = { artboard: structuredClone(doc.artboard), objects: structuredClone(doc.objects) };
+    recolor(c, ideaMap(colors, p, o));
+    return c;
+  };
+  const draw = () => grid.replaceChildren(...IDEAS.map((p, i) => el('button.idea', { type: 'button', 'aria-pressed': String(o.pick === i), 'aria-label': p.join(' '), onclick: () => { o.pick = i; grid.querySelectorAll('.idea').forEach((b, j) => b.setAttribute('aria-pressed', String(i === j))); } },
+    el('div.idea-pic.checker', el('img', { src: svgUrl(sceneSVG(make(p), { prefix: `i${i}-`, width: 320, height: 240, padding: 0.06 }).svg), alt: '' })),
+    el('span.idea-row', ...p.map(c => el('i', { style: { background: c } }))))));
+  draw();
+  const ok = await dialog({
+    title: 'Recolour logo', width: 760, className: 'recolor-dialog', validate: () => o.pick >= 0,
+    body: el('div.stack', el('div.row.wrap',
+      el('button.btn.sm', { type: 'button', onclick: () => { o.turn = (o.turn + 1) % 5; draw(); } }, el('span', { html: icon('redo', 15) }), t('Mix the colours differently')),
+      checkboxEl('Keep black and white', o.keepNeutral, v => { o.keepNeutral = v; draw(); })), grid),
+    buttons: [{ label: 'Cancel', value: null }, { label: 'Use these colours', value: true, primary: true }],
+  });
+  if (ok) doc.change('Recolour logo', () => recolor(doc, ideaMap(colors, IDEAS[o.pick], o)));
 }
 
 // ─── Monogram Maker ───────────────────────────────────────────────────────────

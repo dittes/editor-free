@@ -28,7 +28,7 @@ const KINDS = {
   json: ['json', 'text spreadsheet chart resume?resume'],
   xml: ['xml', 'text invoice?invoice diagram?diagram'],
   ebook: ['epub', 'ebook'],
-  image: ['jpg jpeg jfif png webp avif bmp', 'photo pdf:jpg-to-pdf drawing meme animation color:picture video qr-code?qr'],
+  image: ['jpg jpeg jfif png webp avif bmp', 'photo pdf:jpg-to-pdf drawing meme logo animation color:picture video qr-code?qr'],
   heic: ['heic heif', 'photo'],
   tiff: ['tif tiff', 'photo'],
   raw: ['dng cr2 cr3 nef nrw arw orf rw2 raf pef srw', 'photo'],

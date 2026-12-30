@@ -21,6 +21,8 @@ import { ensureFonts, fontsUsed, fitCurved } from './text.js';
 import { symbolByName } from './symbols.js';
 import { sceneSVG } from './render.js';
 import * as recent from './recent.js';
+import { combine, strokeToShape, splitParts } from './shapes.js';
+import { unsaved } from '../../shared/unsaved.js';
 
 const APP = 'Logo Studio';
 
@@ -98,8 +100,24 @@ function renderTabs() {
   }), el('button.icon-btn.tab-add', { 'data-tip': 'New logo', 'data-key': 'Mod+Alt+N', html: icon('plus', 16), onclick: () => tools.newDocTool() }));
 }
 
+// A copy of unsaved work stays in this browser until it is saved or closed
+const keeper = unsaved('logostudio', {
+  write: async doc => { await ops.prepare(doc); return new TextEncoder().encode(ops.serializeDoc(doc)); },
+  thumb: doc => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(sceneSVG(doc, { width: 240, height: 240, padding: 0.06 }).svg)}`,
+  busy: () => !!viewer.drag || !!state.editingId,
+});
+
+async function openUnsaved(r) {
+  const data = ops.readNative(new TextDecoder().decode(r.bytes));
+  if (!data) return;
+  await ensureFonts(fontsUsed(data.objects)).catch(() => {});
+  newDoc(data, r.name);
+  await keeper.drop(r.id);
+}
+
 function addDoc(doc) {
   state.docs.push(doc);
+  keeper.watch(doc);
   doc.addEventListener('change', e => {
     if (doc === state.active && !e.detail?.live) renderChrome();
     else if (doc === state.active) renderStatus();
@@ -120,6 +138,7 @@ async function closeDoc(doc, { force = false } = {}) {
     if (!res) return false;
     if (res === 'save' && !(await save())) return false;
   }
+  keeper.close(doc);
   const i = state.docs.indexOf(doc);
   state.docs.splice(i, 1);
   if (state.active === doc) activate(state.docs[Math.min(i, state.docs.length - 1)] || null);
@@ -134,7 +153,7 @@ function newDoc(data, name, { dirty = true } = {}) {
   doc.recentId = null;
   addDoc(doc);
   doc.dirty = dirty;
-  if (dirty) doc.savedVersion = -1;
+  if (dirty) { doc.savedVersion = -1; if (doc.objects.length) doc.emitChange(); }
   ensureFonts(fontsUsed(doc.objects)).then(() => viewer.render()).catch(() => {});
   renderChrome();
   return doc;
@@ -143,6 +162,7 @@ function newDoc(data, name, { dirty = true } = {}) {
 // ─── Opening files ────────────────────────────────────────────────────────────
 
 const isSvgName = n => /\.svg$/i.test(n);
+const isPicture = f => /^image\/(?!svg)/.test(f.type) || /\.(png|jpe?g|jfif|webp|gif|bmp|avif)$/i.test(f.name);
 
 async function openText(text, name, { handle = null, recentId = null } = {}) {
   const native = ops.readNative(text);
@@ -188,8 +208,9 @@ async function findOpenByHandle(handle) {
 async function openFiles(files, handles = []) {
   for (let i = 0; i < files.length; i++) {
     const f = files[i];
+    if (isPicture(f)) { await runTool('vectorize', f); continue; }
     if (!isSvgName(f.name) && f.type !== 'image/svg+xml') {
-      toast(t('"{name}" is not an SVG file. Logo Studio opens SVG logos and icons.', { name: f.name }), { kind: 'warn', timeout: 5000 });
+      toast(t('"{name}" is not an SVG file. Logo Studio opens SVG files and pictures.', { name: f.name }), { kind: 'warn', timeout: 5000 });
       continue;
     }
     const existing = handles[i] && (await findOpenByHandle(handles[i]));
@@ -201,12 +222,12 @@ async function openFiles(files, handles = []) {
 async function openDialog() {
   if (window.showOpenFilePicker) {
     try {
-      const handles = await showOpenFilePicker({ multiple: true, types: [{ description: 'SVG', accept: { 'image/svg+xml': ['.svg'] } }] });
+      const handles = await showOpenFilePicker({ multiple: true, types: [{ description: 'SVG, PNG, JPG', accept: { 'image/svg+xml': ['.svg'], 'image/png': ['.png'], 'image/jpeg': ['.jpg', '.jpeg'], 'image/webp': ['.webp'] } }] });
       const files = await Promise.all(handles.map(h => h.getFile()));
       return openFiles(files, handles);
     } catch (err) { if (err.name === 'AbortError') return; }
   }
-  const files = await pick({ accept: 'image/svg+xml,.svg', multiple: true });
+  const files = await pick({ accept: 'image/svg+xml,.svg,image/png,image/jpeg,image/webp', multiple: true });
   if (files.length) openFiles(files);
 }
 
@@ -519,6 +540,61 @@ Object.assign(actions, {
     select(ids);
   },
 
+  /** Join, cut or overlap the selected shapes into one. */
+  async combine(op) {
+    const d = doc();
+    if (!d) return;
+    const ids = new Set(selectedEntries().map(e => e.obj.id));
+    if (ids.size < 2) { toast(t('Select two or more shapes that overlap.'), { kind: 'warn' }); return; }
+    await ops.prepare(d);
+    const objs = d.all().filter(o => ids.has(o.id));
+    const res = await combine(op, objs, W(), H());
+    if (!res) { toast(t('Nothing would be left, because these shapes do not overlap that way.'), { kind: 'warn' }); return; }
+    if (doc() !== d) return;
+    d.change({ unite: 'Join shapes', subtract: 'Cut out', intersect: 'Keep the overlap', exclude: 'Remove the overlap' }[op], () => {
+      const top = d.find(objs.at(-1).id);
+      top.list.splice(top.index, 1, res);
+      for (const o of objs.slice(0, -1)) { const f = d.find(o.id); f.list.splice(f.index, 1); }
+      cleanGroups(d.objects);
+    });
+    select(res.id);
+  },
+
+  async strokeToShape() {
+    const d = doc();
+    await ops.prepare(d);
+    d.change('Outline stroke', () => {
+      const walk = (list, ids) => list.forEach((o, i) => {
+        if (o.type === 'group') { walk(o.children, ids && ids.has(o.id) ? null : ids); return; }
+        if (ids && !ids.has(o.id)) return;
+        const n = strokeToShape(o, W(), H());
+        if (n) list[i] = n;
+      });
+      walk(d.objects, new Set(state.selection));
+    });
+  },
+
+  async splitParts() {
+    const d = doc(), o = selected()[0];
+    if (!o || o.type === 'group') return;
+    await ops.prepare(d);
+    const parts = await splitParts(o, W(), H());
+    if (parts.length < 2) { toast(t('This shape is already one piece.')); return; }
+    d.change('Split into parts', () => { const f = d.find(o.id); f.list.splice(f.index, 1, ...parts); });
+    select(parts.map(p => p.id));
+  },
+
+  /** Edit the points of the selected shape; other shapes become a path first. */
+  async editPoints() {
+    const o = selected()[0];
+    if (!o || o.type === 'group') return;
+    if (o.type !== 'path') await actions.toPath();
+    viewer.editNodes(o.id);
+    if (isMobile()) closeSheets();
+  },
+
+  recolor: () => runTool('recolor'),
+
   toCurved() {
     const d = doc();
     const o = selected()[0];
@@ -649,9 +725,9 @@ function chooseTool(name) {
   if (isMobile() && name !== 'select' && name !== 'hand') closeSheets();
 }
 
-async function runTool(name) {
+async function runTool(name, arg) {
   viewer.finishEditing();
-  const needsDoc = ['exportPng', 'exportSvg', 'export', 'favicon', 'variants', 'brandKit', 'mockups'];
+  const needsDoc = ['exportPng', 'exportSvg', 'export', 'favicon', 'variants', 'brandKit', 'mockups', 'recolor'];
   if (needsDoc.includes(name) && !state.active) {
     toast(t('Open or create a logo first. Opening one now…'));
     await openDialog();
@@ -661,8 +737,9 @@ async function runTool(name) {
     export: () => tools.exportTool(), exportPng: () => tools.exportTool({ format: 'png' }), exportSvg: () => tools.exportTool({ format: 'svg' }),
     favicon: tools.faviconTool, variants: tools.variantsTool, brandKit: tools.brandKitTool, mockups: tools.mockupTool,
     newDoc: tools.newDocTool, templates: tools.templateTool, monogram: tools.monogramTool, emblem: tools.emblemTool,
+    vectorize: tools.vectorizeTool, recolor: tools.recolorTool,
   };
-  try { await map[name]?.(); } catch (err) {
+  try { await map[name]?.(arg); } catch (err) {
     console.error(err);
     toast(t('Something went wrong: {msg}', { msg: err.message || String(err) }), { kind: 'error', timeout: 8000 });
   }
@@ -708,6 +785,7 @@ function menus() {
       { label: 'New from template…', icon: 'template', action: () => runTool('templates') },
       { label: 'Monogram Maker…', icon: 'monogram', action: () => runTool('monogram') },
       { label: 'Curved Text Emblem…', icon: 'emblem', action: () => runTool('emblem') },
+      { label: 'Picture to shapes…', icon: 'vectorize', action: () => runTool('vectorize') },
       '-',
       { label: 'Open SVG…', icon: 'open', key: 'Mod+O', action: openDialog },
       { label: 'Open recent', submenu: recentMenuItems(), disabled: !recentCache.length },
@@ -767,6 +845,7 @@ function menus() {
       { label: 'Icon…', icon: 'symbol', key: 'I', action: () => sidebar.focusSearch(), disabled: noDoc },
       { label: 'Template…', icon: 'template', action: () => { sidebar.show('templates'); if (isMobile()) document.body.classList.add('side-open'); }, disabled: noDoc },
       { label: 'SVG artwork…', icon: 'image', action: insertSvgFile, disabled: noDoc },
+      { label: 'Picture as shapes…', icon: 'vectorize', action: () => runTool('vectorize'), disabled: noDoc },
     ]],
     ['Object', [
       { label: 'Group', icon: 'group', key: 'Mod+G', action: actions.group, disabled: () => selectedEntries().length < 2 },
@@ -792,8 +871,14 @@ function menus() {
       { label: 'Flip horizontally', icon: 'flipH', key: 'Shift+H', action: () => actions.flip('x'), disabled: noSel },
       { label: 'Flip vertically', icon: 'flipV', key: 'Shift+V', action: () => actions.flip('y'), disabled: noSel },
       '-',
+      { label: 'Combine shapes', icon: 'unite', disabled: () => selectedEntries().length < 2, submenu: combineItems() },
+      { label: 'Split into parts', icon: 'split', action: actions.splitParts, disabled: () => !canSplit() },
+      { label: 'Edit points', icon: 'nodes', key: 'Enter', action: actions.editPoints, disabled: () => !canEditPoints() },
+      { label: 'Outline stroke', icon: 'strokeShape', action: actions.strokeToShape, disabled: () => !selected().some(hasStroke) },
       { label: 'Convert to path', icon: 'toPath', action: actions.toPath, disabled: () => !selected().some(o => o.type !== 'group' && o.type !== 'path') },
       { label: 'Outline all text', icon: 'outlineText', key: 'Mod+Shift+O', action: () => actions.outlineText(), disabled: noDoc },
+      '-',
+      { label: 'Recolour logo…', icon: 'recolor', action: actions.recolor, disabled: noDoc },
       '-',
       { label: 'Lock', icon: 'lock', key: 'Mod+L', action: () => toggleSel('locked'), disabled: noSel },
       { label: 'Hide', icon: 'eyeOff', key: 'Mod+Shift+H', action: () => toggleSel('hidden'), disabled: noSel },
@@ -804,6 +889,18 @@ function menus() {
       { label: 'Imprint', icon: 'info', action: () => window.open('../imprint/', '_blank', 'noopener') },
       { label: 'Privacy', icon: 'info', action: () => window.open('../privacy/', '_blank', 'noopener') },
     ]],
+  ];
+}
+
+const hasStroke = o => (o.type === 'group' ? o.children.some(hasStroke) : !!o.stroke && o.sw > 0);
+const canEditPoints = () => { const s = selected(); return s.length === 1 && !['group', 'text', 'curvedText'].includes(s[0].type) && !s[0].locked; };
+const canSplit = () => { const s = selected(); return s.length === 1 && s[0].type !== 'group' && s[0].type !== 'line'; };
+function combineItems() {
+  return [
+    { label: 'Join', icon: 'unite', action: () => actions.combine('unite') },
+    { label: 'Cut out', icon: 'subtract', action: () => actions.combine('subtract') },
+    { label: 'Keep the overlap', icon: 'intersect', action: () => actions.combine('intersect') },
+    { label: 'Remove the overlap', icon: 'exclude', action: () => actions.combine('exclude') },
   ];
 }
 
@@ -886,6 +983,7 @@ const TOOLBAR = [
   '|',
   { id: 'group', icon: 'group', tip: 'Group', key: 'Mod+G', run: () => actions.group() },
   { id: 'align', icon: 'alignCH', tip: 'Align', menu: () => menus().find(m => m[0] === 'Object')[1].find(i => i.label === 'Align').submenu },
+  { id: 'combine', icon: 'unite', tip: 'Combine shapes', menu: () => combineItems() },
   { id: 'grid', icon: 'grid', tip: 'Grid', key: "Mod+'", run: () => { viewer.toggleGrid(); updateToolbar(); } },
   '~',
   { id: 'templates', icon: 'template', tip: 'Templates', run: () => { sidebar.show('templates'); if (isMobile()) document.body.classList.add('side-open'); updateToolbar(); }, label: 'Templates' },
@@ -944,7 +1042,7 @@ function updateToolbar() {
     }
     if (id === 'undo') b.disabled = !d?.canUndo;
     if (id === 'redo') b.disabled = !d?.canRedo;
-    if (id === 'group') b.disabled = !d || selectedEntries().length < 2;
+    if (id === 'group' || id === 'combine') b.disabled = !d || selectedEntries().length < 2;
     if (id === 'grid') b.classList.toggle('on', viewer.grid);
     if (id === 'inspector') b.classList.toggle('on', isMobile() ? document.body.classList.contains('insp-open') : !document.body.classList.contains('insp-collapsed'));
     if (id === 'sidebar') b.classList.toggle('on', document.body.classList.contains('side-open'));
@@ -1018,6 +1116,8 @@ on('objmenu', ({ x, y }) => {
     { label: 'Copy', icon: 'copy', key: 'Mod+C', action: () => copySelection() },
     { label: 'Duplicate', icon: 'duplicate', key: 'Mod+D', action: actions.duplicate },
     '-',
+    sel.length > 1 ? { label: 'Combine shapes', icon: 'unite', submenu: combineItems() } : null,
+    canEditPoints() ? { label: 'Edit points', icon: 'nodes', key: 'Enter', action: actions.editPoints } : null,
     sel.length > 1 ? { label: 'Group', icon: 'group', key: 'Mod+G', action: actions.group } : null,
     single?.type === 'group' ? { label: 'Ungroup', icon: 'ungroup', key: 'Mod+Shift+G', action: actions.ungroup } : null,
     { label: 'Bring to front', icon: 'bringFront', action: () => actions.arrange('front') },
@@ -1109,7 +1209,7 @@ $('#themeBtn').addEventListener('click', () => applyTheme(document.documentEleme
 function showShortcuts() {
   const groups = [
     ['Tools', [['V', 'Select'], ['H', 'Hand (or hold Space)'], ['R', 'Rectangle'], ['O', 'Ellipse'], ['Y', 'Polygon'], ['S', 'Star'], ['L', 'Line'], ['P', 'Pen'], ['T', 'Text'], ['C', 'Curved text'], ['I', 'Icons'], ['Escape', 'Back to Select']]],
-    ['Editing', [['Mod+Z', 'Undo'], [isMac ? 'Mod+Shift+Z' : 'Mod+Y', 'Redo'], ['Mod+C', 'Copy'], ['Mod+V', 'Paste'], ['Mod+D', 'Duplicate'], ['Delete', 'Delete selection'], ['Mod+A', 'Select all'], ['Mod+G', 'Group'], ['Mod+Shift+G', 'Ungroup'], ['Mod+]', 'Bring forward'], ['Mod+[', 'Send backward'], ['←↑→↓', 'Nudge (Shift: 10 px)'], ['Shift', 'Keep proportions / snap angles while dragging'], ['Alt', 'Drag a copy / resize from the centre']]],
+    ['Editing', [['Mod+Z', 'Undo'], [isMac ? 'Mod+Shift+Z' : 'Mod+Y', 'Redo'], ['Enter', 'Edit points or text'], ['Mod+C', 'Copy'], ['Mod+V', 'Paste'], ['Mod+D', 'Duplicate'], ['Delete', 'Delete selection'], ['Mod+A', 'Select all'], ['Mod+G', 'Group'], ['Mod+Shift+G', 'Ungroup'], ['Mod+]', 'Bring forward'], ['Mod+[', 'Send backward'], ['←↑→↓', 'Nudge (Shift: 10 px)'], ['Shift', 'Keep proportions / snap angles while dragging'], ['Alt', 'Drag a copy / resize from the centre']]],
     ['Document', [['Mod+Alt+N', 'New logo'], ['Mod+O', 'Open SVG'], ['Mod+S', 'Save'], ['Mod+Shift+S', 'Save as'], ['Mod+E', 'Export image'], ['Mod+Shift+O', 'Outline all text'], ['Mod+=', 'Zoom in'], ['Mod+-', 'Zoom out'], ['Mod+0', 'Actual size'], ['Mod+1', 'Fit artboard'], ["Mod+'", 'Grid'], ['F4', 'Sidebar'], ['F6', 'Properties panel']]],
   ];
   dialog({
@@ -1173,6 +1273,7 @@ async function renderStartIfVisible() {
 }
 
 async function renderStart() {
+  const lost = await keeper.list();
   recentCache = await recent.list();
   const start = $('#start');
   if (state.active) return;
@@ -1189,18 +1290,19 @@ async function renderStart() {
       el('div', el('h1', APP), el('p', t('Design logos, monograms, badges and favicons. Everything happens on your computer; nothing is uploaded.')))),
     el('div.start-drop', { id: 'startDrop' },
       el('div', { html: icon('open', 34) }),
-      el('div.sd-title', t('Drop an SVG logo here to edit it')),
+      el('div.sd-title', t('Drop an SVG or a picture of a logo here')),
       el('div.sd-sub', t('or')),
       el('div.row.center',
         el('button.btn.primary.lg', { onclick: () => runTool('newDoc') }, t('New logo…')),
         el('button.btn.lg', { onclick: openDialog }, t('Open SVG…'))),
       el('div.sd-keys', `${keyLabel('Mod+Alt+N')} · ${keyLabel('Mod+O')}`)),
+    keeper.section(lost, { t, title: 'Unsaved logos from your last visit', open: openUnsaved, refresh: renderStart, icon: icon('symbol', 32), close: icon('close', 12) }),
     el('div.start-grid',
       card('template', 'New from template', 'Wordmarks, monograms, badges and icon + text layouts', () => runTool('templates'), 'templates'),
       card('open', 'Edit existing SVG', 'Import an SVG and change its shapes, colours and text', openDialog, 'svg'),
       card('monogram', 'Monogram Maker', 'Your initials in a circle, hexagon, shield and more', () => runTool('monogram'), 'monogram'),
+      card('vectorize', 'Picture to shapes', 'Turn a PNG, JPG or sketch into a sharp logo you can edit', () => runTool('vectorize'), 'vectorize'),
       card('emblem', 'Curved Text Emblem', 'Round stamps and badges with text along the circle', () => runTool('emblem'), 'emblem'),
-      card('png', 'Export transparent PNG', '512, 1024 or 2048 px with custom padding', () => runTool('exportPng'), 'png'),
       card('favicon', 'Favicon & app icon pack', '.ico plus 16, 32, 180, 192 and 512 px PNGs in one ZIP', () => runTool('favicon'), 'favicon'),
       card('variants', 'Brand colour variants', 'Full colour, pure white and pure black versions', () => runTool('variants'), 'variants'),
       card('mockup', 'Mockups', 'Your logo on business cards, a shirt, a shop sign and more', () => runTool('mockups'), 'mockups')),
@@ -1269,7 +1371,7 @@ document.addEventListener('keydown', e => {
     if (k === 'y') { e.preventDefault(); redo(); return; }
     if (!state.active) return;
     if (k === 'd') { e.preventDefault(); actions.duplicate(); return; }
-    if (k === 'a') { e.preventDefault(); selectAll(); return; }
+    if (k === 'a') { e.preventDefault(); if (viewer.nodes) viewer.nodes.selectAll(); else selectAll(); return; }
     if (k === 'g') { e.preventDefault(); e.shiftKey ? actions.ungroup() : actions.group(); return; }
     if (k === 'l') { e.preventDefault(); toggleSel('locked'); return; }
     if (k === 'h' && e.shiftKey) { e.preventDefault(); toggleSel('hidden'); return; }
@@ -1286,6 +1388,17 @@ document.addEventListener('keydown', e => {
   if (!isMac && e.ctrlKey && e.key === 'F4' && state.active) { e.preventDefault(); closeDoc(state.active); return; }
   if (typing || !state.active) { if (e.key === '?' && !typing) showShortcuts(); return; }
 
+  if (viewer.nodes && !e.altKey) {
+    const n = viewer.nodes;
+    if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); viewer.endNodes(); return; }
+    if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); n.remove(); return; }
+    if (e.key.startsWith('Arrow')) {
+      e.preventDefault();
+      const s = e.shiftKey ? 10 : 1;
+      n.nudge(e.key === 'ArrowLeft' ? -s : e.key === 'ArrowRight' ? s : 0, e.key === 'ArrowUp' ? -s : e.key === 'ArrowDown' ? s : 0);
+      return;
+    }
+  }
   if (e.key === 'Escape') {
     if (viewer.pen) { viewer.finishPen(); setTool('select'); return; }
     if (state.tool !== 'select') setTool('select'); else select(null);
@@ -1295,6 +1408,7 @@ document.addEventListener('keydown', e => {
     if (viewer.pen) { e.preventDefault(); viewer.finishPen(); return; }
     const s = selected();
     if (s.length === 1 && (s[0].type === 'text' || s[0].type === 'curvedText')) { e.preventDefault(); viewer.startEditing(s[0].id); }
+    else if (s.length === 1 && s[0].type === 'path' && !s[0].locked) { e.preventDefault(); actions.editPoints(); }
     return;
   }
   if ((e.key === 'Delete' || e.key === 'Backspace') && state.selection.length) { e.preventDefault(); actions.deleteSelection(); return; }
@@ -1329,7 +1443,8 @@ document.addEventListener('keyup', e => {
 document.addEventListener('paste', async e => {
   if (isTyping(e.target) || !state.active) return;
   const text = e.clipboardData?.getData('text/plain') || '';
-  const svgFile = [...(e.clipboardData?.files || [])].find(f => f.type === 'image/svg+xml');
+  const files = [...(e.clipboardData?.files || [])], svgFile = files.find(f => f.type === 'image/svg+xml'), picture = files.find(isPicture);
+  if (picture && !text) { e.preventDefault(); runTool('vectorize', picture); return; }
   // our own objects first: the system clipboard holds the same artwork as SVG
   if (clipboard && (!text || text.startsWith('<svg xmlns="http://www.w3.org/2000/svg"'))) { e.preventDefault(); pasteObjects(); return; }
   if (svgFile) { e.preventDefault(); await pasteSvgText(await svgFile.text()); return; }
@@ -1356,8 +1471,7 @@ addEventListener('beforeunload', e => {
 if ('launchQueue' in window) {
   window.launchQueue.setConsumer(async params => {
     for (const handle of params.files || []) {
-      const f = await handle.getFile();
-      await openText(await f.text(), f.name, { handle });
+      await openFiles([await handle.getFile()], [handle]);
     }
   });
 }
@@ -1381,7 +1495,7 @@ ensureFonts([state.opts.text.font, state.opts.curvedText.font]).catch(() => {});
 on('fonts', () => renderStatus());
 
 // Expose for debugging and tests
-window.logoStudio = { state, app, viewer, sidebar, inspector, actions, openText, save, ops, tools, newDoc, undo, redo, setTool, select };
+window.logoStudio = { keeper, state, app, viewer, sidebar, inspector, actions, openText, save, ops, tools, newDoc, undo, redo, setTool, select };
 
 // The window itself never scrolls
 document.addEventListener('scroll', () => {

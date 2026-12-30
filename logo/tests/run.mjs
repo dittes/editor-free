@@ -337,6 +337,74 @@ for (const theme of ['light', 'dark']) {
   await ctx.close();
 }
 
+// ─── Shapes, points, recolouring, pictures and unsaved work ───
+{
+  const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 } });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.goto(url); await page.waitForSelector('.start-card');
+  const L = (fn, a) => page.evaluate(fn, a);
+  const box = () => L(() => { const o = logoStudio.state.active.objects[0]; return { n: logoStudio.state.active.objects.length, b: [o.x, o.y, o.w, o.h].map(v => Math.round(v * 1000)), fill: o.fill }; });
+  await L(() => logoStudio.newDoc({ artboard: { width: 1000, height: 1000 }, objects: [
+    { id: 'a', type: 'rect', x: 0.1, y: 0.1, w: 0.4, h: 0.4, fill: '#e11d48' }, { id: 'b', type: 'rect', x: 0.3, y: 0.3, w: 0.4, h: 0.4, fill: '#2563eb' }] }, 'shapes'));
+  const want = { unite: [100, 100, 600, 600], subtract: [100, 100, 400, 400], intersect: [300, 300, 200, 200], exclude: [100, 100, 600, 600] };
+  for (const [op, b] of Object.entries(want)) {
+    await L(async o => { logoStudio.select(['a', 'b']); await logoStudio.actions.combine(o); }, op);
+    const r = await box();
+    check(`shapes: ${op}`, r.n === 1 && r.b.join() === b.join() && r.fill === (op === 'subtract' ? '#e11d48' : '#2563eb'), JSON.stringify(r));
+    await L(() => logoStudio.undo());
+  }
+  await L(async () => { logoStudio.select(['a', 'b']); await logoStudio.actions.combine('exclude'); await logoStudio.actions.splitParts(); });
+  check('shapes: split into parts', (await box()).n === 2);
+  await L(() => { logoStudio.undo(); logoStudio.undo(); logoStudio.select('a'); return logoStudio.actions.editPoints(); });
+  const at = i => L(k => { const v = logoStudio.viewer, n = v.nodes.cs[0].n[k], b = v.root.getBoundingClientRect(), [x, y] = v.toScreen(n.x, n.y); return [x + b.left, y + b.top]; }, i);
+  const [x, y] = await at(0);
+  await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x - 31, y - 33, { steps: 4 }); await page.mouse.up();
+  const moved = await box();
+  check('points: drag a corner', moved.b[0] < 80 && moved.b[1] < 80 && moved.b[0] + moved.b[2] === 500, moved.b.join());
+  const [x1, y1] = await at(2), [x2, y2] = await at(3);
+  await page.mouse.dblclick((x1 + x2) / 2, (y1 + y2) / 2);
+  check('points: double-click adds one', await L(() => logoStudio.viewer.nodes.cs[0].n.length) === 5);
+  await page.keyboard.press('Delete');
+  check('points: Delete removes it', await L(() => logoStudio.viewer.nodes.cs[0].n.length) === 4);
+  await page.keyboard.press('Escape');
+  check('points: Escape finishes', await L(() => !logoStudio.viewer.nodes));
+  await L(() => logoStudio.select(null));
+  await page.locator('.sw-any').first().evaluate(n => { n.value = '#00ff00'; n.dispatchEvent(new Event('input')); n.dispatchEvent(new Event('change')); });
+  check('colours: a document colour changes everywhere, one undo step', await L(() => logoStudio.ops.docColors(logoStudio.state.active).includes('#00ff00') && logoStudio.state.active.undoLabel === 'Change colour'));
+  await L(async () => {
+    const d = logoStudio.newDoc({ artboard: { width: 1000, height: 1000 }, objects: [{ id: 'r', type: 'circle', x: 0.2, y: 0.2, w: 0.6, h: 0.6, fill: null, stroke: '#0d9488', sw: 0.1 }] }, 'stroke');
+    logoStudio.select('r'); await logoStudio.actions.strokeToShape(); void d;
+  });
+  const st = await box();
+  check('stroke becomes a shape of the same size', st.fill === '#0d9488' && st.b.every((v, i) => Math.abs(v - [150, 150, 700, 700][i]) <= 1), st.b.join());
+  // a JPG with soft edges: exactly its own colours come back
+  await L(async () => {
+    const c = new OffscreenCanvas(500, 350), g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, 500, 350); g.fillStyle = '#e11d48'; g.beginPath(); g.arc(150, 170, 110, 0, 7); g.fill();
+    g.fillStyle = '#facc15'; g.beginPath(); g.arc(150, 170, 60, 0, 7); g.fill(); g.fillStyle = '#14213d'; g.fillRect(300, 100, 150, 140);
+    const b = await c.convertToBlob({ type: 'image/jpeg', quality: 0.8 });
+    logoStudio.tools.vectorizeTool(new File([b], 'mark.jpg', { type: 'image/jpeg' }));
+  });
+  await page.waitForSelector('.vec-out[data-shapes]');
+  check('picture to shapes: three colours, no seams', await page.locator('.vec-out[data-shapes]').getAttribute('data-shapes') === '3', await page.locator('.vec-out[data-shapes]').getAttribute('data-shapes'));
+  await page.click('.vectorize-dialog .btn.primary'); await page.waitForTimeout(250);
+  check('picture to shapes: added as a group', await L(() => logoStudio.state.active.objects.at(-1).children?.length === 3));
+  await L(() => { logoStudio.tools.recolorTool(); });
+  await page.click('.idea >> nth=3'); await page.click('.recolor-dialog .btn.primary'); await page.waitForTimeout(200);
+  check('recolour: palette applied', await L(() => logoStudio.ops.docColors(logoStudio.state.active).some(c => ['#1b4332', '#2d6a4f', '#40916c', '#74c69d', '#d8f3dc'].includes(c))));
+  await page.waitForTimeout(3500);
+  const p2 = await ctx.newPage();
+  await p2.goto(url); await p2.waitForSelector('.start-card'); await p2.waitForTimeout(300);
+  check('unsaved work: hidden while open elsewhere', await p2.locator('.start-unsaved').count() === 0);
+  await page.close({ runBeforeUnload: false }); await p2.waitForTimeout(300); await p2.reload(); await p2.waitForSelector('.start-unsaved');
+  check('unsaved work: offered again', await p2.locator('.start-unsaved .recent').count() === 2, String(await p2.locator('.start-unsaved .recent').count()));
+  await p2.locator('.start-unsaved .recent').first().click(); await p2.waitForFunction(() => logoStudio.state.active?.objects.length);
+  check('shapes and pictures: no errors', errors.length === 0, errors.join(' || '));
+  await ctx.close();
+}
+
 await browser.close();
 const failed = results.filter(r => !r[1]);
 console.log(`\n${results.length - failed.length}/${results.length} checks passed`);
