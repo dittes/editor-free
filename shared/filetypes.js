@@ -51,7 +51,7 @@ const KINDS = {
     + 'csproj xaml kml gpx resx yaml yml sh bash zsh ksh fish env c h cpp cc cxx hpp hh hxx ino cs csx java go rs php phtml rb kt kts swift lua r rmd '
     + 'ini toml cfg conf properties dockerfile diff patch', 'text'],
   // The editors' own project files
-  anim: ['anim', 'animation'], chart: ['chart', 'chart'], meme: ['meme', 'meme'], vstudio: ['vstudio', 'video'], song: ['musicproj', 'music'],
+  anim: ['anim', 'animation'], chart: ['chart', 'chart'], meme: ['meme', 'meme'], vstudio: ['vstudio', 'video'], song: ['musicproj', 'music'], audioproj: ['audioproj', 'audio'],
   binary: ['hex ihex ihx srec s19 s28 s37 mot bin dat rom dump dmp exe dll so o elf class dex iso img', 'hex'],
 };
 // These are ZIP files inside, so Archive Studio can show their parts.

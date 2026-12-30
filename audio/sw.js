@@ -2,13 +2,13 @@
 // show up at once) and fall back to the cache when offline. Vendored libraries
 // are cached the first time they are used.
 
-const CACHE = 'audiostudio-v10';
+const CACHE = 'audiostudio-v11';
 const CORE = [
-  '../shared/app.css', '../shared/ui.js', '../shared/i18n.js', '../shared/theme.js', '../shared/recent.js', '../shared/suite.js', '../shared/suite.css', '../shared/export.js', '../shared/open-in.js', '../shared/filetypes.js', '../shared/stats.js', '../shared/entry.js',
+  '../shared/app.css', '../shared/ui.js', '../shared/i18n.js', '../shared/theme.js', '../shared/recent.js', '../shared/suite.js', '../shared/suite.css', '../shared/export.js', '../shared/open-in.js', '../shared/filetypes.js', '../shared/stats.js', '../shared/entry.js', '../shared/keep.js', '../shared/denoise.js',
   './', 'index.html', 'manifest.webmanifest', 'icons/icon.svg',
   'css/app.css', 'css/audio.css',
   'js/app.js', 'js/doc.js', 'js/engine.js', 'js/viewer.js', 'js/sidebar.js', 'js/inspector.js', 'js/record.js',
-  'js/tools.js', 'js/ops.js', 'js/ui.js', 'js/store.js', 'js/icons.js', 'js/lib.js', 'js/recent.js', 'js/mp3-worker.js',
+  'js/tools.js', 'js/ops.js', 'js/ui.js', 'js/store.js', 'js/icons.js', 'js/lib.js', 'js/recent.js', 'js/mp3-worker.js', 'js/project.js', 'js/process-worker.js', 'js/flac.js', '../music/js/dsp.js',
   'js/i18n.js', 'js/i18n-de.js', 'js/i18n-fr.js', 'js/i18n-es.js', 'js/i18n-cs.js', 'js/i18n-pl.js',
   'vendor/lamejs/lame.min.js', 'vendor/fflate/fflate.js',
 ];

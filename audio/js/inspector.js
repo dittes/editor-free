@@ -10,6 +10,7 @@ import { icon } from './icons.js';
 import { t } from './i18n.js';
 import { fmtTime, parseTime } from './doc.js';
 import { fmtDb } from './viewer.js';
+import { semitones } from './tools.js';
 
 const TOOL_HELP = {
   select: 'Drag over the waveform to select a range. Drag a clip by its title bar, drag its edges to trim, and drag the small squares at the top to fade in or out.',
@@ -163,16 +164,16 @@ export class Inspector {
     fadeSec.append(el('div.prop', el('span.prop-label', t('Curve')), curveSeg));
     secs.push(fadeSec);
 
-    // Speed & pitch
-    if (clip) {
-      secs.push(el('div.insp-sec', el('h3', t('Speed & pitch')),
-        this.speedSlider(clip.speed, v => this.actions.setSpeed(v, true))));
-    } else {
-      let val = 1;
-      const s = this.speedSlider(1, v => { val = v; });
-      secs.push(el('div.insp-sec', el('h3', t('Speed & pitch')), s,
-        el('button.btn.sm.block', { onclick: () => this.actions.setSpeed(val) }, t('Apply'))));
-    }
+    // Speed & pitch: of the clip, or of everything the action applies to
+    const speedOf = clip || doc.clips[0], now = speedOf ? doc.soundOf(speedOf) : { speed: 1, pitch: 0 };
+    let speed = now.speed, pitch = now.pitch;
+    const set = () => { if (clip) this.actions.setSound({ speed, pitch }); };
+    const keepPitch = checkboxEl('Keep the pitch when the speed changes', state.opts.speed.keepPitch, v => { state.opts.speed.keepPitch = v; saveToolOpts(); if (clip && now.speed !== 1) this.actions.setSound(); });
+    secs.push(el('div.insp-sec', el('h3', t('Speed & pitch')),
+      this.stepSlider('Speed', 50, 200, Math.round(speed * 100), 100, 'speed', v => `${v} %`, v => { speed = v / 100; set(); }),
+      this.stepSlider('Pitch', -12, 12, pitch, 0, 'pitch', semitones, v => { pitch = v; set(); }),
+      keepPitch,
+      clip ? null : el('button.btn.sm.block', { onclick: () => this.actions.setSound({ speed, pitch }) }, t('Apply'))));
 
     // Master sound
     const fx = doc.effects;
@@ -186,19 +187,21 @@ export class Inspector {
     secs.push(el('div.insp-sec', el('h3', t('Voice cleanup')),
       el('p.scope', t('Removes low rumble and evens out loud and quiet parts. Ideal for podcasts and voice memos.')),
       hp, hpHz, comp, norm,
-      el('button.btn.sm.block', { onclick: () => this.actions.run('voice') }, el('span', { html: icon('voice', 14) }), t('One-click voice cleanup'))));
+      el('button.btn.sm.block', { onclick: () => this.actions.run('voice') }, el('span', { html: icon('voice', 14) }), t('One-click voice cleanup')),
+      el('button.btn.sm.block', { onclick: () => this.actions.run('noise') }, el('span', { html: icon('noise', 14) }), t('Remove noise…'))));
 
     this.root.replaceChildren(...secs);
     if (keep) this.root.querySelector(`[data-key="${keep}"]`)?.focus();
   }
 
-  speedSlider(value, onSet) {
-    const out = el('span.slider-val', `${Math.round(value * 100)} %`);
-    const input = el('input.slider', { type: 'range', min: 50, max: 200, step: 1, value: Math.round(value * 100), 'aria-label': t('Speed'), dataset: { key: 'speed' } });
-    input.addEventListener('input', () => { out.textContent = `${input.value} %`; });
-    input.addEventListener('change', () => onSet(+input.value / 100));
-    input.addEventListener('dblclick', () => { input.value = 100; out.textContent = '100 %'; onSet(1); });
-    return el('div.prop', el('div.slider-row', input, out), el('span.field-hint', t('Faster playback also raises the pitch, like a tape.')));
+  /** A slider for a calculation: it runs once, when the slider is let go. */
+  stepSlider(label, min, max, value, reset, key, fmt, onSet) {
+    const out = el('span.slider-val', fmt(value));
+    const input = el('input.slider', { type: 'range', min, max, step: 1, value, 'aria-label': t(label), dataset: { key } });
+    input.addEventListener('input', () => { out.textContent = fmt(+input.value); });
+    input.addEventListener('change', () => onSet(+input.value));
+    input.addEventListener('dblclick', () => { input.value = reset; out.textContent = fmt(reset); onSet(reset); });
+    return el('div.prop', el('span.prop-label', t(label)), el('div.slider-row', input, out));
   }
 
   fillRange() {
@@ -219,12 +222,12 @@ export class Inspector {
         this.timeInput(s, v => setSel(v, Math.max(v, e)), 'ss', 'Start'),
         this.timeInput(e, v => setSel(Math.min(s, v), v), 'se', 'End'),
         this.timeInput(e - s, v => setSel(s, s + v), 'sd', 'Length')),
-      el('div.row.wrap.btn-row',
+      el('div.btn-grid',
         el('button.btn.sm', { disabled: !has, onclick: () => this.actions.keepSelection(), 'data-tip': 'Keep only the selection' }, el('span', { html: icon('trim', 14) }), t('Trim')),
         el('button.btn.sm', { disabled: !has, onclick: () => this.actions.deleteSelection(), 'data-tip': 'Delete the selection and close the gap' }, el('span', { html: icon('scissors', 14) }), t('Delete')),
         el('button.btn.sm', { disabled: !has, onclick: () => this.actions.silenceSelection() }, el('span', { html: icon('silence', 14) }), t('Silence')),
         el('button.btn.sm', { onclick: () => this.actions.split() }, el('span', { html: icon('splitClip', 14) }), t('Split'))),
-      el('div.row.wrap.btn-row',
+      el('div.btn-grid.three',
         el('button.btn.sm', { onclick: () => this.actions.selectAll() }, t('Select all')),
         el('button.btn.sm', { disabled: !has, onclick: () => { doc.selection = null; emit('selrange'); this.timeline.invalidate(); } }, t('Clear')),
         el('button.btn.sm', { disabled: !has, 'aria-pressed': String(state.loop), onclick: () => this.actions.toggleLoop(), 'data-key': 'L', 'data-tip': 'Loop the selection' }, el('span', { html: icon('loop', 14) }), t('Loop'))),

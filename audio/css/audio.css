@@ -154,7 +154,10 @@
 .time-in { font: 12px var(--mono); padding: 0 5px; height: 28px; font-variant-numeric: tabular-nums; }
 .time-in.bad { border-color: var(--danger); box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 18%, transparent); }
 .btn-row { gap: 5px; }
-.btn-row .btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-text); }
+.btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 6px; }
+.btn-grid.three { grid-template-columns: repeat(3, auto); }
+.btn-grid .btn { justify-content: center; min-width: 0; padding: 0 6px; }
+.btn-row .btn[aria-pressed="true"], .btn-grid .btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-text); }
 .btn:disabled { opacity: .45; pointer-events: none; }
 .scope { margin: -2px 0 0; display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--text-3); line-height: 1.45; }
 .scope span { flex: none; }
@@ -164,6 +167,10 @@
 .peak-note.ok { color: var(--success); }
 .peak-note.bad { color: var(--danger); background: color-mix(in srgb, var(--danger) 8%, var(--surface)); }
 .peak-note .muted { color: var(--text-3); }
+
+.fmt-types { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
+.start-lost { margin-bottom: 20px; padding: 12px 14px; border: 1px solid var(--accent); border-radius: 12px; background: var(--accent-soft); }
+.start-lost .start-h { gap: 8px; margin: 0 0 4px; }
 
 /* Merge dialog */
 .merge-list { display: flex; flex-direction: column; border: 1px solid var(--border-soft); border-radius: 8px; max-height: 260px; overflow: auto; }

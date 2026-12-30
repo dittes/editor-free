@@ -3,7 +3,7 @@
 // the zero-dependency WAV encoder, ID3/INFO tags, MP3 encoding (lamejs in a
 // worker) and small generators. Buffers and bytes in, buffers and bytes out.
 
-import { mp3Worker } from './lib.js';
+import { mp3Worker, mediabunny, aacEncoder } from './lib.js';
 
 export const db2lin = db => Math.pow(10, db / 20);
 export const lin2db = x => (x > 0 ? 20 * Math.log10(x) : -Infinity);
@@ -63,13 +63,30 @@ export function sniffSampleRate(bytes) {
   return 0;
 }
 
+/** Bits per sample of a WAV or FLAC file, 0 for others. */
+export function sniffBits(bytes) {
+  const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  try {
+    if (detectFormat(bytes) === 'wav') for (let o = 12; o + 8 <= bytes.length;) { if (dv.getUint32(o) === 0x666d7420) return dv.getUint16(o + 22, true); const size = dv.getUint32(o + 4, true); o += 8 + size + (size & 1); }
+    if (detectFormat(bytes) === 'flac') return ((dv.getUint16(20) >> 4) & 31) + 1;
+  } catch { /* fall through */ }
+  return 0;
+}
+
 /** Decode any audio (or the audio track of a video) the browser understands. */
-export async function decodeAudio(bytes, fallbackRate = 48000) {
+export async function decodeAudio(bytes, fallbackRate = 48000, wantRate = 0) {
   let rate = sniffSampleRate(bytes);
   if (!(rate >= 8000 && rate <= 384000)) rate = fallbackRate;
   const ctx = new OfflineAudioContext(1, 1, rate);
   const buffer = await ctx.decodeAudioData(bytes.slice(0).buffer);
-  return buffer;
+  return wantRate && buffer.sampleRate !== wantRate ? toRate(buffer, wantRate) : buffer;
+}
+
+/** A copy at another sample rate, so it lines up with a project sample for sample. */
+export function toRate(buffer, rate) {
+  const ctx = new OfflineAudioContext(buffer.numberOfChannels, Math.ceil(buffer.duration * rate), rate);
+  const s = ctx.createBufferSource(); s.buffer = buffer; s.connect(ctx.destination); s.start();
+  return ctx.startRendering();
 }
 
 // ─── Peaks for drawing ────────────────────────────────────────────────────────
@@ -218,6 +235,18 @@ function infoChunk(meta) {
   return out;
 }
 
+/** 32-bit float WAV: exactly the samples we have, also those beyond ±1. For projects. */
+export function encodeFloatWav(channels, sampleRate) {
+  const nch = channels.length, n = channels[0].length, size = n * nch * 4, out = new Uint8Array(44 + size), dv = new DataView(out.buffer);
+  out.set(ascii('RIFF'), 0); dv.setUint32(4, 36 + size, true); out.set(ascii('WAVEfmt '), 8);
+  dv.setUint32(16, 16, true); dv.setUint16(20, 3, true); dv.setUint16(22, nch, true);
+  dv.setUint32(24, sampleRate, true); dv.setUint32(28, sampleRate * nch * 4, true); dv.setUint16(32, nch * 4, true); dv.setUint16(34, 32, true);
+  out.set(ascii('data'), 36); dv.setUint32(40, size, true);
+  const f = new Float32Array(out.buffer, 44);
+  for (let c = 0; c < nch; c++) { const x = channels[c]; for (let i = 0, o = c; i < n; i++, o += nch) f[o] = x[i]; }
+  return out;
+}
+
 /** 16-bit PCM WAV (or 24-bit) from planar Float32 channels. Values beyond ±1 are clipped. */
 export function encodeWav(channels, sampleRate, { bits = 16, meta = null } = {}) {
   const nch = channels.length, n = channels[0].length, bps = bits / 8;
@@ -304,6 +333,44 @@ export function encodeMp3(channels, sampleRate, { kbps = 192, meta = null, onPro
     w.postMessage({ channels: copies, sampleRate, kbps, id3: meta && Object.values(meta).some(v => v) ? id3Tag(meta) : null }, copies.map(c => c.buffer));
   });
 }
+
+/** Run a job of process-worker.js. */
+export function process(job, channels, sampleRate, options = {}, onProgress) {
+  return new Promise((resolve, reject) => {
+    const w = new Worker(new URL('./process-worker.js', import.meta.url), { type: 'module' });
+    w.onmessage = ({ data }) => {
+      if (data.progress !== undefined) { onProgress?.(data.progress); return; }
+      w.terminate();
+      if (data.error) reject(new Error(data.error)); else resolve(data.bytes || data.channels);
+    };
+    w.onerror = e => { w.terminate(); reject(new Error(e.message || 'worker')); };
+    const copies = channels.map(c => c.slice());
+    w.postMessage({ job, channels: copies, sampleRate, ...options }, copies.map(c => c.buffer));
+  });
+}
+
+/** M4A (AAC) or OGG (Opus) through Mediabunny. */
+export async function encodeCompressed(channels, sampleRate, { format, kbps = 192, meta = {}, onProgress } = {}) {
+  const mb = format === 'm4a' ? await aacEncoder() : await mediabunny();
+  const target = new mb.BufferTarget();
+  const out = new mb.Output({ format: format === 'm4a' ? new mb.Mp4OutputFormat({ fastStart: 'in-memory' }) : new mb.OggOutputFormat(), target });
+  const src = new mb.AudioBufferSource({ codec: format === 'm4a' ? 'aac' : 'opus', bitrate: kbps * 1000 });
+  out.addAudioTrack(src);
+  const tags = Object.fromEntries([['title', meta.title], ['artist', meta.artist], ['album', meta.album], ['comment', meta.comment], ['date', /^\d{4}$/.test(meta.year || '') ? new Date(Date.UTC(+meta.year, 0, 1)) : null]].filter(([, v]) => v));
+  if (Object.keys(tags).length) out.setMetadataTags(tags);
+  await out.start();
+  const n = channels[0].length;
+  for (let at = 0; at < n; at += sampleRate) {
+    const len = Math.min(sampleRate, n - at), b = makeBuffer(channels.length, len, sampleRate);
+    channels.forEach((c, k) => b.copyToChannel(c.subarray(at, at + len), k));
+    await src.add(b);
+    onProgress?.(at / n);
+  }
+  await out.finalize();
+  onProgress?.(1);
+  return new Uint8Array(target.buffer);
+}
+export const canEncodeOpus = async () => { try { return await (await mediabunny()).canEncodeAudio('opus'); } catch { return false; } };
 
 /** Planar channel arrays of a buffer, mixed down to mono or up to stereo if asked. */
 export function channelData(buffer, channels = buffer.numberOfChannels) {
