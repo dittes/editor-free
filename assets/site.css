@@ -227,6 +227,7 @@ main { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
 .more { text-align: center; margin: 22px 0 0; font-size: 14px; font-weight: 600; }
 .tpl-sec { margin: 40px 0 0; }
 .tpl-sec h2 { font-size: 22px; margin: 0 0 14px; }
+.tpl-lead { margin: -8px 0 14px; color: var(--text-2); }
 .tpl-sec .app-card:hover { border-color: var(--c, var(--text-3)); }
 @media (max-width: 900px) { .task-grid { grid-template-columns: repeat(3, 1fr); } .task-grid.four { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 760px) { .entry-cols { grid-template-columns: 1fr; } }
