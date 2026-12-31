@@ -19,6 +19,8 @@ import { present, isPresenting } from './presenter.js';
 import { slidePNG } from './render.js';
 import { resolveColor } from './themes.js';
 import { isVideoFile, releaseUnused } from './media.js';
+import { SHAPES } from './shapes.js';
+import { EFFECTS, animated, nextOrder } from './anim.js';
 import * as tools from './tools.js';
 import * as ops from './ops.js';
 import * as recent from './recent.js';
@@ -423,6 +425,37 @@ function align(how) { const doc = D(); if (sel().length) doc.change('Align', () 
 function distribute(axis) { const doc = D(); if (sel().length > 2) doc.change('Distribute', () => doc.distribute(sel(), axis)); }
 function zOrder(how) { const doc = D(); if (sel().length) doc.change({ front: 'Bring to front', back: 'Send to back', forward: 'Bring forward', backward: 'Send backward' }[how], () => doc.zOrder(sel(), how)); }
 
+function group() {
+  const doc = D();
+  if (!doc || doc.units(sel()).length < 2) return;
+  doc.change('Group', () => doc.group(sel()));
+}
+function ungroup() {
+  const doc = D();
+  if (doc?.selected.some(o => o.group)) doc.change('Ungroup', () => doc.ungroup(sel()));
+}
+
+/** Effect of the selected objects. Several objects come in together, on one click. */
+function setAnim(p) {
+  const doc = D();
+  if (!doc || !sel().length) return;
+  doc.change('Animation', () => {
+    let n = nextOrder(doc.slide);
+    doc.selected.forEach((o, i) => {
+      if (p.type === 'none') { delete o.anim; return; }
+      const { start, ...rest } = p;
+      o.anim ||= { type: 'fade', start: i ? 'with' : 'click', by: null, n: n++ };
+      Object.assign(o.anim, rest);
+      if (start) o.anim.start = i ? 'with' : start;
+    });
+  });
+}
+function moveAnim(id, dir) {
+  const doc = D(), list = animated(doc.slide), i = list.findIndex(o => o.id === id);
+  if (!list[i + dir]) return;
+  doc.change('Animation', () => { [list[i], list[i + dir]] = [list[i + dir], list[i]]; list.forEach((o, k) => { o.anim.n = k + 1; }); });
+}
+
 function deleteObjects() {
   const doc = D();
   if (!doc || !sel().length) return;
@@ -604,6 +637,7 @@ async function pasteFromMenu() {
 
 Object.assign(actions, {
   undo, redo, patch, patchFn, resizeTo, textStyle, fontStep, paraAlign, bullets, indent, textColor, align, distribute, zOrder,
+  group, ungroup, setAnim, moveAnim, footerDialog: () => tools.footerDialog(),
   deleteObjects, duplicate, newSlide: newSlideAction, duplicateSlide, deleteSlides, moveSlide, toggleHidden, applyLayout, setTransition,
   setBackground, backgroundToAll, setAspect, presentFrom, exportSlidePng,
   pickBackgroundImage: () => tools.backgroundImage(),
@@ -626,12 +660,7 @@ function setView(k, value) {
 }
 
 const shapeItems = () => [
-  { label: 'Rectangle', icon: 'rect', action: () => setTool('rect') },
-  { label: 'Rounded rectangle', icon: 'roundRect', action: () => setTool('roundRect') },
-  { label: 'Ellipse', icon: 'ellipse', action: () => setTool('ellipse') },
-  { label: 'Triangle', icon: 'triangle', action: () => setTool('triangle') },
-  { label: 'Diamond', icon: 'diamond', action: () => setTool('diamond') },
-  { label: 'Chevron', icon: 'chevronRight', action: () => setTool('chevron') },
+  ...SHAPES.map(([id, label, ic]) => ({ label, icon: ic, action: () => setTool(id) })),
   '-',
   { label: 'Line', icon: 'line', action: () => setTool('line') },
   { label: 'Arrow', icon: 'arrow', action: () => setTool('arrow') },
@@ -661,6 +690,11 @@ const orderItems = () => [
   { label: 'Bring forward', icon: 'bringForward', key: 'Mod+]', action: () => zOrder('forward') },
   { label: 'Send backward', icon: 'sendBackward', key: 'Mod+[', action: () => zOrder('backward') },
   { label: 'Send to back', icon: 'sendBack', key: 'Mod+Shift+[', action: () => zOrder('back') },
+];
+const animItem = () => ({ label: 'Animation', icon: 'sparkles', disabled: noSel, submenu: EFFECTS.map(([v, label]) => ({ label, checked: (D()?.selected[0]?.anim?.type || 'none') === v, action: () => setAnim({ type: v }) })) });
+const groupItems = () => [
+  { label: 'Group', icon: 'group', key: 'Mod+G', action: group, disabled: () => !D() || D().units(sel()).length < 2 },
+  { label: 'Ungroup', icon: 'ungroup', key: 'Mod+Shift+G', action: ungroup, disabled: () => !D()?.selected.some(o => o.group) },
 ];
 const transitionItems = () => [['none', 'None'], ['fade', 'Fade'], ['slide', 'Slide'], ['zoom', 'Zoom']].map(([v, l]) => ({ label: l, checked: () => (D()?.slide.transition || 'none') === v, action: () => setTransition(v) }));
 
@@ -694,6 +728,7 @@ function menus() {
       { label: 'Delete', icon: 'trash', key: 'Delete', action: deleteObjects, disabled: noSel },
       '-',
       { label: 'Select all', key: 'Mod+A', action: selectAll, disabled: noDoc },
+      { label: 'Find and replace…', icon: 'search', key: 'Mod+F', action: () => tools.findDialog(), disabled: noDoc },
       '-',
       { label: 'Language', icon: 'globe', submenu: LANGUAGES.map(([code, name]) => ({ label: name, raw: true, checked: LANG === code, action: () => setLang(code) })) },
     ]],
@@ -726,6 +761,8 @@ function menus() {
       { label: 'Video…', icon: 'video', action: () => tools.insertVideos(), disabled: noDoc },
       { label: 'Table…', icon: 'table', action: () => tools.tableDialog(), disabled: noDoc },
       { label: 'Chart…', icon: 'chartBar', action: () => tools.chartDialog(), disabled: noDoc },
+      '-',
+      { label: 'Slide numbers & footer…', icon: 'listNumber', action: () => tools.footerDialog(), disabled: noDoc },
     ]],
     ['Format', [
       { label: 'Bold', icon: 'bold', key: 'Mod+B', action: () => textStyle('bold'), disabled: noSel },
@@ -738,6 +775,8 @@ function menus() {
       '-',
       { label: 'Align', icon: 'alignObjCenter', submenu: alignItems(), disabled: noSel },
       { label: 'Order', icon: 'layers', submenu: orderItems(), disabled: noSel },
+      ...groupItems(),
+      animItem(),
       '-',
       { label: 'Theme & brand colours…', icon: 'palette', action: () => tools.brandDialog() },
     ]],
@@ -802,7 +841,7 @@ function buildMenubar() {
 
 // ─── Toolbar ──────────────────────────────────────────────────────────────────
 
-const TOOLS = ['select', 'hand', 'text', 'rect', 'roundRect', 'ellipse', 'triangle', 'diamond', 'chevron', 'line', 'arrow'];
+const TOOLS = ['select', 'hand', 'text', ...SHAPES.map(s => s[0]), 'line', 'arrow'];
 const colorMenu = () => {
   const th = D()?.theme;
   if (!th) return [];
@@ -976,7 +1015,9 @@ on('ctxmenu', ({ x, y, kind }) => {
       one?.type === 'image' || one?.role === 'image' ? { label: 'Replace image…', icon: 'image', action: () => tools.insertImages(null, { replace: one.id }) } : null,
       one?.type === 'video' && one.playable ? { label: 'Play or pause', icon: 'video', key: 'Enter', action: () => viewer.togglePreview(one.id) } : null,
       one?.type === 'video' ? { label: 'Replace video…', icon: 'video', action: () => tools.insertVideos(null, { replace: one.id }) } : null,
+      ...groupItems(),
       { label: 'Order', icon: 'layers', submenu: orderItems() },
+      animItem(),
       { label: 'Align', icon: 'alignObjCenter', submenu: alignItems() },
     ], x, y);
     return;
@@ -1065,9 +1106,9 @@ $('#themeBtn').addEventListener('click', () => applyTheme(document.documentEleme
 
 function showShortcuts() {
   const groups = [
-    ['Editing', [['Enter', 'Edit the selected text'], ['Escape', 'Stop editing / deselect'], ['Tab', 'Select the next object'], ['←↑→↓', 'Nudge by 1 px'], ['Shift+←↑→↓', 'Nudge by 10 px'], ['Delete', 'Delete'], ['Mod+D', 'Duplicate'], ['Mod+A', 'Select all'], ['Mod+B', 'Bold'], ['Mod+I', 'Italic'], ['Mod+U', 'Underline'], ['Shift+drag', 'Keep proportions / straight lines']]],
+    ['Editing', [['Enter', 'Edit the selected text'], ['Escape', 'Stop editing / deselect'], ['Tab', 'Select the next object'], ['←↑→↓', 'Nudge by 1 px'], ['Shift+←↑→↓', 'Nudge by 10 px'], ['Delete', 'Delete'], ['Mod+D', 'Duplicate'], ['Mod+A', 'Select all'], ['Mod+F', 'Find and replace'], ['Mod+G', 'Group'], ['Mod+Shift+G', 'Ungroup'], ['Mod+B', 'Bold'], ['Mod+I', 'Italic'], ['Mod+U', 'Underline'], ['Shift+drag', 'Keep proportions / straight lines']]],
     ['Slides', [['Mod+M', 'New slide'], ['PageDown', 'Next slide'], ['PageUp', 'Previous slide'], ['Mod+]', 'Bring forward'], ['Mod+[', 'Send backward'], ['Mod+=', 'Zoom in'], ['Mod+-', 'Zoom out'], ['Mod+0', 'Fit slide'], ['Mod+Z', 'Undo'], [isMac ? 'Mod+Shift+Z' : 'Mod+Y', 'Redo'], ['Mod+S', 'Save'], ['Mod+P', 'Print'], ['Mod+Alt+P', 'Export PDF']]],
-    ['Slideshow', [['F5', 'Present from the beginning'], ['Shift+F5', 'Present from this slide'], ['→ Space', 'Next'], ['← Backspace', 'Previous'], ['B', 'Black screen'], ['W', 'White screen'], ['S', 'Presenter view'], ['K', 'Play or pause the video'], ['1 2 Enter', 'Go to slide 12'], ['Escape', 'End the slideshow']]],
+    ['Slideshow', [['F5', 'Present from the beginning'], ['Shift+F5', 'Present from this slide'], ['→ Space', 'Next'], ['← Backspace', 'Previous'], ['B', 'Black screen'], ['W', 'White screen'], ['S', 'Presenter view'], ['G', 'All slides'], ['L', 'Laser pointer'], ['D', 'Pen'], ['C', 'Remove drawings'], ['K', 'Play or pause the video'], ['1 2 Enter', 'Go to slide 12'], ['Escape', 'End the slideshow']]],
   ];
   const label = k => (/^(Mod|Shift|Alt|Ctrl)\+/.test(k) && !/[←→]|drag/.test(k) ? keyLabel(k) : k.replace('Shift+', isMac ? '⇧' : `${t('Shift')}+`).replace('Mod+', isMac ? '⌘' : `${t('Ctrl')}+`).replace('drag', t('drag')));
   dialog({
@@ -1221,7 +1262,7 @@ document.addEventListener('keydown', e => {
       const editKeys = {
         z: () => (e.shiftKey ? redo() : undo()), y: redo,
         b: () => textStyle('bold'), i: () => textStyle('italic'), u: () => textStyle('underline'),
-        d: () => duplicate(), a: () => selectAll(),
+        d: () => duplicate(), a: () => selectAll(), f: () => tools.findDialog(), h: () => tools.findDialog(), g: () => (e.shiftKey ? ungroup() : group()),
         ']': () => zOrder(e.shiftKey ? 'front' : 'forward'), '[': () => zOrder(e.shiftKey ? 'back' : 'backward'),
         '}': () => zOrder('front'), '{': () => zOrder('back'),
         '>': () => fontStep(1), '<': () => fontStep(-1), '.': () => e.shiftKey && fontStep(1), ',': () => e.shiftKey && fontStep(-1),

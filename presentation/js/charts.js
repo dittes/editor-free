@@ -62,6 +62,9 @@ export function renderChart(data, opts = {}) {
   const titleH = opts.title ? 30 : 8;
   const series = data.series.filter(s => s.values.some(v => v !== null));
   const pie = type === 'pie' || type === 'donut';
+  // Values next to columns, bars and points, where there is room for them
+  const roomy = data.categories.length * (opts.stacked ? 1 : series.length) <= 14;
+  const value = (x, y, v, { anchor = 'middle', color = textC } = {}) => (opts.labels && roomy ? `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${anchor}" font-size="11" font-weight="600" fill="${color}">${esc(shortNum(v, data.fmt))}</text>` : '');
   const legendItems = pie ? data.categories.map((c, i) => [c, colors[i % colors.length]]) : series.map((s, i) => [s.name, colors[i % colors.length]]);
   const showLegend = opts.legend !== false && legendItems.length > (pie ? 0 : 1);
   const legendH = showLegend ? 24 : 0;
@@ -116,7 +119,7 @@ export function renderChart(data, opts = {}) {
   for (let v = sc.min; v <= sc.max + sc.step / 2; v += sc.step) labels.push(+v.toPrecision(12));
   const labW = Math.max(...labels.map(v => shortNum(v, data.fmt).length)) * 6.4 + 10;
   const catLabW = horiz ? Math.min(W * 0.32, Math.max(...data.categories.map(c => String(c).length)) * 6.4 + 10) : 0;
-  const L = horiz ? catLabW + 8 : labW + 6, R = W - 14, T = titleH + 8, B = H - legendH - (horiz ? 22 : 26);
+  const L = horiz ? catLabW + 8 : labW + 6, R = W - (horiz && opts.labels ? 40 : 14), T = titleH + (!horiz && opts.labels ? 16 : 8), B = H - legendH - (horiz ? 22 : 26);
   const pw = Math.max(10, R - L), ph = Math.max(10, B - T);
   const vPos = v => (horiz ? L + ((v - sc.min) / (sc.max - sc.min)) * pw : B - ((v - sc.min) / (sc.max - sc.min)) * ph);
   // Grid and value labels
@@ -161,6 +164,8 @@ export function renderChart(data, opts = {}) {
       const x = horiz ? Math.min(a, b) : off, y = horiz ? off : Math.min(a, b);
       const w = horiz ? Math.abs(b - a) : bw - 1, h = horiz ? bw - 1 : Math.abs(b - a);
       body += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(0.5, w).toFixed(1)}" height="${Math.max(0.5, h).toFixed(1)}" rx="2" fill="${colors[k % colors.length]}"><title>${esc(data.categories[i])} · ${esc(s.name)}: ${esc(shortNum(v, data.fmt))}</title></rect>`;
+      if (stacked) { if ((horiz ? w : h) >= (horiz ? 34 : 16)) body += value(x + w / 2, y + h / 2 + 4, v, { color: '#fff' }); }
+      else body += horiz ? value(v < 0 ? x - 5 : x + w + 5, y + h / 2 + 4, v, { anchor: v < 0 ? 'end' : 'start' }) : value(x + w / 2, v < 0 ? y + h + 13 : y - 5, v);
     }));
   } else {
     // Line and area
@@ -177,6 +182,7 @@ export function renderChart(data, opts = {}) {
       if (type === 'area') body += `<path d="${path}L${valid.at(-1)[0].toFixed(1)} ${zero.toFixed(1)}L${valid[0][0].toFixed(1)} ${zero.toFixed(1)}Z" fill="${colors[k % colors.length]}" fill-opacity="${stacked ? 0.85 : 0.22}"/>`;
       body += `<path d="${path}" fill="none" stroke="${colors[k % colors.length]}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>`;
     });
+    if (type === 'line') layers.forEach(({ pts, s }) => pts.forEach((p, i) => { if (p) body += value(p[0], p[1] - 9, s.values[i]); }));
     if (type === 'line' && n <= 40) layers.forEach(({ pts, k, s }) => pts.forEach((p, i) => { if (p) body += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3" fill="#fff" stroke="${colors[k % colors.length]}" stroke-width="2"><title>${esc(data.categories[i])} · ${esc(s.name)}: ${esc(shortNum(s.values[i], data.fmt))}</title></circle>`; }));
   }
   body += horiz ? `<line x1="${zero}" y1="${T}" x2="${zero}" y2="${B}" stroke="#94a3b8"/>` : `<line x1="${L}" y1="${zero}" x2="${R}" y2="${zero}" stroke="#94a3b8"/>`;

@@ -304,7 +304,7 @@ if (SECTIONS.includes('desktop')) {
     assert(pitch.slides.some(s => s.tables.length), 'a table');
     assert(pitch.slides.some(s => s.charts.length), 'a chart');
     eq(pitch.slides[8].hidden, true, 'hidden slide');
-    const bullets = pitch.slides[1].texts.find(t => t.includes('Small businesses'));
+    const bullets = pitch.slides[2].texts.find(t => t.includes('Weekly savings'));
     assert(bullets && bullets.split('\n').length === 3, 'bullet paragraphs: ' + bullets);
     return `${pitch.slides.length} slides, ${pitch.slides.reduce((a, s) => a + s.shapes, 0)} shapes`;
   });
@@ -363,7 +363,7 @@ if (SECTIONS.includes('desktop')) {
     eq(v.pages, 9, 'pages (hidden slide skipped)');
     eq(JSON.stringify(v.sizes[0]), JSON.stringify([960, 540]), 'slide page size');
     assert(v.texts[0].includes('Brightloop'), 'slide text: ' + v.texts[0].slice(0, 200));
-    assert(v.texts[1].replace(/\s+/g, ' ').includes('Small businesses overpay'), 'bullet text: ' + v.texts[1].slice(0, 200));
+    assert(v.texts[2].replace(/\s+/g, ' ').includes('Weekly savings report'), 'bullet text: ' + v.texts[2].slice(0, 200));
     assert(v.fonts.some(f => /Jakarta/.test(f)) && v.fonts.some(f => /Inter/.test(f)), 'embedded fonts: ' + v.fonts);
     assert(v.letters > 500 && !v.missing, `rendered slides: ${v.missing || v.letters}`);
     await S(page, () => { window.slideStudio.tools.pdfDialog(); });
@@ -427,6 +427,86 @@ if (SECTIONS.includes('desktop')) {
     await page.waitForTimeout(200);
     assert(!(await page.isVisible('.presenter')), 'closed');
     eq((await D(page)).index, 1, 'returns to the slide where it stopped');
+  });
+
+  await step('groups, animations, footer and shapes: edit, present, export and re-open', async () => {
+    await S(page, () => { const s = window.slideStudio; s.tools.newFromTemplate('pitch'); const d = s.state.active; d.goto(d.slides[3].id); d.select([d.slide.objects[1].id, d.slide.objects[2].id]); });
+    await page.waitForTimeout(200);
+    await page.keyboard.press('Control+g');
+    const at = await S(page, () => { const v = window.slideStudio.viewer, o = v.doc.slide.objects[1], r = v.stage.getBoundingClientRect(); return [r.left + (o.x + 0.03) * r.width, r.top + (o.y + 0.03) * r.height]; });
+    await page.keyboard.press('Escape');
+    await page.mouse.click(...at);
+    eq(await S(page, () => window.slideStudio.state.active.selection.length), 2, 'a click selects the whole group');
+    const h = await page.locator('.dv-group .h-se').boundingBox();
+    await page.mouse.move(h.x + 5, h.y + 5); await page.mouse.down(); await page.mouse.move(h.x + 65, h.y + 40, { steps: 4 }); await page.mouse.up();
+    assert(await S(page, () => window.slideStudio.state.active.selected.every(o => o.w > 0.3)), 'both objects grew');
+    await S(page, () => {
+      const s = window.slideStudio, d = s.state.active;
+      s.actions.setAnim({ type: 'fly' });
+      d.goto(d.slides[2].id);
+      const list = d.slide.objects.find(o => o.paras?.length === 3);
+      d.select([list.id]); s.actions.setAnim({ type: 'fade' }); s.actions.setAnim({ by: 'para' });
+      d.change('Footer', () => { d.footer = { num: true, text: 'Confidential', skipTitle: true }; });
+    });
+    // On screen: three clicks for the list, back takes one away
+    await page.keyboard.press('Shift+F5');
+    await page.waitForTimeout(300);
+    const left = () => S(page, () => { const p = document.querySelector('.presenter'); return `${p.dataset.slide}:${p.dataset.left}`; });
+    eq(await left(), '3:3', 'steps at first');
+    await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowRight');
+    eq(await left(), '3:1', 'two clicks');
+    await page.keyboard.press('ArrowLeft');
+    eq(await left(), '3:2', 'one back');
+    await page.keyboard.press('d');
+    await page.mouse.move(300, 300); await page.mouse.down(); await page.mouse.move(500, 380, { steps: 5 }); await page.mouse.up();
+    eq(await left(), '3:2', 'drawing does not go on');
+    await page.screenshot({ path: path.join(OUT, 'desktop-pen.png') });
+    await page.keyboard.press('Escape'); await page.keyboard.press('g');
+    eq(await page.locator('.pr-cell').count(), 10, 'all slides');
+    await page.locator('.pr-cell').nth(4).click();
+    await page.waitForTimeout(500);
+    eq((await left())[0], '5', 'slide picked in the overview');
+    const [win] = await Promise.all([page.waitForEvent('popup'), S(page, () => document.querySelector('.pv-pop').click())]);
+    await win.waitForSelector('.pv-notes, .pv-text');
+    await win.keyboard.press('ArrowRight');
+    await page.waitForTimeout(500);
+    eq((await left())[0], '6', 'keys work in the notes window');
+    await win.close();
+    await page.waitForTimeout(200);
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(200);
+    assert(!await page.$('.presenter'), 'slideshow closed');
+    // In the file
+    const file = await download(page, () => menu(page, 'File', 'Export', 'PowerPoint (.pptx)'), 'extras.pptx');
+    verify('pptx', file);
+    const xml = n => execFileSync('python3', ['-c', 'import sys,zipfile;sys.stdout.write(zipfile.ZipFile(sys.argv[1]).read(sys.argv[2]).decode())', file, n]).toString();
+    const s3 = xml('ppt/slides/slide3.xml'), s4 = xml('ppt/slides/slide4.xml');
+    assert(s3.includes('<p:timing') && s3.includes('type="slidenum"') && s3.includes('Confidential'), 'timing, number and footer');
+    assert(s4.includes('name="Group '), 'group');
+    await openFile(page, 'extras.pptx');
+    const info = await S(page, () => { const d = window.slideStudio.state.active; return { footer: d.footer, para: d.slides[2].objects.find(o => o.anim)?.anim, group: d.slides[3].objects.filter(o => o.group).length, fly: d.slides[3].objects.filter(o => o.anim?.type === 'fly').length }; });
+    eq(info.footer?.text, 'Confidential', 'footer');
+    eq(info.para?.by, 'para', 'animation by paragraph');
+    eq(info.group, 2, 'group members'); eq(info.fly, 2, 'animated group');
+    assert(!page.errors.length, page.errors.join('\n'));
+  });
+
+  await step('find and replace: finds text on every slide, replaces all, one undo', async () => {
+    await page.keyboard.press('Control+f');
+    await page.waitForSelector('.fd-dialog');
+    await page.keyboard.type('energy');
+    await page.waitForTimeout(200);
+    const found = parseInt(await page.textContent('.fd-info'), 10);
+    assert(found >= 3, `found ${found}`);
+    await page.locator('.fd-dialog .input').nth(1).fill('power');
+    await page.click('.fd-dialog .btn:text-is("Replace all")');
+    await dialogBtn(page, 'Close');
+    const has = w => S(page, w => JSON.stringify(window.slideStudio.state.active.slides).toLowerCase().includes(w), w);
+    assert(!await has('energy') && await has('power'), 'replaced');
+    await page.keyboard.press('Control+z');
+    assert(await has('energy'), 'undone');
+    await S(page, () => document.activeElement?.blur());
+    return `${found} places`;
   });
 
   await step('merge two presentations and convert two files to PDF', async () => {

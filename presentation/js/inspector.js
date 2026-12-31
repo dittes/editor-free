@@ -10,6 +10,8 @@ import { icon } from './icons.js';
 import { t } from './i18n.js';
 import { LAYOUTS } from './layouts.js';
 import { FONTS, THEME_KEYS, resolveColor } from './themes.js';
+import { SHAPES } from './shapes.js';
+import { EFFECTS, STARTS, animated } from './anim.js';
 import { CHART_TYPES, PALETTES } from './charts.js';
 import { mediaUrl, getMedia, frameOf } from './media.js';
 
@@ -114,6 +116,7 @@ export class Inspector {
       this.section('Presentation',
         el('div.field', el('span.field-label', t('Slide size')), segmented([['16:9', 'Widescreen 16:9'], ['4:3', 'Standard 4:3']], d.aspect, v => a.setAspect(v))),
         el('div.field', el('span.field-label', t('Theme')), el('div.theme-pill', el('span.th-dots', ...['accent', 'accent2', 'text', 'bg'].map(k => el('i', { style: { background: d.theme.colors[k] } }))), el('span', t(d.theme.name)))),
+        el('button.btn.block', { onclick: () => a.footerDialog() }, el('span', { html: icon('listNumber', 16) }), t('Slide numbers & footer…')),
         el('button.btn.block', { onclick: () => a.brandDialog() }, el('span', { html: icon('palette', 16) }), t('Theme & brand colours…'))),
       this.section('Speaker notes', this.notesBox()),
     ];
@@ -162,6 +165,9 @@ export class Inspector {
         this.tog('alignObjTop', 'Align top', () => a.align('top')),
         this.tog('alignObjMiddle', 'Align middle', () => a.align('middle')),
         this.tog('alignObjBottom', 'Align bottom', () => a.align('bottom'))),
+      sel.length > 1 || one?.group ? el('div.tog-row',
+        el('button.btn.sm', { disabled: d.units(d.selection).length < 2, onclick: () => a.group() }, el('span', { html: icon('group', 14) }), t('Group')),
+        el('button.btn.sm', { disabled: !sel.some(o => o.group), onclick: () => a.ungroup() }, el('span', { html: icon('ungroup', 14) }), t('Ungroup'))) : null,
       sel.length > 2 ? el('div.tog-row',
         this.tog('distributeH', 'Distribute horizontally', () => a.distribute('h')),
         this.tog('distributeV', 'Distribute vertically', () => a.distribute('v'))) : null,
@@ -182,8 +188,35 @@ export class Inspector {
       el('div.field', el('span.field-label', t('Fit')), segmented([['cover', 'Fill box'], ['contain', 'Fit inside'], ['fill', 'Stretch']], one.fit || 'cover', v => a.patch({ fit: v }, 'Image fit'))),
       el('button.btn.sm', { onclick: () => emit('insert', { kind: 'image', replace: one.id }) }, el('span', { html: icon('image', 14) }), t('Replace image…'))));
     if (one?.type === 'video') out.push(...this.videoPanel(one));
-    out.push(this.appearance(sel));
+    out.push(this.appearance(sel), this.animation(sel));
     return out;
+  }
+
+  // ─── Animation ─────────────────────────────────────────────────────────────
+
+  animation(sel) {
+    const a = this.actions, an = sel[0].anim, texts = sel.filter(o => o.paras && o.paras.length > 1);
+    return this.section('Animation',
+      selectEl(EFFECTS, an?.type || 'none', v => a.setAnim({ type: v })),
+      an ? el('div.field', el('span.field-label', t('Start')), selectEl(STARTS, an.start || 'click', v => a.setAnim({ start: v }))) : null,
+      an && texts.length ? checkboxEl('One paragraph at a time', texts[0].anim?.by === 'para', v => a.setAnim({ by: v ? 'para' : null })) : null,
+      an ? this.animOrder() : null);
+  }
+
+  /** The slide's effects in playing order, to rearrange and try out. */
+  animOrder() {
+    const a = this.actions, d = this.doc, list = animated(d.slide);
+    let click = 0;
+    return el('div.anim-list',
+      ...list.map((o, i) => {
+        const text = (o.paras || []).map(p => p.runs.map(r => r.t).join('')).join(' ').trim();
+        return el(`div.anim-item${d.selection.includes(o.id) ? '.on' : ''}`,
+          el('span.anim-n', o.anim.start === 'click' ? String(++click) : ''),
+          el('button.anim-name', { type: 'button', onclick: () => d.select(d.withGroups([o.id])) }, text || t(typeName(o))),
+          el('button.icon-btn.sm', { type: 'button', 'aria-label': t('Move up'), 'data-tip': 'Move up', disabled: i === 0, html: icon('chevronUp', 14), onclick: () => a.moveAnim(o.id, -1) }),
+          el('button.icon-btn.sm', { type: 'button', 'aria-label': t('Move down'), 'data-tip': 'Move down', disabled: i === list.length - 1, html: icon('chevronDown', 14), onclick: () => a.moveAnim(o.id, 1) }));
+      }),
+      el('button.btn.sm', { type: 'button', onclick: () => a.presentFrom(d.slideIndex) }, el('span', { html: icon('present', 14) }), t('Try it in the slideshow')));
   }
 
   // ─── Video ─────────────────────────────────────────────────────────────────
@@ -299,8 +332,9 @@ export class Inspector {
       kids.push(el('div.field', el('span.field-label', t(isLine ? 'Line colour' : 'Outline')), this.colors(o.stroke, c => a.patch(isLine ? { stroke: c || 'text' } : { stroke: c, strokeW: c ? (o.strokeW || 2) : 0 }, 'Outline'), { none: !isLine })));
       kids.push(el('div.field', el('span.field-label', t(isLine ? 'Line width' : 'Outline width')), slider(0, 24, 0.5, o.strokeW || 0, (v, done) => a.patch({ strokeW: v, ...(v && !o.stroke && !isLine ? { stroke: 'text' } : {}) }, 'Outline', !done), v => `${v} px`)));
     }
-    if (isLine) kids.push(el('div.field', el('span.field-label', t('Ends')), segmented([['line', 'Plain line'], ['arrow', 'Arrow']], o.shape, v => a.patch({ shape: v }, 'Line ends'))));
-    if (o.type === 'shape' && !isLine) kids.push(el('div.field', el('span.field-label', t('Shape')), plainSelect([['rect', t('Rectangle')], ['roundRect', t('Rounded rectangle')], ['ellipse', t('Ellipse')], ['triangle', t('Triangle')], ['diamond', t('Diamond')], ['chevron', t('Chevron')]], o.shape, v => a.patch({ shape: v }, 'Change shape'))));
+    if (isLine) kids.push(el('div.field', el('span.field-label', t('Ends')), segmented([['line', 'Plain line'], ['arrow', 'Arrow'], ['both', 'Both ends']], o.shape === 'arrow' && o.heads === 'both' ? 'both' : o.shape, v => a.patch({ shape: v === 'line' ? 'line' : 'arrow', heads: v === 'both' ? 'both' : undefined }, 'Line ends'))));
+    if (o.type === 'shape' && (isLine || o.stroke)) kids.push(el('div.field', el('span.field-label', t('Line style')), segmented([['solid', 'Solid'], ['dash', 'Dashed'], ['dot', 'Dotted']], o.dash || 'solid', v => a.patch({ dash: v === 'solid' ? undefined : v }, 'Line style'))));
+    if (o.type === 'shape' && !isLine) kids.push(el('div.field', el('span.field-label', t('Shape')), plainSelect(SHAPES.map(([id, label]) => [id, t(label)]), o.shape, v => a.patch({ shape: v }, 'Change shape'))));
     if (canRadius) kids.push(el('div.field', el('span.field-label', t('Corner radius')), slider(0, 100, 5, Math.round((o.radius ?? (o.shape === 'roundRect' ? 0.15 : 0)) * 100), (v, done) => a.patch({ radius: v / 100 }, 'Corner radius', !done), v => `${v} %`)));
     kids.push(el('div.field', el('span.field-label', t('Opacity')), slider(10, 100, 5, Math.round((o.opacity ?? 1) * 100), (v, done) => a.patch({ opacity: v / 100 }, 'Opacity', !done), v => `${v} %`)));
     kids.push(checkboxEl('Shadow', !!o.shadow, v => a.patch({ shadow: v }, 'Shadow')));

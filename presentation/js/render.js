@@ -9,6 +9,8 @@ import { PLACEHOLDER_TEXT } from './layouts.js';
 import { t } from './i18n.js';
 import { fontDataUrl, FONT_FILES } from './lib.js';
 import { videoRect } from './media.js';
+import { shapePath, DASHES } from './shapes.js';
+import { footerObjects } from './footer.js';
 
 export const PX = 4 / 3; // points → design pixels
 
@@ -32,7 +34,8 @@ export function chartColors(obj, theme) {
 }
 
 export function chartSVG(obj, theme, w, h) {
-  return renderChart(obj.data, {
+  const xs = obj.chart === 'scatter' ? obj.data.categories.map(c => (String(c).trim() !== '' && Number.isFinite(+c) ? +c : null)) : undefined;
+  return renderChart({ ...obj.data, xs }, {
     type: obj.chart, w, h, title: obj.title, legend: obj.legend, labels: obj.labels, stacked: obj.stacked,
     colors: chartColors(obj, theme), font: fontStack(theme.bodyFont),
     text: theme.colors.text, titleColor: theme.colors.text, muted: theme.colors.muted, grid: tint(theme.colors.muted, 0.6), bg: 'none',
@@ -104,8 +107,7 @@ function shapeSVG(obj, theme, W, H) {
   const stroke = resolveColor(obj.stroke, theme, 'none') || 'none';
   const sw = obj.strokeW || 0;
   const w = Math.max(1, W), h = Math.max(1, H);
-  const half = sw / 2;
-  let body = '';
+  const dash = DASHES[obj.dash];
   if (obj.shape === 'line' || obj.shape === 'arrow') {
     let x1 = 0, y1 = 0, x2 = W, y2 = H;
     if (obj.flipH) [x1, x2] = [x2, x1];
@@ -114,24 +116,23 @@ function shapeSVG(obj, theme, W, H) {
     const lw = Math.max(1, sw || 3);
     let head = '';
     if (obj.shape === 'arrow') {
-      const a = Math.atan2(y2 - y1, x2 - x1), L = Math.max(10, lw * 3.6), sp = 0.45;
-      const p1 = [x2 - L * Math.cos(a - sp), y2 - L * Math.sin(a - sp)], p2 = [x2 - L * Math.cos(a + sp), y2 - L * Math.sin(a + sp)];
-      head = `<path d="M${x2},${y2} L${p1[0].toFixed(1)},${p1[1].toFixed(1)} L${p2[0].toFixed(1)},${p2[1].toFixed(1)} Z" fill="${col}"/>`;
-      const back = L * 0.7;
-      x2 -= back * Math.cos(a); y2 -= back * Math.sin(a);
+      const cut = arrowHeads(obj, x1, y1, x2, y2, lw);
+      head = cut.heads.map(h => `<path d="M${h.map(p => p.map(v => v.toFixed(1)).join(',')).join(' L')} Z" fill="${col}"/>`).join('');
+      [x1, y1, x2, y2] = cut.line.map(v => +v.toFixed(1));
     }
-    return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="position:absolute;left:0;top:0;overflow:visible"><line x1="${x1}" y1="${y1}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${col}" stroke-width="${lw}" stroke-linecap="round"/>${head}</svg>`;
+    return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="position:absolute;left:0;top:0;overflow:visible"><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${lw}" ${dash ? `stroke-dasharray="${dash.map(v => v * lw).join(' ')}"` : 'stroke-linecap="round"'}/>${head}</svg>`;
   }
-  const attrs = `fill="${fill}" stroke="${stroke}" stroke-width="${sw}"`;
-  if (obj.shape === 'ellipse') body = `<ellipse cx="${w / 2}" cy="${h / 2}" rx="${Math.max(0, w / 2 - half)}" ry="${Math.max(0, h / 2 - half)}" ${attrs}/>`;
-  else if (obj.shape === 'triangle') body = `<path d="M${w / 2},${half} L${w - half},${h - half} L${half},${h - half} Z" ${attrs} stroke-linejoin="round"/>`;
-  else if (obj.shape === 'diamond') body = `<path d="M${w / 2},${half} L${w - half},${h / 2} L${w / 2},${h - half} L${half},${h / 2} Z" ${attrs} stroke-linejoin="round"/>`;
-  else if (obj.shape === 'chevron') { const k = Math.min(w * 0.35, h / 2); body = `<path d="M${half},${half} L${w - k},${half} L${w - half},${h / 2} L${w - k},${h - half} L${half},${h - half} L${k},${h / 2} Z" ${attrs} stroke-linejoin="round"/>`; }
-  else {
-    const r = obj.shape === 'roundRect' || obj.radius ? Math.min(w, h) / 2 * (obj.radius ?? 0.15) : 0;
-    body = `<rect x="${half}" y="${half}" width="${Math.max(0, w - sw)}" height="${Math.max(0, h - sw)}" rx="${r.toFixed(1)}" ${attrs}/>`;
-  }
-  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="position:absolute;left:0;top:0;overflow:visible">${body}</svg>`;
+  const d = shapePath(obj.shape, w, h, sw, obj.radius ?? (obj.shape === 'roundRect' ? 0.15 : 0));
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="position:absolute;left:0;top:0;overflow:visible"><path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="${obj.shape === 'rect' ? 'miter' : 'round'}"${dash && sw ? ` stroke-dasharray="${dash.map(v => v * sw).join(' ')}"` : ''}/></svg>`;
+}
+
+/** Heads of an arrow ([tip, side, side] each) and the line shortened to end inside them. */
+export function arrowHeads(o, x1, y1, x2, y2, lw) {
+  const a = Math.atan2(y2 - y1, x2 - x1), L = Math.max(10, lw * 3.6), sp = 0.45;
+  const head = (x, y, a) => [[x, y], [x - L * Math.cos(a - sp), y - L * Math.sin(a - sp)], [x - L * Math.cos(a + sp), y - L * Math.sin(a + sp)]];
+  const heads = [head(x2, y2, a)], back = L * 0.7, dx = back * Math.cos(a), dy = back * Math.sin(a);
+  if (o.heads === 'both') { heads.push(head(x1, y1, a + Math.PI)); x1 += dx; y1 += dy; }
+  return { heads, line: [x1, y1, x2 - dx, y2 - dy] };
 }
 
 // ─── Tables ───────────────────────────────────────────────────────────────────
@@ -201,7 +202,7 @@ export function slideHTML(slide, deck, { edit = false } = {}) {
   const size = deck.size || { w: 1280, h: 720 };
   const theme = deck.theme;
   const st = css({ position: 'relative', width: `${size.w}px`, height: `${size.h}px`, overflow: 'hidden', ...slideBackground(slide, theme), fontFamily: fontStack(theme.bodyFont), color: theme.colors.text, boxSizing: 'border-box' });
-  return `<div class="slide-render" style="${esc(st)}">${slide.objects.map(o => objectHTML(o, theme, size, { edit })).join('')}</div>`;
+  return `<div class="slide-render" style="${esc(st)}">${[...slide.objects, ...footerObjects(slide, deck)].map(o => objectHTML(o, theme, size, { edit })).join('')}</div>`;
 }
 
 /** A slide element scaled to a given pixel width (thumbnails, presenter). */
