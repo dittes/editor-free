@@ -24,6 +24,7 @@ import { EFFECTS, animated, nextOrder } from './anim.js';
 import * as tools from './tools.js';
 import * as ops from './ops.js';
 import * as recent from './recent.js';
+import { unsaved } from '../../shared/unsaved.js';
 
 const APP_NAME = 'Presentation Studio';
 
@@ -107,8 +108,25 @@ function renderTabs() {
   }), el('button.icon-btn.tab-add', { 'data-tip': 'New presentation', 'aria-label': t('New presentation'), html: icon('plus', 16), onclick: () => tools.newBlank() }));
 }
 
+// A copy of unsaved work stays in this browser until it is saved or closed
+const keeper = unsaved('slidestudio', {
+  write: async doc => (doc.undoStack.length || doc.restored ? { aspect: doc.aspect, theme: doc.theme, footer: doc.footer, slides: doc.slides, media: [...new Set(doc.slides.flatMap(s => s.objects.filter(o => o.type === 'video').map(o => o.media)))].map(id => [id, getMedia(id)]).filter(m => m[1]).map(([id, m]) => ({ id, name: m.name, blob: m.blob })) } : null), busy: () => !!viewer.editing, extra: doc => doc.format,
+});
+async function openUnsaved(r) {
+  try {
+    for (const m of r.bytes.media) addMedia(m.blob, m.name, m.id);
+    const doc = new DeckDoc(r.name, r.bytes);
+    doc.format = r.extra || 'pptx';
+    doc.dirty = true;
+    doc.restored = true;
+    await keeper.drop(r.id);
+    addDoc(doc);
+  } catch (err) { console.warn(err); toast(t('"{name}" could not be opened. The file may be damaged.', { name: r.name }), { kind: 'error' }); }
+}
+
 function addDoc(doc, { background = false } = {}) {
   state.docs.push(doc);
+  keeper.watch(doc);
   doc.addEventListener('change', () => { if (doc === state.active) renderChrome(); });
   doc.addEventListener('saved', () => renderChrome());
   if (background) renderChrome(); else activate(doc);
@@ -127,6 +145,7 @@ async function closeDoc(doc, { force = false } = {}) {
     if (res === 'save' && !(await save())) return false;
   }
   if (viewer.editing) viewer.endEdit(false);
+  keeper.close(doc);
   const i = state.docs.indexOf(doc);
   state.docs.splice(i, 1);
   if (state.active === doc) { state.active = null; activate(state.docs[Math.min(i, state.docs.length - 1)] || null); }
@@ -1167,7 +1186,8 @@ async function renderStartIfVisible() {
 }
 
 async function renderStart() {
-  recentCache = await recent.list();
+  const [list, lost] = await Promise.all([recent.list(), keeper.list()]);
+  recentCache = list;
   const start = $('#start');
   if (state.active) return;
   const card = (ic, title, desc, fn) => el('button.start-card', { onclick: fn },
@@ -1181,6 +1201,7 @@ async function renderStart() {
     el('div.start-hero',
       el('img', { src: 'icons/icon.svg', width: 54, height: 54, alt: '' }),
       el('div', el('h1', APP_NAME), el('p', t('Slides with themes, charts and a presenter view. Everything happens on your computer; nothing is uploaded.')))),
+    keeper.section(lost, { t, title: 'Unsaved presentations from your last visit', open: openUnsaved, refresh: renderStart, icon: icon('slides', 32), close: icon('close', 12) }),
     el('div.start-drop', { id: 'startDrop' },
       el('div', { html: icon('slides', 34) }),
       el('div.sd-title', t('Drop a PowerPoint or OpenDocument file here')),

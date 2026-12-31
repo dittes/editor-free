@@ -756,4 +756,7 @@ export default {
   "Add or edit a note": "Notiz hinzufügen oder bearbeiten",
   "Add or edit a link": "Link hinzufügen oder bearbeiten",
   "1 sheet": "1 Blatt",
+  "Discard all": "Alle verwerfen",
+  "Unsaved spreadsheets from your last visit": "Nicht gespeicherte Tabellen vom letzten Besuch",
+  "\"{name}\" could not be opened. The file may be damaged.": "\"{name}\" konnte nicht geöffnet werden. Die Datei ist vielleicht beschädigt.",
 };

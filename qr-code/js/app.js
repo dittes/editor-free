@@ -17,6 +17,7 @@ import * as tools from './tools.js';
 import * as ops from './ops.js';
 import { TEMPLATES, SAMPLES, applyTemplateTo } from './templates.js';
 import * as recent from './recent.js';
+import { unsaved } from '../../shared/unsaved.js';
 
 const APP = 'QR Studio';
 await ops.ready();
@@ -90,8 +91,24 @@ function renderTabs() {
   document.body.classList.toggle('multi-tab', state.docs.length > 1);
 }
 
+// A copy of unsaved work stays in this browser until it is saved or closed
+const keeper = unsaved('qrstudio', {
+  write: async doc => (doc.undoStack.length || doc.restored ? doc.data() : null), thumb: doc => { try { return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(ops.sceneToSVG(ops.buildScene(viewer.spec(doc)), { width: 200, id: 'u' }))}`; } catch { return null; } },
+});
+async function openUnsaved(r) {
+  try {
+    const doc = new QrDoc(r.name, r.bytes);
+    doc.savedSnap = null;
+    doc.dirty = true;
+    doc.restored = true;
+    await keeper.drop(r.id);
+    addDoc(doc);
+  } catch (err) { console.warn(err); toast(t('"{name}" could not be opened. The file may be damaged.', { name: r.name }), { kind: 'error' }); }
+}
+
 function addDoc(doc) {
   state.docs.push(doc);
+  keeper.watch(doc);
   doc.addEventListener('change', () => {
     if (doc === state.active) renderChrome();
     scheduleRecentThumb(doc);
@@ -111,6 +128,7 @@ async function closeDoc(doc, { force = false } = {}) {
     if (!res) return false;
     if (res === 'save' && !(await save())) return false;
   }
+  keeper.close(doc);
   const i = state.docs.indexOf(doc);
   state.docs.splice(i, 1);
   if (state.active === doc) activate(state.docs[Math.min(i, state.docs.length - 1)] || null);
@@ -733,7 +751,8 @@ function scheduleRecentThumb(d, delay = 2500) {
 }
 
 async function renderStart() {
-  recentCache = await recent.list();
+  const [list, lost] = await Promise.all([recent.list(), keeper.list()]);
+  recentCache = list;
   const start = $('#start');
   if (state.active) return;
   const card = (ic, title, desc, fn, id) => el('button.start-card', { onclick: fn, dataset: { task: id } },
@@ -747,6 +766,7 @@ async function renderStart() {
     el('div.start-hero',
       el('img', { src: 'icons/icon.svg', width: 54, height: 54, alt: '' }),
       el('div', el('h1', APP), el('p', t('Create, style and scan QR codes. Everything happens on your computer; nothing is uploaded.')))),
+    keeper.section(lost, { t, title: 'Unsaved QR codes from your last visit', open: openUnsaved, refresh: renderStart, icon: icon('qr', 32), close: icon('close', 12) }),
     el('div.start-drop', { id: 'startDrop' },
       el('div', { html: icon('qr', 34) }),
       el('div.sd-title', t('Drop a picture of a QR code here to read and restyle it')),

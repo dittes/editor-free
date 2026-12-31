@@ -10,6 +10,8 @@ import json
 
 LANGS = ["de", "fr", "es", "cs", "pl"]
 S = {
+"Discard all": ("Alle verwerfen", "Tout supprimer", "Descartar todo", "Zahodit vše", "Odrzuć wszystko"),
+"Unsaved diagrams from your last visit": ("Nicht gespeicherte Diagramme vom letzten Besuch", "Diagrammes non enregistrés de votre dernière visite", "Diagramas sin guardar de tu última visita", "Neuložené diagramy z minulé návštěvy", "Niezapisane diagramy z ostatniej wizyty"),
 "Floor plan": ("Grundriss", "Plan d’appartement", "Plano de planta", "Půdorys", "Rzut mieszkania"),
 "Wall": ("Wand", "Mur", "Pared", "Stěna", "Ściana"),
 "Window": ("Fenster", "Fenêtre", "Ventana", "Okno", "Okno"),

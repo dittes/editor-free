@@ -22,6 +22,7 @@ import { LOC, hasLocal, isEnglishStyle, setEnglishStyle } from './locale.js';
 import { noteDialog, linkDialog, follow as followNotes } from './notes.js';
 import { FORMATS, adjustDecimals, render as formatRender } from './format.js';
 import { MAX_ROWS, MAX_COLS, key, colName, rangeAddr, todaySerial, shiftFormula } from './formula.js';
+import { unsaved } from '../../shared/unsaved.js';
 
 const APP_NAME = 'Spreadsheet Studio';
 
@@ -104,8 +105,30 @@ function renderTabs() {
   }), el('button.icon-btn.tab-add', { 'data-tip': 'New workbook', 'data-key': 'Mod+N', 'aria-label': t('New workbook'), html: icon('plus', 16), onclick: () => tools.newBlank() }));
 }
 
+// A copy of unsaved work stays in this browser until it is saved or closed
+let copied = 0, copyTook = 0; // big workbooks take a while to write: copy them less often
+const keeper = unsaved('spreadsheetstudio', {
+  write: async doc => {
+    if (!doc.undoStack.length && !doc.restored) return null;
+    const from = performance.now(), blob = await ops.writeXlsx(doc);
+    copied = performance.now(); copyTook = copied - from;
+    return blob;
+  }, busy: () => !!viewer.editing || performance.now() - copied < copyTook * 40, extra: doc => ({ format: doc.format, csv: doc.csv }),
+});
+async function openUnsaved(r) {
+  try {
+    const doc = new WorkbookDoc(r.name, await ops.readWorkbook(new File([r.bytes], 'copy.xlsx')));
+    doc.format = r.extra?.format || 'xlsx'; doc.csv = r.extra?.csv || null;
+    doc.dirty = true;
+    doc.restored = true;
+    await keeper.drop(r.id);
+    addDoc(doc);
+  } catch (err) { console.warn(err); toast(t('"{name}" could not be opened. The file may be damaged.', { name: r.name }), { kind: 'error' }); }
+}
+
 function addDoc(doc, { background = false } = {}) {
   state.docs.push(doc);
+  keeper.watch(doc);
   doc.addEventListener('change', e => { if (doc === state.active) renderChrome(); if (e.detail?.pivotLocked) lockedNote(); });
   doc.addEventListener('saved', () => renderChrome());
   if (background) renderChrome(); else activate(doc);
@@ -124,6 +147,7 @@ async function closeDoc(doc, { force = false } = {}) {
     if (res === 'save' && !(await save())) return false;
   }
   if (viewer.editing) viewer.cancelEdit();
+  keeper.close(doc);
   const i = state.docs.indexOf(doc);
   state.docs.splice(i, 1);
   if (state.clipboard?.docId === doc.id) state.clipboard = null;
@@ -1333,7 +1357,8 @@ async function renderStartIfVisible() {
 }
 
 async function renderStart() {
-  recentCache = await recent.list();
+  const [list, lost] = await Promise.all([recent.list(), keeper.list()]);
+  recentCache = list;
   const start = $('#start');
   if (state.active) return;
   const card = (ic, title, desc, fn) => el('button.start-card', { onclick: fn },
@@ -1347,6 +1372,7 @@ async function renderStart() {
     el('div.start-hero',
       el('img', { src: 'icons/icon.svg', width: 54, height: 54, alt: '' }),
       el('div', el('h1', APP_NAME), el('p', t('Spreadsheets with formulas, charts and templates. Everything happens on your computer; nothing is uploaded.')))),
+    keeper.section(lost, { t, title: 'Unsaved spreadsheets from your last visit', open: openUnsaved, refresh: renderStart, icon: icon('grid', 32), close: icon('close', 12) }),
     el('div.start-drop', { id: 'startDrop' },
       el('div', { html: icon('grid', 34) }),
       el('div.sd-title', t('Drop an Excel, ODS or CSV file here')),

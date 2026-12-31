@@ -756,4 +756,7 @@ export default {
   "Add or edit a note": "Ajouter ou modifier une note",
   "Add or edit a link": "Ajouter ou modifier un lien",
   "1 sheet": "1 feuille",
+  "Discard all": "Tout supprimer",
+  "Unsaved spreadsheets from your last visit": "Classeurs non enregistrés de votre dernière visite",
+  "\"{name}\" could not be opened. The file may be damaged.": "Impossible d’ouvrir « {name} ». Le fichier est peut-être endommagé.",
 };

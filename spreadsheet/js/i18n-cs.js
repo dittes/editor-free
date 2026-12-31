@@ -756,4 +756,7 @@ export default {
   "Add or edit a note": "Přidat nebo upravit poznámku",
   "Add or edit a link": "Přidat nebo upravit odkaz",
   "1 sheet": "1 list",
+  "Discard all": "Zahodit vše",
+  "Unsaved spreadsheets from your last visit": "Neuložené tabulky z minulé návštěvy",
+  "\"{name}\" could not be opened. The file may be damaged.": "Soubor „{name}“ se nepodařilo otevřít. Možná je poškozený.",
 };

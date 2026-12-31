@@ -510,4 +510,7 @@ export default {
   "Notes in their own window, for a second screen": "Poznámky ve vlastním okně, pro druhou obrazovku",
   "Click the slide for full screen": "Kliknutím na snímek přejdete na celou obrazovku",
   "The browser blocked the window. Allow pop-ups for this site and try again.": "Prohlížeč okno zablokoval. Povolte vyskakovací okna a zkuste to znovu.",
+  "Discard all": "Zahodit vše",
+  "Unsaved presentations from your last visit": "Neuložené prezentace z minulé návštěvy",
+  "\"{name}\" could not be opened. The file may be damaged.": "Soubor „{name}“ se nepodařilo otevřít. Možná je poškozený.",
 };

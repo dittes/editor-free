@@ -2,10 +2,10 @@
 // show up at once) and fall back to the cache when offline. Libraries and
 // fonts are cached the first time they are used.
 
-const CACHE = 'chartstudio-v3';
+const CACHE = 'chartstudio-v4';
 const CORE = [
   '../shared/app.css', '../shared/ui.js', '../shared/i18n.js', '../shared/theme.js', '../shared/recent.js', '../shared/suite.js', '../shared/suite.css', '../shared/export.js', '../shared/open-in.js', '../shared/filetypes.js', '../shared/stats.js',
-  '../shared/entry.js',
+  '../shared/entry.js', '../shared/unsaved.js',
   './', 'index.html', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
   'css/app.css', 'css/chart.css', 'vendor/fonts/Inter-Regular.woff2', 'vendor/fonts/Inter-Bold.woff2',
   'js/app.js', 'js/doc.js', 'js/data.js', 'js/geo.js', 'js/frame.js', 'js/scene.js', 'js/charts.js', 'js/suggest.js', 'js/samples.js', 'js/theme.js',

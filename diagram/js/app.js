@@ -23,6 +23,7 @@ import { loadFonts } from './text.js';
 import { symbolsByName } from './symbols.js';
 import { TEMPLATES } from './templates.js';
 import * as recent from './recent.js';
+import { unsaved } from '../../shared/unsaved.js';
 
 const APP = 'Diagram Studio';
 
@@ -97,8 +98,23 @@ function renderTabs() {
   }), el('button.icon-btn.tab-add', { 'data-tip': 'New diagram', 'data-key': 'Mod+Alt+N', html: icon('plus', 16), onclick: () => newDoc() }));
 }
 
+// A copy of unsaved work stays in this browser until it is saved or closed
+const keeper = unsaved('diagramstudio', {
+  write: async doc => (doc.undoStack.length || doc.restored ? structuredClone({ ...doc.data, assets: doc.assets }) : null),
+});
+async function openUnsaved(r) {
+  try {
+    const doc = new DiagramDoc(r.name, r.bytes);
+    doc.saved = '';
+    doc.restored = true;
+    await keeper.drop(r.id);
+    addDoc(doc);
+  } catch (err) { console.warn(err); toast(t('"{name}" could not be opened. The file may be damaged.', { name: r.name }), { kind: 'error' }); }
+}
+
 function addDoc(doc) {
   state.docs.push(doc);
+  keeper.watch(doc);
   doc.addEventListener('change', e => {
     void e;
     if (doc === state.active) renderChrome();
@@ -119,6 +135,7 @@ async function closeDoc(doc, { force = false } = {}) {
     if (!res) return false;
     if (res === 'save' && !(await save())) return false;
   }
+  keeper.close(doc);
   const i = state.docs.indexOf(doc);
   state.docs.splice(i, 1);
   if (state.active === doc) activate(state.docs[Math.min(i, state.docs.length - 1)] || null);
@@ -1059,7 +1076,8 @@ function scheduleRecentThumb(d, delay = 2500) {
 async function renderStartIfVisible() { recentCache = await recent.list(); if (!state.active) renderStart(); }
 
 async function renderStart() {
-  recentCache = await recent.list();
+  const [list, lost] = await Promise.all([recent.list(), keeper.list()]);
+  recentCache = list;
   if (state.active) return;
   const tpl = id => () => actions.useTemplate(TEMPLATES.find(x => x.id === id), { newTab: true });
   const card = (ic, title, desc, fn, id) => el('button.start-card', { onclick: fn, dataset: { task: id } }, el('span.sc-icon', { html: icon(ic, 26) }), el('span.sc-text', el('strong', t(title)), el('span', t(desc))));
@@ -1068,6 +1086,7 @@ async function renderStart() {
     el('span.recent-x', { 'data-tip': 'Remove from list', html: icon('close', 12), onclick: async e => { e.stopPropagation(); await recent.forget(r.id); renderStart(); } })));
   $('#start').replaceChildren(el('div.start-inner',
     el('div.start-hero', el('img', { src: 'icons/icon.svg', width: 54, height: 54, alt: '' }), el('div', el('h1', APP), el('p', t('Draw flowcharts, mind maps and org charts. Everything happens on your computer; nothing is uploaded.')))),
+    keeper.section(lost, { t, title: 'Unsaved diagrams from your last visit', open: openUnsaved, refresh: renderStart, icon: icon('diagram', 32), close: icon('close', 12) }),
     el('div.start-drop', { id: 'startDrop' }, el('div', { html: icon('open', 34) }), el('div.sd-title', t('Drop a diagram here to edit it')), el('div.sd-sub', t('SVG from Diagram Studio, draw.io, Mermaid, CSV or a text outline')),
       el('div.row.center', el('button.btn.primary.lg', { dataset: { task: 'new' }, onclick: () => newDoc() }, t('New diagram')), el('button.btn.lg', { onclick: openDialog }, t('Open…'))),
       el('div.sd-keys', `${keyLabel('Mod+Alt+N')} · ${keyLabel('Mod+O')}`)),

@@ -10,6 +10,8 @@ import json
 
 LANGS = ["de", "fr", "es", "cs", "pl"]
 S = {
+"Discard all": ("Alle verwerfen", "Tout supprimer", "Descartar todo", "Zahodit vše", "Odrzuć wszystko"),
+"Unsaved QR codes from your last visit": ("Nicht gespeicherte QR-Codes vom letzten Besuch", "QR codes non enregistrés de votre dernière visite", "Códigos QR sin guardar de tu última visita", "Neuložené QR kódy z minulé návštěvy", "Niezapisane kody QR z ostatniej wizyty"),
 # Shell and shared
 "Privacy": ("Datenschutz", "Confidentialité", "Privacidad", "Ochrana soukromí", "Prywatność"),
 "Imprint": ("Impressum", "Mentions légales", "Aviso legal", "Tiráž", "Nota prawna"),

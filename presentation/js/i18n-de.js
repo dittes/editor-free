@@ -510,4 +510,7 @@ export default {
   "Notes in their own window, for a second screen": "Notizen in eigenem Fenster, für einen zweiten Bildschirm",
   "Click the slide for full screen": "Für Vollbild auf die Folie klicken",
   "The browser blocked the window. Allow pop-ups for this site and try again.": "Der Browser hat das Fenster blockiert. Erlaube Pop-ups für diese Seite und versuche es erneut.",
+  "Discard all": "Alle verwerfen",
+  "Unsaved presentations from your last visit": "Nicht gespeicherte Präsentationen vom letzten Besuch",
+  "\"{name}\" could not be opened. The file may be damaged.": "\"{name}\" konnte nicht geöffnet werden. Die Datei ist vielleicht beschädigt.",
 };
