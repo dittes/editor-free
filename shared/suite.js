@@ -148,11 +148,11 @@ const PDF_TEXT = [...PDF, '../shared/vendor/pdf-lib/fontkit.umd.min.js?v=2', '..
 const own = (...files) => files.map(f => `vendor/${f}`);
 const styles = (...families) => own(...families.flatMap(f => ['Regular', 'Bold', 'Italic', 'BoldItalic'].map(s => `fonts/${f}-${s}.ttf`)));
 const LATER = {
-  photo: PDF, drawing: PDF, meme: PDF, video: PDF, animation: PDF, audio: PDF, midi: PDF, music: PDF, logo: PDF, font: PDF,
+  photo: [...PDF, ...own('utif/UTIF.js')], drawing: PDF, meme: PDF, video: PDF, animation: PDF, audio: PDF, midi: PDF, music: PDF, logo: PDF, font: PDF,
   archive: PDF_TEXT, color: PDF_TEXT, text: PDF_TEXT, hex: PDF_TEXT,
   chart: [...PDF, PDF_TEXT[1], ...own('fonts/Inter-Regular.ttf', 'fonts/Inter-Bold.ttf')],
   spreadsheet: own('pdf-lib/pdf-lib.esm.min.js', 'pdf-lib/fontkit.umd.min.js?v=2', 'fonts/Inter-Regular.ttf', 'fonts/Inter-Bold.ttf'),
-  presentation: own('pdf-lib/pdf-lib.esm.min.js', 'pdf-lib/fontkit.umd.min.js?v=2', 'fonts/Inter-Regular.ttf', 'fonts/Inter-Bold.ttf', 'fonts/PlusJakartaSans-Regular.ttf', 'fonts/PlusJakartaSans-Bold.ttf', 'pptxgenjs/pptxgen.bundle.js'),
+  presentation: own('pdf-lib/pdf-lib.esm.min.js', 'pdf-lib/fontkit.umd.min.js?v=2', 'fonts/Inter-Regular.ttf', 'fonts/Inter-Bold.ttf', 'fonts/PlusJakartaSans-Regular.ttf', 'fonts/PlusJakartaSans-Bold.ttf', 'pptxgenjs/pptxgen.bundle.js', 'fflate/fflate.js'),
   invoice: styles('Inter', 'SourceSerif4', 'IBMPlexSans'), resume: styles('Inter', 'SourceSerif4', 'IBMPlexSans'),
   'qr-code': [...PDF, PDF_TEXT[1], ...own('fonts/Inter-Bold.ttf')], 'screen-recorder': PDF,
   ebook: own('fonts/SourceSerif4-Regular.ttf', 'fonts/SourceSerif4-Bold.ttf', 'fonts/SourceSerif4-Italic.ttf'),

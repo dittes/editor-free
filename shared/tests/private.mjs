@@ -12,7 +12,7 @@ import { deflateSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 const require = createRequire(import.meta.url);
 let pw; try { pw = require('playwright'); } catch { pw = require('/opt/node22/lib/node_modules/playwright'); }
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const ROOT = path.resolve(process.env.SITE || path.join(path.dirname(fileURLToPath(import.meta.url)), '../..'));   // SITE=folder tests the published form made by _src/speed.mjs
 const all = fs.readdirSync(ROOT).filter(d => fs.existsSync(path.join(ROOT, d, 'sw.js')));
 const apps = process.argv[2] ? process.argv[2].split(',') : all;
 
