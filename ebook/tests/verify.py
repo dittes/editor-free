@@ -80,6 +80,22 @@ for archive in sorted(out.glob("*.zip")):
 for picture in sorted(out.glob("desktop-*.jpg")):
     check(f"{picture.name}: is a JPEG", picture.read_bytes()[:3] == b"\xff\xd8\xff")
 
+for doc in sorted(out.glob("*.docx")):
+    with zipfile.ZipFile(doc) as z:
+        W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+        parts = {n: ET.fromstring(z.read(n)) for n in z.namelist() if n.endswith((".xml", ".rels"))}
+        body = parts["word/document.xml"]
+        used = {n.get(W + "val") for n in body.iter(W + "pStyle")}
+        known = {n.get(W + "styleId") for n in parts["word/styles.xml"].iter(W + "style")}
+        marks = [n.get(W + "name") for n in body.iter(W + "bookmarkStart")]
+        targets = {n.get(W + "anchor") for n in body.iter(W + "hyperlink")} - {None}
+        rel = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}"
+        ids = {n.get("Id") for n in parts["word/_rels/document.xml.rels"]}
+        refs = {v for n in body.iter() for k, v in n.attrib.items() if k.startswith(rel)}
+        check(f"{doc.name}: headings use Word's styles", "Heading1" in used and used <= known, str(used - known))
+        check(f"{doc.name}: links and contents lead somewhere", targets <= set(marks) and len(marks) == len(set(marks)), str(targets - set(marks)))
+        check(f"{doc.name}: pictures and web links are there", refs <= ids and not any(c.tag == W + "tc" and (len(c) < 2 or c[-1].tag != W + "p") for c in body.iter()), str(refs - ids))
+
 try:
     from pypdf import PdfReader
 except ImportError:

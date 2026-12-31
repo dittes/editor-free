@@ -36,7 +36,7 @@ export function check(data, { taken = false, missing = [] } = {}) {
   if (!seller.street.trim() || !seller.city.trim() || !seller.zip.trim()) err('law', 'seller.street', 'Your address is incomplete.');
   if (!buyer.name.trim()) law('law', 'buyer.name', 'The customer’s name is missing.');
   else if (!buyer.city.trim() || !buyer.zip.trim()) law('law', 'buyer.city', 'The customer’s address is incomplete.');
-  if (!m.number.trim()) law('law', 'meta.number', 'The number is missing.');
+  if (data.kind === 'reminder') { if (!m.refNo.trim()) err('law', 'meta.refNo', 'The number of the unpaid invoice is missing.'); } else if (!m.number.trim()) law('law', 'meta.number', 'The number is missing.');
   else if (taken) warn('law', 'meta.number', 'You have already used this number for another document.');
   if (!dateOk(m.date)) err('law', 'meta.date', 'The date is missing.');
   if (!data.items.length) err('law', 'items', 'There are no items yet.');
@@ -47,6 +47,12 @@ export function check(data, { taken = false, missing = [] } = {}) {
   });
   if (s.net < 0) err('en', 'discount.value', 'The discount is higher than the total.');
   if (missing.length) warn('law', 'design', 'These letters cannot be printed: {list}', { list: missing.slice(0, 12).join(' ') });
+  if (data.kind === 'reminder') {
+    if (!dateOk(m.due)) warn('law', 'meta.due', 'There is no due date.');
+    if (pay.means === 'transfer' && !pay.iban.trim()) warn('en', 'pay.iban', 'There is no IBAN to pay to.');
+    else if (pay.iban.trim() && !ibanOk(pay.iban)) err('en', 'pay.iban', 'The IBAN is not valid.');
+    return out;
+  }
   if (quote) return out;
 
   if (!seller.vatId.trim() && !seller.taxNo.trim()) err('law', 'seller.taxNo', 'Your tax number or VAT ID is missing.');

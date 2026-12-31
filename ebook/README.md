@@ -1,11 +1,11 @@
 # E-book Studio
 
 Free EPUB editor and e-book maker at [editor-free.com/ebook/](https://editor-free.com/ebook/).
-Runs entirely in the browser: nothing is uploaded, no account, works offline (service worker `ebookstudio-v2`).
+Runs entirely in the browser: nothing is uploaded, no account, works offline (service worker `ebookstudio-v8`).
 
 ## Features
 - Write a new book from a template (novel, non-fiction, poetry, empty) or open an existing EPUB 2 or EPUB 3 file.
-- Import manuscripts: Word (.docx, with headings, lists, tables, pictures and footnotes), Markdown, HTML and plain text;
+- Import manuscripts: Word (.docx) and OpenDocument (.odt, with headings, lists, tables, pictures and footnotes), Markdown, HTML and plain text;
   several files at once, as a new book or into the open one. Chapters are split at headings or page breaks.
 - Write view with paragraph styles, footnotes, pictures, tables, links and scene breaks; code view with a live XHTML
   check; reading preview on an e-reader, phone or tablet in white, sepia or dark.
@@ -15,7 +15,7 @@ Runs entirely in the browser: nothing is uploaded, no account, works offline (se
 - Six book designs, own fonts and own CSS. A book that comes with its own styles keeps them until you choose a design.
 - Details: title, people and roles, series, ISBN check, publisher, keywords, reading direction.
 - Book check: broken links, missing pictures and descriptions, invalid markup. Accessibility metadata is written on save.
-- Export EPUB, PDF through the print dialog, one HTML file, Markdown (ZIP when there are pictures), text, cover JPG.
+- Export EPUB, Word (.docx with styles, contents, footnotes, tables and pictures; `js/docx.js`), PDF through the print dialog, one HTML file, Markdown (ZIP when there are pictures), text, cover JPG.
 - Undo/redo, drafts that survive a closed window, recent files, 6 languages, light/dark, phone layout under 760 px.
 
 Books protected by DRM are refused. Kindle files (.azw, .mobi) cannot be opened.

@@ -2,6 +2,7 @@
 // Left sidebar: page thumbnails (reorder, multi-select, page actions),
 // bookmarks, comments list and search.
 
+import { matchesIn } from './rich.js';
 import { state, emit, on, select } from './store.js';
 import { el, showMenu, toast } from './ui.js';
 import { icon } from './icons.js';
@@ -415,6 +416,19 @@ export class Sidebar {
       el('button.btn.sm', { onclick: () => this.markAll('redact') }, t('Redact all')),
     );
     this.searchActions = actionsRow;
+    const swap = el('input.input', { placeholder: t('Replace with'), 'aria-label': t('Replace with'), spellcheck: false });
+    const replace = async all => {
+      const { results, index } = this.search;
+      if (!results.length) return;
+      replaceRow.querySelectorAll('button').forEach(b => { b.disabled = true; });
+      try { await this.actions.replaceResults(all ? results : [results[Math.max(0, index)]], swap.value); } finally { replaceRow.querySelectorAll('button').forEach(b => { b.disabled = false; }); }
+      await this.runSearch(all ? 0 : index);
+    };
+    const replaceRow = el('div.search-replace', swap, el('div.row',
+      el('button.btn.sm', { onclick: () => replace(false) }, t('Replace')),
+      el('button.btn.sm', { onclick: () => replace(true) }, t('Replace all'))));
+    swap.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); replace(false); } });
+    this.replaceRow = replaceRow;
     input.addEventListener('input', () => { this.search.query = input.value; this.runSearchDebounced(); });
     input.addEventListener('keydown', e => {
       if (e.key === 'Enter') { e.preventDefault(); this.step(e.shiftKey ? -1 : 1); }
@@ -423,10 +437,11 @@ export class Sidebar {
     this.views.search.append(
       el('div.search-box', input, el('div.search-nav', count, prev, next)),
       el('div.search-opts', opt('Match case', 'matchCase'), opt('Whole words', 'wholeWord')),
+      replaceRow,
       actionsRow,
       this.resultsEl,
     );
-    actionsRow.hidden = true;
+    actionsRow.hidden = true; replaceRow.hidden = true;
   }
 
   focusSearch(text) {
@@ -447,14 +462,17 @@ export class Sidebar {
     this.searchTimer = setTimeout(() => this.runSearch(), 180);
   }
 
-  async runSearch() {
+  searchRegExp() {
+    const esc = this.search.query.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
+    return new RegExp(this.search.wholeWord ? `(?<![\\p{L}\\p{N}])${esc}(?![\\p{L}\\p{N}])` : esc, (this.search.matchCase ? 'g' : 'gi') + 'u');
+  }
+
+  async runSearch(at = 0) {
     const doc = this.doc;
     const q = this.search.query.trim();
     const token = (this.searchToken = Symbol());
-    if (!doc || !q) { this.clearSearch(); this.searchActions.hidden = true; return; }
-    const flags = this.search.matchCase ? 'g' : 'gi';
-    const esc = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
-    const re = new RegExp(this.search.wholeWord ? `(?<![\\p{L}\\p{N}])${esc}(?![\\p{L}\\p{N}])` : esc, flags + 'u');
+    if (!doc || !q) { this.clearSearch(); this.searchActions.hidden = this.replaceRow.hidden = true; return; }
+    const re = this.searchRegExp();
     const results = [];
     const hits = new Map();
     this.resultsEl.replaceChildren(el('div.muted.pad', t('Searching…')));
@@ -476,20 +494,34 @@ export class Sidebar {
           if (end <= s || start >= e || !it.horizontal) continue;
           const a = Math.max(s, start) - start, b = Math.min(e, end) - start;
           const len = it.str.length || 1;
-          rects.push({ x: (it.x + it.w * a / len) / info.W, y: it.top / info.H, w: (it.w * (b - a) / len) / info.W, h: (it.size * 1.18) / info.H });
+          rects.push({ x: (it.x + it.w * a / len) / info.W, y: (it.base - it.size * 0.93) / info.H, w: (it.w * (b - a) / len) / info.W, h: (it.size * 1.18) / info.H });
         }
         if (!rects.length) continue;
+        // Text that was edited is found in its new form below
+        const mid = { x: rects[0].x + rects[0].w / 2, y: rects[0].y + rects[0].h / 2 };
+        if (page.objects.some(o => o.source === 'text' && (o.cut || [o.cover]).some(c => c && mid.x >= c.x && mid.x <= c.x + c.w && mid.y >= c.y - rects[0].h && mid.y <= c.y + c.h))) continue;
         const r = { page, index: i, rects, snippet: [text.slice(Math.max(0, s - 30), s), m[0], text.slice(e, e + 40)] };
         results.push(r);
         const list = hits.get(page.id) || [];
         list.push(...rects.map(x => Object.assign(x, { result: r })));
         hits.set(page.id, list);
       }
+      for (const o of page.objects) {
+        if (o.type !== 'text' || !o.text) continue;
+        for (const at of matchesIn(o.text, re)) {
+          const rects = [{ x: o.x, y: o.y, w: o.w, h: o.h }], plain = (a, b) => o.text.slice(a, b).replace(/\u00ad/g, '');
+          const r = { page, index: i, rects, obj: o, at, snippet: [plain(Math.max(0, at[0] - 30), at[0]), plain(...at), plain(at[1], at[1] + 40)] };
+          results.push(r);
+          const list = hits.get(page.id) || [];
+          list.push(...rects.map(x => Object.assign(x, { result: r })));
+          hits.set(page.id, list);
+        }
+      }
     }
     this.search.results = results;
-    this.search.index = results.length ? 0 : -1;
-    this.searchCount.textContent = results.length ? `1 / ${results.length}` : t('No results');
-    this.searchActions.hidden = !results.length;
+    this.search.index = Math.min(at, results.length - 1);
+    this.searchCount.textContent = results.length ? `${this.search.index + 1} / ${results.length}` : t('No results');
+    this.searchActions.hidden = this.replaceRow.hidden = !results.length;
     this.hitMap = hits;
     this.renderResults();
     this.focusResult(false);

@@ -18,3 +18,17 @@
 .pt-pic { display: grid; place-items: center; height: 168px; margin-bottom: 6px; border-radius: 6px; background: var(--hover); overflow: hidden; }
 .pt-pic canvas { max-width: calc(100% - 14px); max-height: 154px; background: #fff; box-shadow: 0 1px 5px rgba(0, 0, 0, .18); }
 .mobile .pt-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+/* Work that was not saved when the window closed */
+.start-lost { margin-top: 16px; padding: 14px 16px 16px; border: 1px solid color-mix(in srgb, var(--border-soft) 50%, var(--accent)); border-radius: 12px; background: var(--accent-soft); }
+.start-lost .start-h { margin-bottom: 2px; }
+.start-lost .field-hint { margin: 0 0 10px; color: var(--text-2); }
+.start-lost .recent-thumb { height: 56px; margin-bottom: 4px; }
+
+.search-replace { display: flex; flex-direction: column; gap: 6px; padding: 4px 10px; }
+.search-replace[hidden] { display: none; }
+
+.obj.t-field.f-radio { border-radius: 50%; justify-content: center; }
+.radio-dot { width: 45%; height: 45%; border-radius: 50%; background: var(--accent); }
+.obj.t-field.f-select { justify-content: space-between; }
+.field-caret { color: var(--accent); display: grid; }

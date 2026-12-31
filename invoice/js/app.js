@@ -9,7 +9,7 @@ import { t, LANG, LANGUAGES, setLang } from './i18n.js';
 import { registerExport, pdfPrintItems } from '../../shared/export.js';
 import { registerEntry } from '../../shared/entry.js';
 import { getTheme, setTheme, onThemeChange } from '../../shared/theme.js';
-import { InvoiceDoc, blankData, newItem, uid, taxNote } from './doc.js';
+import { InvoiceDoc, blankData, newItem, uid, taxNote, hasEinvoice, introKey, reminderData } from './doc.js';
 import { Viewer, prepareLayout, pageSvg } from './viewer.js';
 import { Sidebar, findings } from './sidebar.js';
 import { Inspector } from './inspector.js';
@@ -21,8 +21,10 @@ import { readLogo, buildPdf } from './ops.js';
 import { toCii, toUbl } from './einvoice.js';
 import { check, blockers } from './check.js';
 import { openAny } from './eimport.js';
-import { words, money, today, addDays } from './labels.js';
+import { word, words, money, today, addDays } from './labels.js';
 import * as contacts from './contacts.js';
+import * as ledger from './ledger.js';
+import { overviewDialog, openLine } from './overview.js';
 import * as recent from './recent.js';
 
 const APP = 'Invoice Studio';
@@ -61,7 +63,7 @@ function closeSheets() {
 
 // ─── Documents & tabs ─────────────────────────────────────────────────────────
 
-const KIND_ICON = { invoice: 'invoice', quote: 'quote', credit: 'credit' };
+const KIND_ICON = { invoice: 'invoice', quote: 'quote', credit: 'credit', reminder: 'mail' };
 
 function activate(doc) {
   if (state.active === doc && doc) return renderChrome();
@@ -206,10 +208,54 @@ function derive(kind) {
   return doc;
 }
 
+// ─── Overview and payment reminders ───────────────────────────────────────────
+
+function openOverview() {
+  settle();
+  return overviewDialog({
+    open: openEntry, create: () => newDoc('invoice'),
+    invoice: async e => { if (await openEntry(e)) derive('invoice'); },
+    remind: async e => { const d = await ledger.documentOf(e.id); remind(e, d); },
+    saveText: (text, name) => saveBytesAs(new TextEncoder().encode(text), name, 'csv'),
+  }).then(() => { if (!state.active) renderStart(); });
+}
+
+/** Opens a document of the overview: the open tab, or the copy stored with the entry. */
+async function openEntry(e) {
+  const open = state.docs.find(d => d.data.docId === e.id);
+  if (open) { activate(open); return open; }
+  const data = await ledger.documentOf(e.id);
+  if (!data) { toast(t('This file is no longer available. Open it again from your computer.'), { kind: 'warn' }); return null; }
+  return addDoc(new InvoiceDoc(data));
+}
+
+/** A payment reminder for an entry of the overview; data is the invoice itself, when it is known. */
+function remind(e, data = null) {
+  settle();
+  const co = contacts.company(), lang = data?.lang || prefs('docLang') || LANG;
+  const seller = data ? { party: data.seller, logo: data.logo, pay: data.pay, style: data.style } : co;
+  const doc = new InvoiceDoc(reminderData({ claims: [{ no: e.no, date: e.date, due: e.due, cents: e.open }], buyer: data?.buyer || { name: e.buyer }, currency: e.currency, lang, seller, claim: e.id, level: Math.min(3, e.reminders.length + 1) }));
+  if (data?.text.outro) doc.data.text.outro = data.text.outro;
+  if (data?.origin) doc.data.origin = { ...data.origin, notes: [], derived: true };
+  addDoc(doc);
+  doc.savedSnap = ''; doc.emitChange({});
+  toast(t('Payment reminder created'), { kind: 'success' });
+  return doc;
+}
+/** A reminder for the invoice you are looking at, whether or not it is in the overview. */
+function remindActive() {
+  const doc = state.active;
+  if (doc?.kind !== 'invoice') return null;
+  settle();
+  const known = ledger.overview().find(x => x.id === doc.data.docId), m = doc.data.meta;
+  if (known && !known.open) { toast(t('This invoice is settled. Nothing is open.')); return null; }
+  return remind({ id: doc.data.docId, no: m.number, date: m.date, due: m.due, currency: doc.data.currency, open: known?.open ?? doc.totals().due, reminders: known?.reminders || [] }, doc.data);
+}
+
 async function openBytes(bytes, name, { handle = null, recentId = null } = {}) {
   try {
     const res = await openAny(bytes);
-    if (res.book) { loadBookData(res.book); return null; }
+    if (res.book) { await loadBookData(res.book); if (!state.active) renderStart(); return null; }
     const isPdf = bytes[0] === 0x25 || /\.pdf$/i.test(name);
     if (!res.exact) res.data.origin = { type: 'import', name, notes: res.notes };
     const doc = new InvoiceDoc(res.data, recentId ? { name } : { name: name.replace(/\.(pdf|xml|json)$/i, ''), handle: res.exact && isPdf ? handle : null });
@@ -291,11 +337,14 @@ async function saveAs() {
   return true;
 }
 
-function done(doc) { contacts.trackNumber(doc, { sent: true }); doc.markSaved(); }
+/** The document left the app: its number is used and it belongs in the overview. */
+function sent(doc) { contacts.trackNumber(doc, { sent: true }); ledger.record(doc); }
+function done(doc) { sent(doc); doc.markSaved(); }
 
 const TYPES = {
   pdf: { description: 'PDF', accept: { 'application/pdf': ['.pdf'] }, mime: 'application/pdf' },
   xml: { description: 'XML', accept: { 'application/xml': ['.xml'] }, mime: 'application/xml' },
+  csv: { description: 'CSV', accept: { 'text/csv': ['.csv'] }, mime: 'text/csv' },
   json: { description: 'JSON', accept: { 'application/json': ['.json'] }, mime: 'application/json' },
 };
 
@@ -327,7 +376,7 @@ async function exportAs(format = null) {
   const res = await exportDialog(doc, { saveBytes: saveBytesAs, goTo: actions.goTo, format });
   if (!res) return;
   // Only a PDF with its editable data can be opened again without losing anything
-  if (res.fmt !== 'xrechnung' && res.source) { if (res.handle && !doc.fileHandle) doc.fileHandle = res.handle; done(doc); } else contacts.trackNumber(doc, { sent: true });
+  if (res.fmt !== 'xrechnung' && res.source) { if (res.handle && !doc.fileHandle) doc.fileHandle = res.handle; done(doc); } else sent(doc);
 }
 
 async function printDoc() {
@@ -335,7 +384,7 @@ async function printDoc() {
   if (!doc) return;
   viewer.finishEditing();
   const { bytes } = await withBusy('Saving…', () => output(doc, 'pdf', { source: false }));
-  contacts.trackNumber(doc, { sent: true });
+  sent(doc);
   const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
   const frame = el('iframe', { style: { position: 'fixed', right: '0', bottom: '0', width: '1px', height: '1px', border: '0', opacity: '0' }, src: url });
   document.body.append(frame);
@@ -351,7 +400,7 @@ const D = () => state.active;
 
 /** Texts written by the app follow the language of the document. */
 function translateIntro(d, to) {
-  const k = `intro_${d.kind}`;
+  const k = introKey(d);
   if (Object.values(words[k]).includes(d.text.intro)) d.text.intro = words[k][to];
 }
 
@@ -373,6 +422,12 @@ Object.assign(actions, {
       if (kind === 'quote' && !d.meta.valid) d.meta.valid = addDays(d.meta.date || today(), 30);
     });
   },
+  /** How urgent a payment reminder is, 1 to 3. */
+  setLevel(level) {
+    D()?.change('Change type', d => { const own = !Object.values(words[introKey(d)]).includes(d.text.intro); d.level = level; if (!own) d.text.intro = words[introKey(d)][d.lang]; });
+  },
+  addFee() { actions.addItem(null, { name: word(D().data.lang, 'fee'), vat: 0 }); viewer.editAfterRender(`item.${state.selection.item}.price`); },
+  overview: () => openOverview(),
   /** The number the next new document of this kind will get. */
   nextNumber: kind => contacts.suggestNumber(kind, D()?.data.lang || LANG, state.docs),
   async editNumbers() { settle(); if (await numbersDialog({ lang: D()?.data.lang || LANG, openDocs: state.docs, kind: D()?.kind })) { toast(t('Numbers saved'), { kind: 'success' }); inspector.render(); } },
@@ -433,14 +488,14 @@ Object.assign(actions, {
     const r = anchor.getBoundingClientRect(), list = contacts.customers();
     showMenu(list.length ? list.slice(0, 40).map(c => ({ label: `${c.name}${c.city ? `, ${c.city}` : ''}`, raw: true, action: () => actions.useCustomer(c) })) : [{ label: 'No saved customers yet', disabled: true }], r.left, r.bottom + 4);
   },
-  saveBook() { return saveBytesAs(new TextEncoder().encode(JSON.stringify(contacts.exportBook(), null, 1)), `Invoice Studio ${today()}.json`, 'json'); },
+  async saveBook() { return saveBytesAs(new TextEncoder().encode(JSON.stringify({ ...contacts.exportBook(), ...(await ledger.exportLedger()) }, null, 1)), `Invoice Studio ${today()}.json`, 'json'); },
   async loadBook() {
     const [f] = await pickFiles({ accept: '.json,application/json' });
     if (f) await openBytes(new Uint8Array(await f.arrayBuffer()), f.name);
   },
 });
 
-function loadBookData(b) { contacts.importBook(b); emit('book'); toast(t('Customers and products loaded'), { kind: 'success' }); }
+async function loadBookData(b) { contacts.importBook(b); await ledger.importLedger(b); emit('book'); toast(t('Customers and products loaded'), { kind: 'success' }); }
 
 async function setLogo(file) {
   const doc = D(); if (!doc) return;
@@ -509,11 +564,12 @@ function menus() {
     ['File', [
       ...newItems(),
       { label: 'Open…', icon: 'open', key: 'Mod+O', action: openDialog },
+      { label: 'Open and paid invoices…', icon: 'list', action: openOverview },
       { label: 'Open recent', submenu: recentCache.slice(0, 10).map(r => ({ label: r.name, raw: true, icon: 'fileText', action: () => openRecent(r) })), disabled: !recentCache.length },
       '-',
       { label: 'Save', icon: 'save', key: 'Mod+S', action: save, disabled: noDoc },
       { label: 'Save as…', key: 'Mod+Shift+S', action: saveAs, disabled: noDoc },
-      { label: 'Export e-invoice', icon: 'download', disabled: () => !doc || kind === 'quote', submenu: exportItems() },
+      { label: 'Export e-invoice', icon: 'download', disabled: () => !doc || !hasEinvoice(kind), submenu: exportItems() },
       '-',
       ...pdfPrintItems(),
       '-',
@@ -548,9 +604,10 @@ function menus() {
     ['Document', [
       { label: 'Create invoice from this quote', icon: 'invoice', action: () => derive('invoice'), disabled: kind !== 'quote' },
       { label: 'Create credit note for this invoice', icon: 'credit', action: () => derive('credit'), disabled: kind !== 'invoice' },
-      { label: 'Duplicate with a new number', icon: 'duplicate', action: () => derive(kind), disabled: noDoc },
+      { label: 'Write a payment reminder', icon: 'mail', action: remindActive, disabled: kind !== 'invoice' },
+      { label: 'Duplicate with a new number', icon: 'duplicate', action: () => derive(kind), disabled: () => !doc || kind === 'reminder' },
       '-',
-      { label: 'E-invoice', icon: 'code', action: () => actions.goTo({ sec: 'einv' }), disabled: () => !doc || kind === 'quote' },
+      { label: 'E-invoice', icon: 'code', action: () => actions.goTo({ sec: 'einv' }), disabled: () => !doc || !hasEinvoice(kind) },
       { label: 'Invoice numbers…', icon: 'hash', action: actions.editNumbers },
       '-',
       { label: 'Customer', icon: 'user', action: () => actions.goTo({ sec: 'buyer', bind: 'buyer.name' }), disabled: noDoc },
@@ -618,6 +675,7 @@ const TOOLBAR = [
   '|m',
   { id: 'new', icon: 'filePlus', tip: 'New document', menu: newItems, always: true },
   { id: 'open', icon: 'open', tip: 'Open', key: 'Mod+O', run: openDialog, always: true },
+  { id: 'overview', icon: 'list', tip: 'Open and paid invoices', run: openOverview, always: true },
   { id: 'save', icon: 'save', tip: 'Save', key: 'Mod+S', run: save },
   { id: 'print', icon: 'print', tip: 'Print', key: 'Mod+P', run: printDoc },
   '|',
@@ -670,7 +728,7 @@ function updateToolbar() {
   for (const b of document.querySelectorAll('#toolbar .tb-btn')) {
     const id = b.dataset.id;
     b.disabled = !doc && !TOOLBAR.find(x => x.id === id)?.always;
-    if (id === 'einvoice' && doc?.kind === 'quote') b.disabled = true;
+    if (id === 'einvoice' && doc && !hasEinvoice(doc.kind)) b.disabled = true;
     if (id === 'undo') b.disabled = !doc?.canUndo;
     if (id === 'redo') b.disabled = !doc?.canRedo;
     if (id === 'preview') b.classList.toggle('on', viewer.preview);
@@ -881,6 +939,7 @@ async function renderStart() {
     el('div.recent-thumb', r.thumb ? el('img', { src: r.thumb, alt: '' }) : el('span', { html: icon('fileText', 32) })),
     el('div.recent-name', r.name), el('div.recent-meta', new Date(r.date).toLocaleDateString(LANG)),
     el('span.recent-x', { 'data-tip': 'Remove from list', html: icon('close', 12), onclick: async e => { e.stopPropagation(); await recent.forget(r.id); freeNumbers([r]); renderStart(); } })));
+  const due = openLine();
   start.replaceChildren(el('div.start-inner',
     el('div.start-hero', el('img', { src: 'icons/icon.svg', width: 54, height: 54, alt: '' }),
       el('div', el('h1', APP), el('p', t('Write invoices and quotes with your logo and send them as PDF or e-invoice. Everything happens on your computer; nothing is uploaded.')))),
@@ -893,9 +952,10 @@ async function renderStart() {
       card('preview', 'Read an e-invoice', 'Show XRechnung and ZUGFeRD files as a page', openDialog),
       card('fileText', 'E-invoice (ZUGFeRD)', 'PDF with the e-invoice inside, for companies', () => newDoc('invoice', 'zugferd')),
       card('code', 'E-invoice (XRechnung)', 'For public authorities in Germany', () => newDoc('invoice', 'xrechnung')),
-      card('template', 'Example invoice', 'See what a finished invoice looks like', () => create({ sample: true })),
+      card('list', 'Open and paid invoices', 'See who still has to pay and write reminders', openOverview),
       card('info', 'About e-invoices', 'What they are and who has to send them', showEinvoiceHelp)),
     el('p.start-privacy', el('span', { html: icon('shield', 14) }), t('Offline · private: your invoices never leave this computer. No account, no upload.')),
+    due ? el('button.start-due', { type: 'button', onclick: openOverview }, el('span', { html: icon('invoice', 18) }), el('strong', due.text), due.late ? el('span.late', due.late) : null, el('div.grow'), el('span', t('Show'))) : null,
     recentEls.length ? el('div.start-recent', el('div.start-h', el('span', t('Recent documents')), el('div.grow'), el('button.link-btn', { onclick: async () => { const all = await recent.list(); await recent.clear(); freeNumbers(all); renderStart(); } }, t('Clear list'))), el('div.recent-grid', ...recentEls)) : null));
 }
 
@@ -968,7 +1028,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:' && !navigator.
 
 function exportItems() {
   // The plain PDF is in the same menu as "Save as PDF"; a quote has no e-invoice
-  if (state.active?.kind === 'quote') return [];
+  if (state.active && !hasEinvoice(state.active.kind)) return [];
   return [
     { label: 'E-invoice (ZUGFeRD, PDF)…', icon: 'invoice', action: () => exportAs('zugferd') },
     { label: 'E-invoice (XRechnung, XML)…', icon: 'code', action: () => exportAs('xrechnung') },
@@ -997,7 +1057,7 @@ registerEntry({
 });
 
 // For debugging and tests
-window.invoiceStudio = { state, viewer, sidebar, inspector, actions, contacts, openBytes, openFiles, save, exportAs, create, derive, closeDoc, addDoc, InvoiceDoc, sampleData, blankData, prepareLayout, buildPdf, output, toCii, toUbl, check, blockers, findings, undo, redo, menus, taxNote };
+window.invoiceStudio = { state, viewer, sidebar, inspector, actions, contacts, openBytes, openFiles, save, exportAs, create, derive, closeDoc, addDoc, InvoiceDoc, sampleData, blankData, ledger, openOverview, remind, remindActive, prepareLayout, buildPdf, output, toCii, toUbl, check, blockers, findings, undo, redo, menus, taxNote };
 
 // The window itself never scrolls; focus moving into off-screen helpers must not shift the app.
 document.addEventListener('scroll', () => { for (const n of [document.documentElement, document.body]) if (n.scrollTop || n.scrollLeft) { n.scrollTop = 0; n.scrollLeft = 0; } }, true);

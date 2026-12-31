@@ -11,6 +11,7 @@ import { prepareLayout, pageSvg, lettersMissing } from './viewer.js';
 import { check, blockers } from './check.js';
 import { customers, products, forget, numberTaken } from './contacts.js';
 import { price } from './labels.js';
+import { ALL_KINDS, hasEinvoice } from './doc.js';
 
 export const findings = doc => check(doc.data, { taken: numberTaken(doc), missing: lettersMissing(doc.data) });
 
@@ -49,14 +50,14 @@ export class Sidebar {
   // ─── Check ──────────────────────────────────────────────────────────
 
   renderCheck() {
-    const doc = this.doc, list = findings(doc), quote = doc.kind === 'quote';
+    const doc = this.doc, list = findings(doc), quote = !hasEinvoice(doc.kind);
     const row = i => el(`button.chk-item.${i.level}`, { type: 'button', onclick: () => this.actions.goTo(i) }, el('span.chk-ic', { html: icon(i.level === 'error' ? 'failCircle' : 'warnTri', 16) }), el('span', t(i.text, i.params)), el('span.chk-go', { html: icon('chevronRight', 13) }));
     const group = (title, help, items) => (items.length ? el('div.chk-group', el('h3', t(title)), help ? el('p.side-note', t(help)) : null, ...items.map(row)) : null);
     const law = list.filter(i => i.scope === 'law'), en = list.filter(i => i.scope === 'en'), xr = list.filter(i => i.scope === 'xr');
     const status = (name, target, sub) => { const n = blockers(list, target).length; return el(`div.chk-fmt${n ? '' : '.ok'}`, el('span', { html: icon(n ? 'warnTri' : 'okCircle', 18) }), el('div', el('strong', name), el('span', n ? t(n === 1 ? '1 detail missing' : '{n} details missing', { n }) : t(sub)))); };
     const errors = law.filter(i => i.level === 'error').length;
     this.views.check.replaceChildren(...[
-      quote ? el(`div.chk-fmt${errors ? '' : '.ok'}`, el('span', { html: icon(errors ? 'warnTri' : 'okCircle', 18) }), el('div', el('strong', t('Quote')), el('span', errors ? t(errors === 1 ? '1 detail missing' : '{n} details missing', { n: errors }) : t('Complete'))))
+      quote ? el(`div.chk-fmt${errors ? '' : '.ok'}`, el('span', { html: icon(errors ? 'warnTri' : 'okCircle', 18) }), el('div', el('strong', t(ALL_KINDS[doc.kind])), el('span', errors ? t(errors === 1 ? '1 detail missing' : '{n} details missing', { n: errors }) : t('Complete'))))
         : el('div.chk-fmts', status('ZUGFeRD', 'zugferd', 'Ready to export'), status('XRechnung', 'xrechnung', 'Ready to export')),
       group(quote ? 'To complete' : 'Needed on every invoice', null, law),
       group('For e-invoices', null, en),

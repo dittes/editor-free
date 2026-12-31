@@ -234,7 +234,7 @@ if (sections.includes('desktop')) for (const theme of ['light', 'dark']) {
 
   // Exports
   await page.keyboard.press('Control+e'); await S.dialog(); await S.shot(`${tag}-export`); await page.keyboard.press('Escape'); await S.noDialog();
-  for (const [f, ext] of [['html', 'html'], ['md', 'zip'], ['txt', 'txt'], ['cover', 'jpg']]) await S.save(() => S.q(k => { void window.ebookStudio.tools.exportAs(k); }, f), `${tag}.${ext}`);
+  for (const [f, ext] of [['html', 'html'], ['md', 'zip'], ['txt', 'txt'], ['cover', 'jpg'], ['docx', 'docx']]) await S.save(() => S.q(k => { void window.ebookStudio.tools.exportAs(k); }, f), `${tag}.${ext}`);
   const [file, name] = await S.save(() => page.keyboard.press('Control+s'), `${tag}.epub`);
   c('saved under the book title', name === 'The Lighthouse.epub', name);
   await page.waitForTimeout(200);
@@ -282,12 +282,28 @@ if (sections.includes('import')) {
   c('word: table', /<td>[\s\S]*Ada/.test(h), h);
   await S.shot('import-word');
   await S.save(() => page.keyboard.press('Control+s'), 'word.epub');
+  // Out as a Word file and in again: nothing gets lost
+  const again = await S.q(async () => {
+    const { readDocx } = await import('./js/importers.js'), { docxFile } = await import('./js/docx.js'), { unzipSync, strFromU8 } = await import('./vendor/fflate/fflate.js');
+    const data = (await docxFile(window.ebookStudio.state.active, 'x')).data, z = unzipSync(data), r = await readDocx(data);
+    return { html: JSON.stringify(r), xml: strFromU8(z['word/document.xml']), notes: strFromU8(z['word/footnotes.xml']), files: Object.keys(z) };
+  });
+  c('Word file: text, formatting, table and lists', ['Chapter One', 'stormy', 'First', 'Nested', 'Ada', 'The end.'].every(w => again.html.includes(w)) && (again.xml.match(/<w:numPr>/g) || []).length === 3 && /<w:tbl>/.test(again.xml) && /"Heading1"/.test(again.xml), again.html.slice(0, 1500));
+  c('Word file: footnotes, link, contents and pictures', /Or so they say/.test(again.notes) && (again.xml.match(/footnoteReference/g) || []).length === 2 && /<w:hyperlink r:id/.test(again.xml) && /TOC \\o/.test(again.xml) && again.files.filter(f => /media/.test(f)).length === 2, again.files);
   void S.q(() => { void window.ebookStudio.tools.importTool; });
   await S.pick(() => S.q(() => { void window.ebookStudio.tools.importTool(); }), 'notes.md'); await S.dialog(); await S.ok(); await S.settle();
   c('markdown: new book', (await S.q(() => window.ebookStudio.state.active.meta.title)) === 'Field Notes' && (await S.q(() => window.ebookStudio.state.active.meta.creators[0].name)) === 'Bo Writer');
   await S.open('Morning'); await S.settle(); h = await S.html();
   c('markdown: text', /<em>first<\/em>/.test(h) && /noteref/.test(h) && /Black\./.test(h) && /<li>one<\/li>/.test(h), h);
   await S.save(() => page.keyboard.press('Control+s'), 'markdown.epub');
+  await S.pick(() => S.q(() => { void window.ebookStudio.tools.importTool(); }), 'manuscript.odt'); await S.dialog();
+  c('odt: title and chapters', (await page.inputValue('.dialog [name=title]')) === 'Of Harbours' && (await page.locator('.im-list li').allInnerTexts()).join('|') === 'Harbour|Lamp', await page.locator('.im-list li').allInnerTexts());
+  await S.ok(); await S.settle(); await S.open('Harbour'); await S.settle(); h = await S.html();
+  c('odt: text, note, link and lists', /<strong>dark<\/strong> and <em>stormy<\/em>/.test(h) && /noteref/.test(h) && /Or so they say/.test(h) && /<a href="https:\/\/example.com\/">The source<\/a>/.test(h) && /<ol>\s*<li>[\s\S]*First[\s\S]*<ul>[\s\S]*Nested[\s\S]*<\/ul>[\s\S]*Second[\s\S]*<\/ol>/.test(h), h);
+  await S.open('Lamp'); await S.settle(); h = await S.html();
+  c('odt: picture and table', /<img[^>]*alt="A green chart"/.test(h) && /<td>[\s\S]*Ada/.test(h), h);
+  await S.save(() => page.keyboard.press('Control+s'), 'odt.epub');
+  await S.q(() => { const s = window.ebookStudio.state; s.active.dirty = false; }); await page.locator('.tab', { hasText: /notes|Field/ }).first().click(); await S.settle();
   await S.pick(() => S.q(() => { void window.ebookStudio.tools.importTool(); }), 'manuscript.docx'); await S.dialog();
   await page.locator('.segmented button', { hasText: 'Add to the open book' }).click(); await S.ok(); await S.settle();
   c('add to the open book', (await S.pages()).includes('Chapter Three') && (await S.pages()).includes('Morning'), await S.pages());

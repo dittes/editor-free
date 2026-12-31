@@ -225,12 +225,12 @@ async function openFiles(files, handles = []) {
 async function openDialog() {
   if (window.showOpenFilePicker) {
     try {
-      const handles = await showOpenFilePicker({ multiple: true, types: [{ description: t('E-books and manuscripts'), accept: { [EPUB]: ['.epub'], 'text/plain': ['.docx', '.md', '.txt', '.html', '.htm'] } }] });
+      const handles = await showOpenFilePicker({ multiple: true, types: [{ description: t('E-books and manuscripts'), accept: { [EPUB]: ['.epub'], 'text/plain': ['.docx', '.odt', '.md', '.txt', '.html', '.htm'] } }] });
       const files = await Promise.all(handles.map(h => h.getFile()));
       return openFiles(files, handles);
     } catch (err) { if (err.name === 'AbortError') return null; }
   }
-  const files = await pick({ accept: '.epub,.docx,.md,.markdown,.txt,.html,.htm', multiple: true });
+  const files = await pick({ accept: '.epub,.docx,.odt,.ott,.md,.markdown,.txt,.html,.htm', multiple: true });
   return files.length ? openFiles(files) : null;
 }
 /** Ask for one EPUB file, then go on with a task. */
@@ -563,6 +563,7 @@ const tableItems = () => [
 function exportItems() {
   return [
     { label: 'EPUB e-book', icon: 'bookOpen', action: () => tools.exportAs('epub'), disabled: noDoc },
+    { label: 'Word document (DOCX)', icon: 'fileText', action: () => tools.exportAs('docx'), disabled: noDoc },
     { label: 'One web page (HTML)', icon: 'globe', action: () => tools.exportAs('html'), disabled: noDoc },
     { label: 'Markdown', icon: 'markdown', action: () => tools.exportAs('md'), disabled: noDoc },
     { label: 'Plain text', icon: 'fileText', action: () => tools.exportAs('txt'), disabled: noDoc },
@@ -997,7 +998,7 @@ async function renderStart() {
     el('div.start-grid',
       card('bookOpen', 'Write a new e-book', 'Novel, guide or poetry, with ready-made pages', () => tools.newBookTool(), 'new'),
       card('pen', 'Edit an EPUB file', 'Change text, pictures, chapters and design', () => openThen(() => {}), 'edit'),
-      card('word', 'Word to EPUB', 'Headings become chapters, footnotes and pictures stay', () => importPick('.docx'), 'word'),
+      card('word', 'Word to EPUB', 'Headings become chapters, footnotes and pictures stay', () => importPick('.docx,.odt,.ott'), 'word'),
       card('markdown', 'Markdown or text to EPUB', 'Also web pages, several files at once', () => importPick('.md,.markdown,.txt,.html,.htm'), 'markdown'),
       card('image', 'Design a book cover', 'Eight layouts with your own picture and colours', coverTask, 'cover'),
       card('print', 'EPUB to PDF', 'In book format with page numbers', () => openThen(() => tools.printTool()), 'pdf'),
@@ -1119,7 +1120,7 @@ activate(null);
 // Shared title-bar Export button (Save as PDF and Print in every app)
 registerExport({
   // "Open in…": how the file for another editor is made (shared/open-in.js)
-  openIn: { html: () => tools.buildExport('html'), txt: () => tools.buildExport('txt') },
+  openIn: { docx: () => tools.buildExport('docx'), html: () => tools.buildExport('html'), txt: () => tools.buildExport('txt') },
   enabled: () => !!state.active,
   items: exportItems,
   pages: async () => { viewer.flush(); return { name: state.active.name, html: await tools.printHtml(state.active) }; },

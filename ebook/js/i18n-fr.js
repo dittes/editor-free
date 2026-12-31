@@ -32,6 +32,8 @@ export default {
   "Right": "Droite",
   "Justify": "Justifié",
   "Markdown": "Markdown",
+  "Word document (DOCX)": "Document Word (DOCX)",
+  "To print, to share or for editors and proofreaders": "Pour imprimer, partager ou faire relire",
   "Table…": "Tableau…",
   "File": "Fichier",
   "Open…": "Ouvrir…",

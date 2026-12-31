@@ -30,7 +30,7 @@ ENTRIES = [
     {"id": "jpg-to-pdf", "app": "pdf", "task": "jpg-to-pdf", "accept": "image/*", "multiple": True, "related": ["pdf-to-jpg", "heic-to-jpg", "merge-pdf", "compress-pdf"]},
     {"id": "pdf-to-jpg", "app": "pdf", "task": "pdf-to-jpg", "accept": "application/pdf,.pdf", "related": ["jpg-to-pdf", "pdf-to-word", "compress-image", "split-pdf"]},
     {"id": "pdf-to-word", "app": "pdf", "task": "pdf-to-word", "accept": "application/pdf,.pdf", "related": ["word-to-pdf", "pdf-to-jpg", "sign-pdf", "compare-text"]},
-    {"id": "word-to-pdf", "app": "document", "task": "word-to-pdf", "accept": ".docx,.dotx,.docm", "related": ["pdf-to-word", "sign-pdf", "merge-pdf", "templates"]},
+    {"id": "word-to-pdf", "app": "document", "task": "word-to-pdf", "accept": ".docx,.dotx,.docm,.odt,.ott", "related": ["pdf-to-word", "sign-pdf", "merge-pdf", "templates"]},
     {"id": "csv", "app": "spreadsheet", "task": "open", "accept": ".csv,.tsv,.tab,.txt", "multiple": True, "related": ["templates", "json-formatter", "compare-text", "sql"]},
     {"id": "compress-image", "app": "photo", "task": "compress", "accept": IMG, "multiple": True, "related": ["resize-image", "heic-to-jpg", "jpg", "compress-pdf"]},
     {"id": "resize-image", "app": "photo", "task": "resize", "accept": IMG, "multiple": True, "related": ["compress-image", "remove-background", "jpg", "heic-to-jpg"]},

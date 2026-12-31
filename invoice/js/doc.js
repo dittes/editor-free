@@ -12,6 +12,13 @@ export const uid = () => Math.random().toString(36).slice(2, 10);
 /** What the recipient should get: a PDF with the e-invoice inside, the XML file or only the page. */
 export const EFORMATS = ['zugferd', 'xrechnung', 'pdf'];
 export const KINDS = { invoice: 'Invoice', quote: 'Quote', credit: 'Credit note' };
+/** Payment reminders are made from an invoice, so they are not among the types to choose from. */
+export const ALL_KINDS = { ...KINDS, reminder: 'Payment reminder' };
+/** Only invoices and credit notes have an e-invoice. */
+export const hasEinvoice = kind => kind === 'invoice' || kind === 'credit';
+/** Names of texts in labels.js that depend on the type, and for reminders on the level. */
+export const introKey = d => (d.kind === 'reminder' ? `intro_reminder_${d.level}` : `intro_${d.kind}`);
+const titleKey = d => (d.kind === 'reminder' ? `reminder_${d.level}` : d.kind);
 
 const PARTY = { name: '', contact: '', street: '', line2: '', zip: '', city: '', country: 'DE', vatId: '', email: '' };
 const SELLER = { ...PARTY, taxNo: '', phone: '', web: '', regNo: '', court: '', ceo: '' };
@@ -55,6 +62,17 @@ export function blankData(kind = 'invoice', { seller = null, lang = LANG, templa
   };
 }
 
+/** A payment reminder for claims [{ no, date, due, cents }] of one customer. */
+export function reminderData({ claims, buyer, currency, lang, level = 1, claim = '', seller = null, days = 7 }) {
+  const d = blankData('invoice', { seller, lang });
+  Object.assign(d, { kind: 'reminder', level, claim, currency, buyer: { ...BUYER, ...buyer }, taxMode: 'exempt' });
+  Object.assign(d.meta, { number: '', deliveryMode: 'none', delivery: '', due: addDays(d.meta.date, days), refNo: claims[0]?.no || '', refDate: claims[0]?.date || '' });
+  Object.assign(d.style, { posCol: false });
+  d.items = claims.map(c => newItem({ name: word(lang, 'claim', { no: c.no }), desc: word(lang, c.due ? 'claim_due' : 'claim_date', { date: dateText(c.date, lang), due: dateText(c.due, lang) }), price: c.cents / 100, vat: 0 }));
+  d.text.intro = word(lang, introKey(d));
+  return d;
+}
+
 const str = o => { for (const k of Object.keys(o)) if (o[k] === null || o[k] === undefined) o[k] = ''; return o; };
 const finite = v => (Number.isFinite(+v) ? +v : 0);
 
@@ -72,7 +90,8 @@ export function normalize(raw) {
   d.version = 1;
   d.docId = /^\w{4,40}$/.test(d.docId) ? d.docId : uid();   // stays the same when the file is opened again
   d.origin = originOf(d.origin);
-  if (!KINDS[d.kind]) d.kind = 'invoice';
+  if (!ALL_KINDS[d.kind]) d.kind = 'invoice';
+  if (d.kind === 'reminder') { d.level = [1, 2, 3].includes(d.level) ? d.level : 1; d.claim = String(d.claim || ''); d.taxMode = 'exempt'; }
   if (!EFORMATS.includes(d.eformat)) d.eformat = 'zugferd';
   if (!/^(de|en|fr|es|cs|pl)$/.test(d.lang)) d.lang = LANG;
   if (!/^[A-Z]{3}$/.test(d.currency)) d.currency = 'EUR';
@@ -109,10 +128,11 @@ export function normalize(raw) {
 
 export function autoText(data, k) {
   const { lang, meta, pay } = data;
-  if (k === 'title') return word(lang, data.kind);
+  if (k === 'title') return word(lang, titleKey(data));
   if (k === 'terms') {
     if (data.kind === 'credit') return word(lang, 'terms_credit');
     if (data.kind === 'quote') return meta.valid ? word(lang, 'terms_quote', { date: dateText(meta.valid, lang) }) : '';
+    if (data.kind === 'reminder') return meta.due ? word(lang, 'terms_reminder', { date: dateText(meta.due, lang) }) : '';
     const sum = totals(data);
     if (sum.due <= 0 && sum.gross > 0) return word(lang, 'terms_paid');
     const parts = [];
@@ -126,10 +146,10 @@ export function autoText(data, k) {
 }
 export const textOf = (data, k) => data.text[k] || autoText(data, k);
 /** Why no VAT is charged; printed on the page and part of the e-invoice. */
-export const taxNote = data => (data.taxMode === 'standard' ? '' : data.taxReason.trim() || word(data.lang, `mode_${data.taxMode}`));
+export const taxNote = data => (data.taxMode === 'standard' || data.kind === 'reminder' ? '' : data.taxReason.trim() || word(data.lang, `mode_${data.taxMode}`));
 
 export function defaultName(data) {
-  return [word(data.lang, data.kind), data.meta.number, data.buyer.name].filter(Boolean).join(' ').replace(/[\\/:*?"<>|\n]+/g, '-').slice(0, 90);
+  return [word(data.lang, titleKey(data)), data.kind === 'reminder' ? data.meta.refNo : data.meta.number, data.buyer.name].filter(Boolean).join(' ').replace(/[\\/:*?"<>|\n]+/g, '-').slice(0, 90);
 }
 
 /** RE-2026-009 → RE-2026-010; a new year is written into the number and restarts the count. */

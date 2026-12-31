@@ -43,6 +43,8 @@ Centre|Zentriert|Centré|Centrado|Na střed|Do środka
 Right|Rechts|Droite|Derecha|Vpravo|Prawo
 Justify|Blocksatz|Justifié|Justificado|Do bloku|Wyjustuj
 Markdown|Markdown|Markdown|Markdown|Markdown|Markdown
+Word document (DOCX)|Word-Dokument (DOCX)|Document Word (DOCX)|Documento de Word (DOCX)|Dokument Word (DOCX)|Dokument Word (DOCX)
+To print, to share or for editors and proofreaders|Zum Drucken, Weitergeben oder fürs Lektorat|Pour imprimer, partager ou faire relire|Para imprimir, compartir o enviar a corrección|K tisku, sdílení nebo pro redaktory a korektory|Do druku, udostępniania lub dla redakcji i korekty
 Table…|Tabelle…|Tableau…|Tabla…|Tabulka…|Tabela…
 File|Datei|Fichier|Archivo|Soubor|Plik
 Open…|Öffnen…|Ouvrir…|Abrir…|Otevřít…|Otwórz…
