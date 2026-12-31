@@ -17,6 +17,7 @@ import { Inspector } from './inspector.js';
 import * as tools from './tools.js';
 import * as ops from './ops.js';
 import * as recent from './recent.js';
+import { keepDrafts } from '../../shared/drafts.js';
 import { yaml as loadYaml } from './lib.js';
 
 // ─── Boot ─────────────────────────────────────────────────────────────────────
@@ -128,9 +129,24 @@ function addDoc(doc) {
   });
   doc.addEventListener('view', () => { if (doc === state.active) renderChrome(); });
   doc.addEventListener('saved', () => renderChrome());
+  drafts.track(doc);
   activate(doc);
   emit('docs');
 }
+
+// Unsaved work survives a crash
+const DRAFT_KEYS = ['text', 'diffRightText', 'eol', 'encoding', 'indent', 'language', 'wordWrap', 'viewMode', 'untitled', 'diffOptions'];
+const drafts = keepDrafts({
+  docs: () => state.docs,
+  toDraft: doc => (doc.text || doc.diffRightText ? { data: Object.fromEntries(DRAFT_KEYS.map(k => [k, doc[k]])) } : null),
+  open: ({ data, name, handle, recentId }) => {
+    const doc = new TextDoc({ ...data, name });
+    Object.assign(doc, { diffRightText: data.diffRightText, diffOptions: data.diffOptions, untitled: data.untitled, fileHandle: handle, recentId, savedVersion: -1 });
+    addDoc(doc);
+    return doc;
+  },
+  changed: () => renderStartIfVisible(),
+});
 
 async function closeDoc(doc, { force = false } = {}) {
   if (doc.dirty && !force && (doc.text || doc.diffRightText)) {
@@ -148,6 +164,7 @@ async function closeDoc(doc, { force = false } = {}) {
   state.docs.splice(i, 1);
   if (state.active === doc) activate(state.docs[Math.min(i, state.docs.length - 1)] || null);
   else renderChrome();
+  drafts.drop(doc);
   doc.destroy();
   emit('docs');
   return true;
@@ -1088,7 +1105,8 @@ async function renderStartIfVisible() {
 }
 
 async function renderStart() {
-  recentCache = await recent.list();
+  const [list, lost] = await Promise.all([recent.list(), drafts.section()]);
+  recentCache = list;
   const start = $('#start');
   if (state.active) return;
   const card = (ic, title, desc, fn, id) => el('button.start-card', { onclick: fn, dataset: { task: id } },
@@ -1110,6 +1128,7 @@ async function renderStart() {
       el('div.sd-btns', el('button.btn.primary.lg', { onclick: openDialog }, t('Open a file…')), el('button.btn.lg', { onclick: () => newDoc() }, t('New text file'))),
       el('div.sd-keys', `${keyLabel('Mod+O')} · ${t('TXT, MD, JSON, CSV, HTML, CSS, JS, PY, SQL, XML, YAML and more')}`),
       el('div.sd-privacy', el('span', { html: icon('shield', 14) }), t('Offline · private: your text never leaves this device.'))),
+    lost,
     el('div.start-grid',
       card('codeFile', 'New text or code file', 'Plain text or one of 28 languages with highlighting', () => runTool('newFile'), 'new'),
       card('compare', 'Compare two texts', 'Side by side or inline, down to the character', () => newComparison(), 'diff'),

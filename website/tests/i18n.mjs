@@ -38,6 +38,8 @@ for (const lang of langs) {
   for (const b of await page.locator('.elem-grid button').all()) { await b.click(); await page.waitForTimeout(60); }
   await closeDlg();
 
+  for (const tool of ['replace', 'check']) { await W(n => { window.websiteStudio.actions.run(n); }, tool); await page.waitForSelector('.dialog'); await closeDlg(); }
+
   // Menus with all submenus
   const tops = await page.locator('#menubar .menubar-item').count();
   for (let i = 0; i < tops; i++) {

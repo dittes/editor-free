@@ -885,3 +885,11 @@ select.input { padding-right: 4px; }
 .mobile .start-drop { padding: 22px 16px; }
 .mobile .start-drop .sd-keys, .mobile .start-drop .sd-title, .mobile .start-drop .sd-sub { display: none; }
 .mobile .start-hero img, .mobile .start-hero > :first-child { width: 48px; height: 48px; }
+
+/* Unsaved work from a window that is gone (drafts.js) */
+.start-drafts { margin: 16px 0; padding: 14px 16px; border: 1px solid color-mix(in srgb, var(--border-soft) 50%, var(--accent)); border-radius: 12px; background: var(--accent-soft); }
+.start-drafts .field-hint { margin: 2px 0 6px; color: var(--text-2); }
+.lost-row { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
+.lost-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lost-date { color: var(--text-2); font-size: 12px; white-space: nowrap; }
+@media (max-width: 560px) { .lost-row { flex-wrap: wrap; } .lost-name { flex-basis: 100%; } .lost-date { flex: 1; } }
