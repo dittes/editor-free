@@ -32,3 +32,10 @@ document.addEventListener('click', e => {
   const lang = root.lang.slice(0, 2);
   if (lang !== 'en') try { localStorage.setItem('editorfree.lang', lang); } catch {}
 });
+// The editors' feature lists on the main page are closed; a link to one of them (/#pdf) opens it.
+const reveal = () => {
+  const d = /^#[\w-]+$/.test(location.hash) && document.querySelector(`details.app-sec[id="${location.hash.slice(1)}"]`);
+  if (d) { d.open = true; d.scrollIntoView(); }
+};
+addEventListener('hashchange', reveal);
+reveal();
