@@ -72,6 +72,17 @@ await Promise.all(Object.entries(APPS).map(async ([app, a]) => {
       page = await openApp();
       ok(`${app}: nothing is kept once the change is undone`, !(await page.locator('.start-drafts').count()));
     }
+    if (app === 'text') {
+      await page.evaluate(() => { const s = window.textStudio, d = s.newDoc({ name: 'emptied.txt', text: 'gone' }); d.untitled = false; d.change('Delete', x => { x.text = ''; }); });
+      await page.waitForTimeout(3300);
+      await page.close();
+      page = await openApp();
+      ok('text: a file that was emptied is offered too', /emptied\.txt/.test(await page.locator('.start-drafts').innerText({ timeout: 4000 }).catch(() => '')));
+      await page.locator('.start-drafts .primary').click();
+      await page.waitForFunction(() => window.textStudio.state.active);
+      const d = await page.evaluate(() => { const x = window.textStudio.state.active; return [x.name, x.text, x.dirty]; });
+      ok('text: and comes back empty', JSON.stringify(d) === '["emptied.txt","",true]', d);
+    }
     ok(`${app}: no errors`, !errors.length, errors);
   } catch (err) { ok(`${app}: ran to the end`, false, `${err.message}`.slice(0, 400)); }
   await ctx.close();

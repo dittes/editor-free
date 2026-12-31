@@ -3,7 +3,7 @@
 // are cached the first time they are used. Only Text Studio's own caches are
 // ever deleted, because other editor-free apps share this origin.
 
-const CACHE = 'textstudio-v12';
+const CACHE = 'textstudio-v13';
 const CORE = [
   '../shared/app.css', '../shared/ui.js', '../shared/names.js', '../shared/i18n.js', '../shared/theme.js', '../shared/safety.js', '../shared/recent.js', '../shared/suite.js', '../shared/suite.css', '../shared/export.js', '../shared/open-in.js', '../shared/filetypes.js', '../shared/stats.js', '../shared/entry.js', '../shared/drafts.js',
   './', 'index.html', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',

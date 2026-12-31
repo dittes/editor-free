@@ -443,7 +443,7 @@ if (SECTIONS.includes('lang')) {
           await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
         } else { await page.click('#menuBtn'); await page.waitForTimeout(150); await page.keyboard.press('Escape'); }
         for (const task of await page.$$eval('[data-task]', els => els.map(e => e.dataset.task))) {
-          await page.goto(URL_); await page.waitForFunction(() => window.textStudio);
+          await page.goto(URL_); await page.waitForSelector(`[data-task="${task}"]`, { state: 'attached' });     // the start screen is drawn after the app is there
           await page.evaluate(t => document.querySelector(`[data-task="${t}"]`).click(), task);
           await page.waitForTimeout(250); await page.keyboard.press('Escape');
         }

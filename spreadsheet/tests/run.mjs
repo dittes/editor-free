@@ -289,12 +289,14 @@ if (SECTIONS.includes('desktop')) {
       put(f, [[0, 0, 'n'], [1, 0, '10'], [2, 0, '20'], [0, 3, '=SUBTOTAL(9,A2:A3)']]);
       f.change('filter', () => { f.sheet.filter = { r1: 0, c1: 0, r2: 2, c2: 0, cols: { 0: { hidden: ['20'] } } }; });
       out.sub = [val(f, 0, 3)];
+      put(f, [[0, 4, '=SUBTOTAL(9,A2)+SUBTOTAL(9,A3)'], [0, 5, '=DOLLAR(1234.567,-2)'], [0, 6, '=DOLLAR(1234.567,1)']]); out.one = [val(f, 0, 4), val(f, 0, 5), val(f, 0, 6)]; f.undo();
       put(f, [[5, 5, 'x']]); f.undo(); out.sub.push(val(f, 0, 3)); f.redo(); out.sub.push(val(f, 0, 3)); f.undo(); f.undo(); out.sub.push(val(f, 0, 3));
       return out;
     });
     eq(res.before, 20, 'reads the list');
     eq(res.kept, '2,hello,https://example.com', 'note and link stay');
     eq(res.after, 0, 'follows when the list is cleared');
+    eq(res.one.join('|'), '10|$1,200|$1,234.6', 'subtotals of single cells, rounded amounts');
     eq(res.sub.join(), '10,10,10,30', 'subtotal of the filtered rows after undo and redo');
   });
 

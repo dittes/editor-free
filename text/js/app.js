@@ -135,12 +135,15 @@ function addDoc(doc) {
   emit('docs');
 }
 
+// An empty new document is nothing to keep. A file that was emptied is a change like any other.
+const nothing = doc => doc.untitled && !doc.text && !doc.diffRightText;
+
 // Unsaved work survives a crash
 const DRAFT_KEYS = ['text', 'diffRightText', 'eol', 'encoding', 'indent', 'language', 'wordWrap', 'viewMode', 'untitled', 'diffOptions'];
 const drafts = keepDrafts({
   docs: () => state.docs,
   toDraft: doc => {
-    if (!doc.text && !doc.diffRightText) return null;
+    if (nothing(doc)) return null;
     const data = Object.fromEntries(DRAFT_KEYS.map(k => [k, doc[k]]));
     if (doc.text.length < 1e7) return { data };
     return { data: { ...data, text: '' }, blobs: { text: new Blob([doc.text]) } };      // too large for a plain record
@@ -156,7 +159,7 @@ const drafts = keepDrafts({
 });
 
 async function closeDoc(doc, { force = false } = {}) {
-  if (doc.dirty && !force && (doc.text || doc.diffRightText)) {
+  if (doc.dirty && !force && !nothing(doc)) {
     if (doc !== state.active) activate(doc);
     const res = await dialog({
       title: 'Save changes?', width: 440,
@@ -1287,7 +1290,7 @@ document.addEventListener('keydown', e => {
 });
 
 addEventListener('beforeunload', e => {
-  if (state.docs.some(d => d.dirty && (d.text || d.diffRightText))) { e.preventDefault(); e.returnValue = ''; }
+  if (state.docs.some(d => d.dirty && !nothing(d))) { e.preventDefault(); e.returnValue = ''; }
 });
 
 // ─── Installed app: open files from the OS ────────────────────────────────────

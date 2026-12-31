@@ -871,7 +871,7 @@ export const F = {
   T: ([v]) => { const x = scalar(v); return typeof x === 'string' ? x : ''; },
   N: ([v]) => { const x = scalar(v); return typeof x === 'number' ? x : typeof x === 'boolean' ? +x : 0; },
   FIXED: ([v, d, nc]) => { const k = optNum(d, 2), x = round(num(v), k); return x.toLocaleString('en-US', { minimumFractionDigits: Math.max(0, k), maximumFractionDigits: Math.max(0, k), useGrouping: !(nc !== undefined && nc !== MISSING && bool(nc)) }).replace(/[\d.,]+/, localDigits); },
-  DOLLAR: ([v, d]) => textFmt(num(v), LOC.currency.replace('.00', optNum(d, 2) > 0 ? `.${'0'.repeat(optNum(d, 2))}` : '')),
+  DOLLAR: ([v, d]) => { const k = Math.trunc(optNum(d, 2)); return textFmt(round(num(v), k), LOC.currency.replace('.00', k > 0 ? `.${'0'.repeat(k)}` : '')); },
   TEXTBEFORE: ([s, d]) => { const t = str(s), i = t.indexOf(str(d)); if (i < 0) throw NA; return t.slice(0, i); },
   TEXTAFTER: ([s, d]) => { const t = str(s), x = str(d), i = t.indexOf(x); if (i < 0) throw NA; return t.slice(i + x.length); },
 
@@ -1318,7 +1318,8 @@ export class Engine {
         if (lazy) return lazy(n.args, x => this.ev(x, ctx), ctx);
         const fn = F[n.name];
         if (!fn) return NAME;
-        const args = n.args.map(a => this.ev(a, ctx));
+        // SUBTOTAL has to know which cells it counts, also when it is given a single one
+        const args = n.args.map((a, i) => this.ev(n.name === 'SUBTOTAL' && i && a.k === 'ref' ? { k: 'range', sheet: a.sheet, a, b: a } : a, ctx));
         // Scalar errors in arguments propagate, except where the function inspects them
         for (const a of args) if (a instanceof FErr && !n.name.startsWith('IS') && n.name !== 'TYPE') return a;
         return fn(args, ctx);
