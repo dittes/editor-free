@@ -252,11 +252,16 @@ async function receiveHandoff(id) {
     const sources = [];
     for (const f of data.files) sources.push(await doc.addSource(f));
     const free = [...doc.tracks];   // use the empty default tracks first
+    const used = new Map();         // the pieces of one recording share a track
     for (const c of data.clips) {   // pictures come bottom to top
-      const src = sources[c.file];
+      const src = sources[c.file], start = c.start || 0;
       const kind = c.kind === 'audio' ? 'audio' : 'video';
-      const i = free.findIndex(tr => tr.kind === kind);
-      const track = i >= 0 ? free.splice(i, 1)[0] : doc.addTrack(kind);
+      let track = c.source && used.get(c.source);
+      if (!track) {
+        const i = free.findIndex(tr => tr.kind === kind);
+        track = i >= 0 ? free.splice(i, 1)[0] : doc.addTrack(kind);
+        if (c.source) used.set(c.source, track);
+      }
       const place = clip => {
         if (!clip.transform || !c.box) return;
         if (c.crop) clip.crop = { ...c.crop };
@@ -268,9 +273,9 @@ async function receiveHandoff(id) {
         const still = doc.makeClip(sources[c.hold.file], { trackId: track.id, start: c.hold.start, inSec: 0, outSec: c.hold.out });
         place(still);
         doc.clips.push(still);
-        if (c.hold.start < 0.05) continue;
+        if (c.hold.start < start + 0.05) continue;
       }
-      const clip = doc.makeClip(src, { trackId: track.id, inSec: c.in, outSec: src.kind === 'image' ? c.out : Math.min(c.out, src.duration) });
+      const clip = doc.makeClip(src, { trackId: track.id, start, inSec: c.in, outSec: src.kind === 'image' ? c.out : Math.min(c.out, src.duration) });
       clip.volume = c.volume ?? 1;
       if (c.kind === 'audio' && clip.kind === 'video') {   // the sound of a picture that is not shown
         clip.kind = 'audio';
@@ -279,6 +284,7 @@ async function receiveHandoff(id) {
       place(clip);
       doc.clips.push(clip);
     }
+    if (data.subtitles?.length) addCues(doc, data.subtitles, 'Create subtitles');
     doc.tracks.sort((a, b) => (b.kind === 'text') - (a.kind === 'text'));   // titles stay in front
     addDoc(doc);
     doc.markSaved();

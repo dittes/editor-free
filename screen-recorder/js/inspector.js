@@ -15,6 +15,7 @@ const SCENES = [['bubble', 'sceneBubble', 'Camera in the corner'], ['side', 'sce
 export class Inspector {
   constructor(root, viewer, actions) {
     this.root = root; this.viewer = viewer; this.actions = actions; this.doc = null;
+    on('regionselect', () => { if (this.doc?.phase === 'ready') this.render(); });
     on('settings', key => { if (key !== 'notes' && this.doc?.live) this.render(); });
   }
 
@@ -28,6 +29,7 @@ export class Inspector {
       before ??= doc.snapshot();
       apply(doc.edit, v);
       this.viewer.placeCamBox();
+      this.viewer.placeZoomBox();
       if (doc.phase === 'ready') { this.viewer.player.applyVolume(); this.viewer.player.draw(); } else this.viewer.drawLive();
       if (final) { this.quiet = true; doc.commitFrom(label, before); this.quiet = false; before = null; }
     };
@@ -44,6 +46,8 @@ export class Inspector {
     const head = el('div.insp-title', el('span', { html: icon(ready ? 'video' : 'recordDot', 18) }), el('span.grow', t(ready ? 'Recording' : 'New recording')));
     this.root.replaceChildren(...[head,
       ready ? this.nextSection() : null,
+      ready ? this.editSection() : null,
+      ready && this.doc.voiceTrack || ready && this.doc.systemTrack ? this.subtitleSection() : null,
       ...this.lookSections(),
       ready ? this.soundSection() : this.sourceSection(),
       ready ? this.infoSection() : this.optionSection()].filter(Boolean));
@@ -54,6 +58,32 @@ export class Inspector {
     return el('div.insp-sec.next',
       el('button.btn.primary.block', { id: 'exportBtn', onclick: () => this.actions.exportDialog() }, el('span', { html: icon('export', 16) }), t(this.doc.hasPicture ? 'Export video…' : 'Export sound…')),
       el('button.btn.block', { id: 'toVideo', onclick: () => this.actions.toVideoStudio() }, el('span', { html: icon('film', 16) }), t('Edit in Video Studio')));
+  }
+
+  editSection() {
+    const doc = this.doc, z = this.viewer.zoom, cut = this.viewer.sel?.kind === 'cuts' && doc.edit.cuts.find(c => c.id === this.viewer.sel.id);
+    const btn = (ic, label, fn, id) => el('button.btn.sm', { id, onclick: fn }, el('span', { html: icon(ic, 14) }), t(label));
+    return this.sec('Edit', el('div.insp-btns',
+      btn('scissors', 'Cut out a part', () => this.actions.addCut(), 'addCut'),
+      doc.voiceTrack ? btn('speed', 'Cut out pauses', () => this.actions.cutPauses(), 'cutPauses') : null,
+      doc.hasPicture ? btn('zoomIn', 'Zoom in', () => this.actions.addZoom(), 'addZoom') : null),
+    cut ? el('p.insp-note', t('The hatched part is left out. Drag its ends on the strip below, or remove it to get the part back.')) : null,
+    z ? this.prop('Zoom', slider(1.2, 4, 0.1, z.scale, this.live('Change zoom', (e, v) => { const q = e.zooms.find(x => x.id === z.id); if (q) q.scale = v; }), v => `${(+v).toFixed(1)}×`)) : null,
+    z ? el('p.insp-note', t('Drag the frame in the picture to what should be enlarged. Press Play to see it.')) : null);
+  }
+
+  subtitleSection() {
+    const { subs } = this.doc.edit;
+    const set = (label, k, v) => this.doc.change(label, e => { e.subs[k] = v; });
+    if (!subs.cues.length) {
+      return this.sec('Subtitles', el('button.btn.sm', { id: 'autoSubs', onclick: () => this.actions.autoSubtitles() }, el('span', { html: icon('subtitles', 14) }), t('Create automatically…')),
+        el('p.insp-note', t('Written from the speech on this device, or typed in the panel on the left.')));
+    }
+    return this.sec('Subtitles',
+      checkboxEl('Show in the video', subs.show, v => set('Show subtitles', 'show', v)),
+      this.prop('Size', segmented([['small', 'Small'], ['medium', 'Medium'], ['large', 'Large']], subs.size, v => set('Subtitle size', 'size', v))),
+      this.prop('Position', segmented([['bottom', 'Bottom'], ['top', 'Top']], subs.place, v => set('Subtitle position', 'place', v))),
+      el('button.btn.sm', { onclick: () => this.actions.showSubtitles() }, el('span', { html: icon('editText', 14) }), t('Edit text…')));
   }
 
   // ─── Look ───────────────────────────────────────────────────────────────────

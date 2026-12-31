@@ -3,13 +3,13 @@
 // every part of the interface calls.
 
 import { state, emit, on, prefs, SETTINGS, setSetting } from './store.js';
-import { $, el, showMenu, closeMenus, toast, dialog, confirmDialog, promptDialog, download, initTooltips, keyLabel, isMac, formatBytes } from './ui.js';
+import { $, el, field, segmented, showMenu, closeMenus, toast, dialog, confirmDialog, promptDialog, download, initTooltips, keyLabel, isMac, formatBytes } from './ui.js';
 import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
 import { registerExport, pdfPrintItems, refresh as refreshExport } from '../../shared/export.js';
 import { getTheme, setTheme, onThemeChange } from '../../shared/theme.js';
 import { newHandoffId, handoffUrl, sendHandoff, cancelHandoff } from '../../shared/handoff.js';
-import { RecDoc, clock } from './doc.js';
+import { RecDoc, clock, uid } from './doc.js';
 import { Session, can, devices, audioContext } from './capture.js';
 import { Viewer } from './viewer.js';
 import { Sidebar, takeIcon } from './sidebar.js';
@@ -19,6 +19,8 @@ import { finalize, filmstrip, peaks } from './media.js';
 import * as library from './library.js';
 import * as tools from './tools.js';
 import * as ops from './ops.js';
+import { frameSize, subtitleChars } from './compose.js';
+import { modelReady, languageMenu, downloadNote, writeSubtitles } from '../../shared/speech.js';
 
 const APP = 'Screen Recorder';
 
@@ -106,7 +108,7 @@ setInterval(() => { if (busyDoc()) { renderTitle(); renderStatus(); } }, 1000);
 function watch(doc) {
   doc.addEventListener('phase', () => { if (doc === state.active) { viewer.refresh(); inspector.render(); } renderChrome(); });
   doc.addEventListener('change', () => {
-    if (doc === state.active) { viewer.refresh(); inspector.render(); updateToolbar(); }
+    if (doc === state.active) { viewer.refresh(); inspector.render(); sidebar.renderSubtitles(); updateToolbar(); renderStatus(); }
     if (doc.phase === 'ready') scheduleSave(doc);
     prefs('look', doc.look);
   });
@@ -337,6 +339,83 @@ Object.assign(actions, {
   },
 
   setTrim(side) { if (state.active?.phase === 'ready') { viewer.player.pause(); viewer.trimTo(side, viewer.player.time, true); } },
+  now: () => viewer.player.time,
+  seek: time => viewer.player.seek(time),
+
+  // ─── Cuts, zooms and subtitles ───────────────────────────────────────────────
+
+  /** Marks a part around the playhead to be left out; its ends are then dragged into place. */
+  addCut() { addRegion('cuts', Math.max(0.5, Math.min(3, state.active?.length * 0.1 || 0)), 'Cut out a part', {}); },
+  addZoom() { if (state.active?.hasPicture) addRegion('zooms', 4, 'Zoom in', { x: 0.5, y: 0.5, scale: 1.8 }); },
+  removeRegion(kind, id) { state.active?.change(kind === 'cuts' ? 'Put this part back' : 'Remove zoom', e => { e[kind] = e[kind].filter(r => r.id !== id); }); },
+
+  /** Leaves out the moments in which nobody speaks. */
+  cutPauses() {
+    const doc = state.active;
+    if (doc?.phase !== 'ready') return;
+    if (!doc.wave || !doc.voiceTrack) { toast(t('The sound is still being read. Try again in a moment.')); return; }
+    const found = pauses(doc), before = doc.length;
+    if (!found.length) { toast(t('No long pauses were found.')); return; }
+    doc.change('Cut out pauses', e => { e.cuts = [...e.cuts, ...found.map(p => ({ id: uid(), ...p }))].sort((a, b) => a.start - b.start); });
+    viewer.player.seek(viewer.player.time);
+    toast(t('{n} pauses cut out. The recording is {time} shorter.', { n: found.length, time: clock(before - doc.length, true) }), { kind: 'success', timeout: 6000, action: { label: t('Undo'), run: undo } });
+  },
+
+  showSubtitles: () => { if (isMobile()) { document.body.classList.remove('insp-open'); document.body.classList.add('side-open'); updateToolbar(); } sidebar.show('subtitles'); },
+  subtitleItems: () => ['srt', 'vtt'].map(f => ({ label: f === 'srt' ? 'SRT' : 'WebVTT', raw: true, action: () => actions.saveSubtitles(f) })),
+  saveSubtitles(format) {
+    const doc = state.active;
+    if (!doc?.outCues.length) return;
+    return saveBlob(ops.subtitleFile(doc, format), `${ops.safeName(doc.name)}.${format}`);
+  },
+  addCue() {
+    const doc = state.active;
+    if (doc?.phase !== 'ready') return;
+    viewer.player.pause();
+    const time = Math.min(viewer.player.time, doc.duration - 0.5), here = doc.cueAt(time), id = here?.id || uid();
+    if (!here) {
+      const next = Math.min(doc.duration, ...doc.edit.subs.cues.filter(c => c.start > time).map(c => c.start));
+      doc.change('Add subtitle', e => { e.subs.cues.push({ id, start: time, end: Math.min(next, time + 3), text: '' }); e.subs.cues.sort((a, b) => a.start - b.start); });
+    }
+    actions.showSubtitles();
+    sidebar.focusCue(id);
+  },
+  setCue(id, side) {
+    const time = viewer.player.time;
+    state.active.change('Change subtitle', e => {
+      const list = e.subs.cues, i = list.findIndex(c => c.id === id), c = list[i];
+      if (side === 'start' && time < c.end - 0.2) { c.start = time; if (list[i - 1]?.end > time) list[i - 1].end = Math.max(list[i - 1].start + 0.1, time); }
+      if (side === 'end' && time > c.start + 0.2) c.end = Math.min(time, list[i + 1]?.start ?? Infinity);
+    });
+  },
+  async autoSubtitles() {
+    const doc = state.active;
+    if (doc?.phase !== 'ready' || !(doc.voiceTrack || doc.systemTrack)) return;
+    viewer.player.pause();
+    const size = frameSize(doc.look, doc.tracks), st = { language: '', length: size.height > size.width ? 'short' : 'full' }, ready = await modelReady();
+    const ok = await dialog({
+      title: 'Create subtitles automatically', width: 520,
+      body: el('div.stack',
+        el('p.dlg-text', t('The speech is recognised on this device. Your video is not uploaded.')),
+        field('Spoken language', languageMenu('', v => { st.language = v; })),
+        field('Length', segmented([['full', 'Whole sentences'], ['short', 'A few words at a time']], st.length, v => { st.length = v; }), 'A few words at a time suits Reels and Shorts.'),
+        ready ? null : downloadNote(icon('download', 18)),
+        el('p.dlg-hint', t('This takes roughly half as long as the video, longer on phones. Names and dialects may need correcting.')),
+        doc.edit.subs.cues.length ? el('p.dlg-hint.warn', t('The subtitles that are there now will be replaced. You can undo this.')) : null),
+      buttons: [{ label: 'Cancel', value: null }, { label: ready ? 'Create subtitles' : 'Download and create', value: true, primary: true }],
+    });
+    if (ok) await actions.writeSubtitles(st);
+  },
+  async writeSubtitles({ language = '', length = 'full' } = {}) {
+    const doc = state.active, { width, height } = frameSize(doc.look, doc.tracks), from = doc.trimStart;
+    const two = Math.min(84, subtitleChars(doc.edit.subs.size, width, height));
+    const cues = await writeSubtitles({ samples: signal => ops.speechSamples(doc, signal), language, maxChars: length === 'short' ? Math.min(24, two / 2) : two });
+    if (!cues?.length) return cues && 0;
+    doc.change('Create subtitles', e => { e.subs.cues = cues.map(c => ({ id: uid(), start: c.start + from, end: c.end + from, text: c.text })); e.subs.show = true; });
+    if (!isMobile()) actions.showSubtitles();
+    return cues.length;
+  },
+
   exportDialog: preset => tools.exportDialog(app, preset),
   showNotes: () => { if (isMobile()) { document.body.classList.remove('insp-open'); document.body.classList.add('side-open'); updateToolbar(); } sidebar.focusNotes(); },
 
@@ -345,7 +424,7 @@ Object.assign(actions, {
     if (doc?.phase !== 'ready') return;
     const time = viewer.player.time;
     const blob = await ops.stillFrame(doc, time);
-    await saveBlob(blob, `${ops.safeName(doc.name)} ${clock(time - doc.trimStart).replaceAll(':', '-')}.png`);
+    await saveBlob(blob, `${ops.safeName(doc.name)} ${clock(doc.toOut(time)).replaceAll(':', '-')}.png`);
   },
 
   /** Opens Video Studio in a new tab and hands it the recording as an editable project. */
@@ -375,9 +454,8 @@ Object.assign(actions, {
     const meta = await library.get(id);
     const blobs = meta && await library.loadFiles(meta);
     if (!meta || !Object.keys(blobs).length) { toast(t('This recording is no longer stored in this browser.'), { kind: 'warn' }); await library.remove(id); emit('library'); if (!state.active) renderStart(); return; }
-    const doc = new RecDoc({ id, name: meta.name, look: meta.edit.look });
+    const doc = new RecDoc({ id, name: meta.name, edit: meta.edit, look: meta.edit.look });
     Object.assign(doc, { date: meta.date, duration: meta.duration, thumb: meta.thumb, stored: true, phase: 'ready' });
-    Object.assign(doc.edit, { trim: meta.edit.trim, volume: meta.edit.volume });
     for (const [k, blob] of Object.entries(blobs)) doc.setTrack(k, { ...meta.tracks[k], blob });
     watch(doc);
     state.docs.push(doc);
@@ -406,6 +484,44 @@ Object.assign(actions, {
     if (!state.active) renderStart();
   },
 });
+
+function addRegion(kind, seconds, label, more) {
+  const doc = state.active;
+  if (doc?.phase !== 'ready') return;
+  const p = viewer.player, time = Math.max(doc.trimStart, Math.min(doc.trimEnd, p.time)), here = doc.edit[kind].find(r => time >= r.start && time < r.end);
+  p.pause();
+  if (here) { viewer.select({ kind, id: here.id }); return; }
+  // As long as fits between the neighbours, with the playhead at its beginning
+  const list = doc.edit[kind], lo = Math.max(doc.trimStart, ...list.filter(r => r.end <= time).map(r => r.end)), hi = Math.min(doc.trimEnd, ...list.filter(r => r.start >= time).map(r => r.start));
+  const len = Math.min(seconds, hi - lo, kind === 'cuts' ? Math.max(0.1, doc.length * 0.5) : Infinity);
+  if (len < (kind === 'cuts' ? 0.1 : 0.6)) { toast(t('There is no room for another one here.')); return; }
+  const start = Math.max(lo, Math.min(time, hi - len)), id = uid();
+  doc.change(label, e => { e[kind].push({ id, start, end: start + len, ...more }); e[kind].sort((a, b) => a.start - b.start); });
+  if (kind === 'zooms') p.seek(start + len / 2);
+  viewer.select({ kind, id });
+  // The properties panel explains it; where it is closed, say it once
+  if (!prefs(`${kind}Hint`) && (isMobile() || prefs('inspector') === false)) { prefs(`${kind}Hint`, true); toast(t(kind === 'cuts' ? 'Drag the ends of the hatched part to choose what is left out.' : 'Drag the frame to what should be enlarged, then press Play.'), { timeout: 7000 }); }
+}
+
+/** Silent stretches of more than 0.9 seconds between spoken parts, with a little air left on both sides. */
+function pauses(doc) {
+  const { data, perSecond } = doc.wave, a = Math.floor(doc.trimStart * perSecond), b = Math.min(data.length, Math.ceil(doc.trimEnd * perSecond));
+  const sorted = Float32Array.from(data.subarray(a, b)).sort(), floor = sorted[Math.floor(sorted.length * 0.1)] || 0, loud = sorted[Math.floor(sorted.length * 0.95)] || 0;
+  const limit = Math.max(0.004, Math.min(loud * 0.18, Math.max(floor * 2.5, loud * 0.07)));
+  const out = [];
+  for (let i = a, from = -1; i <= b; i++) {
+    const quiet = i < b && data[i] < limit;
+    if (quiet) { if (from < 0) from = i; continue; }
+    // A single click does not end a pause
+    if (from >= 0 && i < b && i + 3 < b && data[i + 1] < limit && data[i + 2] < limit && data[i + 3] < limit) continue;
+    if (from >= 0) {
+      const s = from === a ? doc.trimStart : from / perSecond + 0.25, e = i === b ? doc.trimEnd : i / perSecond - 0.2;
+      if ((i - from) / perSecond > 0.9 && !(from === a && i === b)) out.push({ start: s, end: e });
+      from = -1;
+    }
+  }
+  return out.filter(p => p.end - p.start > 0.25 && !doc.edit.cuts.some(c => c.start < p.end && c.end > p.start));
+}
 
 /** Turns raw recorder output into a finished, stored recording. */
 async function finishTake(doc, blobs, info = {}, seconds = 0) {
@@ -480,7 +596,7 @@ async function recover() {
 
 // ─── Saving files ─────────────────────────────────────────────────────────────
 
-const TYPES = { mp4: ['video/mp4', 'MP4 video'], webm: ['video/webm', 'WebM video'], mp3: ['audio/mpeg', 'MP3 sound'], wav: ['audio/wav', 'WAV sound'], png: ['image/png', 'PNG image'] };
+const TYPES = { mp4: ['video/mp4', 'MP4 video'], webm: ['video/webm', 'WebM video'], mp3: ['audio/mpeg', 'MP3 sound'], wav: ['audio/wav', 'WAV sound'], png: ['image/png', 'PNG image'], srt: ['application/x-subrip', 'SRT'], vtt: ['text/vtt', 'WebVTT'] };
 
 /** Ask where to save (File System Access API) or download. Returns false when cancelled. */
 async function saveBlob(blob, name) {
@@ -535,6 +651,7 @@ function exportItems() {
     { label: 'Export sound…', icon: 'music', action: () => actions.exportDialog('mp3'), disabled: () => notReady() || !ops.hasSound(state.active) },
     { label: 'Original recordings…', icon: 'download', action: () => actions.exportDialog('original'), disabled: notReady },
     { label: 'Save frame as image', icon: 'snapshot', action: () => actions.saveFrame(), disabled: notReady },
+    { label: 'Subtitles as file', icon: 'subtitles', submenu: actions.subtitleItems(), disabled: () => notReady() || !state.active.outCues.length },
     '-',
     { label: 'Edit in Video Studio', icon: 'film', key: 'Mod+Shift+E', action: () => actions.toVideoStudio(), disabled: notReady },
   ];
@@ -561,6 +678,13 @@ function menus() {
       { label: 'Start here', icon: 'skipStart', key: 'I', action: () => actions.setTrim('start'), disabled: notReady },
       { label: 'End here', icon: 'skipEnd', key: 'O', action: () => actions.setTrim('end'), disabled: notReady },
       { label: 'Reset trim', action: () => state.active.change('Reset trim', e => { e.trim = { start: 0, end: null }; }), disabled: () => notReady() || !state.active.trimmed },
+      '-',
+      { label: 'Cut out a part', icon: 'scissors', key: 'X', action: () => actions.addCut(), disabled: notReady },
+      { label: 'Cut out pauses', icon: 'speed', action: () => actions.cutPauses(), disabled: () => notReady() || !state.active.voiceTrack },
+      { label: 'Zoom in', icon: 'zoomIn', key: 'Z', action: () => actions.addZoom(), disabled: () => notReady() || !state.active.hasPicture },
+      '-',
+      { label: 'Create subtitles automatically…', icon: 'subtitles', action: () => actions.autoSubtitles(), disabled: () => notReady() || !(state.active.voiceTrack || state.active.systemTrack) },
+      { label: 'Add subtitle here', icon: 'plus', action: () => actions.addCue(), disabled: notReady },
       '-',
       { label: 'Language', submenu: LANGUAGES.map(([code, name]) => ({ label: name, raw: true, checked: LANG === code, action: () => setLang(code) })) },
     ]],
@@ -626,6 +750,9 @@ on('stagemenu', ({ x, y }) => {
     { label: 'Play / pause', icon: 'play', key: 'Space', action: () => viewer.player.toggle() },
     { label: 'Start here', icon: 'skipStart', key: 'I', action: () => actions.setTrim('start') },
     { label: 'End here', icon: 'skipEnd', key: 'O', action: () => actions.setTrim('end') },
+    { label: 'Cut out a part', icon: 'scissors', key: 'X', action: () => actions.addCut() },
+    { label: 'Zoom in', icon: 'zoomIn', key: 'Z', action: () => actions.addZoom(), disabled: () => !state.active.hasPicture },
+    { label: 'Add subtitle here', icon: 'subtitles', action: () => actions.addCue() },
     '-',
     { label: 'Save frame as image', icon: 'snapshot', action: () => actions.saveFrame() },
     { label: 'Export video…', icon: 'export', key: 'Mod+E', action: () => actions.exportDialog() },
@@ -645,6 +772,7 @@ const TOOLBAR = [
   { id: 'redo', icon: 'redo', tip: 'Redo', key: isMac ? 'Mod+Shift+Z' : 'Mod+Y', run: redo },
   '|',
   { id: 'frame', icon: 'snapshot', tip: 'Save frame as image', run: () => actions.saveFrame(), ready: true },
+  { id: 'subs', icon: 'subtitles', tip: 'Subtitles', run: () => actions.showSubtitles(), ready: true, label: 'Subtitles' },
   { id: 'notes', icon: 'teleprompter', tip: 'Speaker notes', run: () => actions.showNotes(), label: 'Notes' },
   '~',
   { id: 'video', icon: 'film', tip: 'Edit in Video Studio', key: 'Mod+Shift+E', run: () => actions.toVideoStudio(), label: 'Edit in Video Studio', ready: true },
@@ -755,7 +883,7 @@ $('#themeBtn').addEventListener('click', () => applyTheme(document.documentEleme
 function showShortcuts() {
   const groups = [
     ['Recording', [['Mod+Alt+N', 'New recording'], ['R', 'Start or stop recording'], ['P', 'Pause or resume'], ['Escape', 'Cancel the countdown']]],
-    ['Finished recording', [['Space', 'Play / pause'], ['←', 'Back 1 second'], ['→', 'Forward 1 second'], ['Home', 'To the start'], ['End', 'To the end'], ['I', 'Start here'], ['O', 'End here']]],
+    ['Finished recording', [['Space', 'Play / pause'], ['←', 'Back 1 second'], ['→', 'Forward 1 second'], ['Home', 'To the start'], ['End', 'To the end'], ['I', 'Start here'], ['O', 'End here'], ['X', 'Cut out a part'], ['Z', 'Zoom in']]],
     ['File', [['Mod+E', 'Export video'], ['Mod+Shift+E', 'Edit in Video Studio'], ['Mod+P', 'Print'], ['Mod+Z', 'Undo'], [isMac ? 'Mod+Shift+Z' : 'Mod+Y', 'Redo'], ['F4', 'Sidebar'], ['F6', 'Properties panel']]],
   ];
   dialog({
@@ -846,6 +974,9 @@ document.addEventListener('keydown', e => {
   const fn = {
     ' ': () => p.toggle(), arrowleft: () => p.seek(p.time - (e.shiftKey ? 5 : 1)), arrowright: () => p.seek(p.time + (e.shiftKey ? 5 : 1)),
     home: () => p.seek(d.trimStart), end: () => p.seek(d.trimEnd), i: () => actions.setTrim('start'), o: () => actions.setTrim('end'),
+    x: () => actions.addCut(), z: () => actions.addZoom(),
+    delete: () => viewer.sel && actions.removeRegion(viewer.sel.kind, viewer.sel.id), backspace: () => viewer.sel && actions.removeRegion(viewer.sel.kind, viewer.sel.id),
+    escape: () => viewer.select(null),
   }[k];
   if (!fn) return;
   if (k === ' ' && e.target.closest?.('button, [role="radio"]')) return;   // Space presses the focused button
