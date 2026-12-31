@@ -137,6 +137,20 @@ export function suggest(p, lang, T) {
   if (n >= 20) for (const [i, y] of A.filter(c => c.distinct > 8).slice(0, 3).entries()) add((C.some(c => c.distinct === c.count) || d ? 52 : 84) - i * 8 + (y.additive ? 0 : 4), { type: 'histogram', y: [y.i], title: T('Distribution of {y}', { y: name(y) }) }, 'Many single values: this shows which ones are common and which are rare.');
   if (!C.length && !d && A.length === 1 && n < 20 && n > 1) add(80, { type: 'column', x: null, y: [A[0].i], title: name(A[0]) }, 'One column of numbers, shown row by row.');
 
+  // ── Two measures of different kinds, one beside the other ──
+  if (alike.length > 1 && !span) {
+    const [a, b] = [alike[0][0], alike[1][0]].sort((q, r) => (r.additive ? 1 : 0) - (q.additive ? 1 : 0) || q.i - r.i), one = c => c.distinct >= 3 && c.distinct <= 36 && c.distinct >= c.count * 0.95, x = d && one(d) ? d : C.find(one);
+    if (x) add(wide ? 82 : x === d || x.ordinal ? 97 : 84, { type: 'combo', x: x.i, y: [a.i, b.i], line: [b.i], title: T('{a} and {b}', { a: name(a), b: name(b) }) }, '"{a}" and "{b}" are measured differently, so columns and a line each get their own axis.', { a: name(a), b: name(b) });
+  }
+  // ── Profiles ──
+  if (wide && wide.length >= 4 && wide.length <= 12 && !d) {
+    const x = C.find(c => c.distinct === c.count && c.distinct <= 5), years = wide.every(c => /^(18|19|20|21)\d{2}$/.test(String(c.name).trim()));
+    if (x && !years) add(64, { type: 'radar', x: x.i, y: idx(wide), swap: true, title: T('Profiles: {x}', { x: name(x) }) }, 'A few entries with several values each: every shape is one profile.');
+  } else if (wide && wide.length >= 2 && wide.length <= 5 && !d && alike.length === 1) {
+    const x = C.find(c => c.distinct === c.count && c.distinct >= 5 && c.distinct <= 10);
+    if (x && wide.every(c => c.min >= 0 && c.max <= 10)) add(93, { type: 'radar', x: x.i, y: idx(wide), title: T('{x} compared', { x: name(x) }) }, 'Every column is rated on the same points, so the shapes show strengths and weaknesses.');
+  }
+
   // Best first, but not five charts of the same kind.
   out.sort((a, b) => b.score - a.score);
   const seen = new Set(), kinds = new Map(), pick = [];

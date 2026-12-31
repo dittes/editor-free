@@ -9,10 +9,10 @@ charts of your own data. Runs entirely in the browser: nothing is uploaded, no a
   order, title rows and total rows by itself; takes currency and percent formats from Excel.
 - **Recognises** dates, categories, amounts, shares, start and end, flows, countries, regions and cities (in six languages).
 - **Suggests** finished charts, best first, each with a one-sentence reason.
-- **24 kinds**: columns, bars, stacked and 100 %, line, area, slope, pie, donut, treemap, scatter, bubble, heatmap,
+- **26 kinds**: columns, columns with lines (second axis), radar, bars, stacked and 100 %, line, area, slope, pie, donut, treemap, scatter, bubble, heatmap,
   histogram, box plot, calendar, waterfall, funnel, Sankey, Gantt, region map, city map.
 - **Maps**: world, Europe, DE, AT, CH, FR, ES, IT, CZ, PL, US, and about 2,000 cities.
-- **Editor**: titles on the chart, colours by clicking a mark, 8 looks, a table that can be corrected, 12 examples.
+- **Editor**: titles on the chart, a target line, colours by clicking a mark, 8 looks, a table that can be corrected, 14 examples.
 - **Exports** SVG, PNG, WebP, PDF (real text, embedded font), an interactive web page in one file, CSV. Own file: `.chart` (JSON).
 - Start with a task: `?task=open|paste|new|map|cities|gantt|sankey|waterfall|treemap|heatmap|box|scatter|funnel|calendar|line`.
 

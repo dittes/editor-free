@@ -61,7 +61,7 @@ export function layout(data, { edit = false, style = null, logo = null, maxPages
   const S = { ...data.style, ...(style || {}) };
   const tp = template(S.template), lang = data.lang, cur = data.currency;
   const [PW, PH] = PAGE_SIZES[S.pageSize] || PAGE_SIZES.A4;
-  const sum = totals(data), isQuote = data.kind === 'quote', isCredit = data.kind === 'credit';
+  const sum = totals(data), isQuote = data.kind === 'quote', isCredit = data.kind === 'credit', isReminder = data.kind === 'reminder';
   const X = 25 * MM, R = PW - 20 * MM, CW = R - X;
   const LH = tp.tight ? 1.3 : 1.42;
   const accent = S.accent, ink = lum(accent) > 0.42 ? mix(accent, '#000000', 0.45) : accent, onAccent = lum(accent) > 0.42 ? '#111827' : '#ffffff';
@@ -137,7 +137,7 @@ export function layout(data, { edit = false, style = null, logo = null, maxPages
     let x = X;
     footCols.forEach((c, k) => { c.forEach(([text, bind], n) => { const top = footTop + n * fs.size * fs.lh; line(text, x, top, fs, { pg: i }); pg.blocks.push({ kind: 'area', sec: bind.startsWith('pay') ? 'pay' : 'seller', bind, x: x - 1, y: top, w: W(text, fs) + 2, h: fs.size * fs.lh }); }); x += footW[k] * fk + free; });
   };
-  const newPage = () => { p++; page(p); y = (tp.head === 'block' || tp.head === 'bar' ? 16 : 14) * MM; line(`${textOf(data, 'title')} ${data.meta.number}`.trim(), X, y, st({ ...small, color: C.muted })); y += 10 * MM; };
+  const newPage = () => { p++; page(p); y = (tp.head === 'block' || tp.head === 'bar' ? 16 : 14) * MM; line(`${textOf(data, 'title')} ${isReminder ? data.meta.refNo : data.meta.number}`.trim(), X, y, st({ ...small, color: C.muted })); y += 10 * MM; };
   /** Go to the next page when h does not fit. */
   const need_ = h => { if (y + h > bottom && y > 30 * MM) { newPage(); return true; } return false; };
 
@@ -225,15 +225,15 @@ export function layout(data, { edit = false, style = null, logo = null, maxPages
     block(bind, ix + lw, iy, iw - lw, s.size * s.lh * lines.length, s, { align: 'right' });
     iy += is.size * is.lh * lines.length;
   };
-  info(word(lang, `number_${data.kind}`), 'meta.number', m.number, { ph: 'Number', bold: true });
+  if (!isReminder) info(word(lang, `number_${data.kind}`), 'meta.number', m.number, { ph: 'Number', bold: true });
   info(word(lang, 'date'), 'meta.date', dateText(m.date, lang), { ph: 'Date' });
   if (m.deliveryMode === 'period') {
     const both = [m.from, m.to].filter(Boolean).map(d => dateText(d, lang)).join(' – ');
     info(word(lang, 'period'), 'meta.from', both, { ph: 'Period' });
   } else if (m.deliveryMode === 'date') info(word(lang, 'delivery'), 'meta.delivery', dateText(m.delivery, lang), { ph: isQuote ? '' : 'Date' });
   if (isQuote) info(word(lang, 'valid'), 'meta.valid', dateText(m.valid, lang), { ph: 'Date' });
-  else if (!isCredit) info(word(lang, 'due'), 'meta.due', dateText(m.due, lang), { ph: 'Date' });
-  if (m.refNo || isCredit) info(word(lang, 'refNo'), 'meta.refNo', m.refNo, { ph: 'Invoice number' });
+  else if (!isCredit) info(word(lang, isReminder ? 'payBy' : 'due'), 'meta.due', dateText(m.due, lang), { ph: 'Date' });
+  if (m.refNo || isCredit || isReminder) info(word(lang, 'refNo'), 'meta.refNo', m.refNo, { ph: 'Invoice number' });
   info(word(lang, 'customerNo'), 'buyer.customerNo', buyer.customerNo);
   info(word(lang, 'orderNo'), 'meta.orderNo', m.orderNo);
   info(word(lang, 'contractNo'), 'meta.contractNo', m.contractNo);
@@ -279,12 +279,13 @@ export function layout(data, { edit = false, style = null, logo = null, maxPages
   const cols = [
     S.posCol ? col('pos', word(lang, 'pos'), c => c.n, { align: 'left' }) : null,
     { key: 'name', head: word(lang, 'item'), align: 'left' },
+    ...(isReminder ? [col('price', word(lang, 'amount'), c => c.amount)] : [
     col('qty', word(lang, 'qty'), c => c.qty),
     col('unit', word(lang, 'unit'), c => c.unit, { align: 'left' }),
     col('price', word(lang, 'price'), c => c.price),
     showDisc ? col('disc', word(lang, 'disc'), c => c.disc) : null,
     showVat ? col('vat', word(lang, 'vat'), c => c.vat) : null,
-    col('amount', word(lang, 'amount'), c => c.amount),
+    col('amount', word(lang, 'amount'), c => c.amount)]),
   ].filter(Boolean);
   const nameCol = cols.find(c => c.key === 'name');
   nameCol.w = Math.max(90, CW - cols.reduce((s, c) => s + (c.w || 0), 0));
@@ -362,7 +363,7 @@ export function layout(data, { edit = false, style = null, logo = null, maxPages
     rowsT.push([word(lang, 'net'), M(sum.net)]);
     for (const g of sum.taxes) rowsT.push([word(lang, 'vatOn', { rate: num(g.rate, lang), basis: M(g.basis) }), M(g.tax), 'tax']);
   }
-  rowsT.push([word(lang, taxed ? 'total' : 'totalNoVat'), M(sum.gross), 'total']);
+  rowsT.push([word(lang, isReminder ? 'openAmount' : taxed ? 'total' : 'totalNoVat'), M(sum.gross), 'total']);
   if (sum.paid) { rowsT.push([word(lang, 'paid'), M(-sum.paid), 'pay']); rowsT.push([word(lang, 'dueAmount'), M(sum.due), 'total']); }
   const ts = st({ lh: 1.55 }), bs = st({ size: S.size * 1.16, b: true, lh: 1.6 });
   const tw = Math.min(CW, Math.max(78 * MM, ...rowsT.map(r => W(r[0], r[2] === 'total' ? bs : ts) + W(r[1], r[2] === 'total' ? bs : ts) + 26)));
@@ -389,8 +390,8 @@ export function layout(data, { edit = false, style = null, logo = null, maxPages
   if (note) { para(null, note, st(), { after: S.size * 0.5 }); page(p).blocks.push({ kind: 'area', sec: 'tax', x: X, y: y - S.size * 2, w: CW, h: S.size * 1.5 }); }
   para('text.terms', textOf(data, 'terms'), st(), { ph: 'Payment terms', after: S.size * 0.8 });
 
-  const bankRows = data.kind === 'invoice' && data.pay.means === 'transfer' && sum.due > 0 && data.pay.iban ? [
-    ['holder', data.pay.holder || seller.name], ['IBAN', ibanText(data.pay.iban)], data.pay.bic ? ['BIC', data.pay.bic] : null, data.pay.bank ? ['bankname', data.pay.bank] : null, data.meta.number ? ['reference', data.meta.number] : null,
+  const bankRows = (data.kind === 'invoice' || isReminder) && data.pay.means === 'transfer' && sum.due > 0 && data.pay.iban ? [
+    ['holder', data.pay.holder || seller.name], ['IBAN', ibanText(data.pay.iban)], data.pay.bic ? ['BIC', data.pay.bic] : null, data.pay.bank ? ['bankname', data.pay.bank] : null, payRef(data) ? ['reference', payRef(data)] : null,
   ].filter(Boolean) : [];
   if (bankRows.length) {
     const qr = data.pay.qr ? giroCode(data, sum) : null, q = qr ? 26 * MM : 0;
@@ -427,4 +428,6 @@ export function layout(data, { edit = false, style = null, logo = null, maxPages
   return { pages, sum };
 }
 
+/** What the customer writes on the transfer: the number of the invoice, also on a reminder. */
+export const payRef = data => (data.kind === 'reminder' ? data.meta.refNo : data.meta.number);
 export const ibanText = s => String(s || '').replace(/\s/g, '').toUpperCase().replace(/(.{4})(?=.)/g, '$1 ');

@@ -19,6 +19,8 @@
       "accept": {
         "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"],
         "application/vnd.openxmlformats-officedocument.wordprocessingml.template": [".dotx"],
+        "application/vnd.oasis.opendocument.text": [".odt"],
+        "application/vnd.oasis.opendocument.text-template": [".ott"],
         "text/markdown": [".md", ".markdown"],
         "text/plain": [".txt"],
         "text/html": [".html", ".htm"]

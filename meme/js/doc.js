@@ -31,7 +31,7 @@ export const TEXT_STYLES = {
 
 export function makeText(style = 'classic', props = {}) {
   const { name, ...look } = TEXT_STYLES[style];
-  return { id: uid(), type: 'text', style, text: '', ph: t('Your text'), x: 60, y: 60, w: 880, h: 180, rot: 0, max: 110, opacity: 1, ...look, ...props };
+  return { id: uid(), type: 'text', style, text: '', ph: t('Your text'), x: 60, y: 60, w: 880, h: 180, rot: 0, max: 110, opacity: 1, curve: 0, ...look, ...props };
 }
 export const makePanel = (x, y, w, h, props = {}) => ({ id: uid('p'), x, y, w, h, asset: null, color: '#e9e9ee', fit: 'cover', zoom: 1, ox: 0, oy: 0, rot: 0, flip: false, ...props });
 

@@ -131,6 +131,41 @@ const OPS = {
     if (bn) ent.push(entropy(bh, bn));
     return { hist, entropy: entropy(hist, blob.size), blocks: ent, blockSize };
   },
+
+  /** Readable text in the file: ASCII with UTF-8 letters, and UTF-16 (little endian). */
+  async strings({ blob, min = 5, max = 300000 }, progress, isCancelled) {
+    const found = [], TAIL = 4096, u8 = new TextDecoder(), u16 = new TextDecoder('utf-16le');
+    const plain = c => (c >= 0x20 && c < 0x7f) || c === 9;
+    for (let pos = 0; pos < blob.size && found.length < max;) {
+      checkCancel(isCancelled);
+      const stop = Math.min(blob.size, pos + CHUNK), d = await readRange(blob, pos, Math.min(blob.size, stop + TAIL));
+      const size = i => {                       // bytes of the character at i, 0 when it is not text
+        const c = d[i];
+        if (plain(c)) return 1;
+        const c1 = d[i + 1], c2 = d[i + 2], more = x => x >= 0x80 && x < 0xc0;
+        if (c >= 0xc3 && c <= 0xdf && more(c1)) return 2;
+        if (c === 0xc2 && c1 >= 0xa1 && c1 < 0xc0) return 2;
+        if (c >= 0xe1 && c <= 0xed && more(c1) && more(c2)) return 3;
+        return 0;
+      };
+      let i = 0;
+      const end = stop - pos;
+      while (i < end && found.length < max) {
+        let j = i, n = 0;
+        while (plain(d[j]) && d[j + 1] === 0) { j += 2; n++; }
+        if (n >= min) { found.push({ at: pos + i, n: j - i, wide: true, text: u16.decode(d.subarray(i, Math.min(j, i + 400))) }); i = j; continue; }
+        let k, ascii = 0;
+        j = i; n = 0;
+        while ((k = size(j)) && !(d[j + 1] === 0 && plain(d[j + 2]) && d[j + 3] === 0 && plain(d[j + 4]) && d[j + 5] === 0)) { j += k; n++; if (k === 1) ascii++; }
+        // random bytes often look like accented letters: real text is mostly plain
+        if (n >= min && ascii * 2 >= n) found.push({ at: pos + i, n: j - i, wide: false, text: u8.decode(d.subarray(i, Math.min(j, i + 200))) });
+        i = Math.max(j, i + 1);
+      }
+      pos = Math.max(stop, pos + i);
+      progress(Math.min(1, pos / blob.size));
+    }
+    return { found, full: found.length >= max };
+  },
 };
 
 const tick = () => new Promise(r => setTimeout(r, 0));

@@ -10,7 +10,7 @@ import { registerExport, pdfPrintItems } from '../../shared/export.js';
 import { getTheme, setTheme, onThemeChange } from '../../shared/theme.js';
 import { registerEntry } from '../../shared/entry.js';
 import { PdfDoc, PasswordNeeded, uid } from './doc.js';
-import { Viewer } from './viewer.js';
+import { Viewer, pageText } from './viewer.js';
 import { Sidebar } from './sidebar.js';
 import { Inspector } from './inspector.js';
 import { signatureDialog } from './signature.js';
@@ -19,6 +19,10 @@ import * as tools2 from './tools2.js';
 import { templateDialog } from './template-dialog.js';
 import { TEMPLATES, makeTemplate } from './templates.js';
 import * as ops from './ops.js';
+import * as drafts from './drafts.js';
+import { onLeave, stored, notKept, isFull, RETRY } from '../../shared/safety.js';
+import { replaceRange, matchesIn, ownPage } from './rich.js';
+import { missingLetters, ensureFaces } from './faces.js';
 import { bounds, move, measureText, fitText, describe } from './objects.js';
 import * as recent from './recent.js';
 import { fflate } from './lib.js';
@@ -108,8 +112,9 @@ function addDoc(doc) {
   doc.addEventListener('change', e => {
     if (doc === state.active) { renderChrome(); }
     if (e.detail?.reason !== 'form') scheduleRecentThumb(doc);
+    scheduleDraft(doc);
   });
-  doc.addEventListener('saved', () => renderChrome());
+  doc.addEventListener('saved', () => { dropDraft(doc); renderChrome(); });
   activate(doc);
 }
 
@@ -126,10 +131,75 @@ async function closeDoc(doc, { force = false } = {}) {
   }
   const i = state.docs.indexOf(doc);
   state.docs.splice(i, 1);
+  dropDraft(doc);
   if (state.active === doc) activate(state.docs[Math.min(i, state.docs.length - 1)] || null);
   else renderChrome();
   doc.destroy();
   return true;
+}
+
+// ─── Drafts: unsaved work survives a crash or a closed tab ───────────────────
+
+const SESSION = uid('s');
+const lockName = s => `pdfstudio-${s}`;
+navigator.locks?.request(lockName(SESSION), () => new Promise(() => {})); // held as long as this window lives
+const draftTimers = new Map();
+
+function scheduleDraft(doc) {
+  if (draftTimers.has(doc.id)) return;
+  const size = [...doc.sources.values()].reduce((a, s) => a + (s.formDirty ? s.bytes.length : 0), 0);
+  draftTimers.set(doc.id, setTimeout(() => writeDraft(doc), Math.max(size > 2e7 ? 30000 : 3000, full + RETRY - Date.now())));
+}
+let full = 0; // when the storage was found full
+/** true when the draft is stored. */
+async function writeDraft(doc) {
+  clearTimeout(draftTimers.get(doc.id));
+  draftTimers.delete(doc.id);
+  if (!doc.dirty || !state.docs.includes(doc)) return false;
+  try {
+    if (!(await drafts.put(doc, SESSION))) { notKept(doc.name, 'locked'); return false; }
+    full = 0;
+    stored();
+  } catch (err) {
+    console.warn('draft', err);
+    if (isFull(err)) { full = Date.now(); notKept(doc.name); scheduleDraft(doc); }
+    return false;
+  }
+  if (!doc.dirty || !state.docs.includes(doc)) drafts.remove(doc.id);
+  return true;
+}
+onLeave(() => { for (const doc of state.docs) if (draftTimers.has(doc.id)) writeDraft(doc); });
+function dropDraft(doc) {
+  clearTimeout(draftTimers.get(doc.id));
+  draftTimers.delete(doc.id);
+  return drafts.remove(doc.id);
+}
+let rechecked = false;
+/** Drafts left over from windows that are gone. */
+async function lostDrafts() {
+  const all = await drafts.list();
+  if (!all.length || !navigator.locks) return all;
+  const held = new Set(((await navigator.locks.query()).held || []).map(l => l.name));
+  const lost = all.filter(d => !held.has(lockName(d.session)));
+  // A window that is just closing still holds its lock for a moment: look once more
+  if (lost.length < all.length && !rechecked) { rechecked = true; setTimeout(() => { if (!state.active) renderStart(); }, 1500); }
+  return lost;
+}
+async function recoverDraft(d) {
+  const p = progress('Opening…');
+  try {
+    const doc = new PdfDoc(d.name);
+    for (const f of d.files) await doc.addSource(await drafts.fileOf(f.id), f.name, undefined, f.src);
+    for (const a of d.assets) doc.assets.set(a.id, { bytes: a.bytes, mime: a.mime, w: a.w, h: a.h, url: URL.createObjectURL(new Blob([a.bytes], { type: a.mime })) });
+    doc.pages = d.pages; doc.meta = d.meta; doc.recentId = d.recentId || uid('r'); doc.dirty = true;
+    await ensureFaces(doc);
+    addDoc(doc);
+    if (await writeDraft(doc)) await drafts.remove(d.id);
+    return doc;
+  } catch (err) {
+    console.error(err);
+    toast(t('"{name}" could not be opened. The file may be damaged.', { name: d.name }), { kind: 'error', timeout: 6000 });
+  } finally { p.done(); }
 }
 
 // ─── Opening files ────────────────────────────────────────────────────────────
@@ -447,7 +517,7 @@ Object.assign(actions, {
     const { obj, page } = found;
     // Objects that stand in for the page's own content: deleting them removes that content
     if (obj.source === 'text') {
-      doc.change('Delete text', () => { obj.text = ''; delete obj.fill; });
+      doc.change('Delete text', () => { obj.text = ''; if (obj.runs) obj.runs = []; delete obj.fill; });
     } else if (obj.source && typeof obj.source === 'object') {
       doc.change('Delete image', () => {
         page.objects.splice(page.objects.indexOf(obj), 1, { id: obj.id, type: 'erase', source: obj.source, cover: obj.cover, x: obj.cover.x, y: obj.cover.y, w: obj.cover.w, h: obj.cover.h });
@@ -496,6 +566,47 @@ Object.assign(actions, {
       : t('{n} matches highlighted.', { n: results.length }), { kind: 'success', timeout: 5000 });
   },
 
+  /** Replace search hits; the text stays in its font and place. */
+  async replaceResults(results, str) {
+    const doc = state.active, before = doc.snapshot();
+    let n = 0, skipped = 0;
+    const p = results.length > 20 ? progress('Replacing…') : null;
+    const byPage = new Map();
+    for (const r of results) (byPage.get(r.page) || byPage.set(r.page, []).get(r.page)).push(r);
+    for (const [page, list] of byPage) {
+      const targets = new Map();   // text object -> positions to replace
+      const blocks = list.some(r => !r.obj) ? (await pageText(doc, page)) : null;
+      for (const r of list) {
+        let o = r.obj;
+        if (!o) {
+          const [x, y] = [r.rects[0].x + r.rects[0].w / 2, r.rects[0].y + r.rects[0].h / 2];
+          const block = blocks.blocks.find(b => x >= b.frac.x && x <= b.frac.x + b.frac.w && y >= b.frac.y - 0.002 && y <= b.frac.y + b.frac.h + 0.002);
+          if (!block) { skipped++; continue; }
+          o = block.asObject ||= await viewer.textFromBlock(await viewer.painted(page), block, blocks);
+          if (!o || (await missingLetters(o)).length) { skipped++; continue; }
+          (targets.get(o) || targets.set(o, { fresh: block, hits: [] }).get(o)).hits.push(r);
+        } else (targets.get(o) || targets.set(o, { hits: [] }).get(o)).hits.push(r);
+      }
+      for (const [o, { fresh, hits }] of targets) {
+        const all = matchesIn(o.text, sidebar.searchRegExp());
+        // The hits of one paragraph come in reading order: count which ones are meant
+        const lineHits = fresh ? sidebar.search.results.filter(r => r.page === page && !r.obj && inside(r, fresh)) : hits;
+        const picked = hits.map(r => (r.obj ? r.at : all[lineHits.indexOf(r)])).filter(Boolean).sort((a, b) => b[0] - a[0]);
+        for (const [from, to] of picked) {
+          if (o.runs) replaceRange(o, from, to, str); else o.text = o.text.slice(0, from) + str + o.text.slice(to);
+          n++;
+        }
+        skipped += hits.length - picked.length;
+        if (fresh) { delete fresh.asObject; if (picked.length) page.objects.push(o); }
+        fitText(o, page);
+      }
+    }
+    p?.done();
+    if (n) doc.commitFrom('Replace', before);
+    toast(skipped ? t('{n} replaced, {m} could not be replaced.', { n, m: skipped }) : t('{n} replaced.', { n }), { kind: n ? 'success' : 'warn' });
+    return n;
+  },
+
   tool: name => chooseTool(name),
   sign: () => startSignature(),
   fillForm,
@@ -504,6 +615,8 @@ Object.assign(actions, {
 });
 
 // ─── Clipboard ────────────────────────────────────────────────────────────────
+
+const inside = (r, b) => { const x = r.rects[0].x + r.rects[0].w / 2, y = r.rects[0].y + r.rects[0].h / 2; return x >= b.frac.x && x <= b.frac.x + b.frac.w && y >= b.frac.y - 0.002 && y <= b.frac.y + b.frac.h + 0.002; };
 
 let clipboard = null;
 
@@ -525,6 +638,7 @@ function pasteObject() {
   const page = doc.pages[viewer.current];
   const o = structuredClone(clipboard.obj);
   o.id = uid();
+  ownPage(o, page);
   if (clipboard.asset) o.asset = doc.addAsset(clipboard.asset.bytes, clipboard.asset.mime, clipboard.asset.w, clipboard.asset.h);
   // Keep the size in points when pasting onto a page of another size
   const sx = clipboard.page.w / page.w, sy = clipboard.page.h / page.h;
@@ -572,7 +686,11 @@ function chooseTool(name) {
   if (name === 'signature') return startSignature();
   if (name === 'stamp') return startStamp(STAMPS[0]);
   setTool(name);
+  const page = state.active.pages[viewer.current];
+  if (name === 'editText' && page) viewer.isScan(page).then(yes => { if (yes && state.tool === 'editText') viewer.hintScan(); });
 }
+on('runtool', name => runTool(name));
+on('typing', doc => scheduleDraft(doc));
 
 async function pickImage() {
   const [f] = await pick({ accept: 'image/*' });
@@ -781,6 +899,8 @@ function menus() {
       { label: 'Form field', icon: 'field', disabled: noDoc, submenu: [
         { label: 'Text field', icon: 'field', action: () => chooseTool('textField') },
         { label: 'Checkbox', icon: 'checkbox', action: () => chooseTool('checkField') },
+        { label: 'Option button', icon: 'radio', action: () => chooseTool('radioField') },
+        { label: 'Drop-down list', icon: 'listField', action: () => chooseTool('listField') },
         { label: 'Signature field', icon: 'sigField', action: () => chooseTool('sigField') },
       ] },
       '-',
@@ -1223,7 +1343,8 @@ async function renderStartIfVisible() {
 }
 
 async function renderStart() {
-  recentCache = await recent.list();
+  const [list, lost] = await Promise.all([recent.list(), lostDrafts()]);
+  recentCache = list;
   const start = $('#start');
   if (state.active) return;
   const card = (ic, title, desc, fn, primary) => el(`button.start-card${primary ? '.primary' : ''}`, { onclick: fn },
@@ -1246,6 +1367,14 @@ async function renderStart() {
       el('div.sd-sub', t('or')),
       el('button.btn.primary.lg', { onclick: openDialog }, t('Open a file…')),
       el('div.sd-keys', keyLabel('Mod+O'))),
+    lost.length ? el('div.start-recent.start-lost', el('div.start-h', el('span', t('Not saved yet'))), el('p.field-hint', t('These documents were open when the window closed. Nothing is lost.')),
+      el('div.recent-grid', ...lost.map(d => el('button.recent', { title: d.name, onclick: () => recoverDraft(d) },
+        el('div.recent-thumb', el('span', { html: icon('file', 32) })), el('div.recent-name', d.name),
+        el('div.recent-meta', new Date(d.date).toLocaleString(LANG, { dateStyle: 'medium', timeStyle: 'short' })),
+        el('span.recent-x', { 'data-tip': 'Discard', html: icon('close', 12), onclick: async e => {
+          e.stopPropagation();
+          if (await confirmDialog('Discard draft', t('Delete the unsaved version of "{name}"?', { name: d.name }), { ok: 'Discard', danger: true })) { await drafts.remove(d.id); renderStart(); }
+        } }))))) : null,
     el('div.start-grid',
       card('filePlus', 'Blank document', 'Start with an empty A4 page', newBlank),
       card('template', 'Templates', 'Forms, planners, checklists and writing paper', () => runTool('templates')),
@@ -1419,7 +1548,7 @@ buildStatus();
 activate(null);
 
 // Expose for debugging and tests
-window.pdfStudio = { state, app, viewer, sidebar, openBytes, save, actions, tools, newFromTemplate };
+window.pdfStudio = { state, app, viewer, sidebar, openBytes, save, actions, tools, newFromTemplate, lostDrafts, recoverDraft };
 
 // Links to one template: ?new=<id>
 {

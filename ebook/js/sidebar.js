@@ -163,6 +163,7 @@ export class Sidebar {
       return row;
     });
     const depth = selectEl([[1, 'Chapters only'], [2, 'Chapters and headings'], [3, 'Chapters, headings and subheadings']], doc.toc.depth, v => doc.change('Contents depth', d => { d.toc.depth = +v; }));
+    depth.setAttribute('aria-label', t('Contents depth'));
     this.tocView.replaceChildren(
       el('div.toc-top',
         checkboxEl('Build automatically from the headings', auto, v => doc.change(v ? 'Automatic contents' : 'Edit contents by hand', d => { if (v) d.toc = { ...d.toc, auto: true, items: [] }; else d.freezeToc(); })),

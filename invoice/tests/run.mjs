@@ -195,7 +195,44 @@ async function rest() {
   ok('panel opens on a phone', await m.evaluate(() => document.body.classList.contains('insp-open') || !!document.querySelector('.inline-ed')));
   await m.context().close();
 }
-await Promise.all([desk, kinds, origin, numbers, einvoice, rest].map(f => f().catch(e => ok(f.name, false, e.stack.slice(0, 600)))));
+// ─── Overview, payments, reminders ──────────────────────────────────────────
+async function overview() {
+  const p = await open();
+  await p.evaluate(() => { invoiceStudio.create({ sample: true }); }); await wait(p, 300); await save(p);
+  eq('examples stay out of the overview', await p.evaluate(() => invoiceStudio.ledger.entries().length), 0);
+  const make = (no, price, due) => p.evaluate(([no, price, due]) => { const I = invoiceStudio, doc = I.create({}); doc.change('x', d => { Object.assign(d.seller, { name: 'Me', street: 'S 1', zip: '1', city: 'B', taxNo: '1' }); d.pay.iban = 'DE02120300000000202051'; Object.assign(d.buyer, { name: 'Ann & Co', street: 'Way 1', zip: '2', city: 'C' }); Object.assign(d.meta, { number: no, due }); Object.assign(d.items[0], { name: 'Work', price, vat: 19 }); }); return doc.data.docId; }, [no, price, due]);
+  const a = await make('A-1', 100, '2020-01-31'); await save(p); await make('A-2', 200, '2099-01-31'); await save(p); await save(p);
+  await p.click('#toolbar [data-id="overview"]'); await p.waitForSelector('.ov-row');
+  const states = () => p.$$eval('.ov-row', r => r.map(x => [x.querySelector('strong').textContent, x.dataset.status]));
+  eq('saved invoices are listed once', (await states()).sort(), [['A-1', 'overdue'], ['A-2', 'open']]);
+  ok('sums', /357\.00/.test(await p.locator('.ov-total').innerText()), await p.locator('.ov-total').innerText());
+  const row = no => p.locator('.ov-row', { hasText: no });
+  await row('A-2').locator('.ov-pay').click(); await p.locator('.pay-dialog input').nth(1).fill('38'); await p.locator('.pay-dialog .primary').click(); await wait(p, 300);
+  ok('part payment', /200\.00 open/.test(await row('A-2').innerText()), await row('A-2').innerText());
+  await row('A-2').locator('.ov-pay').click(); await p.locator('.pay-dialog .primary').click(); await wait(p, 300); eq('paid ones leave the list', await states(), [['A-1', 'overdue']]);
+  const [csv] = await Promise.all([p.waitForEvent('download'), p.click('.ov-csv')]); ok('table for a spreadsheet', /Invoice,A-1,.*,2020-01-31,Ann & Co,100\.00,19\.00,119\.00,119\.00,EUR,Overdue/.test(fs.readFileSync(await csv.path(), 'utf8')));
+  await row('A-1').locator('.ov-act .icon-btn').click(); await p.locator('.menu-item', { hasText: 'reminder' }).click(); await wait(p, 600);
+  let d = await D(p); eq('reminder', [d.kind, d.level, d.meta.refNo, d.sum.gross, d.buyer.city, d.meta.number], ['reminder', 1, 'A-1', 11900, 'C', '']);
+  ok('no e-invoice for a reminder', await p.locator('#toolbar [data-id="einvoice"]').isDisabled());
+  const page = await p.locator('.rpage').innerText().catch(() => ''); void page;
+  ok('page of the reminder', await p.evaluate(() => { const x = [...document.querySelectorAll('.rpage text')].map(n => n.textContent).join(' '); return /Payment reminder/.test(x) && /Pay by/.test(x) && !/Qty|VAT 0/.test(x) && /DE02/.test(x); }));
+  const f = await save(p); ok('reminder saved', /^Payment reminder A-1/.test(f.name), f.name);
+  eq('reminder noted', await p.evaluate(id => invoiceStudio.ledger.entry(id).reminders.map(r => r.level), a), [1]);
+  await p.evaluate(async b => { await invoiceStudio.openBytes(Uint8Array.from(atob(b), c => c.charCodeAt(0)), 'x.pdf'); }, f.bytes.toString('base64')); await wait(p, 300); eq('reminder opens again', (await D(p)).kind, 'reminder');
+  // Next level, credit note, backup into an empty browser
+  await p.evaluate(id => { const I = invoiceStudio; I.remind(I.ledger.overview().find(e => e.id === id)); }, a); await wait(p, 300); eq('second level without the file', [(await D(p)).level, (await D(p)).buyer.name], [2, 'Ann & Co']);
+  eq('a full credit note settles the invoice', await p.evaluate(id => { const I = invoiceStudio, d = I.blankData('credit'); Object.assign(d.meta, { number: 'C-1', refNo: 'A-1' }); Object.assign(d.items[0], { name: 'x', price: 100, vat: 19 }); I.ledger.record(new I.InvoiceDoc(d)); return I.ledger.overview().find(e => e.id === id).status; }, a), 'cancelled');
+  eq('no reminder for a settled invoice', await p.evaluate(async id => { const I = invoiceStudio, n = I.state.docs.length; I.addDoc(new I.InvoiceDoc(await I.ledger.entry(id) && { ...I.blankData('invoice'), docId: id })); const r = I.remindActive(); const more = I.state.docs.length - n; I.state.active.dirty = false; await I.closeDoc(I.state.active, { force: true }); return [r, more]; }, a), [null, 1]);
+  eq('reminders of an invoice made from an imported quote are noted', await p.evaluate(() => { const I = invoiceStudio, d = I.blankData('invoice'); Object.assign(d.meta, { number: 'Q-1', due: '2020-01-31' }); Object.assign(d.items[0], { name: 'x', price: 10 }); d.origin = { type: 'import', name: 'q', notes: [], derived: true }; const doc = new I.InvoiceDoc(d), id = doc.data.docId; I.ledger.record(doc); const levels = []; for (let i = 0; i < 2; i++) { const r = I.remind(I.ledger.overview().find(e => e.id === id), doc.data); levels.push(r.data.level); I.ledger.record(r); r.dirty = false; } const n = I.ledger.entry(id).reminders.length; I.ledger.remove(id); return [levels, n]; }), [[1, 2], 2]);
+  const [bk] = await Promise.all([p.waitForEvent('download'), p.evaluate(() => { void invoiceStudio.actions.saveBook(); })]), json = fs.readFileSync(await bk.path(), 'utf8');
+  await p.context().close();
+  const q = await open(); await q.evaluate(async s => { await invoiceStudio.openBytes(new TextEncoder().encode(s), 'b.json'); }, json); await wait(q, 300);
+  eq('backup brings the overview back', await q.evaluate(() => invoiceStudio.ledger.entries().length), 3);
+  await q.evaluate(() => { void invoiceStudio.openOverview(); }); await q.locator('.ov-tools .segmented button').last().click(); await q.locator('.ov-row', { hasText: 'A-2' }).locator('.ov-main').click(); await wait(q, 600); eq('and the documents', (await D(q)).meta.number, 'A-2');
+  ok('hostile entries do no harm', await q.evaluate(async () => { localStorage['invoicestudio.ledger'] = JSON.stringify([null, 5, { id: 'x' }, { id: 'abcd', kind: 'invoice', no: '=1+1', buyer: '<img src=x onerror="window.pwned=1">', gross: 'x', payments: 3 }]); void invoiceStudio.openOverview(); await new Promise(r => setTimeout(r, 300)); return invoiceStudio.ledger.entries().length === 1 && !window.pwned && invoiceStudio.ledger.toCsv(invoiceStudio.ledger.overview(), { heads: ['a'], words: {} }).includes("'=1+1"); }));
+  await q.context().close();
+}
+await Promise.all([desk, overview, kinds, origin, numbers, einvoice, rest].map(f => f().catch(e => ok(f.name, false, e.stack.slice(0, 600)))));
 await browser.close();
 console.log(`${n - bad} of ${n} checks passed`);
 process.exit(bad ? 1 : 0);

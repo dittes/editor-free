@@ -174,3 +174,9 @@
 .mobile .tpl-grid { grid-template-columns: 1fr 1fr; }
 .mobile .pv-page { padding: 18px 16px 60px; }
 @media (max-width: 900px) { .vw-label { display: none; } .vw-tab { padding: 0 10px; } }
+
+/* Handwriting sheet */
+.step { display: grid; grid-template-columns: 26px 1fr; gap: 12px; }
+.step-n { width: 26px; height: 26px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font-weight: 600; font-size: 13px; }
+.step .btn { align-self: flex-start; display: inline-flex; align-items: center; gap: 7px; }
+.im-view.sheet-view { height: min(340px, 42dvh); }

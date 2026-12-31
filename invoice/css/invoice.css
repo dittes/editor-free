@@ -211,3 +211,49 @@ button.rb:hover, button.rb:focus-visible { border-color: var(--accent); color: v
 .inspector .insp-body .kind-seg .segmented button { flex: 1 1 auto; padding: 0 5px; font-size: 12px; }
 .mobile .fmt-cards { grid-template-columns: 1fr; }
 .mobile .insp-body .input { font-size: 16px; }
+
+/* ─── Overview of invoices ───────────────────────────────────────────── */
+
+.ov { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.ov-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ov-tools .input { width: auto; }
+.ov-tools .segmented button { display: inline-flex; align-items: center; gap: 6px; }
+.ov-count { font-size: 11px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.ov-sums { display: grid; gap: 6px; }
+.ov-total { display: flex; flex-wrap: wrap; gap: 8px 28px; padding: 9px 14px; border-radius: 9px; background: var(--surface-2); }
+.ov-total > div { display: grid; }
+.ov-total span { font-size: 11.5px; color: var(--text-2); }
+.ov-total strong { font-size: 14.5px; font-variant-numeric: tabular-nums; }
+.ov-total .late strong { color: var(--danger); }
+.ov-list { height: min(46vh, 430px); overflow: auto; border: 1px solid var(--border-soft); border-radius: 9px; }
+.ov-row { display: grid; grid-template-columns: minmax(150px, 1.5fr) 84px minmax(150px, 1.3fr) minmax(100px, auto) 118px; align-items: center; gap: 12px; padding: 7px 8px 7px 6px; border-bottom: 1px solid var(--border-soft); }
+.ov-row:hover { background: var(--hover); }
+.ov-main { display: grid; gap: 1px; min-width: 0; padding: 3px 6px; border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.ov-main strong, .ov-main span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ov-main span, .ov-note, .ov-sum span, .ov-date { font-size: 12px; color: var(--text-2); }
+.ov-main:hover strong { text-decoration: underline; }
+.ov-state { display: grid; justify-items: start; gap: 2px; }
+.ov-badge { padding: 1px 8px; border-radius: 9px; background: var(--surface-2); font-size: 11.5px; font-weight: 600; color: var(--text-2); }
+.ov-badge.open { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--text); }
+.ov-badge.overdue { background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--danger); }
+.ov-badge.paid { background: color-mix(in srgb, var(--success) 15%, transparent); color: var(--success); }
+.ov-sum { display: grid; justify-items: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ov-act { display: flex; justify-content: flex-end; gap: 4px; }
+.ov-empty { display: grid; justify-items: center; gap: 8px; max-width: 420px; margin: 40px auto; padding: 0 16px; text-align: center; color: var(--text-2); line-height: 1.5; }
+.ov-empty p { margin: 0; }
+.start-due { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 18px; padding: 11px 16px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.start-due:hover { border-color: var(--accent); }
+.start-due > span:first-child { display: grid; color: var(--accent-text); }
+.start-due > span:last-child { color: var(--accent-text); font-weight: 600; }
+.start-due .late { color: var(--danger); }
+.mobile .ov-row { grid-template-columns: 1fr auto; gap: 4px 10px; }
+.mobile .ov-date { display: none; }
+.mobile .ov-sum { grid-column: 2; grid-row: 1; }
+.mobile .ov-state { grid-column: 1; grid-row: 2; padding-left: 6px; }
+.mobile .ov-act { grid-column: 2; grid-row: 2; }
+.mobile .ov-tools .input { flex: 1; min-width: 0; font-size: 16px; }
+.mobile .ov-tools > span:first-child { max-width: 100%; }
+.mobile .ov-tools > .grow { display: none; }
+.mobile .ov-tools .segmented { max-width: 100%; overflow-x: auto; }
+.mobile .start-due { flex-wrap: wrap; }
+body:has(.ov-dialog) .menu { z-index: 1300; }

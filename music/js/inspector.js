@@ -58,7 +58,7 @@ export class Inspector {
     const a = this.actions; if (!Recorder.supported) return el('div.insp-sec', el('h3', t('Recording')), el('p.hint', t('This browser cannot record here.')));
     const sel = el('select.input', { 'aria-label': t('Input') }, el('option', { value: '' }, t('Standard input'))); const fill = async () => { const list = await this.recorder.inputs().catch(() => []); sel.replaceChildren(el('option', { value: '' }, t('Standard input')), ...list.filter(d => d.id && d.id !== 'default').map(d => el('option', { value: d.id, selected: d.id === prefs('input') }, d.name))); }; fill();
     sel.addEventListener('change', async () => { prefs('input', sel.value || null); if (this.recorder.stream) await a.openInput(); });
-    return el('div.insp-sec', el('h3', t('Recording')), sel, el('div.in-meter', { 'data-tip': 'Input level' }, el('i')), el('div.row', el('button.btn.grow', { onclick: async () => { await a.openInput(); fill(); } }, el('span', { html: icon('mic', 16) }), t('Test the input')), el('button.btn.danger-soft', { onclick: () => a.record(tr.id) }, el('span', { html: icon('record', 16) }), t('Record'))), el('p.hint', t('Wear headphones, so the song is not recorded along with you.')));
+    return el('div.insp-sec', el('h3', t('Recording')), sel, el('div.in-meter', { 'data-tip': 'Input level' }, el('i')), el('div.row.wrap', el('button.btn.grow', { onclick: async () => { await a.openInput(); fill(); } }, el('span', { html: icon('mic', 16) }), t('Test the input')), el('button.btn.danger-soft', { onclick: () => a.record(tr.id) }, el('span', { html: icon('record', 16) }), t('Record'))), el('p.hint', t('Wear headphones, so the song is not recorded along with you.')));
   }
 
   effects(tr) {

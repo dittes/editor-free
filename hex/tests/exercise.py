@@ -48,6 +48,7 @@ def exercise(P, mobile=False):
     P.js("() => hexStudio.viewer.reveal(16, 40)")
     P.js("() => { const g = hexStudio.viewer.focusGrid; const r = g.rows[1].b[2].getBoundingClientRect(); g.body.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: r.left + 3, clientY: r.top + 3 })); }")
     pg.wait_for_timeout(80); esc(P)
+    P.js("() => { hexStudio.tools.stringsDialog(); }"); pg.wait_for_timeout(400); esc(P)
     # Sidebar panels
     for tab in ('structure', 'search', 'checksums'):
         P.js(f"() => hexStudio.sidebar.show('{tab}')"); pg.wait_for_timeout(120)

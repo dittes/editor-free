@@ -20,6 +20,8 @@ import * as tools from './tools.js';
 import * as ops from './ops.js';
 import * as recent from './recent.js';
 import { fflate } from './lib.js';
+import * as sounds from './sounds.js';
+import { keeper } from '../../shared/keep.js';
 
 // ─── Boot ─────────────────────────────────────────────────────────────────────
 
@@ -37,6 +39,9 @@ const app = {
   pickFiles: pick,
 };
 tools.initTools(app);
+
+// Unsaved work is kept in this browser until it is saved or closed
+const kept = keeper('midistudio', { write: doc => ({ data: structuredClone({ ...doc.song, gridSnap: doc.gridSnap, loop: doc.loop }), thumb: thumbnail(doc) }), busy: () => state.recording });
 
 applyTheme(getTheme());
 initTooltips();
@@ -78,6 +83,7 @@ function activate(doc) {
   inspector.setDoc(doc);
   document.body.classList.toggle('has-doc', !!doc);
   if (!doc) renderStart();
+  else setTimeout(() => { if (doc === state.active) player.warm(); }, 300);
   renderChrome();
 }
 
@@ -120,6 +126,7 @@ function addDoc(doc) {
     }
   });
   doc.addEventListener('saved', () => renderChrome());
+  kept.watch(doc);
   activate(doc);
 }
 
@@ -139,6 +146,7 @@ async function closeDoc(doc, { force = false } = {}) {
   if (state.active === doc) activate(state.docs[Math.min(i, state.docs.length - 1)] || null);
   else renderChrome();
   doc.destroy();
+  kept.drop(doc.id).then(renderStartIfVisible);
   return true;
 }
 
@@ -304,9 +312,9 @@ async function saveAs() {
   return true;
 }
 
-async function exportWav() {
+async function exportAudio() {
   if (!state.active) return;
-  try { await tools.exportWavTool(); } catch (err) { console.error(err); toast(t('The audio could not be rendered: {msg}', { msg: err.message }), { kind: 'error', timeout: 8000 }); }
+  try { await tools.exportAudioTool(); } catch (err) { console.error(err); toast(t('The audio could not be rendered: {msg}', { msg: err.message }), { kind: 'error', timeout: 8000 }); }
 }
 
 /** Ask where to save (File System Access API) or download. Returns the handle, null after a download, or false when cancelled. */
@@ -348,7 +356,7 @@ async function exportTracksZip() {
 function togglePlay() {
   if (!state.active) return;
   if (state.recording) { stopRecording(); return; }
-  if (player.playing) player.pause(); else player.play();
+  if (player.playing || player.waiting) player.pause(); else player.play();
 }
 
 function stop() {
@@ -377,6 +385,16 @@ function toggleMetronome() {
   updateToolbar();
 }
 
+on('sounds', ({ busy, progress = 0, missing }) => {
+  updateToolbar();
+  if (busy) toastStatus(t('Loading the instruments… {n} %', { n: Math.round(progress * 100) }));
+  else $('#statusMsg')?.classList.remove('show');
+  if (missing) toast(t('Some instruments could not be loaded. The simple synthesizer plays instead.'), { kind: 'warn', timeout: 6000 });
+});
+function setSounds(studio) {
+  sounds.setStudio(studio);
+  player.resync();
+}
 on('transport', () => { state.playing = player.playing; updateToolbar(); });
 on('playhead', sec => updateClock(sec));
 on('toggleloop', toggleLoop);
@@ -704,6 +722,7 @@ function setActiveTrack(id) {
   doc.activeTrackId = id;
   doc.selectedNoteIds = doc.selectedNoteIds.filter(nid => doc.track(id).notes.some(n => n.id === nid));
   doc.touch('select');
+  sounds.prepareTrack(doc.activeTrack);
   if (wasDrums !== ops.isDrumTrack(doc.activeTrack)) roll.centerPitch();
   roll.invalidate();
 }
@@ -782,7 +801,7 @@ async function runTool(name) {
   if (!state.active && !['new', 'merge'].includes(name)) return;
   const map = {
     new: tools.newProjectTool, quantize: () => tools.quantizeTool('quantize'), humanize: () => tools.quantizeTool('humanize'),
-    transpose: tools.transposeTempoTool, splitMerge: tools.splitMergeTool, wav: exportWav, midi: saveAs, info: tools.songInfoTool, merge: mergeFilesDialog,
+    transpose: tools.transposeTempoTool, splitMerge: tools.splitMergeTool, wav: exportAudio, midi: saveAs, info: tools.songInfoTool, merge: mergeFilesDialog,
   };
   try { await map[name]?.(); } catch (err) {
     console.error(err);
@@ -833,7 +852,7 @@ function menus() {
       '-',
       { label: 'Save', icon: 'save', key: 'Mod+S', action: save, disabled: noDoc },
       { label: 'Save as MIDI…', key: 'Mod+Shift+S', action: saveAs, disabled: noDoc },
-      { label: 'Export to WAV audio…', icon: 'download', key: 'Mod+E', action: exportWav, disabled: noDoc },
+      { label: 'Export as MP3 or WAV…', icon: 'download', key: 'Mod+E', action: exportAudio, disabled: noDoc },
       { label: 'Export each track as MIDI (ZIP)', icon: 'download', action: exportTracksZip, disabled: noDoc },
       ...pdfPrintItems(),
       '-',
@@ -884,6 +903,10 @@ function menus() {
       { label: 'Loop', icon: 'loop', key: 'L', checked: () => !!state.active?.loop.enabled, action: toggleLoop, disabled: noDoc },
       { label: 'Loop selected notes', icon: 'loop', action: actions.loopSelection, disabled: noDoc },
       { label: 'Metronome', icon: 'metronome', key: 'K', checked: () => state.metronome, action: toggleMetronome },
+      { label: 'Instruments', icon: 'piano', submenu: [
+        { label: 'Studio instruments', checked: () => sounds.studio, action: () => setSounds(true) },
+        { label: 'Simple synthesizer', checked: () => !sounds.studio, action: () => setSounds(false) },
+      ] },
       '-',
       { label: 'Go to start', icon: 'toStart', key: 'Home', action: () => player.seek(0), disabled: noDoc },
       { label: 'Go to end', icon: 'toEnd', key: 'End', action: () => player.seek(state.active.duration), disabled: noDoc },
@@ -1003,7 +1026,7 @@ const TOOLBAR = [
   { id: 'quantize', icon: 'quantize', tip: 'Quantize to grid', key: 'Q', run: () => actions.quantize(), label: 'Quantize' },
   '~',
   { id: 'notes', icon: 'wand', tip: 'Note tools', menu: () => menus().find(m => m[0] === 'Notes')[1], label: 'Notes' },
-  { id: 'wav', icon: 'download', tip: 'Export to WAV audio', key: 'Mod+E', run: exportWav, label: 'WAV' },
+  { id: 'wav', icon: 'download', tip: 'Export as MP3 or WAV', key: 'Mod+E', run: exportAudio, label: 'Audio' },
   { id: 'inspector', icon: 'panelRight', tip: 'Properties panel', key: 'F6', run: toggleInspector },
 ];
 
@@ -1064,7 +1087,7 @@ function updateToolbar() {
     if (tool) { b.classList.toggle('on', state.tool === tool); b.setAttribute('aria-pressed', String(state.tool === tool)); }
     if (id === 'undo') b.disabled = !doc?.canUndo;
     if (id === 'redo') b.disabled = !doc?.canRedo;
-    if (id === 'play') { const svg = b.querySelector('svg'); const want = player.playing ? 'pause' : 'play'; if (b.dataset.ic !== want) { svg.outerHTML = icon(want, 20); b.dataset.ic = want; } b.classList.toggle('on', player.playing); }
+    if (id === 'play') { const svg = b.querySelector('svg'); const want = player.playing || player.waiting ? 'pause' : 'play'; if (b.dataset.ic !== want) { svg.outerHTML = icon(want, 20); b.dataset.ic = want; } b.classList.toggle('on', player.playing); b.classList.toggle('waiting', !!player.waiting); }
     if (id === 'record') b.classList.toggle('on', state.recording);
     if (id === 'loop') b.classList.toggle('on', !!doc?.loop.enabled);
     if (id === 'metronome') b.classList.toggle('on', state.metronome);
@@ -1248,7 +1271,7 @@ function showShortcuts() {
   const groups = [
     ['Playback', [['Space', 'Play / pause'], ['Enter', 'Stop'], ['R', 'Record'], ['L', 'Loop'], ['K', 'Metronome'], ['Home', 'Go to start'], ['End', 'Go to end'], ['Mod+K', 'Computer keyboard piano'], ['Z / X', 'Keyboard octave down / up']]],
     ['Editing', [['V', 'Select'], ['B', 'Draw notes'], ['E', 'Erase'], ['H', 'Hand (or hold Space and drag)'], ['↑ ↓', 'Move notes a semitone (Shift: octave)'], ['← →', 'Move notes by the grid (Shift: a bar)'], ['Q', 'Quantize to grid'], ['Delete', 'Delete notes'], ['Mod+A', 'Select all notes'], ['Mod+D', 'Duplicate'], ['Mod+Z', 'Undo'], [isMac ? 'Mod+Shift+Z' : 'Mod+Y', 'Redo'], ['Mod+X', 'Cut'], ['Mod+C', 'Copy'], ['Mod+V', 'Paste at playhead'], ['Alt', 'Drag without snapping, or copy notes']]],
-    ['Project', [['Mod+O', 'Open'], ['Mod+S', 'Save'], ['Mod+Shift+S', 'Save as MIDI'], ['Mod+E', 'Export to WAV audio'], ['Mod+Shift+Q', 'Quantize & humanize'], ['Mod+Shift+T', 'Transpose & change tempo'], ['Mod+=', 'Zoom in'], ['Mod+-', 'Zoom out'], ['Mod+0', 'Fit song'], ['F4', 'Sidebar'], ['F6', 'Properties panel']]],
+    ['Project', [['Mod+O', 'Open'], ['Mod+S', 'Save'], ['Mod+Shift+S', 'Save as MIDI'], ['Mod+E', 'Export as MP3 or WAV'], ['Mod+Shift+Q', 'Quantize & humanize'], ['Mod+Shift+T', 'Transpose & change tempo'], ['Mod+=', 'Zoom in'], ['Mod+-', 'Zoom out'], ['Mod+0', 'Fit song'], ['F4', 'Sidebar'], ['F6', 'Properties panel']]],
   ];
   dialog({
     title: 'Keyboard shortcuts', width: 760, buttons: [{ label: 'Close', value: true, primary: true }],
@@ -1262,7 +1285,7 @@ function showAbout() {
     body: el('div.about', el('img', { src: 'icons/icon.svg', width: 56, height: 56, alt: '' }),
       el('h2', 'MIDI Studio'),
       el('p', t('A piano-roll MIDI editor that runs entirely in your browser. Your songs are opened, edited and saved on this computer and are never uploaded anywhere.')),
-      el('p.muted', t('Sound comes from a built-in synthesizer made with the Web Audio API. Works offline once loaded.'))),
+      el('p.muted', t('The instruments are our own, calculated from scratch and shared with Music Studio. Works offline once loaded.'))),
   });
 }
 
@@ -1293,21 +1316,27 @@ function scheduleRecentThumb(doc, delay = 2500) {
   if (!doc.recentId) return;
   clearTimeout(thumbTimers.get(doc.id));
   thumbTimers.set(doc.id, setTimeout(() => {
-    const c = document.createElement('canvas');
-    c.width = 240; c.height = 120;
-    const g = c.getContext('2d');
-    g.fillStyle = '#fdf4ff'; g.fillRect(0, 0, 240, 120);
-    const notes = doc.tracks.flatMap(tr => tr.notes.map(n => [n, tr.color]));
-    if (!notes.length) return;
-    const end = Math.max(1, doc.endTick);
-    const lo = Math.min(...notes.map(([n]) => n.pitch)), hi = Math.max(...notes.map(([n]) => n.pitch));
-    const rows = Math.max(12, hi - lo + 3);
-    for (const [n, col] of notes) {
-      g.fillStyle = col;
-      g.fillRect((n.startTick / end) * 232 + 4, 116 - ((n.pitch - lo + 1) / rows) * 112, Math.max(1.5, (n.durationTick / end) * 232), Math.max(2, 112 / rows - 1));
-    }
-    recent.setThumb(doc.recentId, c.toDataURL('image/jpeg', 0.8), doc.duration);
+    const pic = thumbnail(doc);
+    if (pic) recent.setThumb(doc.recentId, pic, doc.duration);
   }, delay));
+}
+
+/** A small picture of the notes, or null without notes. */
+function thumbnail(doc) {
+  const c = document.createElement('canvas');
+  c.width = 240; c.height = 120;
+  const g = c.getContext('2d');
+  g.fillStyle = '#fdf4ff'; g.fillRect(0, 0, 240, 120);
+  const notes = doc.tracks.flatMap(tr => tr.notes.map(n => [n, tr.color]));
+  if (!notes.length) return null;
+  const end = Math.max(1, doc.endTick);
+  const lo = Math.min(...notes.map(([n]) => n.pitch)), hi = Math.max(...notes.map(([n]) => n.pitch));
+  const rows = Math.max(12, hi - lo + 3);
+  for (const [n, col] of notes) {
+    g.fillStyle = col;
+    g.fillRect((n.startTick / end) * 232 + 4, 116 - ((n.pitch - lo + 1) / rows) * 112, Math.max(1.5, (n.durationTick / end) * 232), Math.max(2, 112 / rows - 1));
+  }
+  return c.toDataURL('image/jpeg', 0.8);
 }
 
 async function renderStartIfVisible() {
@@ -1320,21 +1349,34 @@ async function withFile(then) {
   if (doc) then(doc);
 }
 
+async function restoreKept(r) {
+  const doc = MidiDoc.fromSong(r.name, r.data);
+  if (r.data.loop) doc.loop = r.data.loop;
+  Object.assign(doc, { id: r.id, dirty: true });
+  addDoc(doc);
+  roll.fit(true);
+}
+
 async function renderStart() {
-  recentCache = await recent.list();
+  const [list, lost] = await Promise.all([recent.list(), kept.list()]);
+  recentCache = list;
   const start = $('#start');
   if (state.active) return;
   const card = (ic, title, desc, fn) => el('button.start-card', { onclick: fn },
     el('span.sc-icon', { html: icon(ic, 26) }), el('span.sc-text', el('strong', t(title)), el('span', t(desc))));
-  const recentEls = recentCache.slice(0, 12).map(r => el('button.recent', { title: r.name, onclick: () => openRecent(r) },
+  const tile = (r, meta, open, tip, drop) => el('button.recent', { title: r.name, onclick: open },
     el('div.recent-thumb', r.thumb ? el('img', { src: r.thumb, alt: '' }) : el('span', { html: icon('midiFile', 32) })),
     el('div.recent-name', r.name),
-    el('div.recent-meta', [r.pages ? fmtTime(r.pages, { ms: false }) : '', new Date(r.date).toLocaleDateString()].filter(Boolean).join(' · ')),
-    el('span.recent-x', { 'data-tip': 'Remove from list', html: icon('close', 12), onclick: async e => { e.stopPropagation(); await recent.forget(r.id); renderStart(); } })));
+    el('div.recent-meta', meta),
+    el('span.recent-x', { 'data-tip': tip, html: icon('close', 12), onclick: async e => { e.stopPropagation(); await drop(); renderStart(); } }));
+  const recentEls = recentCache.slice(0, 12).map(r => tile(r, [r.pages ? fmtTime(r.pages, { ms: false }) : '', new Date(r.date).toLocaleDateString(LANG)].filter(Boolean).join(' · '), () => openRecent(r), 'Remove from list', () => recent.forget(r.id)));
+  const lostEls = lost.map(r => tile(r, new Date(r.date).toLocaleString(LANG, { dateStyle: 'short', timeStyle: 'short' }), () => restoreKept(r), 'Discard', () => kept.discard([r])));
   start.replaceChildren(el('div.start-inner',
     el('div.start-hero',
       el('img', { src: 'icons/icon.svg', width: 54, height: 54, alt: '' }),
       el('div', el('h1', 'MIDI Studio'), el('p', t('Write, edit, play and convert MIDI files in a piano roll. Everything happens on your computer; nothing is uploaded.')))),
+    lostEls.length ? el('div.start-lost', el('div.start-h', el('span', { html: icon('undo', 16) }), el('span', t('Unsaved work from your last visit')), el('div.grow'),
+      el('button.link-btn', { onclick: async () => { if (await kept.discard(lost)) renderStart(); } }, t('Discard all'))), el('div.recent-grid', ...lostEls)) : null,
     el('div.start-drop', { id: 'startDrop' },
       el('div', { html: icon('piano', 34) }),
       el('div.sd-title', t('Drop MIDI files here')),
@@ -1349,7 +1391,7 @@ async function renderStart() {
       card('quantize', 'Quantize & humanize', 'Snap notes to the grid or add a natural groove', () => withFile(() => runTool('quantize'))),
       card('transpose', 'Transpose & change tempo', 'Shift the key or octave, speed up or slow down', () => withFile(() => runTool('transpose'))),
       card('splitTracks', 'Split / merge MIDI tracks', 'Type 0 ↔ Type 1, split by key or drum sound', () => withFile(() => runTool('splitMerge'))),
-      card('download', 'Export MIDI to WAV audio', 'Render with the built-in synthesizer', () => withFile(() => exportWav())),
+      card('download', 'Convert MIDI to MP3 or WAV', 'Played by studio instruments and drum kits', () => withFile(() => exportAudio())),
       card('record', 'Record MIDI or keyboard', 'Play a MIDI keyboard or your computer keys', toggleRecord)),
     recentEls.length ? el('div.start-recent', el('div.start-h', el('span', t('Recent files')), el('div.grow'),
       el('button.link-btn', { onclick: async () => { await recent.clear(); renderStart(); } }, t('Clear list'))), el('div.recent-grid', ...recentEls)) : null,
@@ -1395,7 +1437,7 @@ document.addEventListener('keydown', e => {
     const handled = {
       o: () => openDialog(),
       s: () => (e.shiftKey ? saveAs() : save()),
-      e: () => exportWav(),
+      e: () => exportAudio(),
       k: () => toggleQwerty(),
       '=': () => roll.zoomStep(1), '+': () => roll.zoomStep(1), '-': () => roll.zoomStep(-1),
       0: () => roll.fit(),
@@ -1508,7 +1550,7 @@ buildStatus();
 activate(null);
 
 // Expose for debugging and tests
-window.midiStudio = { state, app, roll, player, sidebar, inspector, actions, tools, ops, openBytes, openFiles, importFiles, save, saveAs, undo, redo, setTool, toggleRecord, stopRecording, onLiveNote, newFromTemplate, newProject, drumMaker, formatBytes, setActiveTrack };
+window.midiStudio = { state, app, sounds, kept, roll, player, sidebar, inspector, actions, tools, ops, openBytes, openFiles, importFiles, save, saveAs, undo, redo, setTool, toggleRecord, stopRecording, onLiveNote, newFromTemplate, newProject, drumMaker, formatBytes, setActiveTrack };
 
 document.addEventListener('scroll', () => {
   for (const n of [document.documentElement, document.body]) if (n.scrollTop || n.scrollLeft) { n.scrollTop = 0; n.scrollLeft = 0; }
@@ -1525,7 +1567,7 @@ registerExport({
   enabled: () => !!state.active,
   items: () => [
     { label: 'MIDI file (.mid)…', icon: 'midiFile', key: 'Mod+Shift+S', action: saveAs },
-    { label: 'WAV audio…', icon: 'download', key: 'Mod+E', action: exportWav },
+    { label: 'Audio (MP3, WAV)…', icon: 'download', key: 'Mod+E', action: exportAudio },
     { label: 'Each track as MIDI (ZIP)', icon: 'download', action: exportTracksZip },
   ],
   // PDF and print: a piano-roll sheet per 16 bars, every track in its colour.

@@ -162,3 +162,40 @@
 .mobile .rec-strip { padding: 10px 18px 12px; }
 .mobile .st-track { height: 58px; }
 .mobile .recent-x { opacity: 1; }
+
+/* ─── Cuts, zooms and subtitles ──────────────────────────────────────────── */
+.st-regions { position: absolute; inset: 0; pointer-events: none; }
+.st-region { position: absolute; top: 0; bottom: 0; outline: none; }
+.st-regions .st-region { pointer-events: auto; border: solid var(--danger, #dc2626); border-width: 0 2px; background: repeating-linear-gradient(135deg, rgb(220 38 38 / .45) 0 6px, rgb(24 24 27 / .62) 6px 12px); }
+.st-lane { position: relative; height: 22px; margin-top: 6px; touch-action: none; }
+.st-lane .st-region { border-radius: 5px; background: var(--accent-soft); border: 1px solid var(--accent); color: var(--accent-text); cursor: grab; }
+.st-region.is-on, .st-region:focus-visible { box-shadow: 0 0 0 2px var(--surface-2), 0 0 0 4px var(--accent); z-index: 1; }
+.st-label { position: absolute; inset: 0; display: grid; place-items: center; font: 600 11px var(--mono); overflow: hidden; }
+.st-edge { position: absolute; top: 0; bottom: 0; width: 14px; cursor: ew-resize; touch-action: none; }
+.st-edge.is-l { left: -8px; } .st-edge.is-r { right: -8px; }
+.st-x { position: absolute; top: 3px; left: 50%; width: 18px; height: 18px; margin-left: -9px; padding: 0; display: none; place-items: center; border: 0; border-radius: 50%; background: #18181b; color: #fff; z-index: 2; }
+.st-x::before { content: ""; position: absolute; inset: -5px; }
+.st-region:hover .st-x, .st-region.is-on .st-x { display: grid; }
+.st-lane .st-x { top: -9px; left: auto; right: -9px; }
+.rec-zoom { position: absolute; border: 2px solid #fff; border-radius: 4px; box-shadow: 0 0 0 1px rgb(0 0 0 / .5), 0 0 0 9999px rgb(0 0 0 / .45); cursor: move; touch-action: none; }
+.rec-zoom:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.rec-frame { overflow: hidden; }
+.insp-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+.insp-btns .btn, .cue-actions .btn, .insp-sec .btn.sm { display: inline-flex; align-items: center; gap: 6px; }
+.cues { padding: 0 10px 16px; display: flex; flex-direction: column; gap: 6px; }
+.cue-actions { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 6px; }
+.cue { padding: 4px 6px 6px; border: 1px solid var(--border-soft); border-radius: 8px; }
+.cue.on { border-color: var(--accent); background: var(--accent-soft); }
+.cue-top { display: flex; align-items: center; }
+.cue-time { padding: 3px 2px; border: 0; background: none; color: var(--text-2); font: 11.5px var(--mono); }
+.cue-time:hover { color: var(--accent-text); text-decoration: underline; }
+.cue textarea { width: 100%; resize: vertical; font-size: 13px; line-height: 1.4; }
+.speech-note { display: inline-flex; align-items: center; padding: 10px 12px; border-radius: 8px; background: var(--accent-soft); font-size: 12.5px; line-height: 1.45; gap: 10px; }
+.speech-note > span:first-child { color: var(--accent-text); display: grid; }
+.speech-box { width: min(420px, calc(100vw - 32px)); }
+.speech-heard { margin: 4px 0 0; min-height: 2.8em; font-size: 12.5px; line-height: 1.4; color: var(--text-2); text-align: center; }
+.progress-eta, .progress-pct { font-size: 12px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.dlg-hint { margin: 0; color: var(--text-2); font-size: 12.5px; line-height: 1.5; }
+.mobile .cue textarea { font-size: 16px; }
+.mobile .st-lane { height: 28px; }
+.cue textarea { field-sizing: content; min-height: 3.6em; max-height: 12em; }

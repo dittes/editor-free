@@ -14,10 +14,13 @@ async function check(lang) {
   const out = [], ctx = await browser.newContext({ viewport: { width: 1280, height: 860 } });
   await ctx.addInitScript(l => { localStorage.setItem('editorfree.lang', l); delete window.showSaveFilePicker; delete window.showOpenFilePicker; }, lang);
   const page = await ctx.newPage(), errors = [];
+  // Playwright starts to catch file dialogs with the first listener. Added only at the click, it can come too late.
+  page.on('filechooser', () => {});
   page.setDefaultTimeout(15000);
   page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') errors.push(`${m.type()}: ${m.text()}`); });
   page.on('pageerror', e => errors.push('pageerror: ' + e.message));
   page.on('download', d => d.cancel());
+  page.on('filechooser', () => {});   // Playwright catches file dialogs from here on; switched on only with the key press, it now and then comes too late
   await page.goto(url); await page.waitForSelector('.start-card');
   const wait = ms => page.waitForTimeout(ms), shot = n => shots && page.screenshot({ path: `${shots}/${lang}-${n}.png` });
   const esc = async () => { await page.keyboard.press('Escape'); await wait(220); };

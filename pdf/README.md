@@ -15,10 +15,10 @@ To put it on a website, upload the whole folder to any static host. No server co
 
 ## What it does
 
-- **View:** thumbnails, bookmarks, search with highlight, zoom and fit modes, dark mode, tabs for several files, and a list of recent files.
+- **View:** thumbnails, bookmarks, search with highlight, find and replace, zoom and fit modes, dark mode, tabs for several files, and a list of recent files.
 - **Edit right on the page (WYSIWYG):**
   - With the Edit tool, every text paragraph and image is outlined. You can also double-click text with the Select tool.
-  - Click text to type in it at that exact spot. The original text is really removed from the PDF when you save, not hidden under a white box.
+  - Click text to type in it at that exact spot, in the font, colours and spacing the page already uses (letters missing in a partly embedded font are taken from a similar one). The original text is really removed from the PDF when you save, not hidden under a white box.
   - Drag an image to move it, use its handles to resize it, or press Delete to remove it. The original image data is kept, so nothing is re-compressed.
 - **Annotate:**
   - Add new text.
@@ -26,7 +26,8 @@ To put it on a website, upload the whole folder to any static host. No server co
   - Drawing: pen, shapes, lines and arrows.
   - Other: notes, stamps, images and whiteout. Everything supports undo and redo.
 - **Sign:** draw, type or upload a signature, and save it in the browser for next time.
-- **Forms:** fill in form fields, then optionally flatten them. Create your own text fields, checkboxes and signature fields (Insert → Form field).
+- **Forms:** fill in form fields, then optionally flatten them. Create your own text fields, checkboxes, drop-down lists, option buttons and signature fields (Insert → Form field).
+- **Unsaved work:** changes are kept in this browser (`js/drafts.js`, IndexedDB `pdfstudio-drafts`) until the file is saved or closed. After a crash the start screen offers them under “Not saved yet”.
 - **Templates** (File → New from template): fillable forms, planners, a calendar for any month, checklists and writing paper, in A4 or US Letter and in the language of the app. They are drawn in `js/templates.js`. A link like `/pdf/?new=week` opens one directly.
 - **Links:** drag a box and link it to a web address or a page in the document.
 - **Pages:** reorder by drag and drop, rotate, delete, duplicate, insert blank pages or pages from other files, extract pages, and a full-window page organiser.

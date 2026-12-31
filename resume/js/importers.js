@@ -99,6 +99,8 @@ const HEADINGS = {
   custom: /^(awards|honors|publications|volunteer(ing)?|interests|hobbies|references|auszeichnungen|ehrenamt|interessen|hobbys|referenzen|prix|bénévolat|centres d'intérêt|premios|voluntariado|intereses|ocenění|zájmy|nagrody|wolontariat|zainteresowania)$/,
 };
 const DATE_RE = /((?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|mär|mai|okt|dez|janv|févr|avr|juil|sept|déc|ene|abr|ago|dic|led|úno|bře|dub|kvě|čer|srp|zář|říj|lis|pro|sty|lut|kwi|maj|cze|lip|wrz|paź|gru)[a-zéèûúíáěščřžýů.]*\s+)?(?:\d{1,2}[./]\s?)?(19|20)\d{2}\s*(?:[-–—]|to|bis|à|a|až|do)\s*(?:(?:[a-zéèûúíáěščřžýů.]+\s+)?(?:\d{1,2}[./]\s?)?(19|20)\d{2}|present|current|now|today|heute|aktuell|bis heute|présent|aujourd'hui|actualidad|actual|presente|současnost|dosud|obecnie|teraz)/i;
+const CONTACT_RE = /^(contact( details| information)?|personal details|kontakt(daten)?|persönliche daten|coordonnées|(datos de )?contacto|datos personales|kontaktní údaje|osobní údaje|dane (kontaktowe|osobowe)):?$/i;
+const ONE_DATE = /^(?:[\p{L}.]{3,10}\s+|\d{1,2}[./])?(?:19|20)\d{2}$/u;
 const BULLET_RE = /^[•·▪●◦‣\-–*➢►✓]\s*/;
 
 /** Read a PDF: our own PDFs carry their data; other resumes are parsed from their text. */
@@ -128,6 +130,14 @@ export async function fromPdf(bytes, { onProgress } = {}) {
   } finally {
     pdf.destroy();
   }
+}
+
+/** Read a Word file. */
+export async function fromDocx(bytes) {
+  const { linesFromDocx } = await import('./docx.js');
+  const lines = await linesFromDocx(bytes);
+  if (!lines.length) throw new Error(t('This Word file has no text.'));
+  return parseLines(lines);
 }
 
 /** An x position that no text crosses and that has plenty of text on both sides, or null. */
@@ -193,8 +203,8 @@ export function parseLines(lines) {
 
   // Name: the largest text near the top of page 1
   const first = lines.filter(l => l.page === 1).slice(0, 8);
-  const nameLine = [...first].sort((a, b) => b.size - a.size)[0];
-  if (nameLine && !headingType(nameLine.text)) P.fullName = nameLine.text.replace(/\s*\|\s*/g, ' ');
+  const nameLine = lines.find(l => l.name) || [...first].filter(l => !headingType(l.text)).sort((a, b) => b.size - a.size)[0];
+  if (nameLine) P.fullName = nameLine.text.replace(/\s*\|\s*/g, ' ');
   const nameIdx = lines.indexOf(nameLine);
   const contactLike = s => s.includes('@') || /\d{4,}/.test(s.replace(/\s/g, '')) || /linkedin|www\.|https?:/i.test(s) || s.includes('|');
   const afterName = lines[nameIdx + 1];
@@ -211,27 +221,29 @@ export function parseLines(lines) {
   const bodySize = median(lines.map(l => l.size));
   for (const line of lines) {
     if (used.has(line)) continue;
-    const type = headingType(line.text);
+    const type = headingType(line.text) || (line.heading && !DATE_RE.test(line.text) ? 'custom' : null);
+    if (CONTACT_RE.test(line.text.trim())) { sec = null; continue; } // taken from the whole text above
     if (type) {
       sec = newSection(type, { title: titleCase(line.text.replace(/[:：]$/, '')) });
       data.sections.push(sec); item = null;
       continue;
     }
     if (!sec) continue; // header lines (contact details) are already taken
-    const text = line.text;
+    const dots = line.text.match(/\s*\|?\s*([●•]{0,5}[○◦]{0,5})$/), rated = dots?.[1].length === 5;
+    const text = rated ? line.text.slice(0, dots.index) : line.text;
     if (sec.type === 'summary') {
       if (!sec.items.length) sec.items.push(newItem('summary', { text }));
       else sec.items[0].text += ` ${text}`;
       continue;
     }
     if (sec.type === 'skills') {
-      for (const part of text.replace(BULLET_RE, '').split(/\s*[,;|•·]\s*/)) if (part.trim() && part.length < 60) sec.items.push(newItem('skills', { title: part.trim() }));
+      for (const part of text.replace(BULLET_RE, '').split(/\s*[,;|•·]\s*/)) if (part.trim() && part.length < 60) sec.items.push(newItem('skills', { title: part.trim(), level: rated ? dots[1].replace(/[○◦]/g, '').length : 0 }));
       continue;
     }
     if (sec.type === 'languages') {
       for (const part of text.replace(BULLET_RE, '').split(/\s*[,;•·]\s*/)) {
         const m = part.match(/^([\p{L}]+(?: [\p{L}]+)?)\s*(?:\|\s*|[-–:(]\s*|\s)(.+?)\)?$/u);
-        const name = (m ? m[1] : part).trim(), level = (m ? m[2] : '').trim();
+        const name = (m ? m[1] : part).trim(), level = (m ? m[2] + (m[2].includes('(') && /\)$/.test(part) ? ')' : '') : '').trim();
         if (name) sec.items.push(newItem('languages', { title: name, org: level, level: levelOf(level) }));
       }
       continue;
@@ -242,8 +254,18 @@ export function parseLines(lines) {
     if (isTitle && (!item || date || item.bullets?.length || (item.title && item.org))) {
       const rest = date ? text.replace(date[0], '').replace(/\s*\|\s*$|^\s*\|\s*/g, '').trim().replace(/[,|–-]\s*$/, '').trim() : text;
       if (item && !item.start && date && !item.bullets?.length && (!rest || rest.length < 3)) { setDates(item, date[0]); continue; }
+      if (item && date && !line.bold && !item.start && !item.org && !item.bullets?.length) {
+        // "Company · Place · dates" below the title
+        const parts = rest.split(/\s*[|·•]\s*|\s+[–—]\s+/).filter(Boolean);
+        item.org = parts[0]; setDates(item, date[0]);
+        if ('location' in item) item.location = parts.slice(1).join(', '); else if (parts.length > 1) item.org = parts.join(' · ');
+        continue;
+      }
       item = newItem(sec.type === 'certifications' ? 'certifications' : sec.type, {});
       const parts = rest.split(/\s*\|\s*|\s+[–—]\s+|,\s+(?=[A-ZÄÖÜ])/).filter(Boolean);
+      // "Certificate | 2020": a single date
+      const single = date ? -1 : parts.findIndex((x, i) => i > 0 && ONE_DATE.test(x.trim()));
+      if (single > 0) item.end = parts.splice(single, 1)[0].trim();
       item.title = parts[0] || '';
       if (parts[1]) item.org = parts[1];
       if (parts[2] && 'location' in item) item.location = parts.slice(2).join(', ');
@@ -260,10 +282,13 @@ export function parseLines(lines) {
     }
     if (!item.org) {
       const parts = text.split(/\s*[|·•]\s*|\s+[–—]\s+/);
-      item.org = parts[0];
+      const when = parts.findIndex((x, i) => i > 0 && ONE_DATE.test(x.trim()));
+      if (when > 0 && !item.end) item.end = parts.splice(when, 1)[0].trim();
+      item.org = 'location' in item ? parts[0] : parts.join(' · ');
       if (parts[1] && 'location' in item && !item.location) item.location = parts.slice(1).join(', ');
     } else if ('location' in item && !item.location && text.length < 40) item.location = text;
     else if (item.bullets) item.bullets.push(text);
+    else item.org += ` ${text}`;
   }
   if (!data.sections.length) {
     // Nothing recognisable: keep all text in one section so nothing is lost

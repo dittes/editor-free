@@ -3,7 +3,7 @@
 // shortcuts and the actions every part of the interface calls.
 
 import { state, emit, on, saveToolOpts, prefs } from './store.js';
-import { $, el, showMenu, closeMenus, toast, dialog, progress, download, pickFiles as pick, initTooltips, keyLabel, isMac, formatBytes } from './ui.js';
+import { $, el, showMenu, closeMenus, toast, dialog, progress, download, pickFiles as pick, initTooltips, keyLabel, isMac, formatBytes, swatch } from './ui.js';
 import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
 import { registerExport, pdfPrintItems, printDoc } from '../../shared/export.js';
@@ -11,15 +11,18 @@ import { getTheme, setTheme, onThemeChange } from '../../shared/theme.js';
 import { registerEntry } from '../../shared/entry.js';
 import { TEMPLATES } from './templates.js';
 import { WorkbookDoc, uid, DEFAULT_COL_W } from './doc.js';
-import { Viewer } from './viewer.js';
+import { Viewer, refreshNames } from './viewer.js';
 import { Sidebar } from './sidebar.js';
 import { Inspector } from './inspector.js';
 import * as tools from './tools.js';
 import * as ops from './ops.js';
 import { pivotMenu, showDetails, lockedNote } from './pivot-ui.js';
 import * as recent from './recent.js';
+import { LOC, hasLocal, isEnglishStyle, setEnglishStyle } from './locale.js';
+import { noteDialog, linkDialog, follow as followNotes } from './notes.js';
 import { FORMATS, adjustDecimals, render as formatRender } from './format.js';
 import { MAX_ROWS, MAX_COLS, key, colName, rangeAddr, todaySerial, shiftFormula } from './formula.js';
+import { unsaved } from '../../shared/unsaved.js';
 
 const APP_NAME = 'Spreadsheet Studio';
 
@@ -40,7 +43,6 @@ tools.initTools(app);
 
 applyTheme(getTheme());
 initTooltips();
-document.querySelectorAll('#menuBtn, #menubar, #toolbar, #rail, #viewer, #inspector').forEach(n => n.setAttribute('aria-label', t(n.getAttribute('aria-label'))));
 document.body.classList.toggle('mac', isMac);
 if (prefs('inspector') === false) document.body.classList.add('insp-collapsed');
 
@@ -102,8 +104,30 @@ function renderTabs() {
   }), el('button.icon-btn.tab-add', { 'data-tip': 'New workbook', 'data-key': 'Mod+N', 'aria-label': t('New workbook'), html: icon('plus', 16), onclick: () => tools.newBlank() }));
 }
 
+// A copy of unsaved work stays in this browser until it is saved or closed
+let copied = 0, copyTook = 0; // big workbooks take a while to write: copy them less often
+const keeper = unsaved('spreadsheetstudio', {
+  write: async doc => {
+    if (!doc.undoStack.length && !doc.restored) return null;
+    const from = performance.now(), blob = await ops.writeXlsx(doc);
+    copied = performance.now(); copyTook = copied - from;
+    return blob;
+  }, busy: () => !!viewer.editing || performance.now() - copied < copyTook * 40, extra: doc => ({ format: doc.format, csv: doc.csv }),
+});
+async function openUnsaved(r) {
+  try {
+    const doc = new WorkbookDoc(r.name, await ops.readWorkbook(new File([r.bytes], 'copy.xlsx')));
+    doc.format = r.extra?.format || 'xlsx'; doc.csv = r.extra?.csv || null;
+    doc.dirty = true;
+    doc.restored = true;
+    keeper.replaces(doc, r.id);
+    addDoc(doc);
+  } catch (err) { console.warn(err); toast(t('"{name}" could not be opened. The file may be damaged.', { name: r.name }), { kind: 'error' }); }
+}
+
 function addDoc(doc, { background = false } = {}) {
   state.docs.push(doc);
+  keeper.watch(doc);
   doc.addEventListener('change', e => { if (doc === state.active) renderChrome(); if (e.detail?.pivotLocked) lockedNote(); });
   doc.addEventListener('saved', () => renderChrome());
   if (background) renderChrome(); else activate(doc);
@@ -122,6 +146,7 @@ async function closeDoc(doc, { force = false } = {}) {
     if (res === 'save' && !(await save())) return false;
   }
   if (viewer.editing) viewer.cancelEdit();
+  keeper.close(doc);
   const i = state.docs.indexOf(doc);
   state.docs.splice(i, 1);
   if (state.clipboard?.docId === doc.id) state.clipboard = null;
@@ -150,6 +175,7 @@ async function openFile(file, { handle = null, recentId = null, background = fal
   const doc = new WorkbookDoc(file.name, data);
   doc.fileHandle = handle;
   doc.format = data.format || ops.extOf(file.name);
+  doc.csv = data.csv || null; // its own separators, so saving keeps them
   addDoc(doc, { background });
   const rid = recentId || uid('r');
   doc.recentId = rid;
@@ -200,7 +226,7 @@ const WRITABLE = ['xlsx', 'ods', 'csv', 'tsv', 'json'];
 
 async function blobFor(doc, format) {
   const fmt = format === 'xlsm' ? 'xlsx' : format;
-  return (await tools.exportAs(doc, fmt)).blob;
+  return (await tools.exportAs(doc, fmt, fmt === 'csv' && doc.csv ? doc.csv : {})).blob;
 }
 
 /** A text file would lose the pivot table, or worse, put it in place of the data it was made from. */
@@ -253,14 +279,14 @@ async function saveAs(format = null) {
   return true;
 }
 
-async function exportFile(format) {
+async function exportFile(format, opts = {}) {
   const doc = state.active;
   if (!doc) return;
   if (format === 'pdf') return tools.pdfDialog();
   if (viewer.editing) viewer.commitEdit(0, 0);
   const p = progress('Exporting…');
   let out;
-  try { out = await tools.exportAs(doc, format); } catch (err) { p.done(); toast(t('Export failed: {msg}', { msg: err.message }), { kind: 'error' }); return; } finally { p.done(); }
+  try { out = await tools.exportAs(doc, format, opts); } catch (err) { p.done(); toast(t('Export failed: {msg}', { msg: err.message }), { kind: 'error' }); return; } finally { p.done(); }
   await saveBytesAs(out.blob, out.name);
   if (format === 'ods') odsNote(doc);
 }
@@ -272,7 +298,7 @@ function odsNote(doc) {
 
 function exportSheetCsv(sheet) {
   const doc = state.active;
-  saveBytesAs(ops.writeCSV(sheet, ','), `${ops.stem(doc.name)} - ${sheet.name}.csv`);
+  saveBytesAs(LOC.dec === ',' ? ops.writeCSV(sheet, ';', { dec: ',', bom: true }) : ops.writeCSV(sheet, ','), `${ops.stem(doc.name)} - ${sheet.name}.csv`);
 }
 
 const MIME_EXT = { 'text/csv': '.csv', 'application/pdf': '.pdf', 'application/json': '.json', 'image/png': '.png', 'image/svg+xml': '.svg', 'text/tab-separated-values': '.tsv' };
@@ -550,7 +576,7 @@ function insertNow(kind) {
   const doc = D();
   const a = doc.activeCell;
   const now = new Date();
-  if (kind === 'date') doc.change('Insert date', () => { doc.setValue(a.r, a.c, todaySerial()); doc.setCell(a.r, a.c, { fmt: 'yyyy-mm-dd' }); });
+  if (kind === 'date') doc.change('Insert date', () => { doc.setValue(a.r, a.c, todaySerial()); doc.setCell(a.r, a.c, { fmt: LOC.date }); });
   else doc.change('Insert time', () => { doc.setValue(a.r, a.c, (now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds()) / 86400); doc.setCell(a.r, a.c, { fmt: 'hh:mm' }); });
 }
 
@@ -643,16 +669,17 @@ function pasteInternal({ what = 'all', transpose = false } = {}) {
   const srcSheet = srcDoc?.sheetById(cb.sheetId);
   let out;
   doc.change(cb.cut ? 'Move' : 'Paste', () => {
-    if (cb.cut && srcDoc === doc && srcSheet) doc.clear(cb.range, 'all', srcSheet);
-    out = doc.paste(cb.clip, target, { what, transpose });
-    // Moving cells keeps formulas pointing where they pointed
-    if (cb.cut) {
+    const moved = cb.cut && srcDoc === doc && srcSheet && !transpose && what === 'all';
+    if (moved) doc.clear(cb.range, 'all', srcSheet);
+    out = doc.paste(cb.clip, moved ? { r1: target.r1, c1: target.c1, r2: target.r1, c2: target.c1 } : target, { what, transpose });
+    // Moving cells keeps their formulas pointing where they pointed, and everything that pointed at them follows
+    if (moved) {
       const dr = target.r1 - cb.range.r1, dc = target.c1 - cb.range.c1;
       for (let i = 0; i < cb.clip.rows; i++) for (let j = 0; j < cb.clip.cols; j++) {
         const src = cb.clip.cells[i][j];
         if (src?.formula != null) doc.setCell(target.r1 + i, target.c1 + j, { formula: src.formula, raw: `=${src.formula}`, value: null });
       }
-      void dr; void dc;
+      doc.moveRefs(cb.range, srcSheet, dr, dc, doc.sheet);
     }
   });
   if (cb.cut) state.clipboard = null;
@@ -691,7 +718,40 @@ async function pasteFromMenu() {
 
 on('copy', ({ cut, clipboardData }) => copySelection(cut, clipboardData));
 on('paste', ({ text, html }) => pasteText(text, html));
-on('escape', () => { closeSheets(); });
+on('escape', () => { closeSheets(); if (state.painter) togglePainter(); });
+on('goto', ref => viewer.gotoName(ref));
+
+// Copy formatting: the next cells that are selected get the look of these
+function togglePainter() {
+  const doc = D();
+  state.painter = state.painter || !doc ? null : { ...doc.selection, r2: Math.min(doc.selection.r2, doc.selection.r1 + 199), c2: Math.min(doc.selection.c2, doc.selection.c1 + 49), sheetId: doc.activeSheetId, docId: doc.id };
+  document.body.classList.toggle('painting', !!state.painter);
+  if (state.painter) toastStatus(t('Now select the cells that should look the same.'));
+  updateToolbar();
+}
+on('paint-format', () => {
+  const p = state.painter, doc = D(), sheet = doc?.sheetById(p?.sheetId);
+  togglePainter();
+  if (!sheet || p.docId !== doc.id) return;
+  const s = doc.selection, clip = doc.copyRange(p, sheet), used = doc.usedRange();
+  // The pattern repeats over the whole selection
+  const h = p.r2 - p.r1 + 1, w = p.c2 - p.c1 + 1;
+  const r2 = Math.max(s.r1 + h - 1, Math.min(s.r2, Math.max(used.r2, s.r1))), c2 = Math.max(s.c1 + w - 1, Math.min(s.c2, Math.max(used.c2, s.c1)));
+  doc.change('Copy formatting', () => {
+    for (let r = s.r1; r <= Math.min(r2, MAX_ROWS - 1); r++) for (let c = s.c1; c <= Math.min(c2, MAX_COLS - 1); c++) {
+      const src = clip.cells[(r - s.r1) % h][(c - s.c1) % w];
+      doc.setCell(r, c, { fmt: src?.fmt ?? null, style: { ...(src?.style || {}) } });
+    }
+  });
+});
+
+function englishStyle(on) {
+  if (viewer.editing) viewer.commitEdit(0, 0);
+  setEnglishStyle(on);
+  refreshNames();
+  for (const d of state.docs) d.engine.rebuildAll();
+  viewer.render(); viewer.updateFormulaBar(); inspector.render(); renderStatus(); buildMenubar();
+}
 
 Object.assign(actions, { undo, redo, style, toggle, setFormat, decimals, borders, mergeToggle, quickCF, quickCheckbox, pasteInternal, exportSheetCsv, revealChart, insert, remove, toggleInspector: () => toggleInspector() });
 
@@ -724,7 +784,7 @@ const colorItems = (k, label) => [
   { label: 'No colour', action: () => style({ [k]: null }, label) },
   '-',
   ...(k === 'fill' ? ['#dcfce7', '#86efac', '#16a34a', '#fef9c3', '#fde68a', '#fee2e2', '#fca5a5', '#dbeafe', '#93c5fd', '#ede9fe', '#f1f5f9', '#0f172a'] : ['#0f172a', '#475569', '#16a34a', '#15803d', '#b45309', '#dc2626', '#2563eb', '#7c3aed', '#ffffff'])
-    .map(c => ({ label: `<span class="sw-dot" style="background:${c}"></span>${c}`, raw: true, action: () => style({ [k]: c }, label) })),
+    .map(c => ({ label: c, raw: true, svg: swatch(c), action: () => style({ [k]: c }, label) })),
 ];
 const freezeItems = () => [
   { label: 'Freeze top row', action: () => freeze('row'), checked: () => D()?.sheet.frozen.rows === 1 && !D()?.sheet.frozen.cols },
@@ -738,6 +798,7 @@ const exportItems = () => [
   { label: 'Excel workbook (.xlsx)', icon: 'grid', action: () => exportFile('xlsx') },
   { label: 'OpenDocument (.ods)', icon: 'grid', action: () => exportFile('ods') },
   { label: 'CSV, this sheet (.csv)', icon: 'csv', action: () => exportFile('csv') },
+  ...(LOC.dec === ',' ? [{ label: 'CSV with semicolons, for Excel (.csv)', icon: 'csv', action: () => exportFile('csv', { delimiter: ';', dec: ',', bom: true }) }] : []),
   { label: 'Tab-separated (.tsv)', icon: 'csv', action: () => exportFile('tsv') },
   { label: 'JSON (.json)', icon: 'code', action: () => exportFile('json') },
   { label: 'PDF…', icon: 'sheetPdf', action: () => tools.pdfDialog() },
@@ -789,6 +850,7 @@ function menus() {
     ['View', [
       { label: 'Gridlines', checked: () => view().gridlines, action: () => setView('gridlines', !view().gridlines) },
       { label: 'Show formulas', key: 'Mod+`', checked: () => view().formulas, action: () => setView('formulas', !view().formulas) },
+      hasLocal ? { label: 'English formulas and numbers', checked: isEnglishStyle, action: () => englishStyle(!isEnglishStyle()) } : null,
       { label: 'Freeze', icon: 'freeze', submenu: freezeItems(), disabled: noDoc },
       '-',
       { label: 'Zoom in', icon: 'zoomIn', key: 'Mod+=', action: () => viewer.zoomStep(1), disabled: noDoc },
@@ -821,6 +883,9 @@ function menus() {
       { label: "Today's date", icon: 'calendar', key: 'Mod+;', action: () => insertNow('date'), disabled: noDoc },
       { label: 'Current time', key: 'Mod+Shift+;', action: () => insertNow('time'), disabled: noDoc },
       { label: 'Define name…', icon: 'name', action: () => tools.defineNameDialog(), disabled: noDoc },
+      '-',
+      { label: 'Note…', icon: 'note', key: 'Shift+F2', action: () => noteDialog(D()), disabled: noDoc },
+      { label: 'Link…', icon: 'link', key: 'Mod+K', action: () => linkDialog(D()), disabled: noDoc },
     ]],
     ['Format', [
       { label: 'Number format', icon: 'hash2', submenu: formatItems(), disabled: noDoc },
@@ -908,8 +973,9 @@ const TOOLBAR = [
   { id: 'undo', icon: 'undo', tip: 'Undo', key: 'Mod+Z', run: undo },
   { id: 'redo', icon: 'redo', tip: 'Redo', key: isMac ? 'Mod+Shift+Z' : 'Mod+Y', run: redo },
   '|',
+  { id: 'painter', icon: 'paintFormat', tip: 'Copy formatting to other cells', run: () => togglePainter(), desk: true },
   { id: 'fmt', icon: 'hash2', tip: 'Number format', menu: formatItems },
-  { id: 'currency', icon: 'currency', tip: 'US dollar', run: () => setFormat('"$"#,##0.00'), desk: true },
+  { id: 'currency', icon: 'currency', tip: 'Currency', run: () => setFormat(LOC.currency), desk: true },
   { id: 'percent', icon: 'percent', tip: 'Percent', run: () => setFormat('0%'), desk: true },
   { id: 'decDec', icon: 'decDec', tip: 'Fewer decimals', run: () => decimals(-1), desk: true },
   { id: 'decInc', icon: 'decInc', tip: 'More decimals', run: () => decimals(1), desk: true },
@@ -990,6 +1056,7 @@ function updateToolbar() {
     b.disabled = !doc && !['open', 'sidebar', 'inspector'].includes(id);
     if (id === 'undo') b.disabled = !doc?.canUndo;
     if (id === 'redo') b.disabled = !doc?.canRedo;
+    if (id === 'painter') b.classList.toggle('on', !!state.painter);
     if (id === 'bold') b.classList.toggle('on', !!st.b);
     if (id === 'italic') b.classList.toggle('on', !!st.i);
     if (id === 'wrap') b.classList.toggle('on', !!st.wrap);
@@ -1047,11 +1114,11 @@ function renderStatusNow() {
     }
   }
   selEl.textContent = text;
-  $('#sbCalc').textContent = t('{n} sheets', { n: doc.sheets.length });
+  $('#sbCalc').textContent = doc.sheets.length === 1 ? t('1 sheet') : t('{n} sheets', { n: doc.sheets.length });
   $('#zoomVal').textContent = `${Math.round(viewer.zoom * 100)} %`;
 }
 
-on('selection', () => { renderStatus(); updateToolbar(); });
+on('selection', () => { renderStatus(); updateToolbar(); followNotes(viewer); });
 on('zoom', renderStatus);
 on('sheet', () => { renderStatus(); updateToolbar(); });
 
@@ -1133,6 +1200,9 @@ on('ctxmenu', ({ x, y, kind, id }) => {
     { label: 'Dropdown list…', icon: 'dropdown', action: tools.validationDialog },
     { label: 'Define name…', icon: 'name', action: () => tools.defineNameDialog() },
     { label: 'Merge cells', icon: 'merge', action: mergeToggle },
+    '-',
+    { label: 'Note…', icon: 'note', key: 'Shift+F2', action: () => noteDialog(D()) },
+    { label: 'Link…', icon: 'link', key: 'Mod+K', action: () => linkDialog(D()) },
     isMobile() ? '-' : null,
     isMobile() ? { label: 'Edit cell', icon: 'edit', action: () => { const a = D().activeCell; viewer.startEdit('edit', D().editText(a.r, a.c)); } } : null,
   ], x, y);
@@ -1208,7 +1278,7 @@ $('#themeBtn').addEventListener('click', () => applyTheme(document.documentEleme
 
 function showShortcuts() {
   const groups = [
-    ['Editing', [['Enter', 'Confirm and move down'], ['Tab', 'Confirm and move right'], ['F2', 'Edit the cell'], ['Escape', 'Cancel editing'], ['Alt+Enter', 'New line in a cell'], ['Mod+Enter', 'Fill the selection with the entry'], ['F4', 'Toggle $ in a reference'], ['Delete', 'Clear contents'], ['Mod+D', 'Fill down'], ['Mod+R', 'Fill right'], ['Mod+;', "Today's date"], ['Alt+=', 'AutoSum']]],
+    ['Editing', [['Enter', 'Confirm and move down'], ['Tab', 'Confirm and move right'], ['F2', 'Edit the cell'], ['Escape', 'Cancel editing'], ['Alt+Enter', 'New line in a cell'], ['Mod+Enter', 'Fill the selection with the entry'], ['F4', 'Toggle $ in a reference'], ['Shift+F2', 'Add or edit a note'], ['Mod+K', 'Add or edit a link'], ['Delete', 'Clear contents'], ['Mod+D', 'Fill down'], ['Mod+R', 'Fill right'], ['Mod+;', "Today's date"], ['Alt+=', 'AutoSum']]],
     ['Moving & selecting', [['←↑→↓', 'Move one cell'], ['Shift+←↑→↓', 'Extend the selection'], ['Mod+←↑→↓', 'Jump to the edge of the data'], ['Mod+A', 'Select the table, then all'], ['Shift+Space', 'Select the row'], ['Ctrl+Space', 'Select the column'], ['PageUp', 'Page up'], ['PageDown', 'Page down'], ['Mod+Home', 'Go to the first cell'], ['Mod+G', 'Go to…'], ['Mod+PageDown', 'Next sheet']]],
     ['Workbook', [['Mod+Z', 'Undo'], [isMac ? 'Mod+Shift+Z' : 'Mod+Y', 'Redo'], ['Mod+C', 'Copy'], ['Mod+X', 'Cut'], ['Mod+V', 'Paste'], ['Mod+B', 'Bold'], ['Mod+I', 'Italic'], ['Mod+F', 'Find'], ['Mod+H', 'Replace'], ['Mod+Shift+L', 'Filter'], ['Mod+O', 'Open'], ['Mod+S', 'Save'], ['Mod+P', 'Print'], ['Mod+Alt+P', 'Export PDF'], ['Shift+F11', 'New sheet']]],
   ];
@@ -1225,7 +1295,7 @@ function showAbout() {
     body: el('div.about', el('img', { src: 'icons/icon.svg', width: 56, height: 56, alt: '' }),
       el('h2', APP_NAME),
       el('p', t('A spreadsheet editor that runs entirely in your browser. Workbooks are opened, calculated and saved on this computer and are never uploaded anywhere.')),
-      el('p.muted', t('Reads and writes Excel, OpenDocument, CSV and JSON, with 180 functions, charts, conditional formatting and PDF export. Works offline once loaded.'))),
+      el('p.muted', t('Reads and writes Excel, OpenDocument, CSV and JSON, with 200 functions, charts, conditional formatting and PDF export. Works offline once loaded.'))),
   });
 }
 
@@ -1286,7 +1356,8 @@ async function renderStartIfVisible() {
 }
 
 async function renderStart() {
-  recentCache = await recent.list();
+  const [list, lost] = await Promise.all([recent.list(), keeper.list()]);
+  recentCache = list;
   const start = $('#start');
   if (state.active) return;
   const card = (ic, title, desc, fn) => el('button.start-card', { onclick: fn },
@@ -1300,6 +1371,7 @@ async function renderStart() {
     el('div.start-hero',
       el('img', { src: 'icons/icon.svg', width: 54, height: 54, alt: '' }),
       el('div', el('h1', APP_NAME), el('p', t('Spreadsheets with formulas, charts and templates. Everything happens on your computer; nothing is uploaded.')))),
+    keeper.section(lost, { t, title: 'Unsaved spreadsheets from your last visit', open: openUnsaved, refresh: renderStart, icon: icon('grid', 32), close: icon('close', 12) }),
     el('div.start-drop', { id: 'startDrop' },
       el('div', { html: icon('grid', 34) }),
       el('div.sd-title', t('Drop an Excel, ODS or CSV file here')),
@@ -1379,6 +1451,7 @@ document.addEventListener('keydown', e => {
         pagedown: () => cycleSheet(1), pageup: () => cycleSheet(-1),
         v: () => e.shiftKey && tools.pasteSpecialDialog(),
         n: () => tools.newBlank(),
+        k: () => linkDialog(D()),
       }[k];
       if (gridKeys && (k !== 'v' || e.shiftKey) && (k !== 'n' || !isMac || true)) { e.preventDefault(); gridKeys(); return; }
     }
@@ -1390,6 +1463,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'F11' && e.shiftKey && state.active) { e.preventDefault(); addSheet(); return; }
   if (e.key === 'F11') { e.preventDefault(); toggleFullscreen(); return; }
   if (e.key === 'F3' && e.shiftKey && state.active) { e.preventDefault(); tools.insertFunctionDialog(); return; }
+  if (e.key === 'F2' && e.shiftKey && state.active && !typing) { e.preventDefault(); noteDialog(D()); return; }
   if (e.key === 'F9' && state.active) { e.preventDefault(); const d = D(); d.engine.rebuildAll(); d.emitChange({ structural: true }); return; }
   if (!isMac && e.ctrlKey && e.key === 'F4' && state.active) { e.preventDefault(); closeDoc(state.active); return; }
   if (e.key === '?' && !typing && !viewer.editing && (!state.active || e.target !== viewer.editor)) { showShortcuts(); return; }

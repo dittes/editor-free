@@ -55,7 +55,7 @@ jobs.push(async () => { for (const theme of ['light', 'dark']) await editor(them
 async function editor(theme) {
   const { ctx, page, errors } = await session({ viewport: { width: 1440, height: 900 } }, theme), T = n => `${theme}: ${n}`;
   await page.waitForSelector('.sample-card:last-child svg');
-  check(T('4 start cards in a row, 12 examples with pictures'), await page.locator('.start-card').count() === 4 && await page.locator('.sample-card svg').count() === 12);
+  check(T('4 start cards in a row, 14 examples with pictures'), await page.locator('.start-card').count() === 4 && await page.locator('.sample-card svg').count() === 14);
   check(T('theme follows the system'), await page.evaluate(() => document.documentElement.dataset.theme) === theme);
 
   // An Excel file with title, dates, currency, percent, total, a hidden and an empty sheet
@@ -64,9 +64,9 @@ async function editor(theme) {
   await page.click('.dialog .btn.primary'); await page.waitForSelector('.idea.first');
   check(T('Excel columns'), (await cols(page)).join() === 'Monat:date:,Umsatz:number:EUR,Marge:number:%', await cols(page));
   check(T('the total row is left out'), await page.evaluate(() => { const p = chartStudio.state.active.p; return p.rows.length === 13 && p.n === 12 && p.cols[2].max === 22; }));
-  check(T('12 months, so a line comes first'), await page.locator('.idea').first().getAttribute('data-kind') === 'line');
+  check(T('amount and rate over 12 months: columns with a line first, then a line'), (await page.locator('.idea').evaluateAll(l => l.slice(0, 2).map(n => n.dataset.kind))).join() === 'combo,line');
   check(T('each proposal has a reason'), (await page.locator('.idea-text > span:last-child').allInnerTexts()).every(s => s.length > 20) && await page.locator('.idea').count() >= 3);
-  await page.click('.idea.first'); await settle(page);
+  await page.click('.idea[data-kind="line"]'); await settle(page);
   check(T('chart with the title of the sheet'), (await stage(page)).startsWith('Umsatz 2025') && await kind(page) === 'line');
 
   // Hints and the guide line
@@ -355,7 +355,7 @@ for (const lang of ['de', 'fr', 'es', 'cs', 'pl']) jobs.push(async () => {
     s.tools.copyPicture();
     return got.join();
   });
-  check(`${lang}: examples get the same proposals`, types === 'line,map,treemap,waterfall,sankey,gantt,funnel,box,line,heatmap,scatter,points', types);
+  check(`${lang}: examples get the same proposals`, types === 'line,map,treemap,waterfall,sankey,gantt,funnel,box,line,heatmap,scatter,combo,radar,points', types);
   // Refusals and messages
   await page.evaluate(async () => { await chartStudio.openFile(new File([new Uint8Array([1, 0, 2, 0])], 'x.bin')); await chartStudio.openFile(new File([''], 'x.csv')); });
   errors.splice(0, errors.length, ...errors.filter(e => !/binary|^Error$/.test(e)));
@@ -383,6 +383,31 @@ for (const lang of ['de', 'fr', 'es', 'cs', 'pl']) jobs.push(async () => {
   check(`${lang}: console clean`, !errors.length, errors.join('\n'));
   await ctx.close();
 });
+jobs.push(async () => {
+  const { ctx, page, errors } = await session({ viewport: { width: 1440, height: 900 } });
+  await page.evaluate(() => chartStudio.openSample('climate')); await settle(page);
+  check('combo: suggested for two different measures', (await spec(page)).type === 'combo' && (await spec(page)).line.join() === '2');
+  const axis = () => page.evaluate(() => { const l = [...document.querySelectorAll('.stage svg text')].map(n => n.textContent); return [l.some(t => /mm$/.test(t)), l.some(t => /°C$/.test(t))].join(); });
+  check('combo: one axis each', await axis() === 'true,true');
+  await page.locator('[data-sec="show"] summary').click();
+  await page.locator('[data-f="sw-right"]').click(); await settle(page);
+  check('combo: second axis off', await axis() === 'true,false', await axis());
+  await page.keyboard.press('Escape'); await page.locator('[data-f="as-1"]').click(); await settle(page);
+  check('combo: a column becomes a line', (await spec(page)).line.join() === '2,1');
+  await page.evaluate(() => chartStudio.undo());
+  await page.locator('[data-f="num-target"]').fill('60'); await page.keyboard.press('Tab'); await settle(page);
+  await page.locator('[data-f="text-targetName"]').fill('Wet month'); await settle(page);
+  check('target line with its name', (await stage(page)).includes('Wet month: 60'), await stage(page));
+  for (const k of ['column', 'bar', 'line', 'area', 'column-full']) { await page.evaluate(id => chartStudio.state.active.change('Kind', d => d.setKind(id)), k); await settle(page); if (k !== 'column-full') check(`target line: ${k}`, /Wet month: 60/.test(await stage(page))); }
+  await page.evaluate(() => chartStudio.openSample('phones')); await settle(page);
+  check('radar: suggested for ratings', (await spec(page)).type === 'radar' && await page.locator('.stage svg path[fill-opacity], .stage svg path[opacity]').count() >= 2);
+  await page.evaluate(() => chartStudio.openText('Person\tSpeed\tPower\tCare\tCalm\nAda\t4\t7\t9\t8\nBen\t8\t6\t3\t5')); await settle(page);
+  await page.evaluate(() => chartStudio.state.active.change('Kind', d => d.setKind('radar'))); await settle(page);
+  check('radar: one shape for each row', await page.evaluate(() => chartStudio.draw(chartStudio.state.active).f.series.map(s => s.name).join()) === 'Ada,Ben');
+  check('combo and radar: no errors', !errors.length, errors.join('\n'));
+  await ctx.close();
+});
+
 // Three at a time: the parts do not depend on each other. ONLY=1,3 runs just those parts.
 if (process.env.ONLY) { const want = process.env.ONLY.split(',').map(Number); jobs.splice(0, jobs.length, ...jobs.filter((_, i) => want.includes(i))); }
 await Promise.all([0, 1, 2].map(async () => {

@@ -296,6 +296,29 @@ const parts = {
     await page.waitForTimeout(300); await primary(page).click(); await page.waitForTimeout(200);
     check('line art: shaded paper goes, line stays', await Q(page, () => [10, 290].every(x => T.layerPx(x, 30)[3] < 12 && T.layerPx(x, 97)[3] > 170)), JSON.stringify(await Q(page, () => [10, 290].map(x => [T.layerPx(x, 30)[3], T.layerPx(x, 97)[3]]))));
 
+    // Levels and curves, sharpen, changing the selection
+    const slide = (i, v) => page.locator('.live-dlg input[type=range]').nth(i).evaluate((e, v) => { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); }, v);
+    await fresh(page); await block('#646464', 100, 100, 100, 100);
+    await page.keyboard.press('Control+l'); await page.waitForTimeout(250); await slide(2, 200); await page.waitForTimeout(80);
+    check('levels: preview', near(await Q(page, () => T.px(150, 150)), [128, 128, 128, 255]), String(await Q(page, () => T.px(150, 150))));
+    const cb = await page.locator('.live-dlg .curve-box').boundingBox();
+    await page.mouse.move(cb.x + cb.width / 2, cb.y + cb.height / 2); await page.mouse.down(); await page.mouse.move(cb.x + cb.width / 2, cb.y + cb.height / 4, { steps: 4 }); await page.mouse.up(); await page.waitForTimeout(100);
+    await page.screenshot({ path: `${out}/levels.png` });
+    await primary(page).click(); await page.waitForTimeout(200);
+    check('levels and curve together', near(await Q(page, () => T.px(150, 150)), [192, 192, 192, 255], 6) && await Q(page, () => T.steps().length) === 2, String(await Q(page, () => T.px(150, 150))));
+    await Q(page, () => { const D = drawingStudio; D.viewer.select('x', 'new', c => c.fillRect(200, 200, 100, 100)); });
+    const change = async (kind, size, end = 'ok') => { await Q(page, k => { void drawingStudio.tools.selectionTool(k); }, kind); await page.waitForTimeout(200); await slide(0, size); await page.waitForTimeout(120); if (end === 'ok') await primary(page).click(); else await page.keyboard.press('Escape'); await page.waitForTimeout(200); return Q(page, () => { const s = drawingStudio.state.active.selection; return s && { ...s.bounds, mid: T.layerPx(200, 250, { canvas: s.mask })[3] }; }); };
+    const g1 = await change('grow', 10), g2 = await change('shrink', 20), g3 = await change('shrink', 30, 'esc'), g4 = await change('soft', 10);
+    check('selection grows', g1.x === 190 && g1.w === 120 && g1.h === 120, JSON.stringify(g1));
+    check('selection shrinks; Escape keeps it', g2.x === 210 && g2.w === 80 && g3.x === 210 && g3.w === 80, JSON.stringify([g2, g3]));
+    check('selection gets a soft edge', g4.x < 205 && g4.mid > 8 && g4.mid < 110, JSON.stringify(g4));
+    await Q(page, () => { const D = drawingStudio; D.viewer.selectAll(); });
+    const g5 = await change('shrink', 20); check('shrinking also works from the canvas edge', g5.x === 20 && g5.y === 20, JSON.stringify(g5));
+    const g6 = await change('border', 10); check('border keeps a ring', g6.x === 15 && await Q(page, () => T.layerPx(300, 200, { canvas: drawingStudio.state.active.selection.mask })[3]) === 0, JSON.stringify(g6));
+    await fresh(page); await block('#808080', 100, 100, 100, 100); await block('#a0a0a0', 200, 100, 100, 100);
+    await Q(page, () => { void drawingStudio.tools.sharpenTool(); }); await page.waitForTimeout(300); await primary(page).click(); await page.waitForTimeout(200);
+    check('sharpen raises the edge only', await Q(page, () => T.px(199, 150)[0] < 124 && T.px(200, 150)[0] > 164 && T.px(150, 150)[0] === 128), JSON.stringify(await Q(page, () => [199, 200, 150].map(x => T.px(x, 150)[0]))));
+
     // View
     await fresh(page); await Q(page, () => { drawingStudio.viewer.rotateView(30); drawingStudio.viewer.flipView(); }); await brush(page, 'technical', { size: 10 });
     await drag(page, [[200, 200], [300, 200]]);
@@ -421,7 +444,7 @@ const parts = {
       for (const n of ['eraser', 'smudge', 'fill', 'gradient', 'shape', 'text', 'picker', 'select', 'transform']) { await tool(page, n); await page.waitForTimeout(60); }
       await page.screenshot({ path: `${out}/lang-${lang}-app.png` });
       await tool(page, 'brush');
-      for (const n of ['newDialog', 'exportTool', 'hueTool', 'brightnessTool', 'blurTool', 'lineArtTool', 'imageSizeTool', 'canvasSizeTool', 'penTool', 'timelapseTool', 'textTool']) { await Q(page, n => { void drawingStudio.tools[n]({ x: 100, y: 100 }); }, n); await page.waitForTimeout(250); if (['exportTool', 'newDialog', 'penTool'].includes(n)) await page.screenshot({ path: `${out}/lang-${lang}-${n}.png` }); if (n === 'exportTool') for (const l of await page.locator('.export-dlg label.choice').all()) { await l.click(); await page.waitForTimeout(80); } await page.keyboard.press('Escape'); await page.waitForTimeout(180); }
+      for (const n of ['newDialog', 'exportTool', 'hueTool', 'brightnessTool', 'levelsTool', 'sharpenTool', 'selectionTool', 'blurTool', 'lineArtTool', 'imageSizeTool', 'canvasSizeTool', 'penTool', 'timelapseTool', 'textTool']) { await Q(page, n => { void drawingStudio.tools[n]({ x: 100, y: 100 }); }, n); await page.waitForTimeout(250); if (['exportTool', 'newDialog', 'penTool'].includes(n)) await page.screenshot({ path: `${out}/lang-${lang}-${n}.png` }); if (n === 'exportTool') for (const l of await page.locator('.export-dlg label.choice').all()) { await l.click(); await page.waitForTimeout(80); } await page.keyboard.press('Escape'); await page.waitForTimeout(180); }
       await Q(page, () => { const D = drawingStudio; for (const s of [...D.state.active.undoStack]) D.undo(); });
       const miss = await Q(page, () => window.__missingStrings?.() || []);
       if (miss.length) fs.writeFileSync(`${out}/missing-${lang}.json`, JSON.stringify(miss, null, 1));

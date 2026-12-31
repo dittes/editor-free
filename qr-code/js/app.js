@@ -11,12 +11,14 @@ import { getTheme, setTheme, onThemeChange } from '../../shared/theme.js';
 import { registerEntry } from '../../shared/entry.js';
 import { QrDoc, uid, PAYLOAD_TYPES, EMPTY_FIELDS } from './doc.js';
 import { Viewer } from './viewer.js';
+import { sheetTool } from './sheet.js';
 import { Sidebar, TYPE_INFO } from './sidebar.js';
 import { Inspector } from './inspector.js';
 import * as tools from './tools.js';
 import * as ops from './ops.js';
 import { TEMPLATES, SAMPLES, applyTemplateTo } from './templates.js';
 import * as recent from './recent.js';
+import { unsaved } from '../../shared/unsaved.js';
 
 const APP = 'QR Studio';
 await ops.ready();
@@ -90,8 +92,24 @@ function renderTabs() {
   document.body.classList.toggle('multi-tab', state.docs.length > 1);
 }
 
+// A copy of unsaved work stays in this browser until it is saved or closed
+const keeper = unsaved('qrstudio', {
+  write: async doc => (doc.undoStack.length || doc.restored ? doc.data() : null), thumb: doc => { try { return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(ops.sceneToSVG(ops.buildScene(viewer.spec(doc)), { width: 200, id: 'u' }))}`; } catch { return null; } },
+});
+async function openUnsaved(r) {
+  try {
+    const doc = new QrDoc(r.name, r.bytes);
+    doc.savedSnap = null;
+    doc.dirty = true;
+    doc.restored = true;
+    keeper.replaces(doc, r.id);
+    addDoc(doc);
+  } catch (err) { console.warn(err); toast(t('"{name}" could not be opened. The file may be damaged.', { name: r.name }), { kind: 'error' }); }
+}
+
 function addDoc(doc) {
   state.docs.push(doc);
+  keeper.watch(doc);
   doc.addEventListener('change', () => {
     if (doc === state.active) renderChrome();
     scheduleRecentThumb(doc);
@@ -111,6 +129,7 @@ async function closeDoc(doc, { force = false } = {}) {
     if (!res) return false;
     if (res === 'save' && !(await save())) return false;
   }
+  keeper.close(doc);
   const i = state.docs.indexOf(doc);
   state.docs.splice(i, 1);
   if (state.active === doc) activate(state.docs[Math.min(i, state.docs.length - 1)] || null);
@@ -119,7 +138,7 @@ async function closeDoc(doc, { force = false } = {}) {
   return true;
 }
 
-const TYPE_NAMES = { url: 'Website QR code', wifi: 'Wi-Fi QR code', vcard: 'Contact QR code', email: 'E-mail QR code', sms: 'SMS QR code', phone: 'Phone QR code', geo: 'Location QR code', event: 'Event QR code', text: 'Text QR code' };
+const TYPE_NAMES = { url: 'Website QR code', wifi: 'Wi-Fi QR code', vcard: 'Contact QR code', pay: 'Payment QR code', whatsapp: 'WhatsApp QR code', email: 'E-mail QR code', sms: 'SMS QR code', phone: 'Phone QR code', geo: 'Location QR code', event: 'Event QR code', text: 'Text QR code' };
 
 /** Open a new tab. opts: { fields, template (id), name, data (full saved doc), logo: true (opens the logo picker) } */
 function newCode(type = 'url', opts = {}) {
@@ -363,6 +382,7 @@ function exportItems() {
     ...(canWebp() ? [{ label: 'WebP image', icon: 'image', action: () => tools.quickExport('webp'), disabled: noCode }] : []),
     '-',
     { label: 'Bulk QR codes (ZIP)…', icon: 'batch', action: () => tools.batchTool() },
+    { label: 'Label sheet (PDF)…', icon: 'sheet', action: labelSheet },
   ];
 }
 
@@ -372,6 +392,7 @@ function menus() {
       { label: 'New QR code', icon: 'filePlus', key: 'Mod+Alt+N', action: () => newCode() },
       { label: 'New', icon: 'qr', submenu: typeItems(type => newCode(type)) },
       { label: 'Bulk QR code generator…', icon: 'batch', key: 'Mod+B', action: () => tools.batchTool() },
+      { label: 'Label sheet (PDF)…', icon: 'sheet', action: labelSheet },
       '-',
       { label: 'Open…', icon: 'open', key: 'Mod+O', action: openDialog },
       { label: 'Open recent', submenu: recentMenuItems(), disabled: !recentCache.length },
@@ -427,6 +448,7 @@ function menus() {
       { label: 'Scan with camera…', icon: 'camera', action: () => tools.cameraTool() },
       '-',
       { label: 'Bulk QR code generator…', icon: 'batch', action: () => tools.batchTool() },
+      { label: 'Label sheet (PDF)…', icon: 'sheet', action: labelSheet },
       { label: 'Print-ready export…', icon: 'print', action: () => tools.exportTool({ format: 'pdf' }), disabled: noCode },
     ]],
     ['Help', [
@@ -498,7 +520,7 @@ const TOOLBAR = [
   { tool: 'select', icon: 'select', tip: 'Select', key: 'V' },
   { tool: 'hand', icon: 'hand', tip: 'Hand', key: 'H' },
   '|',
-  ...['url', 'wifi', 'vcard', 'email', 'event'].map(type => ({ id: `type-${type}`, type, icon: TYPE_INFO[type][0], tip: TYPE_INFO[type][1], run: () => actions.setType(type) })),
+  ...['url', 'wifi', 'vcard', 'pay', 'email', 'event'].map(type => ({ id: `type-${type}`, type, icon: TYPE_INFO[type][0], tip: TYPE_INFO[type][1], run: () => actions.setType(type) })),
   { id: 'types', icon: 'more', tip: 'More content types', menu: () => typeItems(actions.setType) },
   '|',
   { id: 'logo', icon: 'image', tip: 'Add a logo', run: () => inspector.uploadLogo(), label: 'Logo' },
@@ -507,6 +529,7 @@ const TOOLBAR = [
   '~',
   { id: 'templates', icon: 'template', tip: 'Templates', run: showTemplates, label: 'Templates', always: true },
   { id: 'batch', icon: 'batch', tip: 'Bulk QR code generator', key: 'Mod+B', run: () => tools.batchTool(), label: 'Bulk', always: true },
+  { id: 'sheet', icon: 'sheet', tip: 'Label sheet', run: () => labelSheet(), label: 'Labels', always: true },
   { id: 'export', icon: 'exportFile', tip: 'Export', key: 'Mod+E', run: () => tools.exportTool(), label: 'Download' },
   { id: 'inspector', icon: 'panelRight', tip: 'Properties panel', key: 'F6', run: toggleInspector },
 ];
@@ -733,7 +756,8 @@ function scheduleRecentThumb(d, delay = 2500) {
 }
 
 async function renderStart() {
-  recentCache = await recent.list();
+  const [list, lost] = await Promise.all([recent.list(), keeper.list()]);
+  recentCache = list;
   const start = $('#start');
   if (state.active) return;
   const card = (ic, title, desc, fn, id) => el('button.start-card', { onclick: fn, dataset: { task: id } },
@@ -747,6 +771,7 @@ async function renderStart() {
     el('div.start-hero',
       el('img', { src: 'icons/icon.svg', width: 54, height: 54, alt: '' }),
       el('div', el('h1', APP), el('p', t('Create, style and scan QR codes. Everything happens on your computer; nothing is uploaded.')))),
+    keeper.section(lost, { t, title: 'Unsaved QR codes from your last visit', open: openUnsaved, refresh: renderStart, icon: icon('qr', 32), close: icon('close', 12) }),
     el('div.start-drop', { id: 'startDrop' },
       el('div', { html: icon('qr', 34) }),
       el('div.sd-title', t('Drop a picture of a QR code here to read and restyle it')),
@@ -756,14 +781,14 @@ async function renderStart() {
         el('button.btn.lg', { onclick: openDialog }, t('Open…'))),
       el('div.sd-keys', `${keyLabel('Mod+Alt+N')} · ${keyLabel('Mod+O')}`)),
     el('div.start-grid',
-      card('url', 'Website URL QR code', 'Permanent static code, no redirects, no tracking', () => newCode('url'), 'url'),
       card('wifi', 'Wi-Fi network QR code', 'Guests join by scanning; printable guest card', () => newCode('wifi', { template: 'wifi' }), 'wifi'),
       card('vcard', 'Business card (vCard)', 'Phones save your contact in one tap', () => newCode('vcard', { template: 'vcard' }), 'vcard'),
+      card('pay', 'Payment QR code', 'Bank transfer with IBAN and amount filled in', () => newCode('pay', { template: 'pay' }), 'pay'),
       card('logoBadge', 'Branded QR with logo', 'Centre logo with error correction H and a clean cut-out', brandedTask, 'logo'),
       card('batch', 'Bulk QR code generator', 'Paste a list or upload a CSV, get a ZIP of SVGs and PNGs', () => tools.batchTool(), 'batch'),
       card('scan', 'Scan & decode a QR code', 'Read a code from a picture or the camera, then restyle it', scanTask, 'scan'),
-      card('print', 'Print-ready vector export', 'SVG, PDF or 2048 px PNG with live file sizes', printTask, 'print'),
-      card('event', 'Event, e-mail or SMS QR code', 'Calendar entries and prefilled messages', eventTask, 'event')),
+      card('sheet', 'Label sheet', 'A page of stickers or table cards as a print-ready PDF', labelSheet, 'sheet'),
+      card('event', 'WhatsApp, event or e-mail', 'Chats, calendar entries and prefilled messages', eventTask, 'event')),
     el('p.start-privacy', el('span', { html: icon('shield', 15) }), el('strong', t('Offline · private')), el('span.sep', '·'), t('Your codes never leave this device: no upload, no account, works offline.')),
     el('p.start-privacy.static', el('span', { html: icon('verified', 15) }), el('strong', t('100% static')), el('span.sep', '·'), t('Every code is permanent and never expires. No subscription, no redirect service that can be switched off.')),
     recentEls.length ? el('div.start-recent', el('div.start-h', el('span', t('Recent QR codes')), el('div.grow'),
@@ -782,18 +807,17 @@ async function scanTask() {
   if (res === 'img') { const [f] = await pick({ accept: 'image/*' }); if (f) openFile(f); }
   if (res === 'cam') tools.cameraTool();
 }
-async function printTask() {
-  if (!state.active) newCode('url', { template: 'classic', fields: { url: '' } });
-  if (!viewer.scene) { toast(t('Fill in the content first, then choose Download.')); return; }
-  tools.exportTool({ format: 'pdf' });
+async function labelSheet() {
+  const res = await sheetTool();
+  if (res) await saveFile(new Blob([res.bytes], { type: 'application/pdf' }), 'qr-labels.pdf', 'application/pdf');
 }
 async function eventTask() {
-  const r = el('div.choice-list', ...[['event', 'Calendar event', 'Title, start, end and place: added to the calendar when scanned.'], ['email', 'E-mail', 'Opens a new e-mail with address, subject and text.'], ['sms', 'SMS', 'Opens a text message with number and text.']].map(([v, title, desc], i) =>
+  const r = el('div.choice-list', ...[['whatsapp', 'WhatsApp', 'Opens a chat with your number and a prepared message.'], ['event', 'Calendar event', 'Title, start, end and place: added to the calendar when scanned.'], ['email', 'E-mail', 'Opens a new e-mail with address, subject and text.'], ['sms', 'SMS', 'Opens a text message with number and text.']].map(([v, title, desc], i) =>
     el('label.choice', el('input', { type: 'radio', name: 'kind', value: v, checked: i === 0 }), el('div', el('strong', t(title)), el('span', t(desc))))));
-  const res = await dialog({ title: 'Event, e-mail or SMS QR code', width: 440, body: r, buttons: [{ label: 'Cancel', value: null }, { label: 'Create', value: true, primary: true }] });
+  const res = await dialog({ title: 'WhatsApp, event or e-mail', width: 440, body: r, buttons: [{ label: 'Cancel', value: null }, { label: 'Create', value: true, primary: true }] });
   if (!res) return;
   const type = r.querySelector('input:checked').value;
-  newCode(type, type === 'event' ? { template: 'event' } : {});
+  newCode(type, type === 'event' ? { template: 'event' } : type === 'whatsapp' ? { template: 'chat' } : {});
 }
 
 // ─── Drag and drop ────────────────────────────────────────────────────────────

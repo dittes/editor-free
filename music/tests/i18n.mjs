@@ -8,7 +8,7 @@ const PW = process.env.PLAYWRIGHT || path.join(execFileSync('npm', ['root', '-g'
 const { chromium } = await import(PW);
 const browser = await chromium.launch();
 // Note and chord names, key names on the keyboard and the invented song titles stay as they are
-const SAME = /^([A-G][b#]?m?( – )?)+$|^(Ctrl|Shift|Del|Alt)$/;
+const SAME = /^([A-G][b#]?m?( – )?)+$|^(Ctrl|Shift|Del|Alt|M4A|FLAC)$/;
 let failed = 0;
 async function check(lang) {
   const page = await (await browser.newContext({ viewport: { width: 1360, height: 850 } })).newPage(), errors = [];

@@ -8,7 +8,8 @@ import { el, colorRow, slider, selectEl, segmented, checkboxEl, formatBytes } fr
 import { icon } from './icons.js';
 import { t } from './i18n.js';
 import { describe, FONTS, bounds, loadFonts } from './objects.js';
-import { ADJUST_KEYS } from './doc.js';
+import { ADJUST_GROUPS } from './doc.js';
+import { curveEditor } from '../../shared/curves.js';
 import { PRESETS } from './pixels.js';
 import { renderDoc, FORMATS, formatFromMime } from './ops.js';
 import { ASPECTS } from './viewer.js';
@@ -29,11 +30,15 @@ const TOOL_HELP = {
   erase: 'Paint over a person, a cable or a stain and press Remove. The area is filled in to match its surroundings. Small areas work best; for large ones, go step by step.',
   refine: 'Erase what is left of the background, or bring back parts of the subject that are missing.',
   crop: 'Drag the corners or edges, or drag inside the box to move it. Press Enter to apply, Escape to cancel.',
+  straighten: 'Text, shapes and blur boxes turn with the photo.',
 };
 
 const ADJUST_LABELS = {
   exposure: ['Exposure', 'Change exposure', 'sun'], contrast: ['Contrast', 'Change contrast', 'grayscale'],
   saturation: ['Saturation', 'Change saturation', 'palette'], temperature: ['Temperature', 'Change temperature', 'sun'],
+  highlights: ['Highlights', 'Change highlights', 'sun'], shadows: ['Shadows', 'Change shadows', 'sun'],
+  vibrance: ['Vibrance', 'Change vibrance', 'palette'], tint: ['Tint', 'Change tint', 'palette'],
+  clarity: ['Clarity', 'Change clarity', 'sparkle'], grain: ['Grain', 'Change grain', 'canvas'],
   sharpness: ['Sharpness', 'Change sharpness', 'sparkle'], vignette: ['Vignette', 'Change vignette', 'canvas'],
 };
 
@@ -107,24 +112,35 @@ export class Inspector {
     }
     const design = !!doc.template;
 
-    const sliders = ADJUST_KEYS.map(k => {
+    const sliders = ADJUST_GROUPS.flatMap(([group, keys]) => [el('h4.adj-group', t(group)), ...keys.map(k => {
       const [label, undoLabel] = ADJUST_LABELS[k];
-      const min = k === 'sharpness' || k === 'vignette' ? 0 : -100;
+      const min = ['sharpness', 'vignette', 'grain'].includes(k) ? 0 : -100;
       const row = this.liveSlider(min, 100, 1, a[k], undoLabel, v => { doc.adjustments[k] = v; }, v => (v > 0 && min < 0 ? `+${v}` : `${v}`));
       const lab = el('span.prop-label.resettable', { 'data-tip': 'Double-click to reset', ondblclick: () => this.actions.setAdjust(k, 0) }, t(label));
+      row.firstChild.setAttribute('aria-label', t(label));
+      row.firstChild.classList.add(`adj-${k}`);
       return el('div.prop.adj', lab, row);
+    })]);
+    let curveBefore = null;
+    const curve = curveEditor({
+      get: () => doc.adjustments.curve,
+      histogram: () => histogram(doc),
+      live: c => { curveBefore ||= doc.snapshot(); doc.adjustments.curve = c; doc.live(); },
+      commit: c => { curveBefore ||= doc.snapshot(); doc.adjustments.curve = c; this.busy = true; doc.commitFrom('Change tone curve', curveBefore); this.busy = false; curveBefore = null; },
     });
 
     this.root.replaceChildren(
       this.title(design ? 'Design' : 'Photo', design ? 'templates' : 'photo'),
       ...(design ? this.designSections() : [this.cutoutSection()]),
-      this.section('Filters', presetGrid),
+      this.section('Filters', presetGrid,
+        a.filterPreset === 'none' ? null : this.prop('Strength', this.liveSlider(5, 100, 5, a.filterStrength ?? 100, 'Change filter strength', v => { doc.adjustments.filterStrength = v; }, v => `${v} %`))),
       this.section('Adjust',
         el('div.row.gap.adj-head',
           el('button.btn.sm', { onclick: () => this.actions.autoEnhance() }, el('span', { html: icon('wand', 15) }), t('Auto-enhance')),
           el('div.grow'),
           el('button.link-btn', { onclick: () => this.actions.resetAdjustments(), disabled: !doc.hasAdjustments }, t('Reset'))),
         ...sliders),
+      this.section('Tone curve', curve),
       this.section('Transform',
         el('div.quick.q4',
           qbtn('rotateLeft', 'Rotate left', () => this.actions.rotate(-1)),
@@ -255,10 +271,24 @@ export class Inspector {
     const aspects = el('div.aspects', ...ASPECTS.map(([id, label]) => el(`button.aspect${state.cropAspect === id ? '.on' : ''}`, {
       type: 'button', onclick: () => { v.setCropAspect(id); this.render(); },
     }, aspectIcon(id, doc), el('span', t(label)))));
-    this.root.replaceChildren(
+    const custom = /^\d+:\d+$/.test(state.cropAspect) ? state.cropAspect.split(':') : ['', ''];
+    const [aw, ah] = custom.map((n, i) => el('input.input', { type: 'number', min: 1, max: 9999, step: 1, value: n, inputmode: 'numeric', 'aria-label': t(i ? 'Height' : 'Width') }));
+    const setCustom = () => { const w = Math.round(+aw.value), h = Math.round(+ah.value); if (w > 0 && h > 0) { v.setCropAspect(`${w}:${h}`); this.render(); } };
+    aw.addEventListener('change', setCustom); ah.addEventListener('change', setCustom);
+    let from = null;
+    const straighten = slider(-45, 45, 0.1, doc.straighten || 0, (value, final) => {
+      from ||= doc.snapshot();
+      doc.setStraighten(value, from);
+      if (final) { this.busy = true; doc.commitFrom('Straighten', from, { reason: 'crop-rotate' }); this.busy = false; from = null; } else doc.live();
+    }, n => `${(+n).toFixed(1)}°`);
+    straighten.firstChild.setAttribute('aria-label', t('Straighten'));
+    this.root.replaceChildren(...[
       this.title('Crop & rotate', 'crop'),
       el('p.insp-help', t(TOOL_HELP.crop)),
-      this.section('Aspect ratio', aspects),
+      this.section('Aspect ratio', aspects,
+        el('div.row.gap.ratio-row', aw, el('span', ':'), ah, el('div.grow'),
+          el('button.btn.sm', { type: 'button', onclick: () => { v.turnAspect(); this.render(); } }, el('span', { html: icon('rotateRight', 14) }), t('Turn')))),
+      doc.template ? null : this.section('Straighten', straighten, el('p.insp-help.flush', t(TOOL_HELP.straighten))),
       this.section('Rotate & flip',
         el('div.quick.q4',
           qbtn('rotateLeft', 'Rotate left', () => this.actions.rotate(-1)),
@@ -271,7 +301,7 @@ export class Inspector {
         el('div.grow'),
         el('button.btn', { onclick: () => v.cropCancel() }, t('Cancel')),
         el('button.btn.primary', { onclick: () => v.cropApply() }, t('Apply'))),
-    );
+    ].filter(Boolean));
   }
 
   // ─── Tool options ───────────────────────────────────────────────────────────
@@ -420,6 +450,26 @@ function aspectIcon(id, doc) {
   return el('span.asp-ic', el('i', { style: { width: `${w}px`, height: `${h}px` } }));
 }
 
+/** How often each brightness occurs, before the curves are applied: 64 steps for the whole and each channel. */
+function histogram(doc) {
+  const keep = doc.adjustments, s = doc.outputSize, k = Math.min(1, 160 / Math.max(s.w, s.h));
+  const key = JSON.stringify([{ ...keep, curve: null }, doc.crop, doc.straighten, doc.patches.length, !!doc.cutout, doc.rotation]);
+  if (doc.histogram?.key === key) return doc.histogram.counts;
+  doc.adjustments = { ...keep, curve: null };
+  try {
+    const c = renderDoc(doc, { width: s.w * k, height: s.h * k, overlays: !!doc.template });
+    const { data } = c.getContext('2d').getImageData(0, 0, c.width, c.height);
+    const counts = { rgb: new Uint32Array(64), r: new Uint32Array(64), g: new Uint32Array(64), b: new Uint32Array(64) };
+    for (let i = 0; i < data.length; i += 4) {
+      if (!data[i + 3]) continue;
+      counts.r[data[i] >> 2]++; counts.g[data[i + 1] >> 2]++; counts.b[data[i + 2] >> 2]++;
+      counts.rgb[(0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2]) >> 2]++;
+    }
+    doc.histogram = { key, counts };
+    return counts;
+  } catch { return null; } finally { doc.adjustments = keep; }
+}
+
 // Filter preview tiles are rendered one per frame so the panel appears instantly
 const thumbQueue = [];
 let thumbBusy = false;
@@ -438,7 +488,7 @@ function pumpThumbs() {
         const s = doc.outputSize;
         const k = 120 / Math.max(s.w, s.h);
         const keep = doc.adjustments;
-        const adj = { ...keep, filterPreset: preset === 'auto' ? 'none' : preset };
+        const adj = { ...keep, filterPreset: preset === 'auto' ? 'none' : preset, filterStrength: 100 };
         if (preset === 'none') Object.assign(adj, { levels: null });
         if (preset === 'auto') Object.assign(adj, doc.autoParams || {});
         doc.adjustments = adj;

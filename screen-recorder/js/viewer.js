@@ -1,12 +1,12 @@
 // viewer.js
 // The stage (live picture or finished recording), the camera box on it, the bar below with the
-// record or play controls, and the trim strip.
+// record or play controls, and the strip for trimming, cuts and zooms.
 
 import { emit, on, SETTINGS, setSetting } from './store.js';
 import { el, showMenu } from './ui.js';
 import { icon } from './icons.js';
 import { t } from './i18n.js';
-import { drawFrame, frameSize, layers, sceneOf } from './compose.js';
+import { drawFrame, frameSize, layers, sceneOf, zoomLayer, zoomRect } from './compose.js';
 import { can } from './capture.js';
 import { clock } from './doc.js';
 import { Player } from './player.js';
@@ -21,7 +21,8 @@ export class Viewer {
     this.canvas = el('canvas.rec-canvas');
     this.camBox = el('div.rec-cam', { tabindex: 0, role: 'group', 'data-tip': 'Drag to move the camera, use the corner to resize it' }, el('span.rec-cam-size'));
     this.count = el('div.rec-count', { 'aria-live': 'assertive' });
-    this.frame = el('div.rec-frame', this.canvas, this.camBox, this.count);
+    this.zoomBox = el('div.rec-zoom', { hidden: true, tabindex: 0, role: 'group', 'data-tip': 'Drag to choose what is enlarged, use the corner to change the zoom' }, el('span.rec-cam-size'));
+    this.frame = el('div.rec-frame', this.canvas, this.zoomBox, this.camBox, this.count);
     this.empty = el('div.rec-empty');
     this.stage = el('div.rec-stage', this.frame, this.empty);
     this.bar = el('div.rec-bar');
@@ -29,11 +30,13 @@ export class Viewer {
     root.append(this.stage, this.bar, this.strip);
     this.player = new Player(this.canvas);
     this.doc = null;
+    this.sel = null;         // the selected cut or zoom: { kind: 'cuts' | 'zooms', id }
     this.initCamBox();
+    this.initZoomBox();
     this.initStrip();
     new ResizeObserver(() => this.layout()).observe(this.stage);
     on('time', () => this.updateTime());
-    on('playstate', p => { if (this.playBtn) { this.playBtn.innerHTML = icon(p ? 'pause' : 'play', 20); this.playBtn.dataset.tip = p ? 'Pause' : 'Play'; } });
+    on('playstate', p => { this.placeZoomBox(); if (this.playBtn) { this.playBtn.innerHTML = icon(p ? 'pause' : 'play', 20); this.playBtn.dataset.tip = p ? 'Pause' : 'Play'; } });
     on('settings', () => { if (this.doc?.live) this.renderBar(); });
     this.stage.addEventListener('contextmenu', e => { e.preventDefault(); if (this.doc) emit('stagemenu', { x: e.clientX, y: e.clientY }); });
     this.canvas.addEventListener('click', () => { if (this.doc?.phase === 'ready') this.player.toggle(); });
@@ -43,6 +46,7 @@ export class Viewer {
     cancelAnimationFrame(this.raf);
     this.player.setDoc(null);
     this.doc = doc;
+    this.sel = null;
     if (!doc) return;
     this.refresh();
     if (doc.phase === 'ready') this.player.setDoc(doc);
@@ -76,6 +80,7 @@ export class Viewer {
     const cw = k, ch = Math.round(k * size.height / size.width);
     if (this.canvas.width !== cw || this.canvas.height !== ch) { this.canvas.width = cw; this.canvas.height = ch; }
     this.placeCamBox();
+    this.placeZoomBox();
     if (doc.phase === 'ready') this.player.draw(); else this.drawLive();
   }
 
@@ -187,6 +192,56 @@ export class Viewer {
     });
   }
 
+  // ─── Zoom box ───────────────────────────────────────────────────────────────
+
+  get zoom() { return this.sel?.kind === 'zooms' ? this.doc?.edit.zooms.find(z => z.id === this.sel.id) || null : null; }
+
+  /** While a zoom is selected and nothing plays, the whole picture is shown with the enlarged part marked. */
+  placeZoomBox() {
+    const z = this.zoom, p = this.player, doc = this.doc;
+    const show = !!z && doc.phase === 'ready' && !p.playing && doc.hasPicture && p.time >= z.start && p.time <= z.end;
+    if (p.whole !== show) { p.whole = show; if (!p.playing) p.draw(); }
+    this.zoomBox.hidden = !show;
+    if (!show) return;
+    const l = zoomLayer(layers(doc.look, this.dims, this.frame.clientWidth, this.frame.clientHeight)), r = zoomRect(z);
+    Object.assign(this.zoomBox.style, { left: `${l.x + r.x * l.w}px`, top: `${l.y + r.y * l.h}px`, width: `${r.w * l.w}px`, height: `${r.h * l.h}px` });
+  }
+
+  initZoomBox() {
+    const box = this.zoomBox;
+    box.addEventListener('pointerdown', e => {
+      if (e.button) return;
+      e.preventDefault();
+      box.focus({ preventScroll: true });
+      box.setPointerCapture(e.pointerId);
+      const doc = this.doc, z = this.zoom, before = doc.snapshot(), sx = e.clientX, sy = e.clientY;
+      const l = zoomLayer(layers(doc.look, this.dims, this.frame.clientWidth, this.frame.clientHeight)), r = zoomRect(z);
+      const resize = e.target.classList.contains('rec-cam-size'), half = r.w / 2, cx = r.x + half, cy = r.y + half;
+      const move = ev => {
+        const dx = (ev.clientX - sx) / l.w, dy = (ev.clientY - sy) / l.h;
+        if (resize) z.scale = Math.max(1.2, Math.min(4, 1 / Math.max(0.2, r.w + Math.max(dx, dy) * 2)));
+        else { z.x = Math.max(half, Math.min(1 - half, cx + dx)); z.y = Math.max(half, Math.min(1 - half, cy + dy)); }
+        this.placeZoomBox();
+      };
+      const up = () => {
+        box.removeEventListener('pointermove', move);
+        box.removeEventListener('pointerup', up);
+        box.removeEventListener('pointercancel', up);
+        doc.commitFrom(resize ? 'Change zoom' : 'Move zoom', before);
+      };
+      box.addEventListener('pointermove', move);
+      box.addEventListener('pointerup', up);
+      box.addEventListener('pointercancel', up);
+    });
+    box.addEventListener('keydown', e => {
+      const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+      if (!d) return;
+      e.preventDefault(); e.stopPropagation();
+      const step = e.shiftKey ? 0.05 : 0.01, r = zoomRect(this.zoom), id = this.sel.id;
+      this.doc.change('Move zoom', ed => { const z = ed.zooms.find(q => q.id === id); z.x = Math.max(r.w / 2, Math.min(1 - r.w / 2, r.x + r.w / 2 + d[0] * step)); z.y = Math.max(r.h / 2, Math.min(1 - r.h / 2, r.y + r.h / 2 + d[1] * step)); });
+    });
+  }
+
   // ─── Bar ────────────────────────────────────────────────────────────────────
 
   renderBar() {
@@ -247,6 +302,8 @@ export class Viewer {
         this.playBtn,
         el('button.icon-btn', { 'data-tip': 'To the end', 'data-key': 'End', html: icon('skipEnd', 18), onclick: () => p.seek(this.doc.trimEnd) })),
       el('div.tp-right',
+        el('button.icon-btn', { id: 'cutBtn', 'data-tip': 'Cut out a part in the middle', 'aria-label': t('Cut out a part in the middle'), 'data-key': 'X', html: icon('scissors', 18), onclick: () => this.actions.addCut() }),
+        this.doc.hasPicture ? el('button.icon-btn', { id: 'zoomBtn', 'data-tip': 'Zoom in here', 'aria-label': t('Zoom in here'), 'data-key': 'Z', html: icon('zoomIn', 18), onclick: () => this.actions.addZoom() }) : null,
         el('button.btn', { 'data-tip': 'Start here: cut everything before the playhead', 'data-key': 'I', onclick: () => this.actions.setTrim('start') }, t('Start here')),
         el('button.btn', { 'data-tip': 'End here: cut everything after the playhead', 'data-key': 'O', onclick: () => this.actions.setTrim('end') }, t('End here'))));
     this.updateTime();
@@ -266,8 +323,9 @@ export class Viewer {
     const doc = this.doc;
     if (doc?.phase !== 'ready') return;
     const p = this.player;
-    if (this.timeEl) this.timeEl.replaceChildren(el('b', clock(Math.max(0, p.time - doc.trimStart), true)), ` / ${clock(doc.length, true)}`);
+    if (this.timeEl) this.timeEl.replaceChildren(el('b', clock(doc.toOut(p.time), true)), ` / ${clock(doc.length, true)}`);
     if (this.head) this.head.style.left = `${p.time / doc.duration * 100}%`;
+    this.placeZoomBox();
   }
 
   // ─── Trim strip ─────────────────────────────────────────────────────────────
@@ -288,11 +346,17 @@ export class Viewer {
     this.hStart = handle('start', 'Start of the recording');
     this.hEnd = handle('end', 'End of the recording');
     this.head = el('div.st-head');
-    this.track = el('div.st-track', this.stripCanvas, this.shadeL, this.shadeR, this.hStart, this.hEnd, this.head);
-    this.strip.append(this.track);
+    this.cutsEl = el('div.st-regions');
+    this.lane = el('div.st-lane', { hidden: true });
+    this.track = el('div.st-track', this.stripCanvas, this.cutsEl, this.shadeL, this.shadeR, this.hStart, this.hEnd, this.head);
+    this.strip.append(this.track, this.lane);
+    this.lane.addEventListener('pointerdown', e => { if (!e.button) this.regionDown(e); });
     this.track.addEventListener('pointerdown', e => {
       if (e.button) return;
+      if (e.target.closest('.st-x') || (e.target.closest('.st-edge') && this.regionDown(e))) return;
       e.preventDefault();
+      const cut = e.target.closest('.st-region');
+      this.select(cut ? { kind: 'cuts', id: cut.dataset.id } : null);
       const side = e.target === this.hStart ? 'start' : e.target === this.hEnd ? 'end' : null;
       if (side) e.target.focus({ preventScroll: true });
       this.track.setPointerCapture(e.pointerId);
@@ -311,6 +375,88 @@ export class Viewer {
       this.track.addEventListener('pointerup', up);
       this.track.addEventListener('pointercancel', up);
     });
+  }
+
+  // ─── Cuts and zooms on the strip ────────────────────────────────────────────
+
+  select(sel) {
+    if (this.sel?.id === sel?.id) return;
+    this.sel = sel;
+    for (const n of this.strip.querySelectorAll('.st-region')) n.classList.toggle('is-on', n.dataset.id === sel?.id);
+    this.placeZoomBox();
+    emit('regionselect', sel);
+  }
+
+  renderRegions() {
+    const { cuts, zooms } = this.doc.edit;
+    if (this.sel && !this.doc.edit[this.sel.kind].some(r => r.id === this.sel.id)) this.sel = null;
+    const focused = document.activeElement?.closest?.('.st-region')?.dataset.id;
+    const make = (kind, r, label, remove, inner) => {
+      const n = el('div.st-region', { class: `st-region is-${kind}${this.sel?.id === r.id ? ' is-on' : ''}`, tabindex: 0, role: 'group', 'aria-label': `${t(label)} ${clock(r.start, true)} – ${clock(r.end, true)}`, dataset: { id: r.id, kind } },
+        inner, el('span.st-edge.is-l', { dataset: { side: 'start' } }), el('span.st-edge.is-r', { dataset: { side: 'end' } }),
+        el('button.st-x', { 'data-tip': remove, 'aria-label': t(remove), html: icon('close', 10), onclick: () => this.actions.removeRegion(kind, r.id) }));
+      n.addEventListener('focus', () => this.select({ kind, id: r.id }));
+      n.addEventListener('keydown', e => {
+        const d = { ArrowLeft: -0.1, ArrowRight: 0.1 }[e.key];
+        if (!d || e.target !== n) return;
+        e.preventDefault(); e.stopPropagation();
+        const before = this.doc.snapshot(), len = r.end - r.start, cur = this.doc.edit[kind].find(q => q.id === r.id);
+        this.setRegion(kind, cur, e.shiftKey ? cur.start : cur.start + d, e.shiftKey ? cur.end + d : cur.start + d + len, e.shiftKey ? 'end' : 'move');
+        this.doc.commitFrom(kind === 'cuts' ? 'Move cut' : 'Move zoom', before);
+      });
+      this.placeRegion(n, r);
+      return n;
+    };
+    this.cutsEl.replaceChildren(...cuts.map(c => make('cuts', c, 'Cut out', 'Put this part back', null)));
+    this.lane.hidden = !zooms.length;
+    this.lane.replaceChildren(...zooms.map(z => make('zooms', z, 'Zoom', 'Remove zoom', el('span.st-label', `${z.scale.toFixed(1)}×`))));
+    if (focused) this.strip.querySelector(`.st-region[data-id="${focused}"]`)?.focus({ preventScroll: true });
+  }
+  placeRegion(n, r) {
+    const d = this.doc.duration;
+    n.style.left = `${r.start / d * 100}%`; n.style.width = `${(r.end - r.start) / d * 100}%`;
+  }
+
+  /** Moves a cut or zoom, or one of its ends, without touching its neighbours. mode: start | end | move */
+  setRegion(kind, r, start, end, mode) {
+    const doc = this.doc, min = kind === 'cuts' ? 0.1 : 0.6, others = doc.edit[kind].filter(q => q !== r);
+    const lo = Math.max(0, ...others.filter(q => q.end <= r.start + 0.001).map(q => q.end)), hi = Math.min(doc.duration, ...others.filter(q => q.start >= r.end - 0.001).map(q => q.start));
+    if (mode === 'move') { const len = r.end - r.start; r.start = Math.max(lo, Math.min(hi - len, start)); r.end = r.start + len; }
+    else if (mode === 'start') r.start = Math.max(lo, Math.min(r.end - min, start));
+    else r.end = Math.min(hi, Math.max(r.start + min, end));
+  }
+
+  /** Dragging the ends of a cut, or a zoom as a whole. Returns true when it took the press. */
+  regionDown(e) {
+    const n = e.target.closest('.st-region');
+    if (!n || e.target.closest('.st-x')) { if (!n) this.select(null); return false; }
+    e.preventDefault();
+    const doc = this.doc, { kind, id } = n.dataset, r = doc.edit[kind].find(q => q.id === id), before = doc.snapshot();
+    const mode = e.target.closest('.st-edge')?.dataset.side || 'move', rect = this.track.getBoundingClientRect(), s = r.start, en = r.end, sx = e.clientX;
+    n.focus({ preventScroll: true });
+    this.select({ kind, id });
+    this.player.pause();
+    n.setPointerCapture(e.pointerId);
+    let moved = false;
+    const move = ev => {
+      if (!moved && Math.abs(ev.clientX - sx) < 3) return;
+      moved = true;
+      const d = (ev.clientX - sx) / rect.width * doc.duration;
+      this.setRegion(kind, r, s + d, en + d, mode);
+      this.placeRegion(n, r);
+      this.player.seek(mode === 'end' ? r.end - (kind === 'zooms' ? 0.05 : 0) : kind === 'zooms' ? r.start + 0.05 : r.start);
+    };
+    const up = () => {
+      n.removeEventListener('pointermove', move);
+      n.removeEventListener('pointerup', up);
+      n.removeEventListener('pointercancel', up);
+      if (moved) doc.commitFrom(kind === 'cuts' ? 'Move cut' : 'Move zoom', before);
+      else if (kind === 'zooms' && (this.player.time < r.start || this.player.time > r.end)) this.player.seek((r.start + r.end) / 2);
+    };
+    n.addEventListener('pointermove', move);
+    n.addEventListener('pointerup', up);
+    n.addEventListener('pointercancel', up);
+    return true;
   }
 
   trimTo(side, time, commit = false) {
@@ -338,6 +484,7 @@ export class Viewer {
     this.strip.hidden = doc.phase !== 'ready';
     if (this.strip.hidden) return;
     this.placeTrim();
+    this.renderRegions();
     const dpr = Math.min(2, devicePixelRatio || 1);
     const W = Math.max(1, Math.round(this.track.clientWidth * dpr)), H = Math.max(1, Math.round(this.track.clientHeight * dpr));
     const c = this.stripCanvas;

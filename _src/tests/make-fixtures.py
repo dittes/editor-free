@@ -28,3 +28,4 @@ with zipfile.ZipFile(out / "z.zip", "w", zipfile.ZIP_DEFLATED) as z:
 shutil.copy(Path(__file__).with_name("xrechnung.xml"), out / "xr.xml")
 shutil.copy(Path(__file__).resolve().parents[2] / "photo/tests/fixtures/photo.heic", out / "p.heic")
 shutil.copy(out / "p.heic", out / "q.heic")
+shutil.copy(Path(__file__).resolve().parents[1] / "shots/Cat.jpg", out / "cat.jpg")

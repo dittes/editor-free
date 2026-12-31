@@ -10,7 +10,7 @@ const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(
 /** Translated text, ready to go into HTML. */
 const h = (s, p) => esc(t(s, p));
 /** Sample prices in the currency of the language, at a level that is usual there. */
-const money = n => { const [cur, k, step] = { cs: ['CZK', 25, 5], pl: ['PLN', 4.3, 1] }[LANG] || ['EUR', 1, 0.5], v = Math.round(n * k / step) * step; return new Intl.NumberFormat(LANG, { style: 'currency', currency: cur, minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 }).format(v); };
+export const money = n => { const [cur, k, step] = { cs: ['CZK', 25, 5], pl: ['PLN', 4.3, 1] }[LANG] || ['EUR', 1, 0.5], v = Math.round(n * k / step) * step; return new Intl.NumberFormat(LANG, { style: 'currency', currency: cur, minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 }).format(v); };
 /** Times like 9:30 am or 09:30, a date some months ahead, names of days. */
 const time = s => { const [H, M] = s.split(':').map(Number); return new Intl.DateTimeFormat(LANG === 'en' ? navigator.language.startsWith('en') ? navigator.language : 'en-GB' : LANG, { hour: 'numeric', minute: '2-digit' }).format(new Date(2024, 0, 1, H, M)); };
 const saturday = months => { const d = new Date(); d.setMonth(d.getMonth() + months, 1); while (d.getDay() !== 6) d.setDate(d.getDate() + 1); return d; };

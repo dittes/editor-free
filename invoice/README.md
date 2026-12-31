@@ -14,6 +14,8 @@ Everything runs in the browser; the app uses the shared shell in `/shared/`.
 | `js/ops.js` | PDF/A-3 writer with the attachments `factur-x.xml` and `invoice-studio.json` |
 | `js/contacts.js` | Company, customers, products and the number sequences (localStorage) |
 | `js/labels.js` | Words printed on documents, units, countries, number formats |
+| `js/ledger.js` | Overview data: entries in localStorage (`ledger`), copies of the documents in IndexedDB `invoicestudio-documents`, open amounts, CSV, backup |
+| `js/overview.js` | The window “Open and paid invoices”: filters, sums, payments |
 | `js/giro.js` | Payment QR code (EPC069-12) |
 
 ## Formats (as of December 2026)
@@ -27,6 +29,13 @@ Everything runs in the browser; the app uses the shared shell in `/shared/`.
 - A number counts as soon as the document has a customer, an item or a number you typed. Until it is saved, exported or printed it is a draft: changing the number or removing the document from the recent list frees it.
 - Numbers of opened invoices from others and of untouched examples do not count.
 - With the year in the number, the count starts at 1 again each year; this can be switched off.
+
+## Overview and payment reminders
+
+- An invoice, quote or credit note gets into the overview when it is saved, exported or printed; saving it again updates the entry and keeps the payments. Examples and invoices of others stay out.
+- Open amount = amount due − payments − credit notes that name the invoice number. Unpaid after the due date counts as overdue.
+- A payment reminder is a document of the kind `reminder` (level 1 to 3, `claim` is the id of the invoice). It has no number and no e-invoice; the bank transfer names the invoice number. Saving it notes level and date in the overview.
+- The backup in the sidebar contains the overview and its documents.
 
 ## Limits
 

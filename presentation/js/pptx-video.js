@@ -1,11 +1,11 @@
 // pptx-video.js
 // Videos in PowerPoint files. PptxGenJS writes the deck with each video's preview
-// picture; embedVideos then swaps in the video itself with its trim, crop, frame and
-// playback settings, the way PowerPoint 2010 and later store them. videoTiming reads
-// those playback settings back.
+// picture; finishPptx then swaps in the video itself with its trim, crop, frame and
+// playback settings (picXml), the way PowerPoint 2010 and later store them. videoTiming
+// reads those playback settings back. packPptx writes the file.
 
 import { fflate } from './lib.js';
-import { videoRect, VIDEO_MIME } from './media.js';
+import { videoRect } from './media.js';
 
 const EMU = 914400;
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/[\x00-\x1f]/g, ' ');
@@ -35,7 +35,7 @@ export function videoTiming(doc, id) {
 
 // ─── Writing ──────────────────────────────────────────────────────────────────
 
-function picXml({ o, media, W, H, stroke }, { id, poster, rVideo, rMedia, xfrm }) {
+export function picXml({ o, media, W, H, stroke }, { id, poster, rVideo, rMedia, xfrm }) {
   const r = videoRect(o, W, H);
   const share = v => Math.round(Math.max(0, v) * 100000);
   let crop = '', box = xfrm;
@@ -60,68 +60,9 @@ function picXml({ o, media, W, H, stroke }, { id, poster, rVideo, rMedia, xfrm }
     + `<p:blipFill><a:blip r:embed="${poster}"/>${crop}<a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr>${box}${geom}${line}${shadow}</p:spPr></p:pic>`;
 }
 
-/** The slide's timeline: videos that start by themselves, then one click step per remaining video. */
-function timingXml(list) {
-  let n = 2;
-  const target = id => `<p:tgtEl><p:spTgt spid="${id}"/></p:tgtEl>`;
-  const effect = ({ id, o }, cmd, node) => {
-    const len = cmd === 'togglePause' ? 1 : Math.max(1, Math.round(((o.end || o.dur || 1) - (o.start || 0)) * 1000));
-    return `<p:par><p:cTn id="${++n}" presetID="${cmd === 'togglePause' ? 2 : 1}" presetClass="mediacall" presetSubtype="0" fill="hold" nodeType="${node}"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst>`
-      + `<p:cmd type="call" cmd="${cmd}"><p:cBhvr><p:cTn id="${++n}" dur="${len}" fill="hold"/>${target(id)}</p:cBhvr></p:cmd></p:childTnLst></p:cTn></p:par>`;
-  };
-  const step = (cond, inner) => {
-    const a = ++n, b = ++n;
-    return `<p:par><p:cTn id="${a}" fill="hold"><p:stCondLst>${cond}</p:stCondLst><p:childTnLst><p:par><p:cTn id="${b}" fill="hold"><p:stCondLst><p:cond delay="0"/></p:stCondLst><p:childTnLst>${inner()}</p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:par>`;
-  };
-  const auto = list.filter(v => v.o.play === 'auto'), click = list.filter(v => v.o.play !== 'auto');
-  let main = '';
-  if (auto.length) main += step('<p:cond delay="indefinite"/><p:cond evt="onBegin" delay="0"><p:tn val="2"/></p:cond>', () => auto.map(v => effect(v, 'playFrom(0.0)', 'withEffect')).join(''));
-  for (const v of click) main += step('<p:cond delay="indefinite"/>', () => effect(v, 'playFrom(0.0)', 'clickEffect'));
-  let out = `<p:timing><p:tnLst><p:par><p:cTn id="1" dur="indefinite" restart="never" nodeType="tmRoot"><p:childTnLst><p:seq concurrent="1" nextAc="seek"><p:cTn id="2" dur="indefinite" nodeType="mainSeq"><p:childTnLst>${main}</p:childTnLst></p:cTn>`
-    + '<p:prevCondLst><p:cond evt="onPrev" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:prevCondLst><p:nextCondLst><p:cond evt="onNext" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:nextCondLst></p:seq>';
-  for (const v of list) out += `<p:video><p:cMediaNode vol="80000"${v.o.muted ? ' mute="1"' : ''}><p:cTn id="${++n}"${v.o.loop ? ' repeatCount="indefinite"' : ''} fill="hold" display="0"><p:stCondLst><p:cond delay="indefinite"/></p:stCondLst></p:cTn>${target(v.id)}</p:cMediaNode></p:video>`;
-  // Clicking on a video pauses and continues it
-  for (const v of list) {
-    const on = `<p:cond evt="onClick" delay="0">${target(v.id)}</p:cond>`;
-    out += `<p:seq concurrent="1" nextAc="seek"><p:cTn id="${++n}" restart="whenNotActive" fill="hold" evtFilter="cancelBubble" nodeType="interactiveSeq"><p:stCondLst>${on}</p:stCondLst><p:endSync evt="end" delay="0"><p:rtn val="all"/></p:endSync><p:childTnLst>${step('<p:cond delay="0"/>', () => effect(v, 'togglePause', 'clickEffect'))}</p:childTnLst></p:cTn><p:nextCondLst>${on}</p:nextCondLst></p:seq>`;
-  }
-  return `${out}</p:childTnLst></p:cTn></p:par></p:tnLst></p:timing>`;
-}
-
-/** Turns the marked pictures in a written .pptx into videos. Returns the new file. */
-export async function embedVideos(bytes, videos, type) {
-  const { unzipSync, deflateSync } = await fflate();
-  const zip = unzipSync(bytes);
-  const enc = new TextEncoder(), dec = new TextDecoder();
-  const files = new Map(); // media object → path in the package
-  for (const v of videos) if (!files.has(v.media)) files.set(v.media, `ppt/media/video${files.size + 1}.${v.ext}`);
-
-  for (const path of Object.keys(zip).filter(p => /^ppt\/slides\/slide\d+\.xml$/.test(p))) {
-    let xml = dec.decode(zip[path]);
-    if (!xml.includes('ef-video-')) continue;
-    const relPath = path.replace('slides/', 'slides/_rels/') + '.rels';
-    let rels = '';
-    const here = [];
-    xml = xml.replace(/<p:pic>.*?<\/p:pic>/gs, pic => {
-      const v = videos.find(x => pic.includes(`descr="${x.mark}"`));
-      if (!v) return pic;
-      const k = here.length + 1, id = /<p:cNvPr id="(\d+)"/.exec(pic)[1];
-      const target = `../media/${files.get(v.media).split('/').pop()}`;
-      rels += `<Relationship Id="rIdVideo${k}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/video" Target="${target}"/><Relationship Id="rIdMedia${k}" Type="http://schemas.microsoft.com/office/2007/relationships/media" Target="${target}"/>`;
-      here.push({ id, o: v.o });
-      return picXml(v, { id, poster: /r:embed="([^"]+)"/.exec(pic)[1], rVideo: `rIdVideo${k}`, rMedia: `rIdMedia${k}`, xfrm: /<a:xfrm.*?<\/a:xfrm>/s.exec(pic)[0] });
-    });
-    xml = xml.replace('</p:sld>', `${timingXml(here)}</p:sld>`);
-    zip[path] = enc.encode(xml);
-    zip[relPath] = enc.encode(dec.decode(zip[relPath]).replace('</Relationships>', `${rels}</Relationships>`));
-  }
-
-  let types = dec.decode(zip['[Content_Types].xml']);
-  for (const ext of new Set(videos.map(v => v.ext))) {
-    if (!new RegExp(`Extension="${ext}"`, 'i').test(types)) types = types.replace(/<Default /, `<Default Extension="${ext}" ContentType="${VIDEO_MIME[ext]}"/><Default `);
-  }
-  zip['[Content_Types].xml'] = enc.encode(types);
-
+/** The parts of the package plus the videos (Map: media object → path) as one file. */
+export async function packPptx(zip, files, type) {
+  const { deflateSync } = await fflate();
   const entries = Object.entries(zip).filter(([n]) => !n.endsWith('/')).map(([name, data]) => {
     const packed = /\.(png|jpe?g|gif)$/i.test(name) ? null : deflateSync(data, { level: 6 });
     return { name, crc: crcOf(data), size: data.length, body: packed || data, method: packed ? 8 : 0 };

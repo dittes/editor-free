@@ -16,6 +16,7 @@ import { Inspector } from './inspector.js';
 import * as tools from './tools.js';
 import * as ops from './ops.js';
 import * as recent from './recent.js';
+import { keepDrafts } from '../../shared/drafts.js';
 import { runWorker } from './lib.js';
 
 const APP_NAME = 'Hex Studio';
@@ -37,7 +38,6 @@ tools.initTools(app);
 
 applyTheme(getTheme());
 initTooltips();
-document.querySelectorAll('#menuBtn, #menubar, #toolbar, #rail, #viewer, #inspector').forEach(n => n.setAttribute('aria-label', t(n.getAttribute('aria-label'))));
 document.body.classList.toggle('mac', isMac);
 if (prefs('inspector') === false) document.body.classList.add('insp-collapsed');
 
@@ -107,8 +107,42 @@ function addDoc(doc, { background = false } = {}) {
     if (viewer.compare && (doc === viewer.compare.a || doc === viewer.compare.b) && e.detail?.reason !== 'diff') scheduleDiff();
   });
   doc.addEventListener('saved', () => renderChrome());
+  drafts.track(doc);
   if (background) renderChrome(); else activate(doc);
 }
+
+// Unsaved work survives a crash. The original is kept once, then only the changed bytes;
+// files that are too large for memory are read from disk and not kept.
+const patchBlobs = new WeakMap();     // large inserted parts are kept like files, once
+const draftSource = src => {
+  if (src instanceof Blob || src.length < 1024 * 1024) return src;
+  if (!patchBlobs.has(src)) patchBlobs.set(src, new Blob([src]));
+  return patchBlobs.get(src);
+};
+const drafts = keepDrafts({
+  docs: () => state.docs,
+  toDraft: doc => {
+    if (doc.size > MEMORY_COPY_LIMIT) return null;
+    const parts = doc.pieces.map(p => ({ ...p, src: draftSource(p.src) }));
+    const sources = [...new Set(parts.map(p => p.src).filter(s => s instanceof Blob))];
+    if (sources.reduce((n, s) => n + s.size, 0) > MEMORY_COPY_LIMIT) return null;
+    const pieces = parts.map(p => (p.src instanceof Blob ? { blob: sources.indexOf(p.src), o: p.o, n: p.n } : { bytes: p.src.slice(p.o, p.o + p.n) }));
+    return {
+      data: { pieces, bookmarks: doc.bookmarks, cursor: doc.cursor, bytesPerRow: doc.bytesPerRow, encoding: doc.encoding, isNew: !!doc.isNew },
+      blobs: Object.fromEntries(sources.map((s, i) => [`s${i}`, s])),
+    };
+  },
+  open: ({ data, blobs, name, handle, recentId }) => {
+    const doc = new HexDoc(name, blobs.s0);
+    doc.pieces = data.pieces.map(p => (p.bytes ? { src: p.bytes, o: 0, n: p.bytes.length } : { src: blobs[`s${p.blob}`], o: p.o, n: p.n }));
+    Object.assign(doc, { _starts: null, bookmarks: data.bookmarks, bytesPerRow: data.bytesPerRow, encoding: data.encoding, isNew: data.isNew, fileHandle: handle, recentId, savedAt: -1, dirty: true });
+    addDoc(doc);
+    doc.setCursor(data.cursor);
+    viewer.refocus();
+    return doc;
+  },
+  changed: () => renderStartIfVisible(),
+});
 
 async function closeDoc(doc, { force = false } = {}) {
   if (doc.dirty && !force) {
@@ -126,6 +160,7 @@ async function closeDoc(doc, { force = false } = {}) {
   state.docs.splice(i, 1);
   if (state.active === doc) activate(state.docs[Math.min(i, state.docs.length - 1)] || null);
   else renderChrome();
+  drafts.drop(doc);
   doc.destroy();
   return true;
 }
@@ -541,6 +576,7 @@ function menus() {
       viewer.compare ? { label: 'Previous difference', key: 'Shift+F7', action: () => nextDiff(-1) } : null,
       viewer.compare ? { label: 'Stop comparing', icon: 'close', action: endCompare } : null,
       { label: 'Checksums & hashes', icon: 'hash', action: () => { openSidebarTab('checksums'); sidebar.computeHashes(viewer.doc?.sel ? 'selection' : 'file'); }, disabled: noDoc },
+      { label: 'Readable text…', icon: 'text', action: tools.stringsDialog, disabled: noDoc },
       { label: 'Statistics & entropy…', icon: 'chart', action: tools.statsDialog, disabled: noDoc },
       '-',
       { label: 'Bitwise operation…', icon: 'binary', action: () => tools.bitwiseDialog(), disabled: noDoc },
@@ -896,7 +932,8 @@ async function renderStartIfVisible() {
 }
 
 async function renderStart() {
-  recentCache = await recent.list();
+  const [list, lost] = await Promise.all([recent.list(), drafts.section()]);
+  recentCache = list;
   const start = $('#start');
   if (state.active) return;
   const card = (ic, title, desc, fn) => el('button.start-card', { onclick: fn },
@@ -917,6 +954,7 @@ async function renderStart() {
       el('button.btn.primary.lg', { onclick: openDialog }, t('Open a file…')),
       el('div.sd-keys', keyLabel('Mod+O')),
       el('div.sd-privacy', el('span', { html: icon('shield', 14) }), t('Offline · private: files never leave this device. Even huge files open instantly.'))),
+    lost,
     el('div.start-grid',
       card('open', 'Open binary file', 'Any size, opened instantly and read as you scroll', openDialog),
       card('filePlus', 'New blank file', 'Choose a size and a fill byte', tools.newFileDialog),

@@ -60,6 +60,25 @@ with zipfile.ZipFile(out / 'manuscript.docx', 'w', zipfile.ZIP_DEFLATED) as z:
     z.writestr('word/media/image1.png', png)
     z.writestr('docProps/core.xml', HEAD + '<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>Of Tides &amp; Lamps</dc:title><dc:creator>Ann Example</dc:creator></cp:coreProperties>')
 
+# ── The same kind of manuscript as OpenDocument, from LibreOffice and others ──
+NS = ' '.join(f'xmlns:{k}="urn:oasis:names:tc:opendocument:xmlns:{v}:1.0"' for k, v in dict(office='office', text='text', table='table', style='style', draw='drawing', svg='svg-compatible', fo='xsl-fo-compatible').items()) + ' xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:dc="http://purl.org/dc/elements/1.1/"'
+with zipfile.ZipFile(out / 'manuscript.odt', 'w', zipfile.ZIP_DEFLATED) as z:
+    z.writestr('mimetype', 'application/vnd.oasis.opendocument.text', zipfile.ZIP_STORED)
+    z.writestr('META-INF/manifest.xml', HEAD + '<manifest:manifest xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0"><manifest:file-entry manifest:full-path="/" manifest:media-type="application/vnd.oasis.opendocument.text"/></manifest:manifest>')
+    z.writestr('content.xml', f'''{HEAD}<office:document-content {NS} office:version="1.3"><office:automatic-styles>
+<style:style style:name="T1" style:family="text"><style:text-properties fo:font-weight="bold"/></style:style><style:style style:name="T2" style:family="text"><style:text-properties fo:font-style="italic"/></style:style>
+<text:list-style style:name="L1"><text:list-level-style-number text:level="1" style:num-format="1" style:num-suffix="."/><text:list-level-style-bullet text:level="2" text:bullet-char="•"/></text:list-style></office:automatic-styles>
+<office:body><office:text><text:h text:style-name="Heading_20_1" text:outline-level="1">Harbour</text:h>
+<text:p>It was <text:span text:style-name="T1">dark</text:span> and <text:span text:style-name="T2">stormy</text:span>.<text:note text:id="n1" text:note-class="footnote"><text:note-citation>1</text:note-citation><text:note-body><text:p>Or so they say.</text:p></text:note-body></text:note> <text:a xlink:href="https://example.com/">The source</text:a></text:p>
+<text:list text:style-name="L1"><text:list-item><text:p>First</text:p><text:list><text:list-item><text:p>Nested</text:p></text:list-item></text:list></text:list-item><text:list-item><text:p>Second</text:p></text:list-item></text:list>
+<text:h text:style-name="Heading_20_1" text:outline-level="1">Lamp</text:h>
+<text:p><draw:frame svg:width="2cm" svg:height="2cm"><draw:image xlink:href="Pictures/a.png"/><svg:desc>A green chart</svg:desc></draw:frame></text:p>
+<table:table><table:table-column table:number-columns-repeated="2"/><table:table-row><table:table-cell><text:p>Ada</text:p></table:table-cell><table:table-cell><text:p>36</text:p></table:table-cell></table:table-row></table:table>
+<text:p>The end.</text:p></office:text></office:body></office:document-content>''')
+    z.writestr('styles.xml', f'{HEAD}<office:document-styles {NS} office:version="1.3"><office:styles><style:style style:name="Heading_20_1" style:display-name="Heading 1" style:family="paragraph" style:default-outline-level="1"/></office:styles></office:document-styles>')
+    z.writestr('meta.xml', f'{HEAD}<office:document-meta {NS} xmlns:meta="urn:oasis:names:tc:opendocument:xmlns:meta:1.0" office:version="1.3"><office:meta><dc:title>Of Harbours</dc:title><meta:initial-creator>Ann Example</meta:initial-creator></office:meta></office:document-meta>')
+    z.writestr('Pictures/a.png', png)
+
 # ── Markdown ──
 (out / 'notes.md').write_text('---\ntitle: Field Notes\nauthor: Bo Writer\nlang: en\n---\n\n# Morning\n\nCoffee *first*.[^1]\n\n- one\n- two\n\n# Evening\n\n> Quiet.\n\n[^1]: Black.\n', 'utf-8')
 

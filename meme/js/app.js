@@ -21,6 +21,7 @@ import { readPicture, readClip, isVideo, isPicture } from './media.js';
 import { renderCanvas, prepare, timing } from './render.js';
 import { writeMeme, readMeme, stillBlob, movingBlob, thumb } from './files.js';
 import * as recent from './recent.js';
+import { askDiscard } from '../../shared/safety.js';
 
 const APP = 'Meme Studio';
 const actions = {};
@@ -97,7 +98,9 @@ function addDoc(d) {
   if (old?.untouched && !old.undoStack.length && !old.fileHandle) { state.docs.splice(state.docs.indexOf(old), 1); old.closed = true; old.release?.(); }
   state.docs.push(d);
   d.release = library.hold(d.id);
+  d.addEventListener('live', () => { if (viewer.editing) { d.typing = true; library.keep(d, pack); } });      // words count before the box is closed
   d.addEventListener('change', () => {
+    d.typing = false;
     if (d === state.active) renderChrome();
     if (d.dirty) library.keep(d, pack); else library.drop(d.id);
     rememberThumb(d);
@@ -814,7 +817,7 @@ async function restore(r) {
   const p = progress('Opening…');
   try {
     const d = await readMeme(r.bytes, r.name);
-    await library.drop(r.id);
+    d.id = r.id;                  // the copy stays until a new one replaces it
     d.dirty = true; d.savedSnap = null;
     addDoc(d);
     library.keep(d, pack, 500);
@@ -842,7 +845,7 @@ async function renderStart() {
   });
   $('#start').replaceChildren(el('div.start-inner',
     el('div.start-hero', el('img', { src: 'icons/icon.svg', width: 54, height: 54, alt: '' }), el('div', el('h1', APP), el('p', t('Make memes from your own pictures, GIFs and videos, or from a drawing. No upload, no watermark.')))),
-    lost.length ? el('div.start-recent.mm-lost', el('div.start-h', el('span', t('Unsaved memes from your last visit')), el('div.grow'), el('button.link-btn', { onclick: async () => { for (const r of lost) await library.drop(r.id); renderStart(); } }, t('Discard all'))), el('div.recent-grid', ...lost.map(r => tile(r, () => restore(r), () => library.drop(r.id))))) : null,
+    lost.length ? el('div.start-recent.mm-lost', el('div.start-h', el('span', t('Unsaved memes from your last visit')), el('div.grow'), el('button.link-btn', { onclick: async () => { if (await askDiscard(lost.map(r => r.name))) { for (const r of lost) await library.drop(r.id); renderStart(); } } }, t('Discard all'))), el('div.recent-grid', ...lost.map(r => tile(r, () => restore(r), async () => { if (await askDiscard([r.name])) await library.drop(r.id); })))) : null,
     el('div.start-drop', { id: 'startDrop' }, el('div', { html: icon('images', 34) }), el('div.sd-title', t('Drop a picture, GIF or video here')), el('div.sd-sub', t('or')),
       el('div.row.center', el('button.btn.primary.lg', { onclick: openDialog }, t('Open a picture…')), el('button.btn.lg', { onclick: chooseTemplate }, t('Choose a template'))),
       el('div.sd-keys', `${keyLabel('Mod+O')} · ${keyLabel('Mod+V')}`)),

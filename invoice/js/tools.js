@@ -13,7 +13,7 @@ import { blockers } from './check.js';
 import { findings } from './sidebar.js';
 import { prefs } from './store.js';
 import { DOC_LANGS, parseNum } from './labels.js';
-import { KINDS, nextNumber } from './doc.js';
+import { KINDS, nextNumber, hasEinvoice } from './doc.js';
 import { company, suggestNumber, isUsed, setNext, setYearly, yearly } from './contacts.js';
 
 /** Resolves with { kind, templateId, sample, lang } or null. */
@@ -64,7 +64,7 @@ export async function output(doc, format, { syntax = 'ubl', source = true } = {}
 
 /** Best format when nobody is asked (Save): a ZUGFeRD PDF as soon as it is complete, unless
     you want no e-invoice. */
-export const autoFormat = doc => (doc.kind !== 'quote' && doc.data.eformat !== 'pdf' && !blockers(findings(doc), 'zugferd').length ? 'zugferd' : 'pdf');
+export const autoFormat = doc => (hasEinvoice(doc.kind) && doc.data.eformat !== 'pdf' && !blockers(findings(doc), 'zugferd').length ? 'zugferd' : 'pdf');
 
 /** The choices for an invoice, in the panel and in the export dialog. */
 export const FORMATS = [
@@ -74,7 +74,7 @@ export const FORMATS = [
 ];
 
 export async function exportDialog(doc, { saveBytes, goTo, format = null }) {
-  const list = findings(doc), quote = doc.kind === 'quote';
+  const list = findings(doc), quote = !hasEinvoice(doc.kind);
   let fmt = format || (quote ? 'pdf' : doc.data.eformat), syntax = prefs('syntax') || 'ubl', source = prefs('source') ?? true, out = null, run = 0, closeIt = null;
   const name = el('input.input', { type: 'text' }), info = el('div.exp-info'), issues = el('div.exp-issues');
   const formats = quote ? [['pdf', 'PDF', 'For e-mail and printing']] : FORMATS;

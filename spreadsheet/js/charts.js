@@ -25,6 +25,8 @@ export const PALETTES = {
   pastel: ['#86efac', '#93c5fd', '#fcd34d', '#c4b5fd', '#fca5a5', '#99f6e4', '#f9a8d4', '#cbd5e1'],
 };
 
+export const paletteName = k => k[0].toUpperCase() + k.slice(1);
+
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /** Reads the chart's range: {categories, series:[{name, values}], fmt} */

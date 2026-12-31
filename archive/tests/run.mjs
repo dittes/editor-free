@@ -1,6 +1,6 @@
 // End-to-end tests in Chromium. Usage: node tests/run.mjs [url] [workDir]
 // First: python3 -I tests/fixtures.py <workDir>/in. Afterwards verify.py checks the written archives with other tools.
-// SECTIONS=open,edit,save,password,extract,check,add,files,big,phone limits the run. The browser's private file system stands in for the file dialogs.
+// SECTIONS=open,edit,save,password,extract,check,add,big,seven,phone limits the run. The browser's private file system stands in for the file dialogs.
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -193,6 +193,33 @@ const sections = {
     // 4.5 GB made of one repeated Blob: sizes and positions beyond 4 GB, without 4.5 GB of memory
     const z = await S(async () => { const { buildZip, readZip, dataStart } = await import(new URL('js/zip.js', document.baseURI)), mb = new Blob([new Uint8Array(1 << 20)]), blob = new Blob(Array(4608).fill(mb)), f = (path, blob) => ({ path, mtime: Date.now(), attr: 0, data: { blob, method: 0, size: blob.size, crc: 0, enc: null } }), zip = buildZip([f('huge', blob), f('after', new Blob(['tail']))]), r = await readZip(zip.blob), e = r.entries, s = await dataStart(zip.blob, e[1].header); return [r.recovered, e[0].size, e[0].csize, await zip.blob.slice(s, s + 4).text()]; });
     ok('ZIP64 beyond 4 GB', !z[0] && z[1] === 4608 * 1048576 && z[2] === z[1] && z[3] === 'tail', z);
+  }],
+
+  // RAR, 7z and the other formats 7-Zip reads. The archives in tests/files hold the same six files.
+  seven: [async T => {
+    const { page, ok, S, rows, paths, text, wait, key } = T, FILES = new URL('./files/', import.meta.url), names = n => `a [1] *x.txt,docs/größe – 日本.txt,docs/leer.txt,docs/tief/noise.bin,${n}readme.txt`;
+    const open = async (...list) => { const all = list.map(n => [n, fs.readFileSync(new URL(n, FILES)).toString('base64')]); return S(all => { window.opened = archiveStudio.openFiles(all.map(([n, b]) => new File([Uint8Array.from(atob(b), c => c.charCodeAt(0))], n))); }, all); };
+    const ready = async () => { await S(() => window.opened); await wait(60); }, unlock = async pw => { await page.waitForSelector('.pw-ask input'); await page.keyboard.type(pw); await key('Enter'); };
+    const files = async () => (await paths()).filter(p => !p.endsWith('/')).sort().join(), sound = () => S(async () => { const r = await archiveStudio.ops.testAll(archiveStudio.state.active); return !r.bad.length && r.ok > 0; });
+    const good = async () => (await text('readme.txt')).startsWith('The quick') && (await text('readme.txt')).length === 9000 && (await text('docs/größe – 日本.txt')).startsWith('Hallo Welt') && (await S(async () => (await archiveStudio.state.active.entries.find(e => /noise/.test(e.path)).content.data()).size)) === 3000;
+    await open('rar5.rar'); await ready(); ok('RAR 5, solid, with links and names from everywhere', await files() === names('link,') && await good() && await sound(), await files());
+    ok('comment of the RAR', await S(() => archiveStudio.state.active.comment) === 'Ein Kommentar\nzweite Zeile'); ok('nothing to save after opening', !(await S(() => archiveStudio.state.active.dirty)));
+    await T.row('readme.txt').click(); await page.waitForSelector('.pv-snip'); ok('preview from a RAR', true); await S(() => archiveStudio.viewer.select([])); await wait(80); ok('says how changes are saved', /RAR.*rar5\.zip/.test(await page.textContent('.inspector')), await page.textContent('.inspector'));
+    const dl = page.waitForEvent('download'); await key('Control+s'); const d = await dl; await d.saveAs(`${dir}/out/from-rar.zip`); await T.idle(); ok('a RAR is saved as a ZIP', d.suggestedFilename() === 'rar5.zip' && await good(), d.suggestedFilename());
+    await open('rar4.rar'); await ready(); ok('RAR 4', (await paths()).includes('sub/dir1/file1.txt') && await sound(), await paths());
+    await open('names.rar'); await unlock('wrong'); await wait(300); await unlock('geheim'); await ready(); ok('RAR with hidden names, wrong then right password', await files() === names('link,') && await good(), await files()); await T.write('from-locked-rar.zip');
+    await open('pw.rar'); await ready(); await T.row('readme.txt').click(); await page.click('.insp-preview .btn'); await unlock('geheim'); await page.waitForSelector('.pv-snip'); ok('RAR with a password', await good());
+    await open('vol.part02.rar', 'vol.part01.rar'); await ready(); ok('parts of a RAR come together', await files() === names('link,') && await sound() && await S(() => archiveStudio.ops.archiveName(archiveStudio.state.active.name, 'zip')) === 'vol.zip');
+    await open('vol.7z.001', 'vol.7z.002'); await ready(); ok('parts of a 7z come together', await good());
+    for (const n of ['vol.part01.rar', 'vol.part02.rar', 'vol.7z.001', 'vol.7z.002']) { const k = await S(() => archiveStudio.state.docs.length); await open(n); await ready(); ok(`${n} alone: asks for the other parts`, /parts/.test(await T.toast()) && k === await S(() => archiveStudio.state.docs.length), await T.toast()); }
+    for (const [f, pw] of [['deflate64.zip'], ['lzma-aes.zip', 'geheim']]) { await open(f); await ready(); await T.row('readme.txt').click(); if (pw) { await page.click('.insp-preview .btn'); await unlock(pw); } await page.waitForSelector('.pv-snip'); ok(`${f}: an unusual compression`, await good()); }
+    await T.load('sample.tar.xz'); ok('TAR.XZ', await S(() => archiveStudio.state.active.format) === 'tgz' && (await text('app/run.sh')).includes('echo hi')); await T.load('log.txt.bz2'); ok('a single .bz2', (await rows()).join() === 'log.txt' && (await text('log.txt')).startsWith('The quick')); await T.load('old.cpio'); ok('CPIO', (await text('hello.txt')) === 'hi cpio');
+    await open('names.7z'); await unlock('geheim'); await ready(); ok('7z with hidden names', await good()); await S(() => archiveStudio.addItems([{ path: 'added.txt', file: new File(['added'], 'added.txt') }]));
+    const dl2 = page.waitForEvent('download'); await key('Control+s'); await (await dl2).saveAs(`${dir}/out/changed.7z`); await T.idle(); ok('a changed 7z is saved as 7z and stays readable', await S(() => archiveStudio.state.active.format === '7z' && !archiveStudio.state.active.dirty) && await good() && (await text('added.txt')) === 'added');
+    await open('plain.7z'); await ready(); await T.write('plain.7z', { format: '7z' }); await T.write('from-7z.tar', { format: 'tar' }); ok('7z with a link', await S(async () => { const a = archiveStudio, o = await a.ops.pack(a.state.active.entries, { format: '7z' }), d = await a.ops.openArchive(new File([o.blob], 'x.7z')), l = d.entries.find(e => e.path === 'link'); return l.attr >>> 28 === 10 && await (await l.content.data()).text() === 'readme.txt'; }));
+    await T.load('basic.zip'); await page.click('#efExport'); await page.locator('.menu-item', { hasText: '7z with options' }).click(); await page.waitForSelector('.dialog'); await page.fill('input[name=password]', 'export me'); await page.fill('input[name=repeat]', 'export me'); await page.locator('.dialog .check', { hasText: 'Hide the file names' }).click(); const dl3 = page.waitForEvent('download'); await T.accept(); const e = await dl3; await e.saveAs(`${dir}/out/exported.7z`); ok('export as 7z', e.suggestedFilename() === 'basic.7z');
+    await S(() => { archiveStudio.newArchive('Outer'); }); await S(b => archiveStudio.addItems([{ path: 'in/box.rar', file: new File([Uint8Array.from(atob(b), c => c.charCodeAt(0))], 'box.rar') }]), fs.readFileSync(new URL('rar5.rar', FILES)).toString('base64'));
+    await S(async () => { const a = archiveStudio, d = a.state.active; await a.openNested(d, d.entries.find(e => /box/.test(e.path))); a.actions.renameTo(a.viewer.rows.find(r => r.name === 'readme.txt'), 'changed.txt'); await a.save(); a.activate(d); }); ok('a RAR inside an archive goes back as a ZIP', (await paths()).includes('in/box.zip') && !(await paths()).includes('in/box.rar'), await paths());
   }],
 
   phone: [async T => {

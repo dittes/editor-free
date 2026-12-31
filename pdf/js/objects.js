@@ -5,6 +5,7 @@
 
 import { el } from './ui.js';
 import { icon } from './icons.js';
+import { renderRuns, styleCss, findBreaks } from './rich.js';
 
 export const FONT_CSS = {
   helvetica: 'Helvetica, Arial, "Liberation Sans", "Nimbus Sans", sans-serif',
@@ -159,7 +160,17 @@ export function renderObject(o, page, { thumb = false, assets = null } = {}) {
       });
       const content = el('div.text-content');
       if (o.wrap) content.style.whiteSpace = 'pre-wrap';
-      content.textContent = o.text;
+      if (o.runs) {
+        Object.assign(content.style, styleCss(o.styles[0], FONT_CSS), {
+          // Same letters and widths as in the file: no kerning, no ligatures, no rounding
+          fontKerning: 'none', fontVariantLigatures: 'none', textRendering: 'geometricPrecision', hyphens: 'manual',
+          fontSynthesis: 'none',
+          wordSpacing: o.ws ? `${o.ws}em` : '', letterSpacing: o.ls ? `${o.ls}em` : '',
+          textIndent: o.indent ? `calc(var(--scale-factor) * ${o.indent}px)` : '',
+          paddingLeft: o.indent < 0 ? `calc(var(--scale-factor) * ${-o.indent}px)` : '',
+        });
+        renderRuns(o, content, FONT_CSS, el);
+      } else content.textContent = o.text;
       if (!o.text) content.append(el('br'));
       node.append(content);
       break;
@@ -198,6 +209,8 @@ export function renderObject(o, page, { thumb = false, assets = null } = {}) {
     case 'field': {
       node.classList.add(`f-${o.kind}`);
       if (o.kind === 'check') node.innerHTML = icon('checkbox', 14);
+      else if (o.kind === 'radio') { node.append(el('span.radio-dot')); node.title = `${o.name}: ${o.value}`; }
+      else if (o.kind === 'select') node.append(el('span.field-name', `${o.options?.[0] || o.name}`), el('span.field-caret', { html: icon('chevronDown', 12) }));
       else node.append(el('span.field-name', o.kind === 'sig' ? `✍ ${o.name}` : o.name));
       break;
     }
@@ -254,14 +267,20 @@ export function measureText(o, page) {
   if (o.wrap && page) node.style.width = `${o.w * page.w}px`;
   measurer.replaceChildren(node);
   const r = node.getBoundingClientRect();
-  return { w: r.width, h: r.height };
+  return { w: r.width, h: r.height, node };
 }
 
 /** Size a text object's box to its content (wrapping boxes keep their width). */
 export function fitText(o, page) {
   const m = measureText(o, page);
-  if (!o.wrap) o.w = m.w / page.w;
+  if (!o.wrap) {
+    // Text of the page keeps its centre or right edge while it grows
+    if (o.runs && o.w && o.align === 'center') o.x += (o.w - m.w / page.w) / 2;
+    if (o.runs && o.w && o.align === 'right') o.x += o.w - m.w / page.w;
+    o.w = m.w / page.w;
+  }
   o.h = m.h / page.h;
+  if (o.runs && o.wrap) o.brk = findBreaks(m.node.querySelector('.text-content'));
 }
 
 export function describe(o) {

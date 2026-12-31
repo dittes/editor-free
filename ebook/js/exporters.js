@@ -15,6 +15,23 @@ const authors = m => m.creators.filter(c => c.role === 'aut').map(c => c.name).j
 /** Page sizes for print, in millimetres. */
 export const PAGE_SIZES = [['a5', 'A5', 148, 210], ['6x9', '6 × 9 in', 152.4, 228.6], ['5x8', '5 × 8 in', 127, 203.2], ['a4', 'A4', 210, 297], ['letter', 'Letter', 215.9, 279.4]];
 
+/** Split a selector list at its commas, but not inside brackets. */
+function selectors(text) {
+  const out = ['']; let depth = 0;
+  for (const c of text) { if (c === ',' && !depth) { out.push(''); continue; } depth += /[([]/.test(c) - /[)\]]/.test(c); out[out.length - 1] += c; }
+  return out.map(s => s.trim());
+}
+/** A stylesheet that only some pages of the book use must not reach the others once they are all in one document. */
+function scopeCss(css, ids) {
+  const at = `:where(${ids.map(i => `#${i}`).join(', ')})`;
+  const walk = rules => [...rules].map(r => {
+    if (r.selectorText !== undefined && r.style) return `${selectors(r.selectorText).map(s => { const m = s.match(/^(?::root|html)?\s*>?\s*(?:body)?(?![\w-])/); return m && m[0].trim() ? at + s.slice(m[0].length) : `${at} ${s}`; }).join(', ')} { ${r.style.cssText} }`;
+    if (r.cssRules && r.conditionText !== undefined) return `${r.cssText.slice(0, r.cssText.indexOf('{'))}{ ${walk(r.cssRules)} }`;
+    return r.cssText;
+  }).join('\n');
+  try { const sheet = new CSSStyleSheet(); sheet.replaceSync(css); return walk(sheet.cssRules); } catch { return css; }
+}
+
 /** The book as one HTML document. embed: put pictures and fonts inside the file. print: { size, numbers, cover, toc }. */
 export async function toHtml(book, { embed = true, print = null } = {}) {
   const m = book.meta, labels = exportLabels();
@@ -62,7 +79,8 @@ export async function toHtml(book, { embed = true, print = null } = {}) {
   let css = '';
   if (book.design.theme === 'original') {
     const paths = new Set(book.chapters.flatMap(c => c.css));
-    for (const p of paths) css += `${book.cssText(p)}\n`;
+    const text = book.chapters.filter(c => !['cover', 'toc'].includes(c.kind));
+    for (const p of paths) css += `${text.length && !text.every(c => c.css.includes(p)) ? scopeCss(book.cssText(p), book.chapters.filter(c => c.css.includes(p)).map(c => secId.get(c.path))) : book.cssText(p)}\n`;
     if (embed) for (const r of book.resources.values()) if (book.urls.has(r.data)) css = css.replaceAll(book.urls.get(r.data), address(r.path));
   }
   const faces = await Promise.all(screenFaces(book.design, book.resources, p => address(p)).map(async f => (embed && f.file ? { ...f, url: dataUri(await fontBytes(f.file), 'font/ttf') } : f)));

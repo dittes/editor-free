@@ -130,8 +130,22 @@ class Draw {
   empty(msg) { this.frame(); this.sc.text(fit(msg, this.fs * 1.1, this.w - this.pad * 2), this.w / 2, (this.y0 + this.y1) / 2, this.fs * 1.1, this.th.ink2, { a: 'middle' }); this.sc.empty = true; return this.sc; }
   fmt(col, o) { return formatter(col, this.spec, this.lang, { count: !col, ...o }); }
   yName(f) { const { spec } = this; if (spec.yTitle) return spec.yTitle; if (!f.col) return this.T('Number of rows'); const n = (spec.y || []).length === 1 ? this.name(this.col(spec.y[0])) : ''; return n && f.agg !== 'sum' && this.grouped(f) ? `${n} (${this.T(AGGS[f.agg]).toLocaleLowerCase(this.lang)})` : n; }
+  /** The target line, across the plot or (for bars) from top to bottom. */
+  goal(v, F, X = null) {
+    if (v === null) return;
+    const { sc, th, fs, spec } = this, color = mix(th.ink, th.bg, 0.15), dash = '7 5';
+    if (X) sc.line(X(v), this.y0 - fs * 0.2, X(v), this.y1, color, 1.8, { dash }); else sc.line(this.x0, this.Y(v), this.x1, this.Y(v), color, 1.8, { dash });
+    if (this.mini) return;
+    const text = `${spec.targetName || this.T('Target')}: ${F.short(v)}`, size = fs * 0.92, w = tw(text, size, true) + size * 0.8;
+    const x = X ? Math.max(this.x0, Math.min(this.x1 - w, X(v) - w / 2)) : this.x1 - w, y = X ? this.y0 - fs * 0.2 : this.Y(v) - size * 1.75 < this.y0 - size * 1.4 ? this.Y(v) + 3 : this.Y(v) - size * 1.75;
+    if (!spec.clear) sc.rect(x, y, w, size * 1.5, this.th.bg, { r: 3, op: 0.86 });
+    sc.text(text, x + w / 2, y + size * 1.08, size, th.ink, { a: 'middle', b: 1 });
+  }
   grouped(f) { return this.p.n > f.cats.length * f.series.length; }
 }
+
+/** The target typed in, as the values are stored (80 % can be 0.8). */
+const goalOf = (d, col) => (Number.isFinite(d.spec.target) ? d.spec.target / (col?.fraction ? 100 : 1) : null);
 
 // ─── Columns and bars ─────────────────────────────────────────────────────────
 
@@ -147,6 +161,8 @@ function bars(d) {
   const totals = f.cats.map((_, i) => sum(f.series.map(s => Math.abs(s.v[i] || 0)))), at = (s, i) => (s.v[i] === null ? null : full ? (totals[i] ? s.v[i] / totals[i] * 100 : 0) : s.v[i]);
   let lo = 0, hi = 0;
   f.cats.forEach((_, i) => { if (stack) { let a = 0, b = 0; for (const s of f.series) { const v = at(s, i) || 0; if (v > 0) a += v; else b += v; } hi = Math.max(hi, a); lo = Math.min(lo, b); } else for (const s of f.series) { const v = at(s, i); if (v !== null) { hi = Math.max(hi, v); lo = Math.min(lo, v); } } });
+  const goal = full ? spec.target ?? null : goalOf(d, f.col);
+  if (goal !== null) { lo = Math.min(lo, goal); hi = Math.max(hi, goal); }
   const F = full ? formatter(null, spec, d.lang, { share: true }) : d.fmt(f.col), tipF = d.fmt(f.col);
   const show = spec.labels === true || (spec.labels !== false && !mini && (single ? f.cats.length <= (flat ? 40 : 16) : false));
   // One series: an emphasised bar stands out, negative bars take the second colour.
@@ -160,6 +176,7 @@ function bars(d) {
     const axis = !show || stack || m > 1, s = scale(lo, hi, mini ? 3 : 6, { zero: true });
     const wide = vals ? maxOf(vals.flat().map(v => tw(v, size * 0.95))) + fs * 0.6 : 0;
     if (axis && !mini) d.y1 -= fs * 1.6;
+    if (goal !== null && !mini) d.y0 += fs * 1.4;
     const px = (d.x1 - x0 - wide - (lo < 0 && vals ? wide : 0)), a = axis ? s.lo : lo, b = axis ? s.hi : hi || 1, off = lo < 0 && vals ? wide : 0;
     const X = v => x0 + off + (v - a) / (b - a || 1) * px, slot = (d.y1 - d.y0) / n, bh = Math.min(slot * (n > 25 ? 0.82 : 0.72), (mini ? 26 : fs * 3) * m), one = bh / m;
     if (axis) { const wr = F.axis(s.step); for (const v of s.ticks) { if (spec.grid !== false) sc.line(X(v), d.y0, X(v), d.y1, th.grid); if (!mini) sc.text(wr(v), X(v), d.y1 + fs * 1.4, fs * 0.92, th.ink2, { a: 'middle' }); } }
@@ -176,6 +193,7 @@ function bars(d) {
       });
     });
     if (lo < 0) sc.line(X(0), d.y0, X(0), d.y1, mix(th.grid, th.ink2, 0.6));
+    d.goal(goal, F, X);
   } else {
     const s = scale(lo, hi, mini ? 3 : 5, { zero: true, min: spec.min ?? null, max: spec.max ?? null }), title = d.yName(f);
     const plan0 = d.bandPlan(f.cats.map(c => c.label), (d.x1 - d.x0 - fs * 3) / n, f.time);
@@ -202,6 +220,7 @@ function bars(d) {
       if (!mini) sc.rect(d.x0 + slot * i, d.y0, slot, d.y1 - d.y0, 'none', { hit: true, under: true, tip: { t: c.label, r: f.series.map(sr => [single && !f.col ? d.T('Number of rows') : sr.name, tipF.full(sr.v[i]), single ? paint(sr, i, sr.v[i]) : sr.color]) } });
     });
     if (s.lo < 0) sc.line(d.x0, d.Y(0), d.x1, d.Y(0), mix(th.grid, th.ink2, 0.6));
+    d.goal(goal, F);
     d.bandLabels(plan0, f.cats.map(c => c.label), xs);
   }
   if (f.hidden) d.note(d.T('{n} smaller entries are not shown.', { n: f.hidden }));
@@ -222,6 +241,8 @@ function lines(d) {
   let lo = Infinity, hi = -Infinity;
   for (let i = 0; i < n; i++) { let a = 0; f.series.forEach((s, k) => { let v = s.v[i]; if (stack) { v = full ? (tot[i] ? (v || 0) / tot[i] * 100 : 0) : v || 0; lay[k][i] = [a, a + v]; a += v; v = a; } else lay[k][i] = v === null ? null : [0, v]; if (v !== null) { lo = Math.min(lo, v); hi = Math.max(hi, v); } }); }
   const F = full ? formatter(null, spec, d.lang, { share: true }) : d.fmt(f.col), tipF = d.fmt(f.col);
+  const goal = full ? spec.target ?? null : goalOf(d, f.col);
+  if (goal !== null) { lo = Math.min(lo, goal); hi = Math.max(hi, goal); }
   // Lines may leave out zero when that hides the movement; areas never do.
   const zero = area || spec.zero === true || (spec.zero !== false && (lo <= 0 || lo < hi * 0.45));
   sc.zero = zero;
@@ -264,12 +285,114 @@ function lines(d) {
       if (n <= 60) put(e.i); if (peak >= 0 && (n > 60 || Math.abs(xs[peak] - xs[e.i]) > fs * 6)) { sc.circle(xs[peak], d.Y(clamp(sr.v[peak])), 4.2, sr.color, { stroke: th.bg, sw: 2 }); put(peak); }
     }
   }
+  d.goal(goal, F);
   if (!mini) for (let i = 0; i < n; i++) {
     const l = i ? (xs[i - 1] + xs[i]) / 2 : d.x0, r = i < n - 1 ? (xs[i] + xs[i + 1]) / 2 : d.x1;
     const list = f.series.map(sr => [sr.name, tipF.full(sr.v[i]) + (full && tot[i] ? ` (${F.short(sr.v[i] / tot[i] * 100)})` : ''), sr.color, sr.v[i]]).filter(q => q[3] !== null);
     if (list.length > 1) list.sort((p, q) => q[3] - p[3]);
     sc.rect(l, d.y0, Math.max(0.5, r - l), d.y1 - d.y0, 'none', { hit: true, cross: [xs[i], d.y0, d.y1], tip: { t: f.cats[i].label, r: list.map(q => q.slice(0, 3)) } });
   }
+  d.f = f;
+  return sc;
+}
+
+// ─── Columns and lines together ───────────────────────────────────────────────
+
+/** Which of the value columns are drawn as lines: the chosen ones, otherwise the last. */
+export const lineCols = spec => { const l = (spec.line || []).filter(i => spec.y.includes(i)); return l.length || spec.line ? l : spec.y.slice(-1); };
+
+function combo(d) {
+  const { spec, sc, th, fs, mini } = d, asLine = lineCols(spec), base = { ...spec, s: null, swap: false }, yb = spec.y.filter(i => !asLine.includes(i));
+  if (spec.y.length < 2) return d.empty(d.T('This chart needs two columns with numbers.'));
+  // Two frames, because an amount is added up while a rate or a temperature is averaged.
+  const f = frame(d.p, { ...base, y: yb.length ? yb : asLine }, d.lang, d.T, { band: true });
+  const g = frame(d.p, { ...base, y: asLine, sort: 'data', limit: 0 }, d.lang, d.T, { band: true });
+  const max = Math.floor(d.w / (mini ? 5 : 9));
+  if (f.cats.length > max) { f.hidden = (f.hidden || 0) + f.cats.length - max; f.cats = f.cats.slice(0, max); for (const s of f.series) s.v = s.v.slice(0, max); }
+  if (!f.cats.length) return d.empty(d.T('No values to draw. Choose another column.'));
+  const at = new Map(g.cats.map((c, i) => [c.k, i])), B = yb.length ? f.series : [], L = asLine.length ? g.series.map(s => ({ ...s, v: f.cats.map(c => (at.has(c.k) ? s.v[at.get(c.k)] : null)) })) : [];
+  const order = [...B, ...L].sort((a, b) => spec.y.indexOf(a.k) - spec.y.indexOf(b.k));
+  order.forEach((s, i) => { s.color = d.color(s.name, i); });
+  const span = l => { const v = l.flatMap(s => s.v).filter(x => x !== null); return v.length ? [Math.min(0, minOf(v)), Math.max(0, maxOf(v))] : [0, 1]; };
+  const [lo1, hi1] = span(B.length ? B : L), [lo2, hi2] = span(L), big = Math.max(hi1, -lo1), small = Math.max(hi2, -lo2), c1 = f.col || {}, c2 = g.col || {};
+  const right = B.length && L.length && (spec.right ?? (c1.unit !== c2.unit || c1.currency !== c2.currency || !!c1.fraction !== !!c2.fraction || big > small * 4 || small > big * 4));
+  const goal = goalOf(d, f.col), lo = Math.min(right || !L.length ? lo1 : Math.min(lo1, lo2), goal ?? 0), hi = Math.max(right || !L.length ? hi1 : Math.max(hi1, hi2), goal ?? 0);
+  const F = d.fmt(f.col), G = d.fmt(right ? g.col : L.length && !B.length ? g.col : f.col), G2 = d.fmt(g.col);
+  d.frame({ legend: order.map(s => ({ name: s.name, color: s.color, line: L.includes(s) })) });
+  const s = scale(lo, hi, mini ? 3 : 5, { zero: true, min: spec.min ?? null, max: spec.max ?? null }), names = l => (l.length === 1 ? l[0].name : ''), size = fs * 0.92;
+  const plan = d.bandPlan(f.cats.map(c => c.label), (d.x1 - d.x0 - fs * (right ? 6 : 3)) / f.cats.length, f.time);
+  let s2 = s;
+  if (right) {
+    // The same number of steps on both sides, so one set of grid lines serves both.
+    const n = Math.max(1, s.ticks.length - 1), under = s.ticks.filter(v => v < 0).length, need = Math.max(hi2 / Math.max(1, n - under), under ? -lo2 / under : lo2 < 0 ? Infinity : 0);
+    if (Number.isFinite(need) && need > 0 && spec.min === undefined && spec.max === undefined) { const st = niceStep(need, 1); s2 = { lo: -under * st, hi: (n - under) * st, step: st, ticks: s.ticks.map((_, i) => +((i - under) * st).toPrecision(12)) }; } else s2 = scale(lo2, hi2, mini ? 3 : 5);
+  }
+  if (spec.labels === true) d.y0 += fs * 0.9;
+  d.y1 -= plan.h;
+  if (plan.mode === 'slant') d.x0 += Math.max(0, Math.min(fs * 3, plan.w * 0.7 - (d.x1 - d.x0) / f.cats.length));
+  const top = d.y0, wr2 = G2.axis(s2.step);
+  if (right) {
+    const title = names(L);
+    if (title && !mini) sc.text(fit(title, size, (d.x1 - d.x0) * 0.45), d.x1, top + size * 0.4, size, L.length === 1 ? L[0].color : th.ink2, { a: 'end' });
+    d.x1 -= maxOf(s2.ticks.map(v => tw(wr2(v), size))) + fs * 0.7;
+  }
+  d.yAxis(s, F.axis(s.step), { title: spec.yTitle || names(B) || (right ? ' ' : '') });
+  const Y2 = v => d.y1 - (Math.max(s2.lo, Math.min(s2.hi, v)) - s2.lo) / (s2.hi - s2.lo) * (d.y1 - d.y0);
+  if (right) for (const v of s2.ticks) sc.text(wr2(v), d.x1 + fs * 0.6, Y2(v) + size * 0.35, size, th.ink2);
+  const n = f.cats.length, slot = (d.x1 - d.x0) / n, m = B.length || 1, bw = Math.min(slot * 0.66, (mini ? 34 : fs * 5.4) * Math.sqrt(m) ** 1.3), one = bw / m, xs = f.cats.map((_, i) => d.x0 + slot * (i + 0.5)), clamp = v => Math.max(s.lo, Math.min(s.hi, v)), r = mini ? Math.min(2, th.radius) : th.radius;
+  B.forEach((sr, k) => sr.v.forEach((v, i) => {
+    if (v === null) return;
+    const ya = d.Y(clamp(Math.max(0, v))), yb2 = d.Y(clamp(Math.min(0, v)));
+    sc.rect(xs[i] - bw / 2 + one * k, ya, one - (m > 1 ? 1.5 : 0), Math.max(v ? 1 : 0, yb2 - ya), sr.color, { r: v >= 0 ? [r, r, 0, 0] : [0, 0, r, r], s: sr.name });
+    if (spec.labels === true && !mini && tw(F.short(v), size) < one + 6) sc.text(F.short(v), xs[i] - bw / 2 + one * (k + 0.5), v >= 0 ? ya - size * 0.45 : yb2 + size * 1.15, size, th.ink, { a: 'middle' });
+  }));
+  if (s.lo < 0) sc.line(d.x0, d.Y(0), d.x1, d.Y(0), mix(th.grid, th.ink2, 0.6));
+  for (const sr of L) {
+    const runs = []; let run = null;
+    sr.v.forEach((v, i) => { if (v === null) { run = null; return; } if (!run) runs.push((run = [])); run.push([xs[i], Y2(v)]); });
+    const draw = spec.smooth ? curve : poly;
+    // A thin edge in the background colour keeps the line apart from the columns.
+    for (const q of runs) if (q.length > 1) { if (!spec.clear) sc.path(draw(q), { stroke: th.bg, sw: mini ? 3.4 : 5.6, cap: 'round', join: 'round' }); sc.path(draw(q), { stroke: sr.color, sw: mini ? 1.8 : 2.8, cap: 'round', join: 'round', s: sr.name }); }
+    if (spec.dots === true || (spec.dots !== false && n <= 24) || runs.some(q => q.length === 1)) for (const q of runs.flat()) sc.circle(q[0], q[1], mini ? 2 : 4.4, sr.color, { stroke: th.bg, sw: mini ? 1 : 2, s: sr.name });
+    if (spec.labels === true && !mini && n <= 24) sr.v.forEach((v, i) => { if (v !== null) sc.text(G.short(v), xs[i], Y2(v) - fs * 0.75, fs * 0.88, sr.color, { a: 'middle', b: 1 }); });
+  }
+  d.goal(goal, F);
+  if (!mini) f.cats.forEach((c, i) => sc.rect(d.x0 + slot * i, d.y0, slot, d.y1 - d.y0, 'none', { hit: true, tip: { t: c.label, r: order.map(q => [q.name, (L.includes(q) ? G2 : F).full(q.v[i]), q.color]) } }));
+  d.bandLabels(plan, f.cats.map(c => c.label), xs);
+  if (f.hidden) d.note(d.T('{n} smaller entries are not shown.', { n: f.hidden }));
+  sc.right = !!right;
+  d.f = { ...f, series: order };
+  return sc;
+}
+
+// ─── Radar ────────────────────────────────────────────────────────────────────
+
+function radar(d) {
+  const { spec, sc, th, fs, mini } = d, f = frame(d.p, { ...spec, sort: spec.sort || 'data' }, d.lang, d.T, { maxSeries: 6 });
+  if (f.cats.length < 3 || f.cats.length > 24) return d.empty(d.T('A radar needs between 3 and 24 corners.'));
+  f.series.forEach((s, i) => { s.color = d.color(s.name, i, s.other); });
+  const single = f.series.length === 1, all = f.series.flatMap(s => s.v).filter(v => v !== null), F = d.fmt(f.col);
+  if (!all.length) return d.empty(d.T('No values to draw. Choose another column.'));
+  d.frame({ legend: single ? null : f.series.map(s => ({ name: s.name, color: s.color })) });
+  const s = scale(minOf(all), maxOf(all), 4, { zero: true, min: spec.min ?? null, max: spec.max ?? null }), n = f.cats.length, size = mini ? 9 : fs;
+  const lab = f.cats.map(c => wrap(c.label, size, (d.x1 - d.x0) * 0.24, 2)), side = maxOf(lab.flat().map(l => tw(l, size))) + size;
+  const R = Math.max(20, Math.min((d.y1 - d.y0) / 2 - size * 1.8, (d.x1 - d.x0) / 2 - side)), cx = (d.x0 + d.x1) / 2, cy = (d.y0 + d.y1) / 2;
+  const at = (i, v) => { const a = i / n * Math.PI * 2, q = (Math.max(s.lo, Math.min(s.hi, v)) - s.lo) / (s.hi - s.lo) * R; return [cx + q * Math.sin(a), cy - q * Math.cos(a)]; };
+  if (spec.grid !== false) for (const v of s.ticks) if (v > s.lo) sc.path(`${poly(f.cats.map((_, i) => at(i, v)))}Z`, { stroke: th.grid, sw: 1 });
+  f.cats.forEach((_, i) => { const [x, y] = at(i, s.hi); sc.line(cx, cy, x, y, th.grid); });
+  f.cats.forEach((c, i) => {
+    const a = i / n * Math.PI * 2, x = cx + (R + size * 0.7) * Math.sin(a), y = cy - (R + size * 0.7) * Math.cos(a), h = lab[i].length * size * 1.15, mid = Math.abs(Math.sin(a)) < 0.08;
+    lab[i].forEach((l, k) => sc.text(l, x, (mid ? (Math.cos(a) > 0 ? y - h + size : y + size * 0.8) : y - h / 2 + size * 0.85) + k * size * 1.15, size, th.ink, { a: mid ? 'middle' : Math.sin(a) > 0 ? 'start' : 'end' }));
+  });
+  const line = [...f.series].sort((a, b) => (a.name === spec.focus) - (b.name === spec.focus));
+  for (const sr of line) {
+    const pts = sr.v.map((v, i) => (v === null ? null : at(i, v))), path = poly(pts.filter(Boolean));
+    sc.path(`${path}Z`, { fill: sr.color, op: f.series.length > 3 ? 0.08 : 0.16, s: sr.name });
+    sc.path(`${path}Z`, { stroke: sr.color, sw: mini ? 1.6 : 2.6, join: 'round', s: sr.name });
+    pts.forEach((q, i) => { if (q) sc.circle(q[0], q[1], mini ? 1.8 : 4.4, sr.color, { stroke: th.bg, sw: mini ? 0.6 : 2, s: sr.name, tip: { t: f.cats[i].label, r: f.series.map(o => [o.name, F.full(o.v[i]), o.color]) } }); });
+    if (spec.labels === true && !mini) sr.v.forEach((v, i) => { if (v !== null) { const a = i / n * Math.PI * 2, q = at(i, v); sc.text(F.short(v), q[0] + fs * 0.9 * Math.sin(a), q[1] - fs * 0.9 * Math.cos(a) + fs * 0.3, fs * 0.85, th.ink, { a: 'middle' }); } });
+  }
+  if (spec.grid !== false && !mini) { const wr = F.axis(s.step); for (const v of s.ticks) if (v > s.lo) sc.text(wr(v), cx - fs * 0.35, at(0, v)[1] + fs * 0.95, fs * 0.8, th.ink2, { a: 'end' }); }
   d.f = f;
   return sc;
 }
@@ -699,7 +822,7 @@ function points(d) {
   return sc;
 }
 
-const DRAW = { column: bars, bar: bars, line: lines, area: lines, pie, treemap, heatmap, calendar, histogram, box, scatter, waterfall, funnel, sankey, gantt, slope, map, points };
+const DRAW = { combo, radar, column: bars, bar: bars, line: lines, area: lines, pie, treemap, heatmap, calendar, histogram, box, scatter, waterfall, funnel, sankey, gantt, slope, map, points };
 export function render(p, spec, o = {}) {
   const d = new Draw(p, spec, o);
   const sc = (DRAW[spec.type] || bars)(d);

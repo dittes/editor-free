@@ -224,6 +224,28 @@ if (ONLY.includes('files')) {
   ok(errors.length === 0, 'files: no console errors', errors.join('\n'));
   await ctx.close();
 }
+// ─── Handwriting sheet: a crooked, shaded phone photo becomes a font; unsaved work comes back ───
+{
+  const { ctx, page, errors } = await boot(browser);
+  const pdf = await ev(page, async () => { const s = await import('./js/sheet.js'); return (await s.sheetPDF([1, 4], { title: 'x', steps: 'y' })).length; });
+  ok(pdf > 20000, 'the sheet is made as a PDF', String(pdf));
+  await page.click('[data-task="brush"]');
+  const [fc] = await Promise.all([page.waitForEvent('filechooser'), page.click('.dlg-sheet .btn.primary')]);
+  await fc.setFiles(new URL('./fixtures/handwriting.jpg', import.meta.url).pathname);
+  await page.waitForSelector('.sheet-view', { timeout: 30000 }); await page.waitForTimeout(600);
+  await shot(page, 'handwriting');
+  await page.click('.dialog .dlg-footer .primary'); await page.waitForFunction(() => fontStudio.state.active);
+  const f = await ev(page, () => { const d = fontStudio.state.active, b = c => d.box(d.byUnicode(c.codePointAt(0))); return { n: d.glyphs.length, H: b('H'), p: b('p'), q: !!d.byUnicode(81), dirty: d.dirty, a: Math.round(b('a').y0) }; });
+  ok(f.n >= 80 && !f.q && f.dirty && Math.abs(f.H.y0) < 25 && f.H.y1 > 700 && f.H.y1 < 800 && f.p.y0 < -200 && Math.abs(f.a) < 25, 'handwriting: letters stand on the baseline, the empty box is left out', JSON.stringify(f));
+  await page.waitForTimeout(4600);
+  const p2 = await ctx.newPage(); await p2.goto(page.url()); await p2.waitForSelector('.start-card'); await p2.waitForTimeout(300);
+  ok(await p2.locator('.start-unsaved').count() === 0, 'unsaved work is hidden while it is open elsewhere');
+  await page.close({ runBeforeUnload: false }); await p2.waitForTimeout(300); await p2.reload();
+  await p2.click('.start-unsaved .recent'); await p2.waitForFunction(() => fontStudio.state.active);
+  ok(await ev(p2, n => fontStudio.state.active.glyphs.length === n && fontStudio.state.active.dirty, f.n), 'unsaved work comes back after the window was closed');
+  ok(errors.length === 0, 'handwriting: no console errors', errors.join('\n'));
+  await ctx.close();
+}
 await browser.close();
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

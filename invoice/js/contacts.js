@@ -66,6 +66,7 @@ function release(all, entry) {
     Until the document is saved, exported or printed (sent) it is a draft: change the number
     and the old one is free again. */
 export function trackNumber(doc, { sent = false } = {}) {
+  if (!KINDS_.includes(doc.kind)) return;
   const { kind, data } = doc, no = data.meta.number.trim(), id = data.docId, key = keyOf(kind, no);
   let all = used();
   const draft = all.find(x => x.id === id && x.draft);
@@ -95,6 +96,7 @@ export const isUsed = (kind, no) => used().some(x => x.key === keyOf(kind, no.tr
 export const numberTaken = doc => { const x = used().find(n => n.key === keyOf(doc.kind, doc.data.meta.number.trim())); return !!x && x.id !== doc.data.docId; };
 
 export function suggestNumber(kind, lang, openDocs = []) {
+  if (!KINDS_.includes(kind)) return '';   // a payment reminder has no number
   let no = prefs(`next.${kind}`) || following(prefs(`last.${kind}`)) || firstNumber(kind, lang);
   const taken = new Set([...used().map(x => x.key), ...openDocs.map(d => keyOf(d.kind, d.data.meta.number.trim()))]);
   for (let i = 0; i < 5000 && taken.has(keyOf(kind, no)); i++) no = following(no) || `${no}-1`;

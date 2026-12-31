@@ -3,7 +3,6 @@ export default {
   "New document": "Nuevo documento",
   "{n} pictures could not be found. Open the file together with its pictures to include them.": "No se encontraron {n} imágenes. Abre el archivo junto con sus imágenes para incluirlas.",
   "\"{name}\" is an old .doc file or protected with a password. Save it as .docx without a password in Word or LibreOffice first.": "«{name}» es un archivo .doc antiguo o está protegido con contraseña. Guárdalo primero como .docx sin contraseña en Word o LibreOffice.",
-  "\"{name}\" is an OpenDocument file. Save it as .docx in LibreOffice first.": "«{name}» es un archivo OpenDocument. Guárdalo primero como .docx en LibreOffice.",
   "\"{name}\" is not a Word document.": "«{name}» no es un documento de Word.",
   "PDF files open in PDF Studio, which you find in the menu at the top left.": "Los archivos PDF se abren en PDF Studio, que está en el menú de arriba a la izquierda.",
   "\"{name}\" is not a text document.": "«{name}» no es un documento de texto.",
@@ -600,4 +599,5 @@ export default {
   "First name Last name": "Nombre Apellidos",
   "has successfully completed the course “(title)” from (date) to (date).": "ha completado con éxito el curso «(título)» del (fecha) al (fecha).",
   "Congratulations on this achievement!": "¡Enhorabuena por este logro!",
+  "Custom colour": "Color personalizado",
 };

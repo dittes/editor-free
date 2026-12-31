@@ -521,4 +521,5 @@ export default {
   "{n} memes": "{n} memes",
   "{n} objects selected": "{n} objetos seleccionados",
   "{n} pictures, {s} seconds, repeats forever.": "{n} imágenes, {s} segundos, en bucle.",
+  "Curve": "Curvatura",
 };

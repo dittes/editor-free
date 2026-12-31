@@ -2,13 +2,13 @@
 // show up at once) and fall back to the cache when offline. Libraries and
 // fonts are cached the first time they are used.
 
-const CACHE = 'resumestudio-v11';
+const CACHE = 'resumestudio-v14';
 const CORE = [
-  '../shared/app.css', '../shared/ui.js', '../shared/i18n.js', '../shared/theme.js', '../shared/recent.js', '../shared/suite.js', '../shared/suite.css', '../shared/export.js', '../shared/open-in.js', '../shared/filetypes.js', '../shared/stats.js', '../shared/entry.js',
+  '../shared/app.css', '../shared/ui.js', '../shared/names.js', '../shared/i18n.js', '../shared/theme.js', '../shared/safety.js', '../shared/recent.js', '../shared/suite.js', '../shared/suite.css', '../shared/export.js', '../shared/open-in.js', '../shared/filetypes.js', '../shared/stats.js', '../shared/entry.js',
   './', 'index.html', 'manifest.webmanifest', 'icons/icon.svg',
   'css/app.css', 'css/resume.css',
   'js/app.js', 'js/doc.js', 'js/viewer.js', 'js/sidebar.js', 'js/inspector.js', 'js/layout.js', 'js/fonts.js', 'js/templates.js',
-  'js/tools.js', 'js/ats.js', 'js/importers.js', 'js/ops.js', 'js/samples.js',
+  'js/tools.js', 'js/ats.js', 'js/importers.js', 'js/docx.js', 'js/ops.js', 'js/samples.js',
   'js/ui.js', 'js/store.js', 'js/icons.js', 'js/i18n.js', 'js/i18n-de.js', 'js/i18n-fr.js', 'js/i18n-es.js', 'js/i18n-cs.js', 'js/i18n-pl.js',
   'js/recent.js', 'js/lib.js',
   'vendor/pdf-lib/pdf-lib.esm.min.js', 'vendor/pdf-lib/fontkit.umd.min.js?v=2',

@@ -6,13 +6,14 @@ import { state, emit, on, saveToolOpts, select } from './store.js';
 import { el, colorRow, slider, selectEl, segmented, formatBytes, checkboxEl } from './ui.js';
 import { icon } from './icons.js';
 import { t } from './i18n.js';
+import { restyle } from './rich.js';
 import { describe, measureText, fitText, bounds } from './objects.js';
 
 const TOOL_NAMES = {
   text: 'Add text', editText: 'Edit text & images', highlight: 'Highlight', underline: 'Underline', strike: 'Strikethrough',
   pen: 'Draw', rect: 'Rectangle', ellipse: 'Ellipse', line: 'Line', arrow: 'Arrow', note: 'Note',
   whiteout: 'Whiteout', redact: 'Redact', hand: 'Hand', select: 'Select',
-  link: 'Link', textField: 'Text field', checkField: 'Checkbox', sigField: 'Signature field',
+  link: 'Link', textField: 'Text field', checkField: 'Checkbox', radioField: 'Option button', listField: 'Drop-down list', sigField: 'Signature field',
 };
 
 const TOOL_HELP = {
@@ -34,6 +35,8 @@ const TOOL_HELP = {
   link: 'Drag a box over the text or area that should be clickable, then enter a web address or a page number.',
   textField: 'Drag a box where people should type. The saved PDF can be filled in with any PDF reader.',
   checkField: 'Click where the checkbox should go.',
+  radioField: 'Click once for each option. Only one option of a group can be chosen.',
+  listField: 'Drag a box, then write the choices in the panel, one per line.',
   sigField: 'Drag a box where the document should be signed. Signing apps recognise it as a signature field.',
 };
 
@@ -98,7 +101,8 @@ export class Inspector {
         const size = el('input.input.num', { type: 'number', min: 4, max: 300, step: 0.5, value: o.size });
         size.addEventListener('change', () => set('size', Math.max(4, Math.min(300, +size.value || 12))));
         c.push(this.prop('Font', el('div.row',
-          selectEl([['helvetica', 'Sans serif'], ['times', 'Serif'], ['courier', 'Monospace']], o.font || 'helvetica', v => set('font', v)),
+          selectEl([...(o.original?.styles[0].face ? [['original', 'Original font']] : []), ['helvetica', 'Sans serif'], ['times', 'Serif'], ['courier', 'Monospace']],
+            o.original?.styles[0].face && !o.replaced ? 'original' : o.font || 'helvetica', v => { set('font', v); if (v === 'original' || o.original) this.render(); }),
           size, el('span.unit', 'pt'))));
         const toggle = (key, ic, tip) => {
           const b = el('button.tog', { type: 'button', 'aria-pressed': String(!!o[key]), 'data-tip': tip, html: icon(ic, 16) });
@@ -107,7 +111,7 @@ export class Inspector {
         };
         c.push(this.prop('Style', el('div.row',
           el('div.tog-group', toggle('bold', 'bold', 'Bold'), toggle('italic', 'italic', 'Italic')),
-          segmented([['left', 'Align left', 'alignLeft'], ['center', 'Centre', 'alignCenter'], ['right', 'Align right', 'alignRight']], o.align || 'left', v => set('align', v)))));
+          segmented([['left', 'Align left', 'alignLeft'], ['center', 'Centre', 'alignCenter'], ['right', 'Align right', 'alignRight'], ...(o.runs && o.wrap ? [['justify', 'Justified', 'alignJustify']] : [])], o.align || 'left', v => set('align', v)))));
         color('Colour', 'color');
         if (o.id) color('Background', 'fill', true);
         if (o.cover) c.push(this.prop('Cover colour', colorRow(o.cover.fill, v => set('cover.fill', v))));
@@ -149,7 +153,17 @@ export class Inspector {
       case 'field': {
         const name = el('input.input', { value: o.name || '' });
         name.addEventListener('change', () => set('name', name.value.trim() || o.name));
-        c.push(this.prop('Field name', name));
+        c.push(this.prop(o.kind === 'radio' ? 'Name of the group' : 'Field name', name));
+        if (o.kind === 'radio') {
+          const value = el('input.input', { value: o.value || '' });
+          value.addEventListener('change', () => set('value', value.value.trim() || o.value));
+          c.push(this.prop('Option', value));
+        }
+        if (o.kind === 'select') {
+          const list = el('textarea.input', { rows: 5 }, (o.options || []).join('\n'));
+          list.addEventListener('change', () => set('options', [...new Set(list.value.split('\n').map(s => s.trim()).filter(Boolean))]));
+          c.push(this.prop('Choices, one per line', list));
+        }
         if (o.kind === 'text') c.push(checkboxEl('Several lines', !!o.multiline, v => set('multiline', v)));
         break;
       }
@@ -166,11 +180,12 @@ export class Inspector {
       if (!before) before = doc.snapshot();
       if (key === 'cover.fill') obj.cover.fill = value;
       else if (key === 'type') obj.type = value;
+      else if (obj.type === 'text') restyle(obj, key, value);
       else obj[key] = value;
       if (obj.type === 'text') fitText(obj, page);
       // Newly drawn objects of this kind use the same settings
       const toolKey = obj.type === 'ink' ? 'pen' : obj.type;
-      if (state.opts[toolKey] && key in state.opts[toolKey] && key !== 'text') { state.opts[toolKey][key] = value; saveToolOpts(); }
+      if (state.opts[toolKey] && key in state.opts[toolKey] && key !== 'text' && !obj.runs) { state.opts[toolKey][key] = value; saveToolOpts(); }
       this.viewer.refreshPage(page.id);
       if (final) {
         this.busy = true;
@@ -300,12 +315,12 @@ function paperName(w, h) {
 }
 
 function toolIcon(tool) {
-  return { pen: 'pen', select: 'select', hand: 'hand', textField: 'field', checkField: 'checkbox', sigField: 'sigField' }[tool] || tool;
+  return { pen: 'pen', select: 'select', hand: 'hand', textField: 'field', checkField: 'checkbox', radioField: 'radio', listField: 'listField', sigField: 'sigField' }[tool] || tool;
 }
 
 function objIcon(o) {
   if (o.type === 'image' && o.signature) return 'signature';
-  if (o.type === 'field') return { text: 'field', check: 'checkbox', sig: 'sigField' }[o.kind];
+  if (o.type === 'field') return { text: 'field', check: 'checkbox', radio: 'radio', select: 'listField', sig: 'sigField' }[o.kind];
   return { ink: 'pen' }[o.type] || o.type;
 }
 

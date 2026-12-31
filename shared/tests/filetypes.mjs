@@ -11,13 +11,13 @@ const first = (...a) => editorsFor(...a)[0].app;
 
 is('best editor', ['a.PDF', 'b.docx', '.xlsx', 'mp4', 'x.y.jpg', 'g.gif', 'z.zip', 'f.woff2', 's.svg'].map(n => first(n)), ['pdf', 'document', 'spreadsheet', 'video', 'photo', 'animation', 'archive', 'font', 'logo']);
 is('by MIME type', [first('blob', 'image/png'), first('', 'application/pdf'), first('notes', 'text/plain; charset=utf-8')], ['photo', 'pdf', 'text']);
-is('unknown files: only Hex Studio', editorsFor('a.rar'), [{ app: 'hex', task: 'open', general: true }]);
+is('unknown files: only Hex Studio', editorsFor('a.qqq'), [{ app: 'hex', task: 'open', general: true }]);
 is('general ones last', editorsFor('a.docx').filter(e => e.general).map(e => e.app), ['archive', 'hex']);
 is('hex files: Hex Studio is a real suggestion', editorsFor('a.bin'), [{ app: 'hex', task: 'open' }]);
 is('endings', [extOf('README'), extOf('a.tar.gz'), kindOf('p.heic')], ['', 'gz', 'heic']);
 is('search by ending', extensionsOf('presentation'), ['pptx', 'ppsx', 'potx', 'odp']);
 const file = (s, name = 'noname') => new File([s], name);
-is('by content', await Promise.all([file('%PDF-1.7'), file('Grüße'), file(new Uint8Array([0, 1, 2])), file('<!DOCTYPE html><p>'), file('%PDF-1.7', 'a.xyz'), file(''), file('Rar!\x1a\x07\x01\x00')].map(sniff)), ['pdf', 'txt', '', 'html', 'pdf', '', '']);
+is('by content', await Promise.all([file('%PDF-1.7'), file('Grüße'), file(new Uint8Array([0, 1, 2])), file('<!DOCTYPE html><p>'), file('%PDF-1.7', 'a.xyz'), file(''), file('Rar!\x1a\x07\x01\x00')].map(sniff)), ['pdf', 'txt', '', 'html', 'pdf', '', 'rar']);
 
 // Every task in the list must exist in its editor.
 const pairs = new Set();

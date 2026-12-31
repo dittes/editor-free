@@ -14,6 +14,7 @@ import { frameStart, frameAt, snapshot, totalOf, isOn } from './render.js';
 import { putKey, valueAt, EASINGS, PROPS } from './anim.js';
 import { SHAPES } from './shapes.js';
 import { ensureFonts } from './text.js';
+import { canEncodeWebp } from '../../shared/anim/index.js';
 import { Viewer } from './viewer.js';
 import { Dock } from './timeline.js';
 import { Sidebar, templateGrid } from './sidebar.js';
@@ -24,6 +25,7 @@ import * as formats from './formats.js';
 import * as exporters from './exporters.js';
 import * as autosave from './autosave.js';
 import * as recent from './recent.js';
+import { askDiscard } from '../../shared/safety.js';
 
 const APP = 'Animation Studio';
 
@@ -108,8 +110,10 @@ function addDoc(doc) {
   doc.addEventListener('change', e => {
     if (doc === state.active) { if (doc.dirty !== was) renderChrome(); else { frame ||= requestAnimationFrame(() => { frame = 0; updateToolbar(); renderStatus(); }); } }
     was = doc.dirty;
+    if (e.detail?.text) { doc.typing = true; autosave.schedule(doc, () => viewer.busy); }      // words count before the box is closed
     if (e.detail?.select || e.detail?.live) return;
-    autosave.schedule(doc, () => viewer.busy);
+    doc.typing = false;
+    if (doc.dirty) autosave.schedule(doc, () => viewer.busy); else autosave.drop(doc.id);      // everything was undone
     scheduleRecentThumb(doc);
   });
   doc.addEventListener('saved', () => { was = doc.dirty; renderChrome(); if (doc.dirty) autosave.schedule(doc, () => viewer.busy); else autosave.drop(doc.id); });
@@ -415,11 +419,14 @@ function status(text) {
 
 const noDoc = () => !state.active;
 
+let webpOk = true;   // Safari cannot write WebP
+canEncodeWebp().then(ok => { webpOk = ok; });
+
 function exportItems() {
   return [
     { label: 'Export…', icon: 'exportFile', key: 'Mod+E', action: () => tools.exportTool(), disabled: noDoc },
     '-',
-    ...[['gif', 'Animated GIF…', 'gif'], ['webp', 'Animated WebP…', 'gif'], ['apng', 'Animated PNG…', 'gif'], ['mp4', 'MP4 video…', 'film'], ['webm', 'WebM video…', 'film'], ['sticker', 'Sticker or emoji…', 'heart'], ['zip', 'Frames as PNG (ZIP)…', 'zip'], ['sheet', 'Sprite sheet…', 'grid']].map(([id, label, ic]) => ({ label, icon: ic, action: () => tools.exportTool(id), disabled: noDoc })),
+    ...[['gif', 'Animated GIF…', 'gif'], ['webp', 'Animated WebP…', 'gif'], ['apng', 'Animated PNG…', 'gif'], ['mp4', 'MP4 video…', 'film'], ['webm', 'WebM video…', 'film'], ['sticker', 'Sticker or emoji…', 'heart'], ['zip', 'Frames as PNG (ZIP)…', 'zip'], ['sheet', 'Sprite sheet…', 'grid']].filter(([id]) => id !== 'webp' || webpOk).map(([id, label, ic]) => ({ label, icon: ic, action: () => tools.exportTool(id), disabled: noDoc })),
     { label: 'This picture as PNG', icon: 'image', action: () => tools.saveStill(), disabled: noDoc },
   ];
 }
@@ -789,7 +796,7 @@ async function restore(r) {
   try {
     const d = await formats.readProject(new Uint8Array(r.bytes), r.name);
     d.savedStep = null;           // still unsaved
-    await autosave.drop(r.id);
+    d.id = r.id;                  // the copy stays until a new one replaces it
     addDoc(d);
     autosave.schedule(d, () => viewer.busy, 500);
   } catch (err) { console.info(err); toast(t('"{name}" could not be opened: {msg}', { name: r.name, msg: err.message }), { kind: 'error' }); } finally { p.done(); }
@@ -812,7 +819,7 @@ async function renderStart() {
     el('div.start-hero',
       el('img', { src: 'icons/icon.svg', width: 54, height: 54, alt: '' }),
       el('div', el('h1', APP), el('p', t('Make GIFs, stickers and short animations. Nothing is uploaded.')))),
-    lost.length ? el('div.start-lost', el('div.start-h', el('span', { html: icon('undo', 16) }), el('span', t('Unsaved animations from your last visit')), el('div.grow'), el('button.link-btn', { onclick: async () => { for (const r of lost) await autosave.drop(r.id); renderStart(); } }, t('Discard all'))), el('div.recent-grid', ...lost.map(r => tile(r, () => restore(r), () => autosave.drop(r.id))))) : null,
+    lost.length ? el('div.start-lost', el('div.start-h', el('span', { html: icon('undo', 16) }), el('span', t('Unsaved animations from your last visit')), el('div.grow'), el('button.link-btn', { onclick: async () => { if (await askDiscard(lost.map(r => r.name))) { for (const r of lost) await autosave.drop(r.id); renderStart(); } } }, t('Discard all'))), el('div.recent-grid', ...lost.map(r => tile(r, () => restore(r), async () => { if (await askDiscard([r.name])) await autosave.drop(r.id); })))) : null,
     el('div.start-drop', { id: 'startDrop' },
       el('div', { html: icon('film', 34) }),
       el('div.sd-title', t('Start with an empty canvas or drop a file here')),

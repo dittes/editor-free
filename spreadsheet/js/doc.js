@@ -6,8 +6,9 @@
 // undo. Cell objects are never changed in place (except their computed value),
 // so a snapshot only has to copy the Maps.
 
-import { Engine, key, unkey, parseInput, shiftFormula, adjustForInsert, renameSheetRefs, valueText, isErr, FErr, MAX_ROWS, MAX_COLS, parseRange, rangeAddr, quoteSheet } from './formula.js';
+import { Engine, colName, key, unkey, parseInput, shiftFormula, adjustForInsert, renameSheetRefs, rewriteRefs, valueText, isErr, FErr, MAX_ROWS, MAX_COLS, parseRange, rangeAddr, quoteSheet } from './formula.js';
 import { render, isDateFormat } from './format.js';
+import { LOC, typing, guessDecimal, toLocal, fromLocal, localText } from './locale.js';
 import { refreshPivot, clonePivot, remapFields, newId } from './pivot.js';
 
 let counter = 0;
@@ -34,7 +35,7 @@ function cloneSheet(s) {
 }
 
 const EMPTY_STYLE = {};
-const isEmptyCell = c => !c || (c.raw == null && c.formula == null && !c.fmt && (!c.style || !Object.keys(c.style).length));
+const isEmptyCell = c => !c || (c.raw == null && c.formula == null && !c.fmt && !c.note && !c.link && (!c.style || !Object.keys(c.style).length));
 
 export class WorkbookDoc extends EventTarget {
   constructor(name, data = {}) {
@@ -59,7 +60,7 @@ export class WorkbookDoc extends EventTarget {
     this.structural = false;
     this.engine.rebuildAll();
     this.syncPivots(null, { fromFile: true });
-    for (const s of this.sheets) this.applyFilter(s);
+    this.refilter();
     this.views = {}; // per sheet scroll position and selection
   }
 
@@ -82,7 +83,7 @@ export class WorkbookDoc extends EventTarget {
     this.engine.rebuildAll();
     // RAND, NOW… have new values now, and pivots may read them
     if (this.engine.volatile.size && this.sheets.some(x => x.pivots.length)) this.syncPivots(null);
-    for (const sh of this.sheets) this.applyFilter(sh);
+    this.refilter();
   }
 
   /** Run fn as one undoable step called `label`. */
@@ -99,7 +100,10 @@ export class WorkbookDoc extends EventTarget {
       if (this.structural) this.engine.rebuildAll();
       else if (touched.length) dirty = this.engine.recalc(touched);
       if (this.sheets.some(s => s.pivots.length)) { if (this.syncPivots(this.structural ? null : { touched, dirty })) detail = { ...detail, pivotLocked: true }; }
-      for (const s of this.sheets) if (s.filter || s._filtered) this.applyFilter(s);
+      let hidden = false;
+      for (const s of this.sheets) if (s.filter || s._filtered) { const was = JSON.stringify(s._filtered); this.applyFilter(s); hidden ||= was !== JSON.stringify(s._filtered); }
+      // SUBTOTAL counts only the rows a filter leaves
+      if (hidden && this.engine.volatile.size) this.engine.recalc([]);
     }
     this.undoStack.push({ label, snap: before });
     if (this.undoStack.length > 100) this.undoStack.shift();
@@ -218,15 +222,17 @@ export class WorkbookDoc extends EventTarget {
   editText(r, c, sheet = this.sheet) {
     const cell = sheet.cells.get(key(r, c));
     if (!cell) return '';
-    if (cell.formula != null) return `=${cell.formula}`;
+    if (cell.formula != null) return `=${toLocal(cell.formula)}`;
     const v = cell.value;
     if (typeof v === 'number' && cell.fmt && isDateFormat(cell.fmt)) {
-      const f = /h|s/.test(cell.fmt) && v % 1 ? (Math.floor(v) ? 'yyyy-mm-dd hh:mm:ss' : 'hh:mm:ss') : 'yyyy-mm-dd';
+      const f = /h|s/.test(cell.fmt) && v % 1 ? (Math.floor(v) ? 'yyyy-mm-dd hh:mm:ss' : 'hh:mm:ss') : LOC.date;
       return render(v, f).text;
     }
-    if (typeof v === 'number' && /%/.test(cell.fmt || '')) return `${+(v * 100).toPrecision(12)}%`;
+    if (typeof v === 'number' && /%/.test(cell.fmt || '')) return `${localText(1.5, String(+(v * 100).toPrecision(12)))}%`;
     if (typeof v === 'string' && cell.raw?.startsWith("'")) return cell.raw;
-    return valueText(v);
+    // Text that would turn into a number or date when typed again keeps its mark
+    if (typeof v === 'string' && v && typeof parseInput(v, typing()).value !== 'string') return `'${v}`;
+    return localText(v, valueText(v));
   }
 
   /** Replace a cell with patch merged in. Records the cell for recalculation. */
@@ -234,6 +240,7 @@ export class WorkbookDoc extends EventTarget {
     const k = key(r, c);
     const old = sheet.cells.get(k);
     const cell = { raw: null, value: null, formula: null, fmt: null, style: EMPTY_STYLE, ...(old || {}), ...patch };
+    if ('formula' in patch || 'value' in patch) { if (!patch.spill) delete cell.spill; if (patch.cached === undefined) delete cell.cached; }
     if (isEmptyCell(cell)) sheet.cells.delete(k); else sheet.cells.set(k, cell);
     this.touch(sheet, r, c);
     return cell;
@@ -241,9 +248,15 @@ export class WorkbookDoc extends EventTarget {
 
   touch(sheet, r, c) { this.touched?.push({ sheet, r, c }); }
 
-  /** What the user typed into a cell. */
-  input(r, c, text, sheet = this.sheet) {
-    const p = parseInput(text);
+  /** What the user typed into a cell, in the way their country writes numbers and formulas. */
+  input(r, c, text, sheet = this.sheet, how = typing()) {
+    if (typeof text === 'string' && text.startsWith('=') && text.length > 1) text = `=${fromLocal(text.slice(1))}`;
+    return this.enter(r, c, text, sheet, how);
+  }
+
+  /** Same, for text in the English form ("1.5", "=SUM(A1,B1)"). */
+  enter(r, c, text, sheet = this.sheet, how = undefined) {
+    const p = parseInput(text, how);
     const old = sheet.cells.get(key(r, c));
     const patch = { raw: text === '' ? null : text, formula: p.formula ?? null, value: p.formula != null ? null : p.value };
     if (p.fmt && (!old?.fmt || old.fmt === 'General')) patch.fmt = p.fmt;
@@ -252,7 +265,7 @@ export class WorkbookDoc extends EventTarget {
   }
 
   setValue(r, c, value, sheet = this.sheet) {
-    if (typeof value === 'string' && value.startsWith('=')) return this.input(r, c, value, sheet);
+    if (typeof value === 'string' && value.startsWith('=')) return this.enter(r, c, value, sheet);
     return this.setCell(r, c, { raw: value === null || value === undefined ? null : valueText(value), value: value ?? null, formula: null }, sheet);
   }
 
@@ -521,9 +534,11 @@ export class WorkbookDoc extends EventTarget {
     const repR = tr > rows && tr % rows === 0 ? tr / rows : 1, repC = tc > cols && tc % cols === 0 ? tc / cols : 1;
     for (let rr = 0; rr < repR; rr++) for (let cc = 0; cc < repC; cc++) {
       for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) {
-        const src = transpose ? clip.cells[j][i] : clip.cells[i][j];
+        let src = transpose ? clip.cells[j][i] : clip.cells[i][j];
         const r = target.r1 + rr * rows + i, c = target.c1 + cc * cols + j;
         if (r >= MAX_ROWS || c >= MAX_COLS) continue;
+        const anchor = src?.spill && what === 'all' ? src.spill.split('|')[1].split(':') : null;
+        if (anchor && anchor[0] >= clip.origin.r && anchor[1] >= clip.origin.c) src = { ...src, value: null, raw: null, spill: undefined }; // its formula comes along and fills it again
         const srcR = clip.origin.r + (transpose ? j : i), srcC = clip.origin.c + (transpose ? i : j);
         if (!src) { if (what !== 'formats') this.setCell(r, c, { raw: null, value: null, formula: null }, sheet); if (what !== 'values') this.setCell(r, c, { fmt: null, style: EMPTY_STYLE }, sheet); continue; }
         const patch = {};
@@ -535,6 +550,7 @@ export class WorkbookDoc extends EventTarget {
         }
         if (what !== 'values' || src.formula != null) { patch.fmt = src.fmt; }
         if (what !== 'values') patch.style = src.style;
+        if (what === 'all') { patch.note = src.note; patch.link = src.link; }
         this.setCell(r, c, patch, sheet);
       }
       if (!transpose) for (const m of clip.merges || []) this.merge({ r1: target.r1 + rr * rows + m.r1, c1: target.c1 + cc * cols + m.c1, r2: target.r1 + rr * rows + m.r2, c2: target.c1 + cc * cols + m.c2 }, sheet);
@@ -542,9 +558,45 @@ export class WorkbookDoc extends EventTarget {
     return { r1: target.r1, c1: target.c1, r2: target.r1 + rows * repR - 1, c2: target.c1 + cols * repC - 1 };
   }
 
+  /**
+   * Cells moved from `rg` by (dr, dc), maybe to another sheet: every formula, name and chart
+   * that pointed at them follows, as in Excel.
+   */
+  moveRefs(rg, from, dr, dc, to = from) {
+    const inside = (own, sheet, x) => (sheet == null ? own : sheet).toLowerCase() === from.name.toLowerCase() && contains(rg, x);
+    for (const s of this.sheets) for (const [k, cell] of s.cells) {
+      if (cell.formula == null) continue;
+      const [r, c] = unkey(k);
+      const wasFrom = s === to && r >= rg.r1 + dr && r <= rg.r2 + dr && c >= rg.c1 + dc && c <= rg.c2 + dc;
+      const own = wasFrom ? from.name : s.name;
+      const f = rewriteRefs(cell.formula, (tk, n) => {
+        const x = n.k === 'ref' ? { r1: n.r, c1: n.c, r2: n.r, c2: n.c } : { r1: n.a.r, c1: n.a.c, r2: n.b.r, c2: n.b.c };
+        const hit = inside(own, tk.sheet, x);
+        const sheet = hit ? to.name : tk.sheet ?? own;
+        const prefix = sheet.toLowerCase() === s.name.toLowerCase() && !(tk.sheet && !hit) ? '' : `${quoteSheet(sheet)}!`;
+        if (!hit) return prefix && tk.sheet == null ? prefix + tk.ref : undefined;
+        const at = p => `${p.ca ? '$' : ''}${colName(p.c + dc)}${p.ra ? '$' : ''}${p.r + dr + 1}`;
+        return prefix + (n.k === 'ref' ? at(n) : `${at(n.a)}:${at(n.b)}`);
+      });
+      if (f !== cell.formula) this.setCell(r, c, { formula: f, raw: `=${f}`, value: null }, s);
+    }
+    const move = x => ({ ...x, r1: x.r1 + dr, r2: x.r2 + dr, c1: x.c1 + dc, c2: x.c2 + dc });
+    for (const [k, n] of Object.entries(this.names)) if (inside(from.name, n.sheet, n)) this.names[k] = { ...move(n), sheet: to.name };
+    if (to === from) {
+      for (const list of ['conditionalRules', 'validations']) from[list] = from[list].map(x => (contains(rg, x.range) ? { ...x, range: move(x.range) } : x));
+      for (const ch of from.charts) for (const k of ['range', 'values']) {
+        const x = typeof ch[k] === 'string' && !ch[k].includes('!') && parseRange(ch[k].replace(/\$/g, ''));
+        if (x && contains(rg, x)) ch[k] = rangeAddr(move(x));
+      }
+    }
+    this.structural = true;
+  }
+
   /** Paste plain text values (a 2-D array of strings), typed as if entered. */
   pasteValues(grid, at, sheet = this.sheet) {
-    grid.forEach((row, i) => row.forEach((v, j) => this.input(at.r + i, at.c + j, v, sheet)));
+    // A table from an English page keeps its decimal points, whatever the language here
+    const how = { ...typing(), dec: guessDecimal(grid) };
+    grid.forEach((row, i) => row.forEach((v, j) => this.input(at.r + i, at.c + j, v, sheet, how)));
     return { r1: at.r, c1: at.c, r2: at.r + grid.length - 1, c2: at.c + Math.max(...grid.map(r => r.length)) - 1 };
   }
 
@@ -628,6 +680,12 @@ export class WorkbookDoc extends EventTarget {
     this.structural = true;
   }
 
+  /** Filters again after the formulas were built, then the subtotals that leave out filtered rows. */
+  refilter() {
+    for (const s of this.sheets) this.applyFilter(s);
+    if (this.engine.volatile.size && this.sheets.some(s => s._filtered)) this.engine.recalc([]);
+  }
+
   /** Works out which rows the auto filter hides. */
   applyFilter(sheet) {
     const f = sheet.filter;
@@ -699,8 +757,9 @@ function matchCond(value, text, cond) {
 const MONTHS_EN = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
 const DAYS_EN = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
 const LISTS = [MONTHS_EN, MONTHS_EN.map(m => m.slice(0, 3)), DAYS_EN, DAYS_EN.map(d => d.slice(0, 3)),
-  ['januar', 'februar', 'märz', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'dezember'],
-  ['montag', 'dienstag', 'mittwoch', 'donnerstag', 'freitag', 'samstag', 'sonntag'],
+  ...['de', 'fr', 'es', 'cs', 'pl'].flatMap(l => ['long', 'short'].flatMap(w => [
+    Array.from({ length: 12 }, (_, i) => new Intl.DateTimeFormat(l, { month: w, timeZone: 'UTC' }).format(Date.UTC(2021, i, 1)).toLowerCase()),
+    Array.from({ length: 7 }, (_, i) => new Intl.DateTimeFormat(l, { weekday: w, timeZone: 'UTC' }).format(Date.UTC(2021, 0, 4 + i)).toLowerCase())])),
   ['q1', 'q2', 'q3', 'q4']];
 
 function matchCase(word, like) {

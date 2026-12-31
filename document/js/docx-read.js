@@ -20,9 +20,16 @@ export class DocxError extends Error { constructor(code) { super(code); this.cod
 
 export async function readDocx(bytes) {
   if (bytes[0] === 0xd0 && bytes[1] === 0xcf) throw new DocxError('old'); // .doc, or an encrypted .docx
-  const { unzipSync } = await fflate();
+  const { unzipSync, zipSync } = await fflate();
   let files;
   try { files = unzipSync(bytes); } catch { throw new DocxError('damaged'); }
+  if (files.mimetype || files['content.xml']) {
+    const { isOdt, isLocked, odtToDocx } = await import('../../shared/odt.js');
+    if (isLocked(files)) throw new DocxError('old');
+    if (!isOdt(files)) throw new DocxError('notword');
+    let made; try { made = odtToDocx(files, zipSync); } catch (err) { console.warn(err); throw new DocxError('damaged'); }
+    return readDocx(made);
+  }
   for (const [name, data] of Object.entries(files)) {
     if (!/\.(xml|rels)$/i.test(name) || data.length > 6e7) continue;
     if (data.length > 200 && dec(data.subarray(0, 4000)).includes('purl.oclc.org/ooxml')) { let s = dec(data); for (const [a, b] of STRICT) s = s.replaceAll(a, b); files[name] = enc(s.replace(/ w:conformance="strict"/, '')); }
@@ -30,7 +37,7 @@ export async function readDocx(bytes) {
   const xml = p => { try { return files[p] ? parseXml(dec(files[p])) : null; } catch { return null; } };
   const main = [...(xml('_rels/.rels')?.getElementsByTagName('Relationship') || [])].find(r => /\/officeDocument$/.test(r.getAttribute('Type')))?.getAttribute('Target')?.replace(/^\//, '') || 'word/document.xml';
   const doc = xml(main);
-  if (!doc || kid(doc.documentElement, 'body') === null) throw new DocxError(files['mimetype'] ? 'odt' : 'notword');
+  if (!doc || kid(doc.documentElement, 'body') === null) throw new DocxError('notword');
   return new Reader(files, main, doc, xml).read();
 }
 

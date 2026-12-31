@@ -1,6 +1,6 @@
 // tools.js
 // Dialogs for whole-song tasks: new project, save as MIDI (type 0 or 1),
-// export to WAV with a progress bar, quantize & humanize, transpose & tempo,
+// export as MP3 or WAV with a progress bar, quantize & humanize, transpose & tempo,
 // split / merge tracks and song info. Dialogs collect options; the work is
 // done by pure functions in ops.js and each change is one undo step.
 
@@ -25,7 +25,7 @@ export async function newProjectTool() {
   let pick = 'blank';
   let bpm = 120, sig = '4/4', program = 0;
   const choice = (id, ic, title, desc) => {
-    const input = el('input', { type: 'radio', name: 'newp', value: id, checked: id === pick, onchange: () => { pick = id; extra.hidden = id !== 'blank'; } });
+    const input = el('input', { type: 'radio', name: 'newp', value: id, checked: id === pick, autofocus: id === pick, onchange: () => { pick = id; extra.hidden = id !== 'blank'; } });
     return el('label.choice', input, el('span.choice-ico', { html: icon(ic, 20) }), el('div.grow', el('strong', t(title)), el('span', t(desc))));
   };
   const bpmIn = el('input.input', { type: 'number', min: 20, max: 300, value: bpm, 'aria-label': t('Tempo (BPM)') });
@@ -76,45 +76,64 @@ export async function exportMidiTool({ title = 'Save as MIDI file' } = {}) {
   return { handle, name, bytes };
 }
 
-// ─── Export to WAV ────────────────────────────────────────────────────────────
+// ─── Export as MP3 or WAV ─────────────────────────────────────────────────────
 
-export async function renderWav(doc, { sampleRate = 44100, tail = 2, range = 'song', onProgress } = {}) {
+/** The song as sound: { channels, seconds, peak }, scaled down if anything would clip. */
+async function renderAudio(doc, { sampleRate = 44100, tail = 2, range = 'song', onProgress } = {}) {
   const loop = doc.loop;
   const startTick = range === 'loop' ? loop.startTick : 0;
   const endTick = range === 'loop' ? loop.endTick : doc.endTick;
   if (!(endTick > startTick)) throw new Error(t('There are no notes to export yet.'));
   const r = await renderSong(doc, { sampleRate, startTick, endTick, tail: range === 'loop' ? 0 : tail, onProgress });
-  // Keep the level safe: scale down if anything would clip
   const peak = ops.peakOf(r.channels);
   if (peak > 0.98) for (const ch of r.channels) for (let i = 0; i < ch.length; i++) ch[i] *= 0.98 / peak;
-  return { bytes: ops.encodeWav(r.channels, sampleRate), seconds: r.seconds, peak };
+  return { channels: r.channels, seconds: r.seconds, peak };
 }
 
-export async function exportWavTool() {
+export async function renderWav(doc, opts = {}) {
+  const r = await renderAudio(doc, opts);
+  return { bytes: ops.encodeWav(r.channels, opts.sampleRate || 44100), seconds: r.seconds, peak: r.peak };
+}
+
+export async function renderMp3(doc, { kbps = 192, onProgress = () => {}, ...opts } = {}) {
+  const r = await renderAudio(doc, { ...opts, onProgress: p => onProgress(p * 0.6) });
+  const { encodeMp3 } = await import('../../audio/js/ops.js');   // the encoder of Audio Studio
+  const bytes = await encodeMp3(r.channels, opts.sampleRate || 44100, { kbps, meta: { title: doc.title || stem(doc.name) }, onProgress: p => onProgress(0.6 + p * 0.4) });
+  return { bytes, seconds: r.seconds, peak: r.peak };
+}
+
+export async function exportAudioTool() {
   const doc = app.doc;
   if (!doc.noteCount) { toast(t('There are no notes to export yet.'), { kind: 'warn' }); return null; }
-  const o = state.opts.wav;
+  const o = state.opts.audio;
   let range = doc.loop.enabled && doc.loop.endTick > doc.loop.startTick ? o.range : 'song';
-  let rate = o.sampleRate, tail = o.tail;
+  let { format, kbps, sampleRate: rate, tail } = o;
   const seconds = () => (range === 'loop' ? doc.tickToSec(doc.loop.endTick) - doc.tickToSec(doc.loop.startTick) : doc.duration + tail);
-  const est = el('span.choice-size');
-  const upd = () => { est.replaceChildren(el('b', `≈ ${formatBytes(44 + seconds() * rate * 4)}`), el('span', fmtTime(seconds(), { ms: false }))); };
+  const est = el('span.choice-size'), desc = el('p.scope');
   const nameInput = el('input.input', { value: stem(doc.name), 'aria-label': t('File name') });
+  const quality = field('Quality', selectEl([[128, '128 kbit/s'], [192, '192 kbit/s'], [256, '256 kbit/s'], [320, '320 kbit/s']], kbps, v => { kbps = +v; upd(); }));
+  const upd = () => {
+    est.replaceChildren(el('b', `≈ ${formatBytes(format === 'mp3' ? seconds() * kbps * 125 : 44 + seconds() * rate * 4)}`), el('span', fmtTime(seconds(), { ms: false })));
+    desc.textContent = t(format === 'mp3' ? 'Small and plays everywhere, good for sharing.' : 'Uncompressed, 16-bit stereo, for further work in other programs.');
+    quality.hidden = format !== 'mp3';
+  };
   const body = el('div.stack',
-    el('label.choice', el('input', { type: 'radio', checked: true, name: 'wavfmt' }), el('div.grow', el('strong', t('WAV · 16-bit PCM stereo')), el('span', t('Rendered with the built-in synthesizer, exactly as you hear it.'))), est),
+    el('div.row', segmented([['mp3', 'MP3'], ['wav', 'WAV']], format, v => { format = v; upd(); }), el('div.grow'), est),
+    desc,
     doc.loop.enabled ? field('Range', segmented([['song', 'Whole song'], ['loop', 'Loop range']], range, v => { range = v; upd(); })) : null,
-    el('div.row.three',
+    el('div.row.three', quality,
       field('Sample rate', selectEl([[44100, '44.1 kHz'], [48000, '48 kHz']], rate, v => { rate = +v; upd(); })),
       field('Release tail', selectEl([[0, 'None'], [1, '1 s'], [2, '2 s'], [4, '4 s']], tail, v => { tail = +v; upd(); }))),
     field('File name', nameInput),
     el('p.scope', t('Muted tracks stay silent; solo, volume and pan are applied.')));
   upd();
-  const ok = await dialog({ title: 'Export to WAV audio', body, width: 520, buttons: [{ label: 'Cancel', value: null }, { label: 'Export', value: true, primary: true }] });
+  const ok = await dialog({ title: 'Export as MP3 or WAV', body, width: 520, buttons: [{ label: 'Cancel', value: null }, { label: 'Export', value: true, primary: true }] });
   if (!ok) return null;
-  Object.assign(o, { sampleRate: rate, tail, range }); saveToolOpts();
-  const out = await app.withBusy('Rendering audio…', p => renderWav(doc, { sampleRate: rate, tail, range, onProgress: p }));
-  const name = `${safe(nameInput.value.trim() || stem(doc.name))}.wav`;
-  await app.saveBytesAs(out.bytes, name, 'audio/wav');
+  Object.assign(o, { format, kbps, sampleRate: rate, tail, range }); saveToolOpts();
+  const opts = { sampleRate: rate, tail, range, kbps };
+  const out = await app.withBusy('Rendering audio…', p => (format === 'mp3' ? renderMp3 : renderWav)(doc, { ...opts, onProgress: p }));
+  const name = `${safe(nameInput.value.trim() || stem(doc.name))}.${format}`;
+  await app.saveBytesAs(out.bytes, name, format === 'mp3' ? 'audio/mpeg' : 'audio/wav');
   return out;
 }
 

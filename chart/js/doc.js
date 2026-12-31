@@ -17,6 +17,7 @@ export const TYPES = [
   ['column', 'Columns', { type: 'column', stack: 'group' }], ['column-stack', 'Stacked columns', { type: 'column', stack: 'stack' }], ['column-full', 'Columns to 100 %', { type: 'column', stack: 'full' }],
   ['bar', 'Bars', { type: 'bar', stack: 'group' }], ['bar-stack', 'Stacked bars', { type: 'bar', stack: 'stack' }], ['bar-full', 'Bars to 100 %', { type: 'bar', stack: 'full' }],
   ['line', 'Lines', { type: 'line' }], ['area', 'Areas', { type: 'area', stack: 'stack' }], ['slope', 'Before and after', { type: 'slope' }],
+  ['combo', 'Columns and lines', { type: 'combo' }], ['radar', 'Radar', { type: 'radar' }],
   ['donut', 'Ring', { type: 'pie', hole: 0.6 }], ['pie', 'Pie', { type: 'pie', hole: 0 }], ['treemap', 'Treemap', { type: 'treemap' }],
   ['scatter', 'Points', { type: 'scatter', size: null }], ['bubble', 'Bubbles', { type: 'scatter' }], ['heatmap', 'Heatmap', { type: 'heatmap' }],
   ['histogram', 'Histogram', { type: 'histogram' }], ['box', 'Box plot', { type: 'box' }], ['calendar', 'Calendar', { type: 'calendar' }],
@@ -30,7 +31,7 @@ export function kindOf(s) {
 }
 
 export const SIZES = [['960x540', 'Presentation 16:9'], ['800x800', 'Square 1:1'], ['720x900', 'Portrait 4:5'], ['540x960', 'Story 9:16'], ['960x680', 'A4 landscape'], ['680x960', 'A4 portrait'], ['1200x480', 'Wide 5:2']];
-const COLS = ['x', 's', 'size', 'label', 'start', 'end', 'lat', 'lon'], NUMS = ['min', 'max', 'limit', 'hole', 'bins', 'dec', 'scale'], TEXTS = ['title', 'subtitle', 'source', 'xTitle', 'yTitle', 'focus', 'agg', 'bucket', 'sort', 'legend', 'map', 'align', 'stack', 'look', 'palette', 'steps'], FLAGS = ['labels', 'grid', 'smooth', 'zero', 'dots', 'trend', 'swap', 'mean', 'total', 'clear', 'rest', 'chain'];
+const COLS = ['x', 's', 'size', 'label', 'start', 'end', 'lat', 'lon'], NUMS = ['min', 'max', 'limit', 'hole', 'bins', 'dec', 'scale', 'target'], TEXTS = ['targetName', 'title', 'subtitle', 'source', 'xTitle', 'yTitle', 'focus', 'agg', 'bucket', 'sort', 'legend', 'map', 'align', 'stack', 'look', 'palette', 'steps'], FLAGS = ['labels', 'grid', 'smooth', 'zero', 'dots', 'trend', 'swap', 'mean', 'total', 'clear', 'rest', 'chain', 'right'];
 const LOOK_KEYS = ['look', 'palette', 'w', 'h', 'scale', 'align', 'clear', 'colors'];
 export const DEFAULTS = { type: 'column', x: null, y: [], s: null, title: '', subtitle: '', source: '', look: 'clean', w: 960, h: 540 };
 
@@ -40,6 +41,7 @@ export function cleanSpec(o = {}, cols = 0) {
   if (TYPES.some(k => k[2].type === o.type)) s.type = o.type;
   for (const k of COLS) if (k in o) s[k] = col(o[k]);
   s.y = (Array.isArray(o.y) ? o.y : []).map(col).filter(v => v !== null);
+  if (Array.isArray(o.line)) s.line = o.line.map(col).filter(v => v !== null);
   for (const k of NUMS) if (Number.isFinite(o[k])) s[k] = o[k];
   for (const k of TEXTS) if (typeof o[k] === 'string') s[k] = o[k].slice(0, 400);
   for (const k of FLAGS) if (typeof o[k] === 'boolean') s[k] = o[k];
@@ -95,7 +97,7 @@ export class ChartDoc extends EventTarget {
     const idea = this.ideas.find(i => kindOf(i.spec) === id);
     const free = f => p.cols.find(q => q.count && !used().has(q.i) && f(q)) || p.cols.find(q => q.count && f(q));
     const num = q => q.type === 'number' && q.role !== 'id' && q.role !== 'lat' && q.role !== 'lon', word = q => q.type === 'text' && q.role !== 'text';
-    const special = ['gantt', 'sankey', 'scatter', 'histogram', 'map', 'points', 'calendar', 'box', 'slope'].includes(s.type) || ['gantt', 'sankey', 'scatter', 'histogram', 'points', 'calendar', 'box'].includes(this.spec.type);
+    const special = ['gantt', 'sankey', 'scatter', 'histogram', 'map', 'points', 'calendar', 'box', 'slope', 'combo', 'radar'].includes(s.type) || ['gantt', 'sankey', 'scatter', 'histogram', 'points', 'calendar', 'box'].includes(this.spec.type);
     if (special && idea) { const title = this.titleIsAuto ? idea.spec.title : s.title; this.applyIdea(idea.spec); this.spec.title = title; return; }
     delete s.swap; delete s.focus; delete s.min; delete s.max;
     if (def.type !== 'scatter') s.size = null; else if (id === 'bubble') s.size = free(q => num(q) && q.min >= 0)?.i ?? null;
@@ -109,6 +111,9 @@ export class ChartDoc extends EventTarget {
     if (s.type === 'map') s.x = (p.cols.find(q => q.place && q.place.map !== 'points') || p.cols.find(word))?.i ?? null;
     if (s.type === 'points') { s.lat = p.cols.find(q => q.role === 'lat')?.i ?? null; s.lon = p.cols.find(q => q.role === 'lon')?.i ?? null; if (s.lat === null) s.x = (p.cols.find(q => q.place) || p.cols.find(word))?.i ?? null; }
     if (s.type === 'slope' && s.y.length > 1) s.swap = true;
+    delete s.line; delete s.right;
+    if (s.type === 'combo') { s.s = null; delete s.stack; if (s.y.length < 2) for (const q of p.cols) if (s.y.length < 2 && q.count && num(q) && !s.y.includes(q.i) && q.i !== s.x) s.y = [...s.y, q.i]; if (c(s.x)?.type === 'number') s.x = (p.cols.find(q => q.type === 'date') || p.cols.find(word))?.i ?? s.x; s.line = s.y.slice(-1); }
+    if (s.type === 'radar') { delete s.stack; if (s.y.length < 3 && (s.s === null || s.s === undefined)) { const more = p.cols.filter(q => q.count && num(q)).slice(0, 12); if (more.length > 2) s.y = more.map(q => q.i); } s.swap = s.y.length > 2; }
     if (['heatmap'].includes(s.type) && s.y.length < 2 && (s.s === null || s.s === undefined)) s.s = p.cols.find(q => word(q) && q.i !== s.x)?.i ?? null;
     if (s.stack && s.stack !== 'group' && s.y.length < 2 && (s.s === null || s.s === undefined)) s.s = p.cols.find(q => word(q) && q.i !== s.x && q.distinct <= 12)?.i ?? null;
     if (['column', 'bar', 'line', 'area', 'pie', 'treemap', 'funnel', 'waterfall', 'heatmap'].includes(s.type) && c(s.x)?.type === 'number' && this.spec.type === 'scatter') s.x = (p.cols.find(q => q.type === 'date') || p.cols.find(word))?.i ?? s.x;
@@ -131,7 +136,7 @@ export class ChartDoc extends EventTarget {
     this.table = { columns: this.table.columns.toSpliced(at, 1), rows: this.table.rows.map(r => ({ ...r, c: r.c.toSpliced(at, 1) })) };
     this.remap(i => (i === at ? null : i > at ? i - 1 : i));
   }
-  remap(f) { const s = { ...this.spec }; for (const k of COLS) if (Number.isInteger(s[k])) s[k] = f(s[k]); s.y = s.y.map(f).filter(v => v !== null); this.spec = s; }
+  remap(f) { const s = { ...this.spec }; for (const k of COLS) if (Number.isInteger(s[k])) s[k] = f(s[k]); if (s.line) s.line = s.line.map(f).filter(v => v !== null); s.y = s.y.map(f).filter(v => v !== null); this.spec = s; }
   /** Rows become columns: the first column turns into the headings. */
   transpose() {
     const { columns, rows } = this.table; if (rows.length > MAX_COLS) return false;

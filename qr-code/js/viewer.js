@@ -66,7 +66,11 @@ export class Viewer {
     } else {
       this.stage.hidden = true;
       this.empty.hidden = false;
-      this.empty.replaceChildren(el('div', { html: icon(this.error === 'empty' ? 'qr' : 'warn', 40) }),
+      // An empty code shows a faint example instead of a blank page
+      let ghost = null;
+      if (this.error === 'empty') try { ghost = ops.sceneToSVG(ops.buildScene({ ...spec, text: 'https://editor-free.com' }), { id: 'gh' }); } catch { /* encoder not ready yet */ }
+      this.empty.classList.toggle('has-ghost', !!ghost);
+      this.empty.replaceChildren(ghost ? el('div.qr-ghost', { html: ghost, 'aria-hidden': 'true' }) : el('div', { html: icon(this.error === 'empty' ? 'qr' : 'warn', 40) }),
         el('p', t(this.error === 'empty' ? 'Fill in the content on the left to create your code.' : this.error === 'too-long' ? 'This content is too long for a QR code. Shorten it or use a lower error correction level.' : 'The code could not be drawn.')));
     }
     if (this.mode === 'fit') this.fit(); else this.applyZoom();

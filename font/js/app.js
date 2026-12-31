@@ -8,6 +8,7 @@ import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
 import { registerExport, refresh as refreshExport, pdfPrintItems } from '../../shared/export.js';
 import { getTheme, setTheme, onThemeChange } from '../../shared/theme.js';
+import { unsaved } from '../../shared/unsaved.js';
 import { registerEntry } from '../../shared/entry.js';
 import { FontDoc, uid } from './doc.js';
 import { parseFont } from './otf/parse.js';
@@ -94,8 +95,22 @@ function renderTabs() {
   document.body.classList.toggle('multi-tab', state.docs.length > 1);
 }
 
+// A copy of unsaved work stays in this browser until it is saved or closed
+const keeper = unsaved('fontstudio', {
+  write: async d => (d.glyphs.length > 6000 ? null : buildSfnt(d, { project: !d.source })),
+  thumb: d => thumbOf(d), extra: d => ({ format: d.format }), delay: 4000,
+});
+async function openUnsaved(r) {
+  const d = await openFile(new File([r.bytes], r.name), { restore: true });
+  if (!d) return;
+  d.format = r.extra?.format || d.format; d.saved = {};
+  d.emitChange();
+  keeper.replaces(d, r.id);
+}
+
 function addDoc(doc) {
   state.docs.push(doc);
+  keeper.watch(doc);
   doc.addEventListener('change', e => { if (doc === state.active && !e.detail?.live) renderChrome(); if (!e.detail?.live) scheduleRecentThumb(doc); });
   doc.addEventListener('saved', () => renderChrome());
   activate(doc);
@@ -113,6 +128,7 @@ async function closeDoc(doc, { force = false } = {}) {
     if (!res) return false;
     if (res === 'save' && !(await save())) return false;
   }
+  keeper.close(doc);
   const i = state.docs.indexOf(doc);
   if (i < 0) return true;
   state.docs.splice(i, 1);
@@ -132,6 +148,23 @@ async function newFont(opts) {
   if (a) { viewer.openGlyph(a.id); setTool(res.tool); }
   return res.doc;
 }
+async function handwriting() {
+  const files = await tools.handwriting();
+  if (files === 'draw') return newFont({ brush: true });
+  return files?.length ? readSheets(files, null, true) : null;
+}
+/** Filled-in handwriting sheets among pictures. Returns false when there are none. */
+async function readSheets(files, into = null, wanted = false) {
+  const res = await tools.fromSheets(files, into);
+  if (!res) { if (wanted) toast(t('No handwriting sheet found in this picture. All four corner marks must be visible and the photo sharp.'), { kind: 'warn', timeout: 8000 }); return false; }
+  if (res === 'cancelled') return true;
+  if (!into) { addDoc(res); toast(t('Your handwriting is a font now. Try it under Preview, or open any letter to improve it.'), { kind: 'success', timeout: 6000 }); }
+  return true;
+}
+async function sheetInto() {
+  const files = await pick({ accept: 'image/*', multiple: true });
+  if (files.length) readSheets(files, state.active, true);
+}
 async function newFromTemplate(id) {
   const doc = await tools.fromTemplate(id);
   if (!doc) return null;
@@ -145,7 +178,7 @@ async function newFromTemplate(id) {
 const isDrawing = f => /^image\//.test(f.type) || /\.(svg|png|jpe?g|webp|gif|bmp|avif)$/i.test(f.name);
 const docFormat = m => (m.source ? (m.format === 'woff' || m.format === 'woff2' ? m.format : m.source.kind === 'glyf' ? 'ttf' : 'otf') : 'ttf');
 
-async function openFile(file, { handle = null, recentId = null, index = null } = {}) {
+async function openFile(file, { handle = null, recentId = null, index = null, restore = false } = {}) {
   let p = progress('Opening…');
   try {
     const bytes = new Uint8Array(await file.arrayBuffer());
@@ -168,7 +201,7 @@ async function openFile(file, { handle = null, recentId = null, index = null } =
     doc.fileHandle = collection ? null : handle;
     addDoc(doc);
     if (model.source.color && !own) toast(t('This is a colour font. You see and edit the single-colour outlines; the colour layers stay in the file.'), { timeout: 7000 });
-    recent.remember({ id: recentId || uid('r'), name: file.name, size: bytes.length, handle, bytes: handle || bytes.length > 12e6 ? null : bytes }).then(id => { doc.recentId = id; scheduleRecentThumb(doc, 300); });
+    if (!restore) recent.remember({ id: recentId || uid('r'), name: file.name, size: bytes.length, handle, bytes: handle || bytes.length > 12e6 ? null : bytes }).then(id => { doc.recentId = id; scheduleRecentThumb(doc, 300); });
     return doc;
   } catch (err) {
     console.info(file.name, err);
@@ -181,6 +214,8 @@ async function openFiles(files, handles = []) {
   const drawings = [];
   for (let i = 0; i < files.length; i++) { if (isDrawing(files[i])) drawings.push(files[i]); else await openFile(files[i], { handle: handles[i] || null }); }
   if (!drawings.length) return;
+  const photos = drawings.filter(f => !/svg/i.test(f.type || f.name));
+  if (photos.length === drawings.length && await readSheets(photos, state.active)) return;
   if (!state.active) { toast(t('Create or open a font first. Then you can turn drawings into letters.'), { kind: 'warn', timeout: 6000 }); return; }
   tools.importDrawing(drawings);
 }
@@ -433,6 +468,7 @@ function menus() {
   return [
     ['File', [
       { label: 'Create a font…', icon: 'filePlus', key: 'Mod+Alt+N', action: () => newFont() },
+      { label: 'Turn handwriting into a font…', icon: 'brush', action: () => handwriting() },
       { label: 'Start from a template…', icon: 'template', key: 'Mod+Shift+T', action: () => newFromTemplate() },
       '-',
       { label: 'Open…', icon: 'open', key: 'Mod+O', action: openDialog },
@@ -483,6 +519,7 @@ function menus() {
       { label: 'Draw the next letter', icon: 'nextLetter', key: 'N', action: () => actions.nextEmpty(), disabled: noDoc },
       '-',
       { label: 'Import a drawing (SVG, photo)…', icon: 'image', action: () => tools.importDrawing(), disabled: noDoc },
+      { label: 'Read a handwriting sheet…', icon: 'brush', action: sheetInto, disabled: noDoc },
       { label: 'Merge shapes', icon: 'union', action: () => (state.mode === 'edit' ? actions.combine('unite') : tools.mergeOverlaps(current())), disabled: () => noDoc() || !current().length },
       { label: 'Slant and scale…', icon: 'transform', action: () => (state.mode === 'edit' ? actions.transformShape() : tools.transformTool(sel() || allDrawn())), disabled: noDoc },
       { label: 'Correct path directions', icon: 'verified', action: () => actions.fixPaths(), disabled: notEdit },
@@ -713,19 +750,21 @@ const thumbTimers = new Map();
 function scheduleRecentThumb(d, delay = 2500) {
   if (!d.recentId) return;
   clearTimeout(thumbTimers.get(d.id));
-  thumbTimers.set(d.id, setTimeout(() => {
+  thumbTimers.set(d.id, setTimeout(() => { const url = thumbOf(d); if (url) recent.setThumb(d.recentId, url, d.glyphs.length); }, delay));
+}
+function thumbOf(d) {
     try {
       const has = s => [...s].every(c => { const g = d.byUnicode(c.codePointAt(0)); return g && !d.isEmpty(g); }), first = d.glyphs.find(g => g.unicodes[0] > 32 && !d.isEmpty(g));
       const text = ['Ag', 'Aa', 'A'].find(has) || (first && String.fromCodePoint(first.unicodes[0]));
-      if (!text) return;
+      if (!text) return null;
       const m = d.metrics, h = m.ascender - m.descender, w = d.layout(text).width, s = Math.min(200 / h, 180 / Math.max(1, w));
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200"><rect width="200" height="200" fill="#fff"/><path fill="#1c1c21" d="${ops.textPath(d, text, s * m.upm, (200 - w * s) / 2, 100 + (m.ascender + m.descender) / 2 * s)}"/></svg>`;
-      recent.setThumb(d.recentId, `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`, d.glyphs.length);
-    } catch { /* nothing to show */ }
-  }, delay));
+      return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+    } catch { return null; }
 }
 
 async function renderStart() {
+  const lost = await keeper.list();
   recentCache = await recent.list();
   if (state.active) return;
   const card = (ic, title, desc, fn, id) => el('button.start-card', { onclick: fn, dataset: { task: id } }, el('span.sc-icon', { html: icon(ic, 26) }), el('span.sc-text', el('strong', t(title)), el('span', t(desc))));
@@ -739,10 +778,11 @@ async function renderStart() {
       el('div', { html: icon('textT', 34) }), el('div.sd-title', t('Drop a font here to edit or convert it')), el('div.sd-sub', t('TTF, OTF, WOFF or WOFF2, or start your own')),
       el('div.row.center', el('button.btn.primary.lg', { onclick: () => newFont() }, t('Create a font')), el('button.btn.lg', { onclick: openDialog }, t('Open…'))),
       el('div.sd-keys', `${keyLabel('Mod+Alt+N')} · ${keyLabel('Mod+O')}`)),
+    keeper.section(lost, { t, title: 'Unsaved fonts from your last visit', open: openUnsaved, refresh: renderStart, icon: icon('textT', 32), close: icon('close', 12) }),
     el('div.start-grid',
       card('filePlus', 'Create your own font', 'Draw letters with pen, shapes or curves', () => newFont(), 'new'),
       card('template', 'Start from a template', '{n} finished designs to adjust and redraw', () => newFromTemplate(), 'template'),
-      card('brush', 'Turn handwriting into a font', 'Write with mouse, finger or pen, or trace a photo', () => newFont({ brush: true }), 'brush'),
+      card('brush', 'Turn handwriting into a font', 'Print a sheet, fill it in by hand and take a photo', () => handwriting(), 'brush'),
       card('nib', 'Edit a font', 'Change letters, spacing, kerning and names', openDialog, 'edit'),
       card('convert', 'Convert fonts', 'TTF, OTF, WOFF2 and WOFF, many at once', () => tools.batchConvert(), 'convert'),
       card('web', 'Web-font kit', 'WOFF2, stylesheet and demo page in a ZIP', needs(() => tools.webKit()), 'web'),
@@ -852,12 +892,12 @@ registerExport({
 
 // Start-page deep links: ?task=new, template, brush or convert
 {
-  const run = { new: () => newFont(), template: () => newFromTemplate(), brush: () => newFont({ brush: true }), convert: () => tools.batchConvert() }[new URLSearchParams(location.search).get('task')];
+  const run = { new: () => newFont(), template: () => newFromTemplate(), brush: () => handwriting(), convert: () => tools.batchConvert() }[new URLSearchParams(location.search).get('task')];
   run?.();
 }
 
 // Expose for debugging and tests
-window.fontStudio = { state, app, viewer, sidebar, inspector, actions, tools, ops, options, setOption, openFile, addDoc, save, saveAs, closeDoc, undo, redo, setTool, copy, paste, nativeBytes, activate };
+window.fontStudio = { keeper, readSheets, state, app, viewer, sidebar, inspector, actions, tools, ops, options, setOption, openFile, addDoc, save, saveAs, closeDoc, undo, redo, setTool, copy, paste, nativeBytes, activate };
 
 // The window itself never scrolls
 document.addEventListener('scroll', () => { for (const n of [document.documentElement, document.body]) if (n.scrollTop || n.scrollLeft) { n.scrollTop = 0; n.scrollLeft = 0; } }, true);

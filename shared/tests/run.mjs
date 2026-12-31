@@ -39,7 +39,7 @@ const SUITES = {
   midi: [`${node}/run.mjs $URL`],
   music: [`${node}/run.mjs $URL $OUT`, `${py}/verify.py $OUT`, `${node}/i18n.mjs $URL`],
   pdf: [`${node}/run.mjs $URL`],
-  photo: ['smoke', 't_core', 't_tools', 't_i18n', 't_mobile', 't_templates', 't_cutout'].map(t => `PHOTO_URL=$URL ${py}/${t}.py`),
+  photo: ['smoke', 't_core', 't_light', 't_tools', 't_i18n', 't_mobile', 't_templates', 't_cutout'].map(t => `PHOTO_URL=$URL ${py}/${t}.py`),
   presentation: [`${node}/run.mjs $URL`],
   'qr-code': [`${node}/run.mjs $URL $OUT`, `${py}/verify.py $OUT`, `${node}/i18n.mjs $URL`],
   resume: [`RS_URL=$URL ${py}/run_tests.py --chrome "$CHROMIUM"`],
@@ -49,7 +49,7 @@ const SUITES = {
   video: ['sh video/tests/fixtures.sh $OUT/fx', `${node}/run.mjs $URL $OUT $OUT/fx`, `${node}/i18n.mjs $URL de,fr,es,cs,pl "" $OUT/fx`],
   website: [`${py}/make-fixtures.py`, `${node}/run.mjs $URL $OUT`, `${py}/verify.py $OUT`, `${node}/i18n.mjs $URL`],
   // Not an editor: what all of them share, the generated pages and the entry pages
-  site: ['node shared/tests/site.mjs', 'node shared/tests/filetypes.mjs', 'node shared/tests/open-in.mjs $ORIGIN', 'node shared/tests/theme.mjs $ORIGIN', 'node shared/tests/anim.mjs $ORIGIN $OUT', 'python3 shared/tests/anim_verify.py $OUT', 'python3 _src/tests/make-fixtures.py $OUT/entries', 'node _src/tests/entries.mjs $OUT/entries', 'node _src/tests/home.mjs $OUT/entries'],
+  site: ['node shared/tests/site.mjs', 'node shared/tests/filetypes.mjs', 'node shared/tests/open-in.mjs $ORIGIN', 'node shared/tests/names.mjs $ORIGIN', 'PHONE=1 node shared/tests/names.mjs $ORIGIN', 'node shared/tests/unsaved.mjs $ORIGIN', 'node shared/tests/theme.mjs $ORIGIN', 'node shared/tests/drafts.mjs $ORIGIN', 'node shared/tests/anim.mjs $ORIGIN $OUT', 'python3 shared/tests/anim_verify.py $OUT', 'python3 _src/tests/make-fixtures.py $OUT/entries', 'node _src/tests/entries.mjs $OUT/entries', 'node _src/tests/home.mjs $OUT/entries'],
 };
 SUITES.site.push('node shared/tests/speed.mjs $OUT/speed');   // the published form, see _src/speed.mjs
 const LISTED = Object.keys(SUITES);

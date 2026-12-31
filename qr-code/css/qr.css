@@ -109,3 +109,15 @@
 .mobile .type-btn { padding: 10px 4px; font-size: 12.5px; }
 .mobile .pick { width: 46px; height: 42px; }
 .mobile .insp-scroll { overflow: visible; }
+
+/* Label sheets and the faint example of an empty code */
+.qr-ghost { width: 220px; margin: 0 auto 14px; opacity: .13 !important; }
+.qr-ghost svg { width: 100%; height: auto; display: block; }
+.sheet-dlg { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 20px; }
+.sheet-form { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.sheet-form textarea { width: 100%; box-sizing: border-box; font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.sheet-form [hidden], .sheet-form .row[hidden] { display: none; }
+.sheet-side { text-align: center; }
+.sheet-view svg { width: 100%; height: auto; display: block; border: 1px solid var(--border-soft); box-shadow: var(--page-shadow); }
+.mobile .sheet-dlg { grid-template-columns: 1fr; }
+.mobile .sheet-side { max-width: 240px; margin: 0 auto; }

@@ -13,7 +13,8 @@ No build step: plain ES modules.
 - **Artboard editor (WYSIWYG)**: select, hand, text, curved text, rectangle, ellipse, polygon, star, line, pen. Resize/rotate handles, Shift for proportions and 15° angles, Alt for copy/centre, smart snapping guides, grid and safe zone, double-click to edit text in place. Text is drawn as real font outlines (opentype.js), so the screen matches every export.
 - **Sidebar**: Layers (drag to reorder or into groups, lock, hide, rename), 850+ icons with search (37 geometric shapes + Phosphor), 16 templates (wordmark, monogram, emblem, stacked, horizontal).
 - **Inspector**: fill none/solid/linear/radial, stroke colour/width/line ends/dashes, corner radius, opacity, align & distribute, typography (20 OFL fonts, weight, letter spacing, line height, curve radius and side).
-- **Start screen tasks**: New from template, Edit existing SVG, Monogram Maker, Curved Text Emblem, Export transparent PNG, Favicon & app icon pack, Brand colour variants, Mockups.
+- **Start screen tasks**: New from template, Edit existing SVG, Monogram Maker, Curved Text Emblem, Picture to shapes, Favicon & app icon pack, Brand colour variants, Mockups.
+- **Shapes**: combine (unite, subtract, intersect, exclude), split, turn strokes into shapes, edit points, trace a picture into coloured shapes, change a colour everywhere or apply one of 12 palettes.
 - **Exports**: clean SVG (text outlined by default), PNG/JPG/WebP at any size with padding and transparency, multi-size `favicon.ico` + PNG icons + manifest + HTML snippet, colour/black/white variants, a full brand-kit ZIP (fflate).
 - **Mockups**: the logo on 8 product scenes (business cards, T-shirt, shop sign, office wall, mug, tote bag, shipping box, notebook) with changeable product colours, size, position (drag) and one-colour versions chosen automatically; JPG/PNG at 2000 × 1500 px or all as ZIP.
 - **Native format**: a normal SVG that also carries the editable document in `<metadata>`, so it opens anywhere and reopens fully editable here.
@@ -21,7 +22,7 @@ No build step: plain ES modules.
 
 ## Files
 
-`js/doc.js` document model (all geometry in 0–1 fractions of the artboard, every edit via `doc.change(label, fn)`), `render.js` the single SVG renderer, `viewer.js` artboard and tools, `sidebar.js`, `inspector.js`, `tools.js` dialogs, `ops.js` import/export, `mockup.js` mockup scenes (light × product colour, computed per pixel), `text.js` font layout, `templates.js`, `symbols.js`. Shared shell: `ui.js`, `store.js`, `i18n.js`, `icons.js`, `recent.js`, `css/app.css`. Vendored: opentype.js 1.3.4, fflate, Phosphor Icons (MIT), fonts under the SIL OFL.
+`js/doc.js` document model (all geometry in 0–1 fractions of the artboard, every edit via `doc.change(label, fn)`), `render.js` the single SVG renderer, `viewer.js` artboard and tools, `sidebar.js`, `inspector.js`, `tools.js` dialogs, `ops.js` import/export, `mockup.js` mockup scenes (light × product colour, computed per pixel), `text.js` font layout, `templates.js`, `symbols.js`, `shapes.js` boolean operations and path points (Paper.js), `nodes.js` point editing on the artboard, `vectorize.js` picture to shapes (tracing in `/shared/trace.js`), `recolor.js` palettes. Shared shell: `ui.js`, `store.js`, `i18n.js`, `icons.js`, `recent.js`, `css/app.css`. Vendored: opentype.js 1.3.4, fflate, Phosphor Icons (MIT), fonts under the SIL OFL.
 
 ## Mockup scenes
 

@@ -23,7 +23,8 @@ Plain ES modules, no build step. A meme is 1000 units wide whatever its size in 
 
 Every drawing was made for Meme Studio. Don't add well-known meme photos: their rights belong to others.
 Fonts: Anton, Inter, Bangers, Comic Neue, Press Start 2P, Libre Caslon Text (OFL), Permanent Marker, Special Elite
-(Apache 2.0); licences in `vendor/fonts/`. Comic Neue and Permanent Marker lack some Czech and Polish letters.
+(Apache 2.0); licences in `vendor/fonts/`. `tests/extend_fonts.py` builds the Central European
+letters that Comic Neue and Permanent Marker lack.
 
 ## Test
 ```

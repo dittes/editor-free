@@ -149,3 +149,4 @@ details.insp-sec summary:hover h3 { color: var(--text); }
 .mobile .kinds { grid-template-columns: repeat(8, 1fr); }
 .mobile .dt-info { width: 100%; }
 @media (hover: none) { .add-title { opacity: 1; } }
+.y-item > span:first-child { flex: 1; }

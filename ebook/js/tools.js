@@ -22,7 +22,7 @@ import { printDoc } from '../../shared/export.js';
 let app = null;
 export function initTools(a) { app = a; }
 
-export const stem = name => String(name || 'book').replace(/\.(epub|docx|md|markdown|html?|txt)$/i, '') || 'book';
+export const stem = name => String(name || 'book').replace(/\.(epub|docx|odt|ott|md|markdown|html?|txt)$/i, '') || 'book';
 export const safeName = s => String(s || '').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 100) || 'book';
 const langSelect = value => selectEl([...new Set([value, ...BOOK_LANGS])].map(c => [c, langName(c)]), value);
 const options = (name, list, value, onPick) => el('div.choice-list', ...list.map(([v, title, desc, ic]) => {
@@ -52,10 +52,10 @@ export function createNew({ template = 'novel', title = '', author = '', languag
 
 // ─── Manuscripts ─────────────────────────────────────────────────────────────
 
-export const MANUSCRIPTS = /\.(docx|md|markdown|html?|xhtml|txt)$/i;
+export const MANUSCRIPTS = /\.(docx|odt|ott|md|markdown|html?|xhtml|txt)$/i;
 
 export async function importTool(files) {
-  files = files?.length ? files : await pickFiles({ accept: '.docx,.md,.markdown,.html,.htm,.txt', multiple: true });
+  files = files?.length ? files : await pickFiles({ accept: '.docx,.odt,.ott,.md,.markdown,.html,.htm,.txt', multiple: true });
   if (!files.length) return null;
   const p = progress('Reading the manuscript…');
   const parts = [];
@@ -65,7 +65,7 @@ export async function importTool(files) {
       if (/\.doc$/i.test(f.name)) { toast(t('Old .doc files cannot be read. Save the document as .docx in Word first.'), { kind: 'warn', timeout: 7000 }); continue; }
       const bytes = new Uint8Array(await f.arrayBuffer());
       const text = () => { try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch { return new TextDecoder('windows-1252').decode(bytes); } };
-      try { parts.push({ file: f, ...(/\.docx$/i.test(f.name) ? await readDocx(bytes) : /\.x?html?$/i.test(f.name) ? readHtml(text()) : /\.(md|markdown)$/i.test(f.name) ? await readMarkdown(text()) : readText(text())) }); } catch (err) { console.warn(err); toast(t('"{name}" could not be read.', { name: f.name }), { kind: 'error', timeout: 6000 }); }
+      try { parts.push({ file: f, ...(/\.(docx|odt|ott)$/i.test(f.name) ? await readDocx(bytes) : /\.x?html?$/i.test(f.name) ? readHtml(text()) : /\.(md|markdown)$/i.test(f.name) ? await readMarkdown(text()) : readText(text())) }); } catch (err) { console.warn(err); toast(t('"{name}" could not be read.', { name: f.name }), { kind: 'error', timeout: 6000 }); }
     }
   } finally { p.done(); }
   if (!parts.length) return null;
@@ -202,6 +202,7 @@ export const fileBase = doc => safeName(stem(doc.name));
 const FORMATS = [
   ['epub', 'EPUB', 'For all e-readers, phones and book shops, including Kindle (KDP and Send to Kindle)', 'bookOpen'],
   ['pdf', 'PDF or print', 'Pages in book format, made with the print dialog of your browser', 'print'],
+  ['docx', 'Word document (DOCX)', 'To print, to share or for editors and proofreaders', 'fileText'],
   ['html', 'One web page (HTML)', 'The whole book in a single file that opens in every browser', 'globe'],
   ['md', 'Markdown', 'Plain text with simple markup; with pictures as a ZIP', 'code'],
   ['txt', 'Plain text', 'Only the words', 'fileText'],
@@ -212,6 +213,7 @@ const FORMATS = [
 export async function buildExport(format) {
   const doc = state.active;
   app.viewer.flush();
+  if (format === 'docx') { const f = await (await import('./docx.js')).docxFile(doc, fileBase(doc), prefs('print') || {}); return { bytes: f.data, name: f.name }; }
   return { bytes: enc(format === 'html' ? await toHtml(doc) : toText(doc)), name: `${fileBase(doc)}.${format}` };
 }
 
@@ -226,6 +228,7 @@ export async function exportAs(format) {
     const base = fileBase(doc);
     let out;
     if (format === 'epub') out = { data: await buildEpub(doc), name: `${base}.epub`, mime: 'application/epub+zip' };
+    if (format === 'docx') out = await (await import('./docx.js')).docxFile(doc, base, prefs('print') || {});
     if (format === 'html') out = { data: enc(await toHtml(doc)), name: `${base}.html`, mime: 'text/html' };
     if (format === 'md') out = await markdownFile(doc, base);
     if (format === 'txt') out = { data: enc(toText(doc)), name: `${base}.txt`, mime: 'text/plain' };

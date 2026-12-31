@@ -11,6 +11,39 @@ import json, re
 LANGS = ["de", "fr", "es", "cs", "pl"]
 SAME = []
 S = r"""
+Price|Preis|Prix|Precio|Cena|Cena
+Columns and lines|Säulen und Linien|Colonnes et lignes|Columnas y líneas|Sloupce a čáry|Kolumny i linie
+Radar|Netz|Radar|Radar|Paprskový|Radar
+A radar needs between 3 and 24 corners.|Ein Netzdiagramm braucht 3 bis 24 Ecken.|Un radar a besoin de 3 à 24 sommets.|Un radar necesita entre 3 y 24 vértices.|Paprskový graf potřebuje 3 až 24 vrcholů.|Radar wymaga od 3 do 24 wierzchołków.
+Target|Ziel|Objectif|Objetivo|Cíl|Cel
+Target line at|Ziellinie bei|Ligne d’objectif à|Línea de objetivo en|Cílová čára na|Linia celu na
+Name of the line|Name der Linie|Nom de la ligne|Nombre de la línea|Název čáry|Nazwa linii
+Shapes or corners|Formen oder Ecken|Formes ou sommets|Formas o vértices|Tvary nebo vrcholy|Kształty lub wierzchołki
+One shape for each|Eine Form für jede|Une forme pour chaque|Una forma para cada|Jeden tvar pro každé|Jeden kształt dla każdej
+Second axis for the lines|Zweite Achse für die Linien|Second axe pour les lignes|Segundo eje para las líneas|Druhá osa pro čáry|Druga oś dla linii
+Drawn as a line. Click for columns.|Als Linie gezeichnet. Klick für Säulen.|Tracé en ligne. Cliquez pour des colonnes.|Dibujado como línea. Clic para columnas.|Kresleno čárou. Kliknutím sloupce.|Rysowane linią. Kliknij, aby zmienić na kolumny.
+Drawn as columns. Click for a line.|Als Säulen gezeichnet. Klick für eine Linie.|Tracé en colonnes. Cliquez pour une ligne.|Dibujado como columnas. Clic para una línea.|Kresleno sloupci. Kliknutím čára.|Rysowane kolumnami. Kliknij, aby zmienić na linię.
+Line|Linie|Ligne|Línea|Čára|Linia
+"{a}" and "{b}" are measured differently, so columns and a line each get their own axis.|„{a}“ und „{b}“ werden unterschiedlich gemessen, deshalb haben Säulen und Linie je eine eigene Achse.|« {a} » et « {b} » n’ont pas la même mesure : colonnes et ligne ont chacune leur axe.|«{a}» y «{b}» se miden de forma distinta, así que las columnas y la línea tienen su propio eje.|„{a}“ a „{b}“ se měří jinak, proto mají sloupce a čára vlastní osu.|„{a}” i „{b}” mają różne miary, więc kolumny i linia mają osobne osie.
+Profiles: {x}|Profile: {x}|Profils : {x}|Perfiles: {x}|Profily: {x}|Profile: {x}
+A few entries with several values each: every shape is one profile.|Wenige Einträge mit mehreren Werten: Jede Form ist ein Profil.|Peu d’entrées avec plusieurs valeurs : chaque forme est un profil.|Pocas entradas con varios valores: cada forma es un perfil.|Několik položek s více hodnotami: každý tvar je jeden profil.|Kilka pozycji z wieloma wartościami: każdy kształt to jeden profil.
+{x} compared|{x} im Vergleich|{x} : comparaison|{x}: comparación|{x}: srovnání|{x}: porównanie
+Every column is rated on the same points, so the shapes show strengths and weaknesses.|Jede Spalte wird nach denselben Punkten bewertet, so zeigen die Formen Stärken und Schwächen.|Chaque colonne est notée sur les mêmes critères : les formes montrent forces et faiblesses.|Cada columna se valora con los mismos criterios: las formas muestran puntos fuertes y débiles.|Každý sloupec je hodnocen podle stejných kritérií, tvary tak ukazují silné a slabé stránky.|Każda kolumna jest oceniana według tych samych kryteriów, a kształty pokazują mocne i słabe strony.
+Rain and temperature|Regen und Temperatur|Pluie et température|Lluvia y temperatura|Déšť a teplota|Deszcz i temperatura
+Rain|Regen|Pluie|Lluvia|Déšť|Deszcz
+Temperature|Temperatur|Température|Temperatura|Teplota|Temperatura
+Two phones compared|Zwei Handys im Vergleich|Deux téléphones comparés|Dos teléfonos comparados|Srovnání dvou telefonů|Porównanie dwóch telefonów
+Feature|Merkmal|Critère|Aspecto|Vlastnost|Cecha
+Model A|Modell A|Modèle A|Modelo A|Model A|Model A
+Model B|Modell B|Modèle B|Modelo B|Model B|Model B
+Camera|Kamera|Appareil photo|Cámara|Fotoaparát|Aparat
+Battery|Akku|Batterie|Batería|Baterie|Bateria
+Screen|Bildschirm|Écran|Pantalla|Displej|Ekran
+Speed|Tempo|Vitesse|Velocidad|Rychlost|Szybkość
+Repair|Reparatur|Réparation|Reparación|Opravitelnost|Naprawa
+Discard all|Alle verwerfen|Tout supprimer|Descartar todo|Zahodit vše|Odrzuć wszystko
+Unsaved charts from your last visit|Nicht gespeicherte Diagramme vom letzten Besuch|Graphiques non enregistrés de votre dernière visite|Gráficos sin guardar de tu última visita|Neuložené grafy z minulé návštěvy|Niezapisane wykresy z ostatniej wizyty
+"{name}" could not be opened. The file may be damaged.|"{name}" konnte nicht geöffnet werden. Die Datei ist vielleicht beschädigt.|Impossible d’ouvrir « {name} ». Le fichier est peut-être endommagé.|No se pudo abrir "{name}". Puede que el archivo esté dañado.|Soubor „{name}“ se nepodařilo otevřít. Možná je poškozený.|Nie udało się otworzyć „{name}”. Plik może być uszkodzony.
 Privacy|Datenschutz|Confidentialité|Privacidad|Ochrana soukromí|Prywatność
 Imprint|Impressum|Mentions légales|Aviso legal|Tiráž|Nota prawna
 Space|Leertaste|Espace|Espacio|Mezerník|Spacja

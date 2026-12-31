@@ -12,13 +12,15 @@ import { MOTIONS } from './render.js';
 import { BACKDROPS } from './backdrops.js';
 import { LOOK_OPTIONS, ANIMS, DESIGN_ANIM } from './titles.js';
 import { TRANSITIONS } from './transitions.js';
+import { LOOKS, NO_FX, applyEffects } from './effects.js';
 
-const TOOL_NAMES = { select: 'Select', razor: 'Razor', crop: 'Crop', text: 'Add text' };
+const TOOL_NAMES = { select: 'Select', razor: 'Razor', crop: 'Crop', text: 'Add text', pick: 'Pick a colour' };
 const TOOL_HELP = {
   select: 'Click a clip on the timeline or on the video to select it. Drag clips to move them, drag their edges to trim. On the video, drag to move, use the corners to scale and the round handle to rotate.',
   razor: 'Click a clip on the timeline to cut it in two at that point. Press S to cut at the playhead.',
   crop: 'Select a video or image clip, then drag the edges of its box on the video to crop it.',
   text: 'Click on the video where the text should go, then type.',
+  pick: 'Click the colour in the video that should become transparent.',
 };
 
 const FONT_OPTIONS = [['sans', 'Sans serif'], ['serif', 'Serif'], ['mono', 'Monospace'], ['impact', 'Impact'], ['rounded', 'Rounded'], ['hand', 'Handwriting']];
@@ -78,7 +80,7 @@ export class Inspector {
     if (c.kind === 'video' || c.kind === 'audio') secs.push(this.speedSection(c));
     if (c.kind === 'video' || c.kind === 'audio') secs.push(this.audioSection(c));
     if (isPicture(c)) secs.push(this.transitionSection(c));
-    if (c.kind === 'video' || c.kind === 'image') secs.push(this.transformSection(c), this.cropSection(c), this.colorSection(c));
+    if (c.kind === 'video' || c.kind === 'image') secs.push(this.looksSection(c), this.colorSection(c), this.keySection(c), this.transformSection(c), this.cropSection(c));
     if (c.kind === 'text') secs.push(this.textPosSection(c));
     if (c.kind !== 'audio' && c.kind !== 'video') secs.push(this.fadeSection(c));
     secs.push(this.actionsSection(c));
@@ -142,7 +144,8 @@ export class Inspector {
     }, v => `${Math.round(Math.pow(2, v) * 100) / 100}×`);
     const chips = el('div.chips', ...SPEEDS.map(s => el('button.chip', { 'aria-pressed': String(Math.abs(c.speed - s) < 1e-3), onclick: () => this.change('Change speed', () => doc.setSpeed(c, s)) }, `${s}×`)));
     void val;
-    return this.sec('Speed', sl, chips, el('p.insp-note', t('Faster or slower clips change length; the clips after them move along. The sound changes pitch with the speed.')));
+    return this.sec('Speed', sl, chips, c.speed !== 1 && doc.source(c.sourceId)?.hasAudio ? checkboxEl('Keep the pitch of voices', !!c.keepPitch, v => this.change('Keep the pitch', () => { c.keepPitch = v; })) : null,
+      el('p.insp-note', t('Faster or slower clips change length; the clips after them move along.')));
   }
 
   audioSection(c) {
@@ -154,6 +157,7 @@ export class Inspector {
       checkboxEl('Mute this clip', c.muted, v => this.change(v ? 'Mute clip' : 'Unmute clip', () => { c.muted = v; })),
       this.prop('Fade in', slider(0, Math.min(10, clipDur(c) / 2), 0.1, c.fadeIn, this.live('Fade in', v => { c.fadeIn = v; }), v => `${v.toFixed(1)} s`)),
       this.prop('Fade out', slider(0, Math.min(10, clipDur(c) / 2), 0.1, c.fadeOut, this.live('Fade out', v => { c.fadeOut = v; }), v => `${v.toFixed(1)} s`)),
+      el('button.btn.sm', { onclick: () => this.actions.removeNoise(c), 'data-tip': 'Takes hiss, hum and fans out of speech', dataset: { act: 'denoise' } }, el('span', { html: icon('wand', 14) }), t('Remove background noise…')),
       c.kind === 'video' ? el('button.btn.sm', { onclick: () => this.actions.detachAudio(c), 'data-tip': 'Put the sound on its own audio track' }, el('span', { html: icon('detach', 14) }), t('Detach audio')) : null,
       c.kind === 'video' ? el('p.insp-note', t('Video fades also fade the picture to the background colour.')) : null);
   }
@@ -219,14 +223,53 @@ export class Inspector {
   colorSection(c) {
     const col = c.color;
     const isDefault = Object.entries(DEFAULT_COLOR).every(([k, v]) => col[k] === v);
+    const fx = { ...NO_FX, ...c.fx }, set = (k, v) => { c.fx = { ...NO_FX, ...c.fx, [k]: v }; };
+    const all = isDefault && !fx.warmth && !fx.vignette;
     return this.sec('Colour',
       this.prop('Brightness', slider(0.2, 2, 0.01, col.brightness, this.live('Brightness', v => { col.brightness = v; }), v => `${Math.round(v * 100)} %`)),
       this.prop('Contrast', slider(0.2, 2, 0.01, col.contrast, this.live('Contrast', v => { col.contrast = v; }), v => `${Math.round(v * 100)} %`)),
       this.prop('Saturation', slider(0, 2, 0.01, col.saturation, this.live('Saturation', v => { col.saturation = v; }), v => `${Math.round(v * 100)} %`)),
-      el('div.row.wrap',
-        el('button.btn.sm', { onclick: () => this.change('Black and white', () => { col.saturation = 0; }) }, t('Black and white')),
-        el('button.btn.sm', { onclick: () => this.change('Vivid', () => { Object.assign(col, { saturation: 1.35, contrast: 1.1, brightness: 1.03 }); }) }, t('Vivid')),
-        !isDefault ? el('button.btn.sm', { onclick: () => this.change('Reset colour', () => Object.assign(col, DEFAULT_COLOR)) }, t('Reset')) : null));
+      this.prop('Warmth', slider(-1, 1, 0.01, fx.warmth, this.live('Warmth', v => set('warmth', v)), v => `${v > 0 ? '+' : ''}${Math.round(v * 100)}`)),
+      this.prop('Dark edges', slider(0, 1, 0.01, fx.vignette, this.live('Dark edges', v => set('vignette', v)), v => `${Math.round(v * 100)} %`)),
+      all ? null : el('div.row.wrap', el('button.btn.sm', { onclick: () => this.change('Reset colour', () => { Object.assign(col, DEFAULT_COLOR); if (c.fx) Object.assign(c.fx, { warmth: 0, vignette: 0 }); }) }, t('Reset'))));
+  }
+
+  /** Small pictures of the clip itself in every look. */
+  looksSection(c) {
+    const fx = { ...NO_FX, ...c.fx };
+    const tiles = LOOKS.map(l => {
+      const cv = el('canvas', { width: 112, height: 70 });
+      return el('button.look', { 'aria-pressed': String(fx.look === l.id), dataset: { look: l.id }, onclick: () => this.change('Look', () => { c.fx = { ...NO_FX, ...c.fx, look: l.id }; }) }, cv, el('span', t(l.label)));
+    });
+    const thumb = this.doc.source(c.sourceId)?.thumbs?.at(0);
+    if (thumb) {
+      const img = new Image();
+      img.onload = () => {
+        const s = Math.max(112 / img.width, 70 / img.height), sw = 112 / s, sh = 70 / s;
+        tiles.forEach((n, i) => {
+          const done = applyEffects(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, 112, 70, { fx: { ...NO_FX, look: LOOKS[i].id } });
+          const g = n.firstChild.getContext('2d');
+          if (done) g.drawImage(done, 0, 0, 112, 70); else g.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, 0, 0, 112, 70);
+        });
+      };
+      img.src = thumb.url;
+    }
+    return this.sec('Look', el('div.looks', ...tiles),
+      fx.look ? this.prop('Strength', slider(0, 1, 0.01, fx.amount, this.live('Look strength', v => { c.fx = { ...NO_FX, ...c.fx, amount: v }; }), v => `${Math.round(v * 100)} %`)) : null,
+      this.doc.clips.some(o => o !== c && (o.kind === 'video' || o.kind === 'image')) && (fx.look || c.fx?.warmth || c.fx?.vignette) ? el('button.btn.sm', { onclick: () => this.actions.lookEverywhere(c) }, t('Use for all clips')) : null);
+  }
+
+  keySection(c) {
+    const k = c.key;
+    return this.sec('Green screen',
+      checkboxEl('Make one colour transparent', !!k, v => this.actions.setKey(c, v)),
+      ...(k ? [
+        this.prop('Colour', el('div.row', colorRow(k.color, v => this.change('Transparent colour', () => { k.color = v || '#00b140'; }), { palette: ['#00b140', '#0047bb'] }))),
+        el('button.btn.sm', { 'aria-pressed': String(state.tool === 'pick'), dataset: { act: 'pick' }, onclick: () => this.actions.chooseTool(state.tool === 'pick' ? 'select' : 'pick') }, el('span', { html: icon('adjust', 14) }), t('Pick it in the video')),
+        this.prop('Range', slider(0, 1, 0.01, k.range, this.live('Range', v => { k.range = v; }), v => `${Math.round(v * 100)} %`)),
+        this.prop('Soft edges', slider(0, 1, 0.01, k.soft, this.live('Soft edges', v => { k.soft = v; }), v => `${Math.round(v * 100)} %`)),
+        el('button.btn.sm', { dataset: { act: 'behind' }, onclick: () => this.actions.chooseBehind(c) }, el('span', { html: icon('image', 14) }), t('Put a picture or video behind it…')),
+      ] : [el('p.insp-note', t('For a person in front of a green or blue cloth: the cloth disappears and shows what lies on the track below.'))]));
   }
 
   textSection(c) {

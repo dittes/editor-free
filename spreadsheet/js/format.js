@@ -3,6 +3,7 @@
 // "yyyy-mm-dd", "[Red]-0.0", sections separated by ";" and so on.
 
 import { FErr, fromSerial, numToText, setFormatter } from './formula.js';
+import { LOC, localDigits, localBool, localError } from './locale.js';
 
 const LOCALE = document?.documentElement?.lang || 'en';
 const monthNames = (style) => Array.from({ length: 12 }, (_, i) => new Intl.DateTimeFormat(LOCALE, { month: style, timeZone: 'UTC' }).format(Date.UTC(2021, i, 1)));
@@ -27,6 +28,7 @@ export const FORMATS = [
   ['0.00E+00', 'Scientific'],
   ['yyyy-mm-dd', 'Date (ISO)'],
   ['dd.mm.yyyy', 'Date (day.month.year)'],
+  ['dd/mm/yyyy', 'Date (day/month/year)'],
   ['m/d/yyyy', 'Date (US)'],
   ['mmmm d, yyyy', 'Long date'],
   ['hh:mm', 'Time'],
@@ -125,7 +127,7 @@ function renderNumber(n, pattern) {
     const dec = (em[1].split('.')[1] || '').replace(/[^0#?]/g, '').length;
     let [mant, exp] = n.toExponential(dec).split('e');
     exp = +exp;
-    return `${mant}E${exp < 0 ? '-' : em[2] === '+' ? '+' : ''}${String(Math.abs(exp)).padStart(em[3].length, '0')}`;
+    return `${localDigits(mant)}E${exp < 0 ? '-' : em[2] === '+' ? '+' : ''}${String(Math.abs(exp)).padStart(em[3].length, '0')}`;
   }
   let p = pattern.replace(/%/g, '');
   // Trailing commas scale by 1000
@@ -140,7 +142,7 @@ function renderNumber(n, pattern) {
   if (int === '0' && minInt === 0) int = '';
   int = int.padStart(minInt, '0');
   if (grouped) int = groupThousands(int);
-  return int + (frac || fp.includes('.') && decMin ? `.${frac}` : (pattern.includes('.') && decMax && frac ? `.${frac}` : ''));
+  return localDigits(int + (frac || fp.includes('.') && decMin ? `.${frac}` : (pattern.includes('.') && decMax && frac ? `.${frac}` : '')));
 }
 
 function renderDate(sec, v) {
@@ -149,7 +151,7 @@ function renderDate(sec, v) {
   let out = '';
   for (const p of sec.parts) {
     if (p.t === 'lit') { out += p.v; continue; }
-    if (p.t === 'frac') { const f = (v * 86400) % 1; out += f.toFixed(p.v).slice(1); continue; }
+    if (p.t === 'frac') { const f = (v * 86400) % 1; out += localDigits(f.toFixed(p.v).slice(1)); continue; }
     if (p.t === 'elapsed') {
       const total = v * 86400;
       out += p.v[0] === 'h' ? String(Math.floor(total / 3600)).padStart(p.v.length, '0') : p.v[0] === 'm' ? String(Math.floor(total / 60)).padStart(p.v.length, '0') : String(Math.floor(total)).padStart(p.v.length, '0');
@@ -192,9 +194,11 @@ function general(v) {
 /** Formats a value; returns {text, color}. Color comes from [Red]-style codes. */
 export function render(v, fmt) {
   if (v === null || v === undefined) return { text: '' };
-  if (v instanceof FErr) return { text: v.code };
-  if (typeof v === 'boolean') return { text: v ? 'TRUE' : 'FALSE' };
-  if (!fmt || fmt === 'General') return { text: typeof v === 'number' ? general(v) : String(v) };
+  if (v instanceof FErr) return { text: localError(v.code) };
+  if (typeof v === 'boolean') return { text: localBool(v) };
+  if (!fmt || fmt === 'General') return { text: typeof v === 'number' ? localDigits(general(v)) : String(v) };
+  // Excel's own "short date" follows the country of the reader
+  if (fmt === 'm/d/yy') fmt = LOC.short;
   const secs = compile(fmt);
   if (typeof v === 'string') {
     const sec = pickSection(secs, v);
@@ -204,7 +208,7 @@ export function render(v, fmt) {
   if (!Number.isFinite(v)) return { text: '#NUM!' };
   const picked = pickSection(secs, v);
   const sec = picked.sec;
-  if (sec.text && !sec.parts.some(p => p.t === 'num')) return { text: numToText(v), color: sec.color };
+  if (sec.text && !sec.parts.some(p => p.t === 'num')) return { text: localDigits(numToText(v)), color: sec.color };
   if (sec.date) {
     if (v < 0) return { text: '#'.repeat(8) };
     return { text: renderDate(sec, v), color: sec.color };
@@ -215,7 +219,7 @@ export function render(v, fmt) {
   let out = '';
   if (!numParts.length) return { text: sec.parts.map(p => (p.t === 'lit' ? p.v : '')).join(''), color: sec.color };
   const rendered = renderNumber(n, numParts[0].v);
-  const neg = n < 0 && !picked.abs && Number(rendered.replace(/[^\d.E+-]/g, '')) !== 0;
+  const neg = n < 0 && !picked.abs && /[1-9]/.test(rendered.split('E')[0]);
   let placed = false;
   for (const p of sec.parts) {
     if (p.t === 'lit') out += p.v;

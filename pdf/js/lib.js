@@ -28,6 +28,7 @@ export async function openPdfjs(bytes, password) {
     data: bytes.slice(0),
     password,
     isEvalSupported: false,
+    fontExtraProperties: true,   // letters and widths, for editing text in its own font (faces.js)
     cMapUrl: `${V}/pdfjs/cmaps/`,
     cMapPacked: true,
     standardFontDataUrl: `${V}/pdfjs/standard_fonts/`,

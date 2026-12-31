@@ -48,6 +48,20 @@ async function check(lang) {
   await shot('design');
   await page.evaluate(() => { const I = invoiceStudio; I.actions.goTo({ sec: 'einv' }); }); await wait(150); await page.click('[data-eformat="pdf"]'); await wait(80); await page.click('[data-eformat="xrechnung"]'); await wait(150); await shot('einvoice');
   await page.evaluate(() => { void invoiceStudio.actions.editNumbers(); }); await wait(300); await page.fill('[data-next="quote"]', 'x'); await page.evaluate(() => invoiceStudio.contacts.setNext('credit', 'K1')); await shot('numbers'); await page.fill('[data-next="quote"]', '1'); await page.evaluate(() => { localStorage['invoicestudio.numbers'] = JSON.stringify([{ key: 'invoice|Z9', id: 'other' }]); const n = document.querySelector('[data-next="invoice"]'); n.value = 'Z9'; n.dispatchEvent(new Event('input')); }); await page.evaluate(() => document.querySelector('.num-dialog .primary').click()); await wait(300);
+  // Overview with every status, its menus, the payment dialog and a reminder
+  await page.evaluate(async () => {
+    const I = invoiceStudio, day = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+    const put = (kind, number, due, more = {}) => { const d = I.sampleData(kind); d.docId = `e${number}xxx`; Object.assign(d.meta, { number, due, valid: due, date: day(-500), ...more }); I.ledger.record(new I.InvoiceDoc(d)); return I.ledger.entry(d.docId); };
+    put('invoice', 'E1', day(9)); const e = put('invoice', 'E2', day(-9)); put('invoice', 'E3', day(-1)); put('invoice', 'E5', day(-1), { date: day(0) }); I.ledger.pay('eE3xxx', day(0), 100); put('quote', 'E4', day(5)); put('credit', 'E6', '', { refNo: 'E5' }); I.ledger.pay('eE1xxx', day(0), 1e9); I.ledger.update('eE2xxx', x => { x.reminders.push({ id: 'r', date: day(-2), level: 1 }); });
+    I.actions.goTo({ sec: 'doc' }); void I.openOverview(); await new Promise(r => setTimeout(r, 300)); void e;
+  });
+  await page.locator('.ov-tools .segmented button').last().click(); await shot('overview');
+  for (const n of ['E1', 'E2', 'E4']) { await page.locator(`.ov-row[data-id="e${n}xxx"]`).locator('.ov-act .icon-btn').click(); await wait(100); await page.locator('.dlg-title').first().click(); await wait(80); }
+  await page.locator('.ov-pay').first().click(); await wait(150); await shot('payment'); await page.locator('.pay-dialog .btn').first().click(); await wait(200);
+  await page.locator('.ov-row[data-id="eE4xxx"]').locator('.ov-act .icon-btn').click(); await page.locator('.menu-item').last().click(); await wait(100);
+  await page.locator('.ov-tools input[type=search]').fill('zzz'); await wait(80); await page.evaluate(() => { localStorage['invoicestudio.ledger'] = '[]'; }); await page.locator('.ov-tools .segmented button').first().click(); await wait(80); await page.locator('.ov-dialog .dlg-x').click(); await wait(200);
+  await page.evaluate(async () => { const I = invoiceStudio; I.create({ sample: true }); I.remindActive(); await new Promise(r => setTimeout(r, 200)); I.actions.goTo({ sec: 'doc' }); I.actions.setLevel(3); I.actions.addFee(); await new Promise(r => setTimeout(r, 200)); I.state.active.change('Edit text', d => { d.meta.refNo = ''; d.meta.due = ''; d.pay.iban = ''; }); await new Promise(r => setTimeout(r, 300)); I.state.active.change('Edit text', d => { d.pay.iban = 'DE00'; }); await new Promise(r => setTimeout(r, 300)); }); await shot('reminder');
+  await page.evaluate(() => { const s = invoiceStudio; s.state.active.dirty = false; void s.closeDoc(s.state.active, { force: true }); }); await wait(200);
   for (const n of [1, 2, 0]) { await page.locator('#rail button').nth(n).click(); await wait(120); await shot(`side-${n}`); }
   for (const f of ['zugferd', 'xrechnung', 'pdf']) { await page.evaluate(x => { void invoiceStudio.exportAs(x); }, f); await wait(900); await shot(`export-${f}`); await esc(); }
   // A foreign invoice with everything this app says about differences

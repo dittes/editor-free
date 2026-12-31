@@ -4,6 +4,7 @@
 //   python3 -m http.server 8130 &          (in the editor-free folder)
 //   node tests/run.mjs [http://localhost:8130/pdf/]
 //
+// ONLY='replace|forms' runs just the steps whose names match.
 // Set CHROME=/path/to/chrome and PLAYWRIGHT=/path/to/playwright-core/index.mjs if needed.
 //
 // Text with letters outside Western European encoding (ł, ř, Cyrillic, Greek) is
@@ -27,6 +28,7 @@ const TEXT2 = 'Съешь же ещё этих мягких французски
 
 let failed = 0;
 async function step(name, fn) {
+  if (process.env.ONLY && !new RegExp(process.env.ONLY).test(name)) return;
   try { const info = await fn(); console.log(`✓ ${name}${info ? `  ${JSON.stringify(info)}` : ''}`); }
   catch (err) { failed++; console.log(`✗ ${name}\n  ${String(err?.message || err).split('\n').join('\n  ')}`); }
 }
@@ -167,6 +169,117 @@ await step('text recognition: two languages on one page', async () => {
   const lines = [SCANS.pol[0], SCANS.eng[0]];
   const got = await recognise('ocr-pol-eng.pdf', lines, 'pol', 'eng');
   assert(got === lines.join(' '), `wanted ${lines.join(' ')}\ngot    ${got}`);
+});
+
+/** A page with a paragraph in an embedded font, as other programs write it. */
+async function openLetter() {
+  await page.evaluate(async () => {
+    const lib = await (await import('./js/lib.js')).pdfLib();
+    const doc = await lib.PDFDocument.create();
+    const font = await doc.embedFont(lib.StandardFonts.TimesRoman), bold = await doc.embedFont(lib.StandardFonts.HelveticaBold);
+    const p = doc.addPage([595, 842]);
+    p.drawText('Our contract', { x: 60, y: 760, size: 22, font: bold, color: lib.rgb(0.1, 0.3, 0.7) });
+    ['The contract starts in March and ends in June.', 'Both sides may end the contract in writing.', 'A new contract needs a new signature.'].forEach((l, i) => p.drawText(l, { x: 60, y: 700 - i * 16, size: 12, font }));
+    p.drawText('Page 1', { x: 280, y: 40, size: 9, font });
+    await window.pdfStudio.openBytes(await doc.save(), 'letter.pdf');
+  });
+}
+const exported = async name => {
+  const file = path.join(OUT, name);
+  fs.writeFileSync(file, Buffer.from(await page.evaluate(async () => Array.from(await window.pdfStudio.state.active.exportBytes()))));
+  return file;
+};
+const python = (code, ...args) => JSON.parse(execFileSync('python3', ['-c', code, ...args], { encoding: 'utf8' }));
+const CHARS = `
+import sys, json, pdfplumber
+p = pdfplumber.open(sys.argv[1]).pages[0]
+print(json.dumps([[w["text"], round(w["x0"]), round(w["top"]), w["fontname"].split("+")[-1], round(w["size"], 1)] for w in p.extract_words(extra_attrs=["fontname", "size"])]))`;
+
+await step('find and replace: every hit changes, font, size and neighbours stay', async () => {
+  await openLetter();
+  const before = python(CHARS, await exported('replace-before.pdf'));
+  await page.keyboard.press('ControlOrMeta+f');
+  await page.fill('.search-box input, .side-search input, input[type=search]', 'contract');
+  await page.waitForSelector('.search-replace:not([hidden])');
+  await page.fill('.search-replace input', 'agreement');
+  await page.getByRole('button', { name: 'Replace all', exact: true }).click();
+  await page.waitForFunction(() => window.pdfStudio.state.active.pages[0].objects.length === 2);
+  const after = python(CHARS, await exported('replace-after.pdf')), words = after.map(w => w[0]).join(' ');
+  assert(!/contract/.test(words) && words.match(/agreement/g).length === 4, words);
+  const of = (list, w) => list.find(x => x[0] === w);
+  for (const w of ['Our', 'The', 'Page']) assert(JSON.stringify(of(before, w)) === JSON.stringify(of(after, w)), `${w}: ${of(before, w)} became ${of(after, w)}`);
+  assert(of(after, 'agreement')[3] === of(before, 'contract')[3] && of(after, 'agreement')[4] === 22, String(of(after, 'agreement')));
+  await page.keyboard.press('ControlOrMeta+z');
+});
+
+await step('forms: drop-down list and option buttons', async () => {
+  await openLetter();
+  await page.evaluate(() => {
+    const { state } = window.pdfStudio;
+    state.active.change('Add', () => state.active.pages[0].objects.push(
+      { id: 'l1', type: 'field', kind: 'select', name: 'Colour', options: ['Red', 'Żółty'], x: 0.1, y: 0.4, w: 0.3, h: 0.03 },
+      { id: 'r1', type: 'field', kind: 'radio', name: 'Answer', value: 'Yes', x: 0.1, y: 0.5, w: 0.03, h: 0.02 },
+      { id: 'r2', type: 'field', kind: 'radio', name: 'Answer', value: 'No', x: 0.2, y: 0.5, w: 0.03, h: 0.02 }));
+  });
+  const got = python('import sys, json; from pypdf import PdfReader; f = PdfReader(sys.argv[1]).get_fields(); print(json.dumps({k: [v["/FT"], len(v.get("/Kids") or []), [str(o) for o in v.get("/Opt", [])]] for k, v in f.items() if v.get("/FT")}))', await exported('fields.pdf'));
+  assert(got.Colour[0] === '/Ch' && got.Colour[2].length === 2 && got.Answer[0] === '/Btn' && got.Answer[1] === 2, JSON.stringify(got));
+});
+
+await step('placing options by clicking: they form one group', async () => {
+  await openLetter();
+  const box = await page.locator('.page').first().boundingBox();
+  for (const x of [0.3, 0.5]) {
+    await page.evaluate(() => window.pdfStudio.actions.tool('radioField'));
+    await page.mouse.click(box.x + box.width * x, box.y + box.height * 0.5);
+  }
+  const got = await page.evaluate(() => window.pdfStudio.state.active.pages[0].objects.map(o => [o.name, o.value]));
+  assert(got.length === 2 && got[0][0] === got[1][0] && got[0][1] !== got[1][1], JSON.stringify(got));
+});
+
+await step('a scanned page offers text recognition when Edit is chosen', async () => {
+  await page.evaluate(async () => {
+    const c = Object.assign(document.createElement('canvas'), { width: 300, height: 200 });
+    c.getContext('2d').fillRect(20, 20, 100, 10);
+    const { PDFDocument } = await (await import('./js/lib.js')).pdfLib();
+    const doc = await PDFDocument.create();
+    doc.addPage([600, 400]).drawImage(await doc.embedPng(c.toDataURL()), { x: 0, y: 0, width: 600, height: 400 });
+    await window.pdfStudio.openBytes(await doc.save(), 'scan0.pdf');
+    window.pdfStudio.actions.tool('editText');
+  });
+  await page.getByText('This page is a scan').waitFor({ timeout: 5000 });
+});
+
+await step('unsaved work comes back after a crash, and goes once saved', async () => {
+  const two = await ctx.newPage();
+  await two.addInitScript(() => { Object.defineProperty(window, 'showSaveFilePicker', { value: undefined }); });
+  await two.goto(URL_);
+  await two.waitForFunction(() => window.pdfStudio);
+  await two.evaluate(async () => {
+    const lib = await (await import('./js/lib.js')).pdfLib();
+    const doc = await lib.PDFDocument.create();
+    doc.addPage([400, 300]).drawText('Kept text', { x: 40, y: 200, size: 20 });
+    const { state, openBytes } = window.pdfStudio;
+    await openBytes(await doc.save(), 'crash.pdf');
+    state.active.change('Add text', () => state.active.pages[0].objects.push({ id: 'x', type: 'text', ...state.opts.text, text: 'My unsaved words', size: 14, x: 0.1, y: 0.5, w: 0.6, h: 0.1 }));
+  });
+  const kept = async p => { for (let i = 0; i < 40; i++, await p.waitForTimeout(250)) if ((await p.evaluate(async () => (await (await import('./js/drafts.js')).list()).some(d => d.name.startsWith('crash')))) === (p === two)) return; throw new Error(p === two ? 'nothing was kept' : 'the draft is still there after saving'); };
+  await kept(two);
+  // Words typed into a box that is still open count as well
+  await two.evaluate(() => window.pdfStudio.viewer.startEditing('x'));
+  await two.keyboard.press('End'); await two.keyboard.type(' still typing');
+  for (let i = 0; !(await two.evaluate(async () => JSON.stringify(await (await import('./js/drafts.js')).list()).includes('still typing'))); i++) { assert(i < 40, 'typed words are not kept'); await two.waitForTimeout(250); }
+  await two.close({ runBeforeUnload: false });
+  const three = await ctx.newPage();
+  await three.addInitScript(() => { Object.defineProperty(window, 'showSaveFilePicker', { value: undefined }); });
+  await three.goto(URL_);
+  await three.click('.start-lost .recent[title^="crash"]');
+  await three.waitForFunction(() => window.pdfStudio.state.active?.pages[0].objects.length === 1);
+  fs.writeFileSync(path.join(OUT, 'recovered.pdf'), Buffer.from(await three.evaluate(async () => Array.from(await window.pdfStudio.state.active.exportBytes()))));
+  const words = python(CHARS, path.join(OUT, 'recovered.pdf')).map(w => w[0]).join(' ');
+  assert(/Kept text/.test(words) && /My unsaved words/.test(words) && /still typing/.test(words), words);
+  await Promise.all([three.waitForEvent('download'), three.keyboard.press('ControlOrMeta+s')]);
+  await kept(three);
+  await three.close();
 });
 
 await step('no console errors', async () => assert(!errors.length, errors.join('\n')));

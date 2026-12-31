@@ -2,7 +2,7 @@
 // Left sidebar: Templates, Sheets & named ranges, and Charts.
 
 import { state, emit, on } from './store.js';
-import { el, showMenu, confirmDialog, promptDialog } from './ui.js';
+import { el, showMenu, confirmDialog, promptDialog, swatch } from './ui.js';
 import { icon } from './icons.js';
 import { t } from './i18n.js';
 import { TEMPLATES } from './templates.js';
@@ -135,7 +135,7 @@ export class Sidebar {
     return [
       { label: 'Rename…', icon: 'rename', action: () => this.renameSheet(s) },
       { label: 'Duplicate', icon: 'copy', action: () => { d.change('Duplicate sheet', () => d.duplicateSheet(s)); this.viewer.renderTabs(); } },
-      { label: 'Tab colour', icon: 'palette', submenu: [{ label: 'No colour', action: () => d.change('Tab colour', () => { s.tabColor = null; }) }, ...TAB_COLORS.map(c => ({ label: `<span class="sw-dot" style="background:${c}"></span>`, raw: true, action: () => d.change('Tab colour', () => { s.tabColor = c; }) }))] },
+      { label: 'Tab colour', icon: 'palette', submenu: [{ label: 'No colour', action: () => d.change('Tab colour', () => { s.tabColor = null; }) }, ...TAB_COLORS.map(c => ({ label: c, raw: true, svg: swatch(c), action: () => d.change('Tab colour', () => { s.tabColor = c; }) }))] },
       { label: 'Move left', icon: 'chevronLeft', disabled: d.sheets.indexOf(s) === 0, action: () => d.change('Move sheet', () => d.moveSheet(s, d.sheets.indexOf(s) - 1)) },
       { label: 'Move right', icon: 'chevronRight', disabled: d.sheets.indexOf(s) === d.sheets.length - 1, action: () => d.change('Move sheet', () => d.moveSheet(s, d.sheets.indexOf(s) + 1)) },
       '-',

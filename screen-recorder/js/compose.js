@@ -130,16 +130,18 @@ function shadow(ctx, l, m, strong, hollow = false) {
 /**
  * Draw one frame. frames = { screen, camera }: anything drawImage takes, or null while nothing has arrived.
  * wave = { data, perSecond, time } draws the sound of a voice-only recording.
+ * zoom = { scale, x, y } enlarges the screen (the camera, if there is no screen); sub = { text, size, place } is a subtitle.
  * only = 'background' leaves the pictures out (used for the Video Studio project).
  */
-export function drawFrame(ctx, look, dims, frames, W, H, { wave = null, only = null, placeholder = null } = {}) {
+export function drawFrame(ctx, look, dims, frames, W, H, { wave = null, zoom = null, sub = null, only = null, placeholder = null } = {}) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalAlpha = 1;
   ctx.imageSmoothingQuality = 'high';
   const m = Math.min(W, H);
   const list = layers(look, dims, W, H);
-  if (!list.length) { drawWave(ctx, look, wave, W, H); return; }
+  if (!list.length) { drawWave(ctx, look, wave, W, H); if (sub) drawSubtitle(ctx, sub, W, H); return; }
   fillBackground(ctx, look.bg, W, H);
+  const zoomed = zoomLayer(list);
   for (const l of list) {
     const floating = l.kind === 'camera' && sceneOf(look, dims) === 'bubble';
     if (look.shadow && (look.bg !== 'none' || floating) && !(only && floating)) shadow(ctx, l, m, floating, !!only);
@@ -150,6 +152,10 @@ export function drawFrame(ctx, look, dims, frames, W, H, { wave = null, only = n
     ctx.clip();
     if (!img) { ctx.fillStyle = placeholder || '#18181b'; ctx.fillRect(l.x, l.y, l.w, l.h); ctx.restore(); continue; }
     const iw = img.videoWidth || img.displayWidth || img.width, ih = img.videoHeight || img.displayHeight || img.height;
+    if (zoom && l === zoomed) {
+      const f = zoomRect(zoom);
+      ctx.translate(l.x, l.y); ctx.scale(1 / f.w, 1 / f.h); ctx.translate(-l.x - f.x * l.w, -l.y - f.y * l.h);
+    }
     if (l.mirror) { ctx.translate(2 * l.x + l.w, 0); ctx.scale(-1, 1); }
     // A shared window can change its size while recording: keep its proportions inside its box
     const natural = l.crop === FULL ? contain(iw, ih, l) : l;
@@ -158,6 +164,52 @@ export function drawFrame(ctx, look, dims, frames, W, H, { wave = null, only = n
     ctx.drawImage(img, c.x * iw, c.y * ih, c.w * iw, c.h * ih, natural.x, natural.y, natural.w, natural.h);
     ctx.restore();
   }
+  if (sub && !only) drawSubtitle(ctx, sub, W, H);
+}
+
+/** The picture that a zoom enlarges. */
+export const zoomLayer = list => list.find(l => l.kind === 'screen') || list[0];
+/** The part of the picture a zoom shows, as fractions. It never leaves the picture. */
+export function zoomRect({ scale, x, y }) {
+  const w = 1 / scale;
+  return { x: Math.max(0, Math.min(1 - w, x - w / 2)), y: Math.max(0, Math.min(1 - w, y - w / 2)), w, h: w };
+}
+
+const SUB_SIZE = { small: 0.038, medium: 0.05, large: 0.068 };
+/** How many characters of a subtitle fit into two lines. */
+export function subtitleChars(size, W, H) { return Math.max(16, Math.floor(W * 0.84 / (SUB_SIZE[size] * Math.min(W, H) * 0.53)) * 2); }
+
+function drawSubtitle(ctx, { text, size, place }, W, H) {
+  const m = Math.min(W, H), px = SUB_SIZE[size] * m, max = W * 0.84;
+  ctx.save();
+  ctx.font = `600 ${px}px Inter, system-ui, sans-serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const lines = [];
+  for (const row of text.trim().split('\n')) {
+    // Languages without spaces are broken between characters
+    const words = /\s/.test(row) || ctx.measureText(row).width <= max ? row.split(/(?<=\s)/) : [...row];
+    let line = '';
+    for (const w of words) { if (line && ctx.measureText((line + w).trimEnd()).width > max) { lines.push(line.trim()); line = w; } else line += w; }
+    lines.push(line.trim());
+  }
+  // Two lines of about the same length read better than a full one and a single word
+  if (lines.length === 2 && !text.includes('\n') && /\s/.test(text)) {
+    const words = text.trim().split(/\s+/);
+    let best = Infinity;
+    for (let i = 1; i < words.length; i++) {
+      const a = words.slice(0, i).join(' '), b = words.slice(i).join(' '), d = Math.max(ctx.measureText(a).width, ctx.measureText(b).width);
+      if (d < best) { best = d; lines[0] = a; lines[1] = b; }
+    }
+  }
+  const lh = px * 1.3, pad = px * 0.42, h = lines.length * lh + pad, w = Math.max(...lines.map(l => ctx.measureText(l).width)) + pad * 2.4;
+  const y = place === 'top' ? m * 0.05 : H - m * 0.05 - h;
+  ctx.fillStyle = 'rgba(12,12,16,.78)';
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect((W - w) / 2, y, w, h, px * 0.3); else ctx.rect((W - w) / 2, y, w, h);
+  ctx.fill();
+  ctx.fillStyle = '#fff';
+  lines.forEach((l, i) => ctx.fillText(l, W / 2, y + pad / 2 + (i + 0.5) * lh + px * 0.04));
+  ctx.restore();
 }
 
 function drawWave(ctx, look, wave, W, H) {

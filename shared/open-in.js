@@ -18,7 +18,7 @@ export const ROUTES = {
   spreadsheet: [['chart', 'xlsx'], ['pdf', 'pdf'], ['text', 'csv']],
   chart: [['presentation', 'png'], ['document', 'png'], ['spreadsheet', 'csv'], ['pdf', 'pdf'], ['photo', 'png'], ['drawing', 'png']],
   presentation: [['pdf', 'pdf'], ['photo', 'png'], ['drawing', 'png']],
-  resume: [['pdf', 'pdf'], ['text', 'txt']],
+  resume: [['pdf', 'pdf'], ['document', 'docx'], ['text', 'txt']],
   invoice: [['pdf', 'pdf']],
   photo: [['drawing', 'png'], ['meme', 'png'], ['presentation', 'png'], ['document', 'png'], ['pdf', 'pdf'], ['animation', 'png'], ['video', 'png'], ['color', 'png']],
   drawing: [['photo', 'png'], ['animation', 'png'], ['meme', 'png'], ['presentation', 'png'], ['document', 'png'], ['pdf', 'pdf'], ['video', 'png']],
@@ -35,7 +35,7 @@ export const ROUTES = {
   website: [['text', 'html'], ['document', 'html'], ['ebook', 'html']],
   diagram: [['presentation', 'png'], ['document', 'png'], ['pdf', 'pdf'], ['photo', 'png'], ['drawing', 'png'], ['text', 'mmd']],
   'qr-code': [['document', 'png'], ['presentation', 'png'], ['pdf', 'pdf'], ['photo', 'png'], ['logo', 'svg']],
-  ebook: [['document', 'html'], ['website', 'html'], ['text', 'txt']],
+  ebook: [['document', 'docx'], ['website', 'html'], ['text', 'txt']],
 };
 
 const TEXT = {

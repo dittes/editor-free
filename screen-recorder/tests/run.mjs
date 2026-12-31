@@ -265,6 +265,141 @@ const closeAll = page => page.evaluate(async () => { for (const d of [...screenR
   await ctx.close();
 }
 
+// ─── Cutting, zooming and subtitles ───────────────────────────────────────────
+{
+  // A microphone that speaks a sentence, is silent for three seconds and speaks again
+  const speech = path.join(out, 'speech.wav'), jfk = new URL('../../video/tests/fixtures/jfk.mp3', import.meta.url).pathname;
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', jfk, '-af', 'apad=pad_dur=3', '-ar', '48000', '-ac', '1', speech]);
+  const talking = await chromium.launch({ args: [...args, '--use-fake-ui-for-media-stream', `--use-file-for-fake-audio-capture=${speech}`] });
+  const { ctx, page, errors } = await session({}, 'light', talking);
+  const near2 = (a, b, tol = 0.06) => near(a, b, tol);
+  await record(page, 'both', 15);
+  await page.waitForFunction(() => screenRecorder.state.active.wave, null, { timeout: 15000 });
+  const full = await doc(page);
+  // Pauses
+  await page.click('#cutPauses');
+  const p = await doc(page);
+  check('the long pause is cut out', p.edit.cuts.some(c => c.end - c.start > 2 && c.end - c.start < 3.4), JSON.stringify(p.edit.cuts));
+  await page.evaluate(() => screenRecorder.undo());
+  check('undo brings the pause back', near2((await doc(page)).length, full.length, 0.001));
+  // A part in the middle, by button, mouse and keyboard
+  const seek = x => page.evaluate(v => screenRecorder.actions.seek(v), x);
+  await seek(4);
+  await page.click('#cutBtn');
+  let cut = (await doc(page)).edit.cuts[0];
+  check('a cut begins at the playhead', near2(cut.start, 4), JSON.stringify(cut));
+  const track = await page.locator('.st-track').boundingBox(), at = s => track.x + track.width * s / full.duration, y = track.y + track.height / 2;
+  await page.mouse.move(at(cut.end) + 3, y); await page.mouse.down(); await page.mouse.move(at(6) + 3, y, { steps: 6 }); await page.mouse.up();
+  cut = (await doc(page)).edit.cuts[0];
+  check('its end can be dragged', near2(cut.start, 4) && near2(cut.end, 6, 0.08), JSON.stringify(cut));
+  check('the length shown is the shorter one', near2((await doc(page)).length, full.duration - (cut.end - cut.start)));
+  await page.keyboard.press('Shift+ArrowRight');
+  check('arrow keys move the end', near2((await doc(page)).edit.cuts[0].end, cut.end + 0.1, 0.01));
+  cut = (await doc(page)).edit.cuts[0];
+  await page.keyboard.press('Escape');
+  await seek(3.4);
+  await page.keyboard.press('Space');
+  await page.waitForFunction(end => screenRecorder.viewer.player.time > end + 0.1, cut.end, { polling: 50, timeout: 3500 });
+  check('playing leaps over the cut', true);
+  await page.keyboard.press('Space');
+  // Zoom on the corner of the picture
+  await seek(8);
+  await page.click('#zoomBtn');
+  check('the whole picture is shown while placing', await page.locator('.rec-zoom').isVisible());
+  const box = await page.locator('.rec-zoom').boundingBox();
+  await page.mouse.move(box.x + 20, box.y + 20); await page.mouse.down(); await page.mouse.move(box.x - 900, box.y - 900, { steps: 5 }); await page.mouse.up();
+  let z = (await doc(page)).edit.zooms[0];
+  check('the frame stops at the edge of the picture', near2(z.x, 0.5 / z.scale, 0.001) && near2(z.y, 0.5 / z.scale, 0.001), JSON.stringify(z));
+  await page.locator('#inspector input[type=range]').first().evaluate(n => { n.value = 3; n.dispatchEvent(new Event('input', { bubbles: true })); n.dispatchEvent(new Event('change', { bubbles: true })); });
+  z = (await doc(page)).edit.zooms[0];
+  check('the slider changes the zoom', z.scale === 3, z.scale);
+  // Subtitles written from the speech
+  await page.click('#autoSubs');
+  await page.click('.dialog .btn.primary');
+  await page.waitForFunction(() => screenRecorder.state.active.edit.subs.cues.length, null, { timeout: 120000 });
+  let s = (await doc(page)).edit.subs.cues;
+  const words = s.map(c => c.text).join(' ').toLowerCase().replace(/[^a-z ]/g, '').replace(/\s+/g, ' ');
+  check('subtitles say what was said', /fellow america\w* ask(ed)? not what your country can do for you/.test(words), words);
+  check('subtitles are in order and inside the recording', s.every((c, i) => c.end > c.start && c.end <= full.duration + 0.05 && (!i || c.start >= s[i - 1].end - 0.01)), JSON.stringify(s.map(c => [c.start, c.end])));
+  check('the list shows them', await page.locator('.cue textarea').count() === s.length);
+  await page.locator('.cue textarea').first().fill('A better text');
+  await page.keyboard.press('Tab');
+  check('a text can be changed', (await doc(page)).edit.subs.cues[0].text === 'A better text');
+  await page.screenshot({ path: path.join(out, 'edited.png') });
+  const [srt] = await Promise.all([page.waitForEvent('download'), page.evaluate(() => screenRecorder.actions.saveSubtitles('srt'))]);
+  await srt.saveAs(path.join(out, 'subs.srt'));
+  const text = fs.readFileSync(path.join(out, 'subs.srt'), 'utf8');
+  const lastEnd = text.match(/--> (\S+)/g).at(-1).slice(4).split(/[:,]/).map(Number), lastSec = lastEnd[0] * 3600 + lastEnd[1] * 60 + lastEnd[2] + lastEnd[3] / 1000;
+  const shown = await doc(page);
+  check('the SRT file has the times of the shorter video', /^1\n00:00:\d\d,\d{3} --> 00:00:\d\d,\d{3}\nA better text\n/.test(text) && lastSec <= shown.length + 0.01, lastSec);
+  // The exported file
+  const v = await exported(page, 'mp4', {}, 'cuts');
+  check('the export is shorter by the cut', near2(v.d, shown.length, 0.12), `${v.d} of ${full.duration}`);
+  const sound = f => { const b = execFileSync('ffmpeg', ['-v', 'error', '-i', f, '-ac', '1', '-ar', '8000', '-f', 'f32le', '-'], { maxBuffer: 1 << 28 }); return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + (b.length >> 2) * 4)); };
+  await page.evaluate(() => screenRecorder.state.active.change('x', e => { window.keep = structuredClone(e); e.cuts = []; }));
+  const whole = sound((await exported(page, 'wav', {}, 'whole')).file);
+  await page.evaluate(() => screenRecorder.undo());
+  const short = sound((await exported(page, 'wav', {}, 'short')).file);
+  let worst = 0, when = 0;
+  for (let i = 400; i < short.length - 400; i++) { const src = i < cut.start * 8000 ? i : i + Math.round((cut.end - cut.start) * 8000); if (Math.abs(i - cut.start * 8000) > 100) { const d = Math.abs(short[i] - (whole[src] ?? 0)); if (d > worst) { worst = d; when = i / 8000; } } }
+  check('the sound after the cut is the right one', worst < 0.02, `${worst} at ${when} s, cut at ${cut.start}`);
+  // A busy computer drops pieces of sound: what follows must keep its time, here and in Video Studio
+  const holes = await page.evaluate(async () => {
+    const { openInput, PcmReader } = await import('./js/media.js'), video = await import('../video/js/media.js'), { soundTimes } = await import('../shared/sound-spans.js');
+    const { mb, input } = await openInput(screenRecorder.state.active.voiceTrack.blob), track = await input.getPrimaryAudioTrack(), target = new mb.BufferTarget();
+    const out = new mb.Output({ format: new mb.WebMOutputFormat(), target }), to = new mb.EncodedAudioPacketSource('opus'), { times, step } = await soundTimes(mb, track);
+    out.addAudioTrack(to); await out.start();
+    const meta = { decoderConfig: await track.getDecoderConfig() }; let i = 0, n = 0;
+    for await (const p of new mb.EncodedPacketSink(track).packets()) { const at = i++ * step; if (at > 1 && at < 2) continue; await to.add(p.clone({ timestamp: at, duration: step }), n++ ? undefined : meta); }
+    await out.finalize();
+    const file = new File([target.buffer], 'holes.webm', { type: 'video/webm' });
+    const { input: again } = await openInput(file), found = (await soundTimes(mb, await again.getPrimaryAudioTrack())).times;
+    const read = async from => { const r = await PcmReader.open(file), L = new Float32Array(24000); r.start(from); await r.mix([L, new Float32Array(24000)], 24000, 1); r.close(); return L; };
+    const whole = await (async () => { const r = await PcmReader.open(file), L = new Float32Array(48000 * 5); r.start(0); await r.mix([L, new Float32Array(L.length)], L.length, 1); r.close(); return L; })();
+    const part = await read(4), buf = (await video.decodeAudio({ file, hasAudio: true })).getChannelData(0);
+    const off = (x, a) => { let best = [Infinity, 0]; for (let s = -4800; s <= 4800; s += 8) { let e = 0; for (let k = 0; k < 24000; k += 24) e += Math.abs((x[a + s + k] || 0) - part[k]); if (e < best[0]) best = [e, s]; } return best[1]; };
+    let hole = 0; for (let k = 48000 * 1.2; k < 48000 * 1.9; k++) hole = Math.max(hole, Math.abs(whole[k]), Math.abs(buf[k]));
+    return { packets: [times.length, found.length], recorder: off(whole, 192000), video: off(buf, 192000), hole };
+  });
+  check('holes in a recording do not move the sound after them', holes.packets[1] < holes.packets[0] - 10 && holes.recorder === 0 && Math.abs(holes.video) < 480 && holes.hole < 0.001, JSON.stringify(holes));
+  const mid = await page.evaluate(id => { const d = screenRecorder.state.active, q = d.edit.zooms.find(x => x.id === id); return d.toOut((q.start + q.end) / 2); }, z.id);
+  const picture = execFileSync('ffmpeg', ['-v', 'error', '-ss', String(mid), '-i', v.file, '-frames:v', '1', '-vf', 'scale=16:9:flags=area,format=rgba', '-f', 'rawvideo', '-']);
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-ss', String(mid), '-i', v.file, '-frames:v', '1', path.join(out, 'zoomed.png')]);
+  const same = await page.evaluate(async ([t, file]) => {   // the picture at that moment with the zoom and without it, next to the file's
+    const d = screenRecorder.state.active, img = async () => { const b = await createImageBitmap(await screenRecorder.ops.stillFrame(d, t)); const c = new OffscreenCanvas(16, 9), g = c.getContext('2d'); g.drawImage(b, 0, 0, 16, 9); return [...g.getImageData(0, 0, 16, 9).data]; };
+    const a = await img(); d.change('x', e => { e.zooms = []; }); const b = await img(); screenRecorder.undo();
+    const diff = (p, q) => p.reduce((n, x, i) => n + Math.abs(x - q[i]), 0) / p.length;
+    return [diff(a, b), diff(a, file), diff(b, file)];
+  }, [(z.start + z.end) / 2, [...picture]]);
+  check('the export zooms in like the preview', same[0] > 4 && same[1] < same[2] * 0.6, same.map(n => n.toFixed(1)).join());
+  // Kept when reopened
+  await page.waitForTimeout(1200);
+  const id = await page.evaluate(() => screenRecorder.state.active.id);
+  await page.evaluate(() => screenRecorder.closeDoc(screenRecorder.state.active));
+  await page.evaluate(x => screenRecorder.actions.openTake(x), id);
+  await phase(page, 'ready');
+  const again = await doc(page);
+  check('cuts, zooms and subtitles are kept', again.edit.cuts.length === 1 && again.edit.zooms.length === 1 && again.edit.subs.cues.length === s.length, JSON.stringify(again.edit.cuts));
+  // Video Studio gets the pieces, the zoom and the subtitles
+  const [video] = await Promise.all([ctx.waitForEvent('page'), page.click('#toVideo')]);
+  await video.waitForSelector('body.has-doc', { timeout: 30000 });
+  const q = await video.evaluate(() => { const x = window.videoStudio.state.active; return { dur: x.duration, clips: x.clips.map(c => ({ kind: c.kind, at: c.timelineStart, end: c.timelineStart + c.outSec - c.inSec, track: c.trackId, in: c.inSec, crop: c.crop })) }; });
+  const screens = q.clips.filter(c => c.kind === 'video' && c.crop && c.crop.w < 0.4);
+  check('Video Studio gets the same length', near2(q.dur, shown.length, 0.1), JSON.stringify(q.dur));
+  check('Video Studio gets the subtitles', q.clips.filter(c => c.kind === 'text').length === s.length, q.clips.map(c => c.kind).join());
+  check('Video Studio shows the enlarged part', screens.length === 1 && near2(screens[0].crop.w, 1 / 3, 0.01), JSON.stringify(screens));
+  await video.evaluate(t => window.videoStudio.player.seek(t), mid); await video.waitForTimeout(700);
+  await video.screenshot({ path: path.join(out, 'video-cuts.png') });
+  // Take the cut back
+  await page.bringToFront();
+  await page.locator('.is-cuts').hover();
+  await page.locator('.is-cuts .st-x').click();
+  check('the × puts the part back', near2((await doc(page)).length, full.duration, 0.01));
+  check('no console errors (cutting)', !errors.length, errors.slice(0, 4).join(' | '));
+  await ctx.close();
+  await talking.close();
+}
+
 // ─── No permission ────────────────────────────────────────────────────────────
 {
   const strict = await chromium.launch({ args });   // nobody answers yes here

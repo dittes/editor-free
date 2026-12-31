@@ -59,6 +59,14 @@ async function run(lang) {
   await page.click('[data-bg="ocean"]'); await wait(50); await page.click('[data-corner="10"]');
   await Q(() => { const d = screenRecorder.state.active; for (const f of ['1:1']) d.change('Format', e => { e.look.aspect = f; }); d.change('Trim', e => { e.trim.start = 0.3; }); screenRecorder.actions.setTrim('end'); });
   await Q(() => { while (screenRecorder.state.active.canUndo) screenRecorder.undo(); });
+  // Cuts, zooms and subtitles
+  await Q(() => screenRecorder.sidebar.show('subtitles')); await wait(80); await tips();
+  await Q(() => { screenRecorder.actions.seek(0.5); screenRecorder.actions.addCut(); }); await wait(150); await tips();
+  await Q(() => { screenRecorder.actions.seek(0.9); screenRecorder.actions.addZoom(); screenRecorder.actions.addZoom(); }); await wait(150); await tips();
+  await Q(() => { screenRecorder.actions.addCue(); }); await page.keyboard.type('Text'); await page.keyboard.press('Tab'); await wait(150); await tips(); await menus();
+  await Q(() => { screenRecorder.actions.cutPauses(); screenRecorder.state.active.wave = null; screenRecorder.actions.cutPauses(); }); await wait(80);
+  await decline(() => screenRecorder.actions.autoSubtitles());
+  await Q(() => { while (screenRecorder.state.active.canUndo) screenRecorder.undo(); });
   await Q(() => screenRecorder.sidebar.show('notes')); await wait(80); await tips(); await Q(() => screenRecorder.sidebar.show('recordings'));
   await page.locator('.take-main').first().waitFor();
   await page.locator('.take .icon-btn, .take [data-menu-trigger]').first().click().catch(() => {}); await wait(80); await page.keyboard.press('Escape');

@@ -32,6 +32,13 @@ export const upng = once(async () => {
   return window.UPNG;
 });
 
+/** UTIF.js: TIFF scans. */
+export const utif = once(async () => {
+  if (!window.pako) await loadClassicScript(`${V}/upng/pako.min.js`);
+  if (!window.UTIF) await loadClassicScript(`${V}/utif/UTIF.js`);
+  return window.UTIF;
+});
+
 /** libheif (WebAssembly): decodes HEIC/HEIF photos from iPhones when the browser can't. */
 export const libheif = once(async () => {
   const mod = await import(`${V}/libheif/libheif-bundle.mjs`);

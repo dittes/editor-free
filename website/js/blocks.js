@@ -7,8 +7,9 @@
 // tokens in :root, so changing the theme restyles every block.
 
 import { beautifyHtml, formatCss } from './ops.js';
-import { t } from './i18n.js';
-import { SITE_TEMPLATES, MORE_BLOCKS } from './site-templates.js';
+import { t, LANG } from './i18n.js';
+import { SITE_TEMPLATES, MORE_BLOCKS, money } from './site-templates.js';
+import { localize, sample } from './samples.js';
 
 // ─── Theme ────────────────────────────────────────────────────────────────────
 
@@ -1102,6 +1103,12 @@ export const BLOCKS = [
   ...MORE_BLOCKS,
 ];
 
+/** English block HTML with the sample texts and prices of the interface language. */
+const translate = html => (LANG === 'en' ? html : localize(html).replace(/>\$(\d+)</g, (_, n) => `>${money(+n)}<`));
+// `source` stays English, because the starter pages adjust it by its texts
+const inLanguage = list => { for (const b of list) if (!MORE_BLOCKS.includes(b)) { b.source = b.html; b.html = translate(b.html); } };
+inLanguage(BLOCKS);
+
 export const blockById = id => BLOCKS.find(b => b.id === id);
 
 /** The CSS sections a list of blocks needs (base first), skipping those already present. */
@@ -1132,15 +1139,15 @@ export const TEMPLATES = [
 ];
 
 /** Adjust a block for a template (navigation links that fit the page, and so on). */
-function tune(tplId, id, html, name) {
+function tune(tplId, id, html) {
   if (tplId === 'portfolio') {
     if (id === 'navbar') html = html.replace(/<nav class="nav-links">[\s\S]*?<\/nav>/, '<nav class="nav-links">\n      <a href="#work">Work</a>\n      <a href="#about">About</a>\n      <a href="#contact">Contact</a>\n    </nav>').replace('href="#signup">Get started', 'href="#contact">Hire me');
-    if (id === 'hero') html = html.replace('New · Version 2.0', 'Designer &amp; developer').replace('Build something people love', `Hi, I'm ${escapeHtml(name)}. I design calm, useful things.`).replace('A short sentence that explains what you offer and why it matters. Keep it clear and friendly.', 'I help small teams turn ideas into products people enjoy. Currently open for new projects.').replace('Start for free', 'See my work').replace('href="#signup"', 'href="#work"').replace('See how it works', 'Contact me').replace('href="#features"', 'href="#contact"');
+    if (id === 'hero') html = html.replace('New · Version 2.0', 'Designer &amp; developer').replace('Build something people love', "Hi, I'm {name}. I design calm, useful things.").replace('A short sentence that explains what you offer and why it matters. Keep it clear and friendly.', 'I help small teams turn ideas into products people enjoy. Currently open for new projects.').replace('Start for free', 'See my work').replace('href="#signup"', 'href="#work"').replace('See how it works', 'Contact me').replace('href="#features"', 'href="#contact"');
     if (id === 'footer') html = html.replace('<a href="#features">Features</a>', '<a href="#work">Work</a>').replace('<a href="#pricing">Pricing</a>', '<a href="#about">About</a>');
   }
-  if (tplId === 'bio' && id === 'links') html = html.replace('Your Name', escapeHtml(name));
-  if (tplId === 'soon' && id === 'signup') html = html.replace('Something exciting is on its way', `${escapeHtml(name)} is coming soon`);
-  return brandify(html, name);
+  if (tplId === 'bio' && id === 'links') html = html.replace('Your Name', '{name}');
+  if (tplId === 'soon' && id === 'signup') html = html.replace('Something exciting is on its way', '{name} is coming soon');
+  return html;
 }
 
 /** Build { pages, css, assets } for a template. */
@@ -1148,7 +1155,7 @@ export function buildTemplate(tplId, { name = 'My Website', primary, heading, bo
   const tpl = TEMPLATES.find(x => x.id === tplId) || TEMPLATES.at(-1);
   primary ||= tpl.primary || '#ea580c';
   heading ||= tpl.heading;
-  const html = tpl.html ? tpl.html({ name }).map(s => brandify(s, name)).join('\n') : tpl.blocks.map(id => tune(tpl.id, id, blockById(id).html, name)).join('\n');
+  const html = tpl.html ? tpl.html({ name }).map(s => brandify(s, name)).join('\n') : tpl.blocks.map(id => brandify(translate(tune(tpl.id, id, blockById(id).source)).replaceAll('{name}', escapeHtml(name)), name)).join('\n');
   let css = `${themeCss({ primary, heading, body, bg: tpl.bg })}\n\n${cssFor(tpl.uses || tpl.blocks)}`;
   if (tpl.id === 'bio') css += `\n\nbody {\n  background: linear-gradient(160deg, color-mix(in srgb, var(--color-primary) 14%, #fff), #fff 60%);\n}`;
   const assets = (tpl.assets?.() || []).map(assetFile);
@@ -1157,11 +1164,11 @@ export function buildTemplate(tplId, { name = 'My Website', primary, heading, bo
   const fill = s => s.replaceAll('{name}', name);
   const page = {
     filename: 'index.html',
-    title: fill(tpl.html ? t(tpl.title) : tpl.title),
-    meta: { description: fill(tpl.html ? t(tpl.description) : tpl.description), favicon: tpl.id !== 'blank' ? 'assets/favicon.svg' : '' },
+    title: fill(tpl.html ? t(tpl.title) : sample(tpl.title)),
+    meta: { description: fill(tpl.html ? t(tpl.description) : sample(tpl.description)), favicon: tpl.id !== 'blank' ? 'assets/favicon.svg' : '' },
     bodyHtml: html ? `${beautifyHtml(html)}\n` : '',
   };
-  return { pages: [page], css: formatCss(css), assets };
+  return { pages: [page], css: formatCss(css), assets, lang: LANG };
 }
 
 export const initialsOf = name => (String(name).trim().split(/\s+/).map(w => w[0] || '').join('').slice(0, 2) || 'W').toUpperCase();
@@ -1316,6 +1323,7 @@ export const EMAIL_BLOCKS = [
   { id: 'e-divider', name: 'Divider', icon: 'bDivider', desc: 'A thin line between parts', html: `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td class="pad"><div class="divider">&nbsp;</div></td></tr></table>` },
   { id: 'e-footer', name: 'Footer', icon: 'bFooter', desc: 'Address and unsubscribe link', html: `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td class="footer"><p class="muted">Brand · 123 Example Street · 10115 Berlin</p><p class="muted">You get this e-mail because you signed up on our website. <a href="#">Unsubscribe</a></p></td></tr></table>` },
 ];
+inLanguage(EMAIL_BLOCKS);
 
 const wrapEmail = (inner, preheader) => `<div class="preheader">${preheader}</div>
 <table role="presentation" class="wrapper" width="100%" cellpadding="0" cellspacing="0">
@@ -1340,16 +1348,18 @@ export const EMAIL_TEMPLATES = [
 
 export function buildEmail(tplId, { name = 'Brand', primary = '#ea580c' } = {}) {
   const tpl = EMAIL_TEMPLATES.find(t => t.id === tplId) || EMAIL_TEMPLATES[0];
-  let inner = tpl.blocks.map(id => EMAIL_BLOCKS.find(b => b.id === id).html).join('\n');
-  inner = inner.replace(/>Brand</g, `>${escapeHtml(name)}<`).replace(/Brand ·/g, `${escapeHtml(name)} ·`);
-  if (tpl.id === 'welcome') inner = inner.replace('A heading for this part', `Welcome to ${escapeHtml(name)}!`).replace('Call to action', 'Get started');
+  let inner = tpl.blocks.map(id => EMAIL_BLOCKS.find(b => b.id === id).source).join('\n');
+  if (tpl.id === 'welcome') inner = inner.replace('A heading for this part', 'Welcome to {name}!').replace('Call to action', 'Get started');
   if (tpl.id === 'announce') inner = inner.replace('A heading for this part', 'Big news: something new is here').replace('Call to action', 'Find out more');
+  inner = translate(inner).replaceAll('{name}', escapeHtml(name)).replace(/>Brand</g, `>${escapeHtml(name)}<`).replace(/Brand ·/g, `${escapeHtml(name)} ·`);
+  const subject = sample(tpl.subject);
   const assets = [];
   for (const id of tpl.blocks) for (const a of EMAIL_BLOCKS.find(b => b.id === id).assets || []) assets.push(assetFile(a));
   const css = EMAIL_BASE.replace('--color-primary: #ea580c', `--color-primary: ${primary}`);
   return {
     kind: 'email',
-    pages: [{ filename: 'email.html', title: tpl.subject, meta: {}, bodyHtml: `${beautifyHtml(wrapEmail(inner, `${tpl.subject} – a short preview line shown in the inbox.`))}\n` }],
+    pages: [{ filename: 'email.html', title: subject, meta: {}, bodyHtml: `${beautifyHtml(wrapEmail(inner, sample('{subject} – a short preview line shown in the inbox.').replace('{subject}', subject)))}\n` }],
+    lang: LANG,
     css: formatCss(css),
     assets,
   };

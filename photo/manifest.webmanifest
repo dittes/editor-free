@@ -25,7 +25,9 @@
         "image/heic": [".heic"],
         "image/heif": [".heif"],
         "image/gif": [".gif"],
-        "image/bmp": [".bmp"]
+        "image/bmp": [".bmp"],
+        "image/tiff": [".tif", ".tiff"],
+        "application/octet-stream": [".photo"]
       }
     }
   ]

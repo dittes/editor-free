@@ -10,6 +10,7 @@ import { PALETTES, LOOKS, theme } from './theme.js';
 import { AGGS, GRAINS, colName } from './frame.js';
 import { MAPS } from './geo.js';
 import { draw } from './viewer.js';
+import { lineCols } from './charts.js';
 
 const BANDS = ['column', 'bar', 'line', 'area'];
 // Which columns a kind of chart takes: field, label, accepted types, whether it may stay empty.
@@ -18,6 +19,8 @@ const FIELDS = {
   bar: [['x', 'Rows', 'any'], ['y', 'Values', 'many'], ['s', 'Split by', 'word', 1]],
   line: [['x', 'Horizontal axis', 'any'], ['y', 'Values', 'many'], ['s', 'One line for each', 'word', 1]],
   area: [['x', 'Horizontal axis', 'any'], ['y', 'Values', 'many'], ['s', 'One area for each', 'word', 1]],
+  combo: [['x', 'Horizontal axis', 'any'], ['y', 'Values', 'many']],
+  radar: [['x', 'Shapes or corners', 'any'], ['y', 'Values', 'many'], ['s', 'One shape for each', 'word', 1]],
   pie: [['x', 'Parts', 'any'], ['y', 'Size', 'one', 1]],
   treemap: [['x', 'Parts', 'word'], ['s', 'Groups', 'word', 1], ['y', 'Size', 'one', 1]],
   heatmap: [['x', 'Horizontal axis', 'any'], ['s', 'Vertical axis', 'any', 1], ['y', 'Colour', 'many']],
@@ -35,8 +38,8 @@ const FIELDS = {
 };
 const ACCEPT = { any: () => true, word: c => c.type !== 'number' || c.distinct <= 30, num: c => c.type === 'number', one: c => c.type === 'number', many: c => c.type === 'number', date: c => c.type === 'date' };
 const SWITCHES = [
-  ['labels', 'Write the values', T => !['histogram', 'calendar'].includes(T), 1], ['grid', 'Grid lines', T => [...BANDS, 'scatter', 'box', 'histogram', 'waterfall'].includes(T), 1],
-  ['zero', 'Start at zero', T => ['line', 'scatter', 'box'].includes(T), 1], ['smooth', 'Soft curves', T => ['line', 'area'].includes(T), 0], ['dots', 'Points on the lines', T => T === 'line', 1],
+  ['labels', 'Write the values', T => !['histogram', 'calendar'].includes(T), 1], ['grid', 'Grid lines', T => [...BANDS, 'combo', 'radar', 'scatter', 'box', 'histogram', 'waterfall'].includes(T), 1],
+  ['zero', 'Start at zero', T => ['line', 'scatter', 'box'].includes(T), 1], ['smooth', 'Soft curves', T => ['line', 'area', 'combo'].includes(T), 0], ['dots', 'Points on the lines', T => ['line', 'combo'].includes(T), 1], ['right', 'Second axis for the lines', T => T === 'combo', 1],
   ['trend', 'Trend line', T => T === 'scatter', 0], ['mean', 'Mark the average', T => T === 'histogram', 1], ['total', 'Bar for the total', T => T === 'waterfall', 1], ['chain', 'Join steps with the same name', T => T === 'sankey', 1],
 ];
 
@@ -85,7 +88,7 @@ export class Inspector {
 
   columns() {
     const { doc } = this, { spec } = doc, p = doc.p, out = [], name = c => colName(c, t);
-    const swap = spec.swap && [...BANDS, 'slope', 'heatmap'].includes(spec.type);
+    const swap = spec.swap && [...BANDS, 'slope', 'heatmap', 'radar'].includes(spec.type);
     for (const [key, label, want, optional] of FIELDS[spec.type]) {
       const list = p.cols.filter(c => c.role !== 'empty' && ACCEPT[want](c));
       if (want === 'many') {
@@ -94,7 +97,7 @@ export class Inspector {
         const rest = list.filter(c => !cur.includes(c.i));
         add.disabled = !rest.length;
         add.onclick = () => { const r = add.getBoundingClientRect(); showMenu([...rest.slice(0, 40).map(c => ({ label: name(c), raw: true, action: () => this.set('Change columns', { y: one ? [c.i] : [...cur, c.i] }) })), ...(rest.length > 1 && !one ? ['-', { label: 'Add all', action: () => this.set('Change columns', { y: [...cur, ...rest.map(c => c.i)] }) }] : [])], r.left, r.bottom + 3); };
-        out.push(el('div.prop', el('span.prop-label', t(label)), el('div.y-list', ...cur.slice(0, 30).map(i => el('div.y-item', el('span', name(p.cols[i])), el('button.icon-btn.xs', { type: 'button', 'data-tip': 'Remove', 'aria-label': `${t('Remove')}: ${name(p.cols[i])}`, html: icon('close', 12), onclick: () => this.set('Change columns', { y: cur.filter(v => v !== i) }) }))), cur.length > 30 ? el('span.prop-label', t('and {n} more', { n: cur.length - 30 })) : null, cur.length ? null : el('span.field-hint', t('Without values, the rows are counted.'))), add));
+        out.push(el('div.prop', el('span.prop-label', t(label)), el('div.y-list', ...cur.slice(0, 30).map(i => el('div.y-item', el('span', name(p.cols[i])), spec.type === 'combo' ? this.asLine(i, name(p.cols[i])) : null, el('button.icon-btn.xs', { type: 'button', 'data-tip': 'Remove', 'aria-label': `${t('Remove')}: ${name(p.cols[i])}`, html: icon('close', 12), onclick: () => this.set('Change columns', { y: cur.filter(v => v !== i) }) }))), cur.length > 30 ? el('span.prop-label', t('and {n} more', { n: cur.length - 30 })) : null, cur.length ? null : el('span.field-hint', t('Without values, the rows are counted.'))), add));
         continue;
       }
       const cur = key === 'y' ? spec.y[0] : spec[key], none = key === 'y' && optional ? t('Number of rows') : t(optional ? 'None' : 'Choose…');
@@ -102,7 +105,7 @@ export class Inspector {
       if (Number.isInteger(cur) && !list.some(c => c.i === cur) && p.cols[cur]) opts.push([cur, name(p.cols[cur])]);
       out.push(this.prop(label, this.pick(key, opts, Number.isInteger(cur) ? cur : '', v => this.set('Change columns', key === 'y' ? { y: v === '' ? [] : [+v] } : { [key]: v === '' ? null : +v }))));
     }
-    if ([...BANDS, 'slope', 'heatmap'].includes(spec.type) && spec.y.length > 1 && (spec.s === null || spec.s === undefined)) { const c = checkboxEl('Columns along the axis', !!swap, v => this.set('Swap rows and columns', { swap: v })); c.input.dataset.f = 'swap'; out.push(c); }
+    if ([...BANDS, 'slope', 'heatmap', 'radar'].includes(spec.type) && spec.y.length > 1 && (spec.s === null || spec.s === undefined)) { const c = checkboxEl('Columns along the axis', !!swap, v => this.set('Swap rows and columns', { swap: v })); c.input.dataset.f = 'swap'; out.push(c); }
     const y = p.cols[spec.y[0]], x = p.cols[spec.x];
     if (y && ![ 'histogram', 'box', 'scatter', 'gantt'].includes(spec.type)) out.push(this.prop('Several rows for one entry', this.pick('agg', [['', t('Automatic: {what}', { what: t(AGGS[spec.y.every(i => p.cols[i]?.additive) ? 'sum' : 'mean']) })], ...Object.entries(AGGS).map(([k, l]) => [k, t(l)])], spec.agg || '', v => this.set('Change calculation', { agg: v || undefined }))));
     if (x?.type === 'date' && !['calendar', 'scatter', 'box'].includes(spec.type)) { const from = Math.max(1, GRAINS.indexOf(x.grain)); out.push(this.prop('Group dates by', this.pick('bucket', [['auto', t('Automatic')], ...GRAINS.slice(from).map(g => [g, t({ day: 'Day', week: 'Week', month: 'Month', quarter: 'Quarter', year: 'Year' }[g])])], spec.bucket || 'auto', v => this.set('Change columns', { bucket: v })))); }
@@ -115,9 +118,14 @@ export class Inspector {
     if (spec.type === 'histogram') out.push(this.prop('Number of bars', this.pick('bins', [['', t('Automatic')], ...[5, 8, 10, 15, 20, 30, 50].map(n => [n, String(n)])], spec.bins || '', v => this.set('Number of bars', { bins: +v || undefined }))));
     return out;
   }
+  /** Column or line, for one value column of the combined chart. */
+  asLine(i, name) {
+    const { spec } = this.doc, now = lineCols(spec), on_ = now.includes(i);
+    return el('button.icon-btn.xs', { type: 'button', 'data-tip': on_ ? 'Drawn as a line. Click for columns.' : 'Drawn as columns. Click for a line.', 'aria-label': `${name}: ${t(on_ ? 'Line' : 'Columns')}`, dataset: { f: `as-${i}` }, html: icon(on_ ? 'line' : 'column', 14), onclick: () => this.set('Change columns', { line: on_ ? now.filter(v => v !== i) : [...now, i] }) });
+  }
   names() {
     const { doc } = this, { spec } = doc, f = this.scene.f;
-    if (!['column', 'bar', 'line', 'pie', 'treemap', 'funnel', 'box', 'slope'].includes(spec.type)) return [];
+    if (!['column', 'bar', 'line', 'pie', 'treemap', 'funnel', 'box', 'slope', 'radar'].includes(spec.type)) return [];
     if (spec.type === 'box') { const c = doc.p.cols[spec.x]; return c?.type === 'text' && c.distinct <= 60 ? [...new Set(doc.p.keep.map(k => c.values[k]).filter(Boolean))] : spec.y.map(i => colName(doc.p.cols[i], t)); }
     if (!f) return [];
     return (['pie', 'funnel'].includes(spec.type) || (['column', 'bar'].includes(spec.type) && f.series.length === 1) ? f.cats.map(c => c.label) : f.series.map(s => s.name)).slice(0, 200);
@@ -137,7 +145,7 @@ export class Inspector {
   // ─── Texts, display, size ──────────────────────────────────────────────────
 
   texts() {
-    const { spec } = this.doc, axes = [...BANDS, 'scatter', 'box', 'histogram', 'waterfall'].includes(spec.type);
+    const { spec } = this.doc, axes = [...BANDS, 'combo', 'scatter', 'box', 'histogram', 'waterfall'].includes(spec.type);
     const text = (key, label, rows = 1, hint = '') => { const i = el(rows > 1 ? 'textarea.input' : 'input.input', { ...(rows > 1 ? { rows } : { type: 'text' }), maxlength: 400, placeholder: hint, dataset: { f: `text-${key}` } }); i.value = spec[key] || ''; i.addEventListener('input', () => this.set('Edit text', { [key]: i.value || (key === 'title' ? '' : undefined) }, { merge: true })); return this.prop(label, i); };
     return [text('title', 'Title', 2), text('subtitle', 'Subtitle', 2), text('source', 'Source', 1, t('e.g. annual report 2025')), ...(axes ? [text('xTitle', 'Title of the horizontal axis'), text('yTitle', 'Title of the vertical axis')] : []),
       el('div.prop', el('span.prop-label', t('Text size')), slider(70, 160, 5, Math.round((spec.scale || 1) * 100), v => this.set('Text size', { scale: v === 100 ? undefined : v / 100 }, { merge: true }), v => `${v} %`)),
@@ -145,12 +153,13 @@ export class Inspector {
   }
   display() {
     const { spec } = this.doc, T = spec.type;
-    const tri = ([key, label, , def]) => { const c = checkboxEl(label, spec[key] ?? (key === 'zero' ? !!this.zero() : !!def), v => this.set(label, { [key]: v })); c.input.dataset.f = `sw-${key}`; return c; };
+    const tri = ([key, label, , def]) => { const c = checkboxEl(label, spec[key] ?? (key === 'zero' ? !!this.zero() : key === 'right' ? this.scene.right : !!def), v => this.set(label, { [key]: v })); c.input.dataset.f = `sw-${key}`; return c; };
     const num = (key, label) => { const i = el('input.input', { type: 'text', inputmode: 'decimal', placeholder: t('Automatic'), dataset: { f: `num-${key}` }, value: spec[key] === undefined || spec[key] === null ? '' : String(spec[key]) }); i.addEventListener('change', () => { const v = parseFloat(i.value.replace(',', '.')); this.set('Change axis', { [key]: Number.isFinite(v) ? v : undefined }); }); return this.prop(label, i); };
     return [this.prop('Legend', this.pick('legend', [['auto', t('Automatic')], ['top', t('Top')], ['right', t('Right')], ['bottom', t('Bottom')], ['none', t('None')]], spec.legend || 'auto', v => this.set('Legend', { legend: v }))),
       el('div.switches', ...SWITCHES.filter(s => s[2](T)).map(tri)),
       T === 'map' ? this.prop('Steps of colour', this.pick('steps', [['', t('Automatic')], ['groups', t('Five groups')], ['even', t('Flowing')]], spec.steps || '', v => this.set('Steps of colour', { steps: v || undefined }))) : null,
-      [...BANDS, 'scatter', 'box'].includes(T) ? el('div.row', num('min', 'Axis from'), num('max', 'Axis to')) : null,
+      [...BANDS, 'combo', 'radar', 'scatter', 'box'].includes(T) ? el('div.row', num('min', 'Axis from'), num('max', 'Axis to')) : null,
+      [...BANDS, 'combo'].includes(T) ? el('div.row', num('target', 'Target line at'), (() => { const i = el('input.input', { type: 'text', maxlength: 60, placeholder: t('Target'), dataset: { f: 'text-targetName' }, value: spec.targetName || '' }); i.addEventListener('input', () => this.set('Edit text', { targetName: i.value || undefined }, { merge: true })); return this.prop('Name of the line', i); })()) : null,
       this.prop('Decimal places', this.pick('dec', [['', t('Automatic')], ...[0, 1, 2, 3].map(n => [n, String(n)])], spec.dec ?? '', v => this.set('Decimal places', { dec: v === '' ? undefined : +v })))].filter(Boolean);
   }
   zero() { return this.scene.zero !== false; }

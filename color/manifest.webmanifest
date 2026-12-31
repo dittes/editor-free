@@ -14,6 +14,6 @@
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
   ],
   "file_handlers": [
-    { "action": "./", "accept": { "application/json": [".palette"], "application/octet-stream": [".ase", ".aco", ".gpl"], "image/png": [".png"], "image/jpeg": [".jpg", ".jpeg"], "image/webp": [".webp"] } }
+    { "action": "./", "accept": { "application/json": [".palette"], "application/octet-stream": [".ase", ".aco", ".swatches", ".gpl"], "image/png": [".png"], "image/jpeg": [".jpg", ".jpeg"], "image/webp": [".webp"] } }
   ]
 }

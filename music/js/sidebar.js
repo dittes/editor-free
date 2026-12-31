@@ -43,8 +43,9 @@ export class Sidebar {
     const search = el('input.input', { type: 'search', placeholder: t('Search loops'), value: this.query, 'aria-label': t('Search loops') });
     search.addEventListener('input', () => { this.query = search.value; this.fill(); }); search.addEventListener('keydown', e => e.stopPropagation());
     this.list = el('div.loop-list'); this.fill();
-    return [el('div.side-head', t('Loops')), el('div.side-tools', search,
-      selectEl([['all', 'All styles'], ...STYLES.map(s => [s.id, s.name])], this.style, v => { this.style = v; prefs('loopStyle', v); this.fill(); }),
+    const styles = selectEl([['all', 'All styles'], ...STYLES.map(s => [s.id, s.name])], this.style, v => { this.style = v; prefs('loopStyle', v); this.fill(); });
+    styles.setAttribute('aria-label', t('Style'));
+    return [el('div.side-head', t('Loops')), el('div.side-tools', search, styles,
       chips([['all', 'All'], ...KINDS], this.kind, id => { this.kind = id; this.render(); })),
     el('div.side-view', this.list, el('p.side-note', t('Every loop follows the key, chords and tempo of your song. Click to listen, drag into the song to use it.')))];
   }

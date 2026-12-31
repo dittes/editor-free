@@ -20,7 +20,7 @@ export const FX_INFO = {
   comp: { name: 'Compressor', params: [['amount', 'Amount', 0, 1, .01, '%']] },
   drive: { name: 'Distortion', params: [['amount', 'Amount', 0, 1, .01, '%']] },
   lofi: { name: 'Old tape', params: [['amount', 'Amount', 0, 1, .01, '%']] },
-  chorus: { name: 'Chorus', params: [['amount', 'Amount', 0, 1, .01, '%']] },
+  chorus: { name: 'Chorus effect', params: [['amount', 'Amount', 0, 1, .01, '%']] },
   delay: { name: 'Echo', params: [['time', 'Time', 0, 0, 0, 'beats'], ['feedback', 'Repeats', 0, .85, .01, '%'], ['mix', 'Amount', 0, 1, .01, '%']] },
   reverb: { name: 'Reverb', params: [['room', 'Room', 0, 0, 0, 'room'], ['mix', 'Amount', 0, 1, .01, '%']] },
   duck: { name: 'Pump with the beat', params: [['src', 'Beat from', 0, 0, 0, 'track'], ['amount', 'Amount', 0, 1, .01, '%']] },
@@ -60,9 +60,9 @@ export const MASTER_STYLES = {
 
 const irCache = new Map();
 /** The echo of a room: noise that fades and gets duller, different left and right. */
-function impulse(id) {
-  if (irCache.has(id)) return irCache.get(id);
-  const { sec, dark, pre } = ROOMS[id], sr = 44100, len = Math.ceil((sec * 1.15 + pre) * sr), p = Math.round(pre * sr);
+function impulse(id, sr) {   // at the rate of the sound device: a convolver takes no other
+  const key = `${id} ${sr}`; if (irCache.has(key)) return irCache.get(key);
+  const { sec, dark, pre } = ROOMS[id], len = Math.ceil((sec * 1.15 + pre) * sr), p = Math.round(pre * sr);
   const chs = [0, 1].map(c => {
     const r = rng(id.length * 91 + c * 17 + 3), x = new Float32Array(len); let lp = 0, hp = 0;
     for (let i = p; i < len; i++) {
@@ -73,13 +73,13 @@ function impulse(id) {
     for (let k = 0; k < 9; k++) x[p + Math.round(sr * (.003 + r() * Math.min(.06, sec * .1)))] += (r() < .5 ? -1 : 1) * .35 * (1 - k / 12);
     return x;
   });
-  const b = toBuffer(chs); irCache.set(id, b); return b;
+  const b = toBuffer(chs, sr); irCache.set(key, b); return b;
 }
 
 export class Rooms {
   constructor(ctx, out) { this.ctx = ctx; this.out = out; this.nodes = {}; }
   input(id) {
-    if (!this.nodes[id]) { const c = this.ctx.createConvolver(); c.buffer = impulse(id); const g = this.ctx.createGain(); g.gain.value = 1.6; c.connect(g); g.connect(this.out); this.nodes[id] = c; }
+    if (!this.nodes[id]) { const c = this.ctx.createConvolver(); c.buffer = impulse(id, this.ctx.sampleRate); const g = this.ctx.createGain(); g.gain.value = 1.6; c.connect(g); g.connect(this.out); this.nodes[id] = c; }
     return this.nodes[id];
   }
 }

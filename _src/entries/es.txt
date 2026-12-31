@@ -235,6 +235,27 @@ A: Ninguna. Las dos extensiones son el mismo formato.
 Q: ¿Empeora un JPG cada vez que lo guardo?
 A: Un poco, porque JPG pierde detalles finos cada vez. Haz todos los cambios de una vez y conserva el original, o guarda en PNG mientras tanto.
 
+== remove-background | quitar-fondo-imagen | Quitar el fondo
+T: Quitar el fondo de una imagen gratis – sin subirla
+D: Recorta personas, animales y productos y guarda un PNG transparente a tamaño completo. Gratis, sin cuenta ni marca de agua, sin subir nada.
+H: Quitar el fondo de una imagen
+L: Recorta una persona, un animal o un producto, deja el fondo transparente o pon uno nuevo detrás.
+S: Elige una imagen. La primera vez, confirma la descarga del modelo de IA.
+S: El fondo desaparece. Si falta algo o queda algún resto, corrige los bordes con el pincel.
+S: Guarda como PNG o WebP transparente, o elige antes un fondo nuevo.
+F: El modelo de IA funciona en tu dispositivo. Se descarga una sola vez (unos 60 a 75 MB) y después funciona también sin conexión.
+F: La imagen conserva todo su tamaño en píxeles.
+F: Fondo nuevo: un color, un degradado, el original desenfocado o una imagen tuya, con sombra si quieres.
+F: La foto original no se modifica y puedes recuperar el fondo en cualquier momento.
+Q: ¿Se sube mi foto?
+A: No. Solo se descarga el modelo de IA a tu dispositivo. La foto se recorta en tu navegador y no se envía a ningún sitio.
+Q: ¿Cuánto tarda?
+A: Normalmente entre unos segundos y medio minuto, según tu dispositivo. La primera vez se suma la descarga.
+Q: ¿Por qué el fondo sale blanco al guardar?
+A: Los archivos JPG no pueden ser transparentes. Guarda como PNG o WebP para conservar el fondo transparente.
+Q: ¿Puedo recortar varias imágenes a la vez?
+A: No, solo una imagen cada vez. Así puedes revisar y corregir los bordes de cada una.
+
 == compress-video | comprimir-video | Comprimir vídeo
 T: Comprimir vídeo gratis – a 8, 25 o 50 MB, sin marca
 D: Reduce vídeos MP4, MOV y WebM para correo, Discord y WhatsApp, por tamaño o calidad. Gratis, sin marca de agua, sin subirlos.
@@ -319,6 +340,26 @@ Q: ¿Puedo abrir otros formatos además de MP3?
 A: Sí: WAV, FLAC, OGG y M4A, y el sonido de los vídeos.
 Q: ¿Se pierde calidad al volver a guardar un MP3?
 A: Un poco, porque el MP3 se comprime cada vez. Usa 320 kbps, o WAV si quieres seguir editando después.
+
+== song-generator | generador-de-canciones | Generador de canciones
+T: Generador de canciones gratis – crea y edita música
+D: Elige estilo, ambiente y duración y obtén una canción instrumental completa. Cambia cada nota y exporta en MP3, WAV o MIDI. Gratis.
+H: Generador de canciones
+L: Elige un estilo y un ambiente y obtén una canción completa con batería, bajo, acordes y melodía que puedes cambiar a tu gusto.
+S: Elige uno de los 10 estilos, un ambiente, la energía y una duración de 30 segundos a 3 minutos.
+S: Escucha la canción. Si no te convence, pulsa «Otra más» o cambia partes sueltas.
+S: Expórtala en MP3, WAV o MIDI.
+F: Estilos: lo-fi, house, trap, pop, rock, synthwave, funk, drum and bass, reggae y ambient.
+F: Puedes cambiar cada nota, cada instrumento y cada acorde, y cada pista tiene su lugar en el mezclador.
+F: Puedes grabar encima tu voz o un instrumento.
+F: Todas las canciones que quieras, y no se sube nada.
+Q: ¿Las canciones las escribe una IA?
+A: No. Se componen con reglas musicales y algo de azar, directamente en tu navegador. Por eso obtienes notas de verdad en pistas separadas y no una grabación cerrada.
+Q: ¿La canción tiene voz o letra?
+A: No, las canciones son instrumentales. Puedes grabar tu propia voz en la misma ventana y corregir la afinación.
+Q: ¿Puedo usar las canciones en vídeos o con fines comerciales?
+A: Sí. Las canciones hechas con los sonidos incluidos también se pueden usar comercialmente.
+B: Crear una canción
 
 == json-formatter | formatear-json | Formatear JSON
 T: Formatear y validar JSON gratis – en tu navegador
@@ -537,9 +578,41 @@ F: También abre TAR, TAR.GZ y GZ, y archivos con una contraseña que conozcas.
 F: Chrome y Edge escriben en la carpeta que elijas. Firefox y Safari descargan los archivos.
 F: También puedes cambiar nombres, borrar o añadir archivos sin descomprimir el ZIP.
 Q: ¿Puede abrir RAR o 7z?
-A: No. Abre ZIP, TAR, TAR.GZ y GZ, y formatos que por dentro son ZIP, como EPUB o DOCX.
+A: Sí. También abre RAR, 7z, TAR, ISO, CAB y muchos más, y formatos que por dentro son ZIP, como EPUB o DOCX.
 Q: Mi ZIP está dañado. ¿Puedo abrirlo igualmente?
 A: A menudo sí. Los archivos que aún se encuentran se recuperan en la medida de lo posible.
+
+== open-rar | abrir-rar | Abrir RAR
+T: Abrir archivos RAR online gratis – extraer sin WinRAR
+D: Abre archivos RAR en el navegador, mira dentro y extrae todo o solo algunos, también con contraseña. Gratis, sin instalar nada y sin subir archivos.
+H: Abrir un archivo RAR
+L: Mira qué hay en un archivo RAR y saca lo que necesitas, sin instalar ningún programa.
+S: Elige el archivo RAR. Si está dividido en partes, elígelas todas juntas.
+S: Recorre las carpetas. Imágenes, vídeos, sonido y texto se abren en una vista previa.
+S: Extrae todo o solo los archivos seleccionados.
+F: Abre archivos RAR antiguos y nuevos (RAR4 y RAR5), también con una contraseña que conoces.
+F: Une archivos divididos como .part1.rar, .part2.rar y .r00.
+F: Puedes guardar el contenido como ZIP o 7z para que cualquiera pueda abrirlo.
+Q: ¿Puedo cambiar un archivo RAR?
+A: Sí, pero el resultado se guarda como ZIP. Solo los creadores de WinRAR pueden escribir archivos RAR.
+Q: ¿Abre un RAR si he olvidado la contraseña?
+A: No. No adivina ni rompe contraseñas.
+
+== open-7z | abrir-7z | Abrir 7z
+T: Abrir archivos 7z online gratis – extraer y crear 7z
+D: Abre, extrae o cambia archivos 7z en el navegador y crea otros nuevos con contraseña. Gratis, sin instalar nada y sin subir archivos.
+H: Abrir un archivo 7z
+L: Mira qué hay en un archivo 7z, saca lo que necesitas o cámbialo, sin instalar ningún programa.
+S: Elige el archivo 7z. Si está dividido en partes, elígelas todas juntas.
+S: Recorre las carpetas. Imágenes, vídeos, sonido y texto se abren en una vista previa.
+S: Extrae todo o solo algunos archivos, o cambia el archivo comprimido y guárdalo.
+F: Funciona con una contraseña que conoces, también si los nombres están ocultos.
+F: Guarda cualquier archivo comprimido como 7z, con contraseña y nombres ocultos si quieres.
+F: Puedes guardar el contenido como ZIP, que se abre sin otro programa.
+Q: ¿Es mejor 7z que ZIP?
+A: Los 7z suelen ocupar menos. Un ZIP se abre en todas partes, también en ordenadores antiguos. Para enviar archivos, ZIP es la opción más segura.
+Q: ¿Qué tamaño pueden tener los archivos?
+A: Los de unos cientos de megabytes se abren bien. Crear un 7z grande tarda mucho más que crear un ZIP.
 
 == create-zip | crear-zip | Crear ZIP
 T: Crear un archivo ZIP gratis, sin subir nada ni registrarte
