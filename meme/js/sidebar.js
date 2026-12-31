@@ -82,7 +82,7 @@ export class Sidebar {
     const list = this.cat === 'mine' ? [] : TEMPLATES.filter(x => this.cat === 'all' || x.cat === this.cat);
     const cards = list.map(x => {
       const img = el('img', { alt: '', loading: 'lazy', width: 200, height: Math.round(200 * ((x.top || 0) + x.ph + (x.bottom || 0)) / 1000) });
-      templateThumb(x.id).then(src => { img.src = src; });
+      whenSeen(img, () => templateThumb(x.id).then(src => { img.src = src; }));
       return el('button.mm-tpl', { type: 'button', dataset: { tpl: x.id }, onclick: () => this.actions.useTemplate(x.id) }, img, el('span', t(x.name)));
     });
     const scroll = view.scrollTop;
@@ -146,11 +146,18 @@ export class Sidebar {
 
 // ─── Template pictures ────────────────────────────────────────────────────────
 
+/** Calls fn once the element is on screen or close below: drawing every template at the start keeps a phone busy for a second. */
+const waiting = new WeakMap(), seen = new IntersectionObserver(entries => {
+  for (const { target, isIntersecting } of entries) if (isIntersecting) { seen.unobserve(target); waiting.get(target)?.(); }
+}, { rootMargin: '400px 0px' });
+const whenSeen = (node, fn) => { waiting.set(node, fn); seen.observe(node); };
+
 const thumbs = new Map();
 let queue = Promise.resolve();
 export function templateThumb(id, width = 300) {
   if (!thumbs.has(id)) {
     thumbs.set(id, queue = queue.catch(() => {}).then(async () => {
+      await new Promise(r => setTimeout(r));   // taps in between are answered
       const { data, assets } = await buildTemplate(id), doc = new MemeDoc('', data);
       for (const a of assets) doc.assets.set(a.id, a);
       const tint = ['#fbcfe8', '#bfdbfe', '#fde68a', '#bbf7d0', '#ddd6fe', '#fed7aa', '#a5f3fc', '#fecaca', '#d9f99d'];

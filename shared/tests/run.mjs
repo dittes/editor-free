@@ -14,6 +14,7 @@ import readline from 'node:readline';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const SITE = path.resolve(process.env.SITE || ROOT);   // SITE=folder tests the published form made by _src/speed.mjs
 const BASE = path.resolve(process.env.OUT || '/tmp/editor-tests');
 const TIMEOUT = 15 * 60e3;   // per command
 
@@ -48,7 +49,7 @@ const SUITES = {
   video: ['sh video/tests/fixtures.sh $OUT/fx', `${node}/run.mjs $URL $OUT $OUT/fx`, `${node}/i18n.mjs $URL de,fr,es,cs,pl "" $OUT/fx`],
   website: [`${py}/make-fixtures.py`, `${node}/run.mjs $URL $OUT`, `${py}/verify.py $OUT`, `${node}/i18n.mjs $URL`],
   // Not an editor: what all of them share, the generated pages and the entry pages
-  site: ['node shared/tests/site.mjs', 'node shared/tests/filetypes.mjs', 'node shared/tests/open-in.mjs $ORIGIN', 'node shared/tests/theme.mjs $ORIGIN', 'node shared/tests/anim.mjs $ORIGIN $OUT', 'python3 shared/tests/anim_verify.py $OUT', 'python3 _src/tests/make-fixtures.py $OUT/entries', 'node _src/tests/entries.mjs $OUT/entries', 'node _src/tests/home.mjs $OUT/entries'],
+  site: ['node shared/tests/site.mjs', 'node shared/tests/filetypes.mjs', 'node shared/tests/open-in.mjs $ORIGIN', 'node shared/tests/theme.mjs $ORIGIN', 'node shared/tests/speed.mjs $OUT/speed', 'node shared/tests/anim.mjs $ORIGIN $OUT', 'python3 shared/tests/anim_verify.py $OUT', 'python3 _src/tests/make-fixtures.py $OUT/entries', 'node _src/tests/entries.mjs $OUT/entries', 'node _src/tests/home.mjs $OUT/entries'],
 };
 const LISTED = Object.keys(SUITES);
 
@@ -73,8 +74,8 @@ if (!suites.length || unknown.length) { console.error(`${unknown.length ? `No te
 // ─── The site on a local server ───────────────────────────────────────────────
 const MIME = { html: 'text/html', js: 'text/javascript', mjs: 'text/javascript', css: 'text/css', json: 'application/json', webmanifest: 'application/manifest+json', svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', wasm: 'application/wasm', txt: 'text/plain', xml: 'application/xml', ttf: 'font/ttf', woff2: 'font/woff2' };
 const server = http.createServer((req, res) => {
-  let file = path.join(ROOT, decodeURIComponent(new URL(req.url, 'http://x').pathname));
-  if (file !== ROOT && !file.startsWith(ROOT + path.sep)) { res.writeHead(403).end(); return; }
+  let file = path.join(SITE, decodeURIComponent(new URL(req.url, 'http://x').pathname));
+  if (file !== SITE && !file.startsWith(SITE + path.sep)) { res.writeHead(403).end(); return; }
   if (fs.existsSync(file) && fs.statSync(file).isDirectory()) {
     if (!req.url.split('?')[0].endsWith('/')) { res.writeHead(301, { location: `${req.url.split('?')[0]}/` }).end(); return; }
     file = path.join(file, 'index.html');
