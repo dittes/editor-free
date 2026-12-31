@@ -15,7 +15,7 @@ Runs entirely in the browser: nothing is uploaded, no account, works offline (se
 - Six book designs, own fonts and own CSS. A book that comes with its own styles keeps them until you choose a design.
 - Details: title, people and roles, series, ISBN check, publisher, keywords, reading direction.
 - Book check: broken links, missing pictures and descriptions, invalid markup. Accessibility metadata is written on save.
-- Export EPUB, PDF through the print dialog, one HTML file, Markdown (ZIP when there are pictures), text, cover JPG.
+- Export EPUB, Word (.docx with styles, contents, footnotes, tables and pictures; `js/docx.js`), PDF through the print dialog, one HTML file, Markdown (ZIP when there are pictures), text, cover JPG.
 - Undo/redo, drafts that survive a closed window, recent files, 6 languages, light/dark, phone layout under 760 px.
 
 Books protected by DRM are refused. Kindle files (.azw, .mobi) cannot be opened.

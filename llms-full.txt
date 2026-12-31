@@ -278,7 +278,7 @@ A free editor for writing, editing and publishing EPUB e-books, without an accou
 - Cover designer: 8 layouts with own picture, fonts and colours, 1600 × 2560 pixels.
 - Six book designs, own fonts and CSS; reading preview for e-reader, phone and tablet in white, sepia and dark.
 - Book check: broken links, missing pictures, missing picture descriptions, ISBN check digit and invalid markup; accessibility metadata is written into the file.
-- Export EPUB, PDF in book format through the browser's print dialog, a single HTML file, Markdown, plain text and the cover as JPG.
+- Export EPUB, an editable Word file (.docx) with styles, contents, footnotes and pictures, PDF in book format through the browser's print dialog, a single HTML file, Markdown, plain text and the cover as JPG.
 
 ### [Archive Studio: free online ZIP opener and editor](https://editor-free.com/archive/)
 A free tool for opening, extracting, changing and creating ZIP files, without an account or an upload.

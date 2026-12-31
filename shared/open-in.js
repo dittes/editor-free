@@ -35,7 +35,7 @@ export const ROUTES = {
   website: [['text', 'html'], ['document', 'html'], ['ebook', 'html']],
   diagram: [['presentation', 'png'], ['document', 'png'], ['pdf', 'pdf'], ['photo', 'png'], ['drawing', 'png'], ['text', 'mmd']],
   'qr-code': [['document', 'png'], ['presentation', 'png'], ['pdf', 'pdf'], ['photo', 'png'], ['logo', 'svg']],
-  ebook: [['document', 'html'], ['website', 'html'], ['text', 'txt']],
+  ebook: [['document', 'docx'], ['website', 'html'], ['text', 'txt']],
 };
 
 const TEXT = {

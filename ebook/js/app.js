@@ -563,6 +563,7 @@ const tableItems = () => [
 function exportItems() {
   return [
     { label: 'EPUB e-book', icon: 'bookOpen', action: () => tools.exportAs('epub'), disabled: noDoc },
+    { label: 'Word document (DOCX)', icon: 'fileText', action: () => tools.exportAs('docx'), disabled: noDoc },
     { label: 'One web page (HTML)', icon: 'globe', action: () => tools.exportAs('html'), disabled: noDoc },
     { label: 'Markdown', icon: 'markdown', action: () => tools.exportAs('md'), disabled: noDoc },
     { label: 'Plain text', icon: 'fileText', action: () => tools.exportAs('txt'), disabled: noDoc },
@@ -1119,7 +1120,7 @@ activate(null);
 // Shared title-bar Export button (Save as PDF and Print in every app)
 registerExport({
   // "Open in…": how the file for another editor is made (shared/open-in.js)
-  openIn: { html: () => tools.buildExport('html'), txt: () => tools.buildExport('txt') },
+  openIn: { docx: () => tools.buildExport('docx'), html: () => tools.buildExport('html'), txt: () => tools.buildExport('txt') },
   enabled: () => !!state.active,
   items: exportItems,
   pages: async () => { viewer.flush(); return { name: state.active.name, html: await tools.printHtml(state.active) }; },

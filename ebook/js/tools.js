@@ -202,6 +202,7 @@ export const fileBase = doc => safeName(stem(doc.name));
 const FORMATS = [
   ['epub', 'EPUB', 'For all e-readers, phones and book shops, including Kindle (KDP and Send to Kindle)', 'bookOpen'],
   ['pdf', 'PDF or print', 'Pages in book format, made with the print dialog of your browser', 'print'],
+  ['docx', 'Word document (DOCX)', 'To print, to share or for editors and proofreaders', 'fileText'],
   ['html', 'One web page (HTML)', 'The whole book in a single file that opens in every browser', 'globe'],
   ['md', 'Markdown', 'Plain text with simple markup; with pictures as a ZIP', 'code'],
   ['txt', 'Plain text', 'Only the words', 'fileText'],
@@ -212,6 +213,7 @@ const FORMATS = [
 export async function buildExport(format) {
   const doc = state.active;
   app.viewer.flush();
+  if (format === 'docx') { const f = await (await import('./docx.js')).docxFile(doc, fileBase(doc), prefs('print') || {}); return { bytes: f.data, name: f.name }; }
   return { bytes: enc(format === 'html' ? await toHtml(doc) : toText(doc)), name: `${fileBase(doc)}.${format}` };
 }
 
@@ -226,6 +228,7 @@ export async function exportAs(format) {
     const base = fileBase(doc);
     let out;
     if (format === 'epub') out = { data: await buildEpub(doc), name: `${base}.epub`, mime: 'application/epub+zip' };
+    if (format === 'docx') out = await (await import('./docx.js')).docxFile(doc, base, prefs('print') || {});
     if (format === 'html') out = { data: enc(await toHtml(doc)), name: `${base}.html`, mime: 'text/html' };
     if (format === 'md') out = await markdownFile(doc, base);
     if (format === 'txt') out = { data: enc(toText(doc)), name: `${base}.txt`, mime: 'text/plain' };

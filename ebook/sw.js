@@ -8,7 +8,7 @@ const CORE = [
   '../shared/app.css', '../shared/ui.js', '../shared/i18n.js', '../shared/theme.js', '../shared/recent.js', '../shared/suite.js', '../shared/suite.css', '../shared/export.js', '../shared/entry.js', '../shared/open-in.js', '../shared/filetypes.js', '../shared/odt.js', '../shared/stats.js',
   './', 'index.html', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
   'css/app.css', 'css/ebook.css',
-  'js/app.js', 'js/check.js', 'js/code.js', 'js/cover.js', 'js/doc.js', 'js/drafts.js', 'js/epub.js', 'js/exporters.js', 'js/i18n-cs.js',
+  'js/app.js', 'js/check.js', 'js/code.js', 'js/cover.js', 'js/doc.js', 'js/docx.js', 'js/drafts.js', 'js/epub.js', 'js/exporters.js', 'js/i18n-cs.js',
   'js/i18n-de.js', 'js/i18n-es.js', 'js/i18n-fr.js', 'js/i18n-pl.js', 'js/i18n.js', 'js/icons.js', 'js/importers.js', 'js/inspector.js',
   'js/lib.js', 'js/page.js', 'js/preview.js', 'js/recent.js', 'js/search.js', 'js/sidebar.js', 'js/store.js', 'js/templates.js',
   'js/themes.js', 'js/tools.js', 'js/ui.js', 'js/viewer.js', 'js/writer.js', 'js/xhtml.js',
