@@ -60,7 +60,7 @@ export class WorkbookDoc extends EventTarget {
     this.structural = false;
     this.engine.rebuildAll();
     this.syncPivots(null, { fromFile: true });
-    for (const s of this.sheets) this.applyFilter(s);
+    this.refilter();
     this.views = {}; // per sheet scroll position and selection
   }
 
@@ -83,7 +83,7 @@ export class WorkbookDoc extends EventTarget {
     this.engine.rebuildAll();
     // RAND, NOW… have new values now, and pivots may read them
     if (this.engine.volatile.size && this.sheets.some(x => x.pivots.length)) this.syncPivots(null);
-    for (const sh of this.sheets) this.applyFilter(sh);
+    this.refilter();
   }
 
   /** Run fn as one undoable step called `label`. */
@@ -678,6 +678,12 @@ export class WorkbookDoc extends EventTarget {
       });
     });
     this.structural = true;
+  }
+
+  /** Filters again after the formulas were built, then the subtotals that leave out filtered rows. */
+  refilter() {
+    for (const s of this.sheets) this.applyFilter(s);
+    if (this.engine.volatile.size && this.sheets.some(s => s._filtered)) this.engine.recalc([]);
   }
 
   /** Works out which rows the auto filter hides. */

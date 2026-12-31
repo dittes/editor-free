@@ -271,6 +271,31 @@ if (SECTIONS.includes('desktop')) {
     eq(await editText(page, 'E1'), '=SUM(C2:C5)', 'moved right');
   });
 
+  await step('lists that go away, notes on them, and subtotals after undo', async () => {
+    const res = await S(page, () => {
+      const { WorkbookDoc } = window.sheetStudio, put = (d, list) => d.change('x', () => { for (const [r, c, v] of list) d.input(r, c, v); }), val = (d, r, c) => d.sheet.cells.get(`${r}:${c}`)?.value ?? null;
+      const d = new WorkbookDoc('a.xlsx', {}), out = {};
+      put(d, [[0, 0, '=SEQUENCE(3)'], [0, 2, '=A2*10']]);
+      out.before = val(d, 0, 2);
+      d.change('note', () => { const c = d.sheet.cells.get('1:0'); d.setCell(1, 0, { ...c, note: 'hello', link: 'https://example.com' }); });
+      d.change('sheet', () => { d.addSheet('Other'); });
+      const kept = d.sheet.cells.get('1:0');
+      out.kept = [kept?.value, kept?.note, kept?.link].join();
+      put(d, [[0, 0, '']]);
+      out.after = val(d, 0, 2);
+      const f = new WorkbookDoc('b.xlsx', {});
+      put(f, [[0, 0, 'n'], [1, 0, '10'], [2, 0, '20'], [0, 3, '=SUBTOTAL(9,A2:A3)']]);
+      f.change('filter', () => { f.sheet.filter = { r1: 0, c1: 0, r2: 2, c2: 0, cols: { 0: { hidden: ['20'] } } }; });
+      out.sub = [val(f, 0, 3)];
+      put(f, [[5, 5, 'x']]); f.undo(); out.sub.push(val(f, 0, 3)); f.redo(); out.sub.push(val(f, 0, 3)); f.undo(); f.undo(); out.sub.push(val(f, 0, 3));
+      return out;
+    });
+    eq(res.before, 20, 'reads the list');
+    eq(res.kept, '2,hello,https://example.com', 'note and link stay');
+    eq(res.after, 0, 'follows when the list is cleared');
+    eq(res.sub.join(), '10,10,10,30', 'subtotal of the filtered rows after undo and redo');
+  });
+
   await step('chart from selection (dialog), shown live on the sheet', async () => {
     await S(page, () => { window.sheetStudio.tools.newFromTemplate('pnl'); });
     await page.waitForTimeout(200);

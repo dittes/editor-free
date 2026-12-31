@@ -1145,6 +1145,14 @@ export const SIGNATURES = {
  * The engine works on a workbook {sheets: [{id, name, cells: Map}], names: {}}.
  * Cells hold {raw, value, formula, fmt, style}; the engine writes `value`.
  */
+/** What stays of a cell when a list no longer reaches it: format, note and link. Null when that is nothing. */
+function emptied(cell) {
+  if (!cell.fmt && !cell.note && !cell.link && !Object.keys(cell.style || {}).length) return null;
+  const rest = { ...cell, raw: null, value: null, formula: null };
+  delete rest.spill;
+  return rest;
+}
+
 export class Engine {
   constructor(wb) {
     this.wb = wb;
@@ -1256,7 +1264,8 @@ export class Engine {
       if (keep && i <= keep.r2 && j <= keep.c2) continue;
       const k = key(i, j), x = a.sheet.cells.get(k);
       if (x?.spill !== id) continue;
-      if (x.fmt || x.note || x.link || Object.keys(x.style || {}).length) { const rest = { ...x, raw: null, value: null, formula: null }; delete rest.spill; a.sheet.cells.set(k, rest); } else a.sheet.cells.delete(k);
+      const rest = emptied(x);
+      if (rest) a.sheet.cells.set(k, rest); else a.sheet.cells.delete(k);
       this.spilled.push([a.sheet, i, j]);
     }
   }
@@ -1384,10 +1393,11 @@ export class Engine {
   rebuildAll() {
     this.deps.clear(); this.colIndex.clear(); this.cellIndex.clear(); this.volatile.clear();
     this.spills.clear();
+    this.spilled = [];
     const dirty = new Set();
     for (const s of this.wb.sheets) {
       s._ext = null;
-      for (const [k, cell] of s.cells) if (cell.spill) { if (cell.fmt || Object.keys(cell.style || {}).length) s.cells.set(k, { raw: null, value: null, formula: null, fmt: cell.fmt, style: cell.style }); else s.cells.delete(k); }
+      for (const [k, cell] of s.cells) if (cell.spill) { const rest = emptied(cell); if (rest) s.cells.set(k, rest); else s.cells.delete(k); }
       for (const [k, cell] of s.cells) {
         if (cell.formula == null) continue;
         const [r, c] = unkey(k);
@@ -1403,6 +1413,7 @@ export class Engine {
    * volatile: false leaves RAND, NOW… alone unless they depend on the change (a follow-up of the same edit).
    */
   recalc(changed, { volatile = true } = {}) {
+    this.spilled = [];
     const dirty = new Set();
     const queue = [];
     for (const { sheet, r, c } of changed) {
@@ -1443,8 +1454,8 @@ export class Engine {
     }
   }
 
+  /** `spilled` may already hold cells that recalc() cleared. */
   run(dirty) {
-    this.spilled = [];
     this.runOnce(dirty);
     // Lists that changed length or content: whoever reads those cells follows
     for (let round = 0; this.spilled.length && round < 30; round++) {
