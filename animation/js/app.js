@@ -14,6 +14,7 @@ import { frameStart, frameAt, snapshot, totalOf, isOn } from './render.js';
 import { putKey, valueAt, EASINGS, PROPS } from './anim.js';
 import { SHAPES } from './shapes.js';
 import { ensureFonts } from './text.js';
+import { canEncodeWebp } from '../../shared/anim/index.js';
 import { Viewer } from './viewer.js';
 import { Dock } from './timeline.js';
 import { Sidebar, templateGrid } from './sidebar.js';
@@ -415,11 +416,14 @@ function status(text) {
 
 const noDoc = () => !state.active;
 
+let webpOk = true;   // Safari cannot write WebP
+canEncodeWebp().then(ok => { webpOk = ok; });
+
 function exportItems() {
   return [
     { label: 'Export…', icon: 'exportFile', key: 'Mod+E', action: () => tools.exportTool(), disabled: noDoc },
     '-',
-    ...[['gif', 'Animated GIF…', 'gif'], ['webp', 'Animated WebP…', 'gif'], ['apng', 'Animated PNG…', 'gif'], ['mp4', 'MP4 video…', 'film'], ['webm', 'WebM video…', 'film'], ['sticker', 'Sticker or emoji…', 'heart'], ['zip', 'Frames as PNG (ZIP)…', 'zip'], ['sheet', 'Sprite sheet…', 'grid']].map(([id, label, ic]) => ({ label, icon: ic, action: () => tools.exportTool(id), disabled: noDoc })),
+    ...[['gif', 'Animated GIF…', 'gif'], ['webp', 'Animated WebP…', 'gif'], ['apng', 'Animated PNG…', 'gif'], ['mp4', 'MP4 video…', 'film'], ['webm', 'WebM video…', 'film'], ['sticker', 'Sticker or emoji…', 'heart'], ['zip', 'Frames as PNG (ZIP)…', 'zip'], ['sheet', 'Sprite sheet…', 'grid']].filter(([id]) => id !== 'webp' || webpOk).map(([id, label, ic]) => ({ label, icon: ic, action: () => tools.exportTool(id), disabled: noDoc })),
     { label: 'This picture as PNG', icon: 'image', action: () => tools.saveStill(), disabled: noDoc },
   ];
 }

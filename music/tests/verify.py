@@ -22,11 +22,11 @@ def level(f):
     r = r[r.rindex('Summary:'):]
     return float(re.search(r'I:\s+(-?[\d.]+)', r)[1]), float(re.search(r'Peak:\s+(-?[\d.]+)', r)[1])
 
-for name, codec in (('mp3', 'mp3'), ('wav', 'pcm_s24le')):
+for name, codec in (('mp3', 'mp3'), ('wav', 'pcm_s24le'), ('m4a', 'aac'), ('flac', 'flac')):
     f = out / f'song.{name}'; s, fmt = probe(f); want = facts[name]
     check(f'{name}: format', s['codec_name'] == codec and s['channels'] == 2 and s['sample_rate'] == '44100', s['codec_name'])
     d = float(fmt['duration']); check(f'{name}: length', want['seconds'] - .1 < d < want['seconds'] + 6, f"{d:.1f} s for {want['seconds']:.1f} s of music")
-    check(f'{name}: title', fmt.get('tags', {}).get('title') == want['title'], str(fmt.get('tags')))
+    check(f'{name}: title', {k.lower(): v for k, v in fmt.get('tags', {}).items()}.get('title') == want['title'], str(fmt.get('tags')))
     lufs, peak = level(f); check(f'{name}: loudness', -18 < lufs < -9 and peak <= 0, f'{lufs} LUFS, peak {peak} dBFS')
 
 m = mido.MidiFile(out / 'song.mid'); want = facts['wav']

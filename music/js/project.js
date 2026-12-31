@@ -103,13 +103,17 @@ export function exportMidi(song) {
 
 export const metaOf = song => ({ title: song.meta.title || song.name, artist: song.meta.artist || '', album: '', year: '', genre: '', bpm: song.bpm });
 
-/** o: { format: wav|mp3, bits, kbps, sampleRate, range: song|loop }. Returns the finished bytes. */
+/** o: { format: wav|flac|mp3|m4a, bits, kbps, sampleRate, range: song|loop }. Returns the finished bytes. */
 export async function exportAudio(song, o, onProgress) {
-  const [from, to] = o.range === 'loop' && song.loop.e > song.loop.s ? [song.loop.s, song.loop.e] : [0, song.end], len = o.format === 'mp3' ? .75 : .97;
+  const [from, to] = o.range === 'loop' && song.loop.e > song.loop.s ? [song.loop.s, song.loop.e] : [0, song.end], len = o.format === 'wav' ? .97 : .75;
   const buf = await renderSong(song, { from, to, sampleRate: o.sampleRate || 44100, tail: o.range === 'loop' ? 0 : 6, onProgress: v => onProgress?.(v * len) }), out = finish(buf, { minSec: o.range === 'loop' ? buf.duration : 0 });
   return { bytes: await pack(out, o, metaOf(song), v => onProgress?.(len + v * (1 - len))), ...out };
 }
-const pack = (out, o, meta, onProgress) => (o.format === 'mp3' ? encodeMp3(out.channels, out.sampleRate, { kbps: o.kbps || 256, meta, onProgress }) : encodeWav(out.channels, out.sampleRate, { bits: o.bits || 16, meta, dither: true }));
+const pack = async (out, o, meta, onProgress) => {
+  if (o.format === 'm4a') return (await import('../../audio/js/ops.js')).encodeCompressed(out.channels, out.sampleRate, { format: 'm4a', kbps: o.kbps || 256, meta, onProgress });
+  if (o.format === 'flac') return (await import('../../audio/js/ops.js')).process('flac', out.channels, out.sampleRate, { bits: o.bits || 24, tags: { TITLE: meta.title, ARTIST: meta.artist } }, onProgress);
+  return o.format === 'mp3' ? encodeMp3(out.channels, out.sampleRate, { kbps: o.kbps || 256, meta, onProgress }) : encodeWav(out.channels, out.sampleRate, { bits: o.bits || 16, meta, dither: true });
+};
 
 /** Every track as its own file, all the same length, in one ZIP. The finishing chain is left out. */
 export async function exportTracks(song, o, onProgress) {

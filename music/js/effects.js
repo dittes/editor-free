@@ -20,7 +20,7 @@ export const FX_INFO = {
   comp: { name: 'Compressor', params: [['amount', 'Amount', 0, 1, .01, '%']] },
   drive: { name: 'Distortion', params: [['amount', 'Amount', 0, 1, .01, '%']] },
   lofi: { name: 'Old tape', params: [['amount', 'Amount', 0, 1, .01, '%']] },
-  chorus: { name: 'Chorus', params: [['amount', 'Amount', 0, 1, .01, '%']] },
+  chorus: { name: 'Chorus effect', params: [['amount', 'Amount', 0, 1, .01, '%']] },
   delay: { name: 'Echo', params: [['time', 'Time', 0, 0, 0, 'beats'], ['feedback', 'Repeats', 0, .85, .01, '%'], ['mix', 'Amount', 0, 1, .01, '%']] },
   reverb: { name: 'Reverb', params: [['room', 'Room', 0, 0, 0, 'room'], ['mix', 'Amount', 0, 1, .01, '%']] },
   duck: { name: 'Pump with the beat', params: [['src', 'Beat from', 0, 0, 0, 'track'], ['amount', 'Amount', 0, 1, .01, '%']] },
