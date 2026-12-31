@@ -15,7 +15,7 @@
 // kind: [endings, editors]. An editor is 'app', 'app:task' or 'app?only'.
 const KINDS = {
   pdf: ['pdf', 'pdf resume?resume invoice?invoice'],
-  word: ['docx dotx docm', 'document ebook'],
+  word: ['docx dotx docm', 'document ebook resume?resume'],
   markdown: ['md markdown', 'text document ebook diagram'],
   text: ['txt', 'text document ebook'],
   log: ['text log nfo', 'text'],

@@ -124,12 +124,13 @@ A free online studio for making whole songs: generate, arrange, record and mix i
 
 ### [PDF Studio: free online PDF editor, no sign-up](https://editor-free.com/pdf/)
 A free online PDF editor with no sign-up, no payment and no file limits, running privately in the browser on Windows, Mac and Linux.
-- Edit on the page: change existing text (the old text is really removed, not covered), move, resize or delete images, add text.
+- Edit on the page: change existing text (the old text is really removed, not covered) in the font, colours and spacing the page already uses, find and replace words in the whole document, move, resize or delete images, add text.
 - Annotate and sign: highlight, underline, strike-through, pen, shapes, arrows, notes, stamps, images, whiteout; draw, type or upload a signature.
-- Forms: fill form fields and flatten them, or create text fields, checkboxes and signature fields.
+- Forms: fill form fields and flatten them, or create text fields, checkboxes, drop-down lists, option buttons and signature fields.
 - Templates: 14 pages in A4 or US Letter: registration, feedback and order forms to fill in, weekly and monthly planners, checklists, lined, squared, dotted and music paper.
 - Organise: reorder, rotate, delete, duplicate, insert and extract pages; merge, split and crop; page organiser.
 - Tools: compress, watermark, page numbers, header and footer, redaction that really removes content, password protection (AES-256), remove a known password, repair, optimise for the web, compare two PDFs, greyscale, several pages per sheet, page size.
+- Unsaved work is kept in the browser and offered again after a crash or a closed tab.
 - Convert and OCR: OCR for scans (English, German, French, Spanish, Czech and Polish, Tesseract, on the device); export to Word (.docx), Excel (.xlsx), PowerPoint (.pptx), images and text; create a PDF from images or camera scans.
 
 ### [Document Studio: free online Word document editor](https://editor-free.com/document/)
@@ -148,7 +149,7 @@ A free resume editor with free templates, no paywall and no watermark.
 - 10 single- and two-column templates; switch at any time without losing content. Fonts, accent colours, A4 or US Letter, fit to one page, photo.
 - ATS check: contact details, reading order, length, weak verbs, measurable results, and keyword match against a pasted job description.
 - Matching cover letter in the same design.
-- Import an existing PDF resume (best effort) or a JSON Resume file; export PDF, JSON Resume, plain text, or print.
+- Import an existing PDF or Word resume (best effort) or a JSON Resume file; export PDF, an editable Word file (.docx), JSON Resume, plain text, or print.
 
 ### [Invoice Studio: free invoice generator with ZUGFeRD and XRechnung](https://editor-free.com/invoice/)
 A free invoice generator for freelancers and small businesses, without an account, a watermark or an upload.

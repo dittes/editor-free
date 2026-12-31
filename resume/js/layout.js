@@ -27,7 +27,7 @@ const toHex = rgb => `#${rgb.map(v => Math.round(Math.max(0, Math.min(255, v))).
 export function mix(a, b, f) { const x = hex(a), y = hex(b); return toHex(x.map((v, i) => v + (y[i] - v) * f)); }
 function luminance(c) { const [r, g, b] = hex(c).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; }
 
-function palette(tpl, style) {
+export function palette(tpl, style) {
   let accent = style.accentColor || tpl.accent;
   const text = '#1f2328', muted = '#5c6370';
   const p = {
