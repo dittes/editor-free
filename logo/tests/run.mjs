@@ -391,6 +391,22 @@ for (const theme of ['light', 'dark']) {
   check('picture to shapes: three colours, no seams', await page.locator('.vec-out[data-shapes]').getAttribute('data-shapes') === '3', await page.locator('.vec-out[data-shapes]').getAttribute('data-shapes'));
   await page.click('.vectorize-dialog .btn.primary'); await page.waitForTimeout(250);
   check('picture to shapes: added as a group', await L(() => logoStudio.state.active.objects.at(-1).children?.length === 3));
+  // Two open lines stay open when split
+  const split = await page.evaluate(async () => {
+    const S = await import('./js/shapes.js'), o = { id: 'z', type: 'path', fill: null, stroke: '#112233', sw: 0.01 };
+    S.setContours(o, S.toContours((await import('./js/path.js')).parsePath('M100 100L300 100L300 300M500 500L700 500L700 700')), 1000, 1000);
+    const parts = await S.splitParts(o, 1000, 1000);
+    return parts.map(p => S.contoursOf(p, 1000, 1000).map(c => c.closed));
+  });
+  check('split: open lines stay open', JSON.stringify(split) === '[[false],[false]]', JSON.stringify(split));
+  // Dragging through a colour that is in use must not take its shapes along
+  await L(() => { const d = logoStudio.state.active; d.change('x', () => { d.objects = [{ id: 'r', type: 'rect', x: .1, y: .1, w: .2, h: .2, fill: '#ff0000' }, { id: 'b', type: 'rect', x: .5, y: .1, w: .2, h: .2, fill: '#0000ff' }]; }); logoStudio.select([]); });
+  await page.waitForTimeout(200);
+  await page.locator('.doc-colors input[aria-label="#ff0000"]').evaluate(e => { for (const [v, n] of [['#0000ff', 'input'], ['#00ff00', 'input'], ['#00ff00', 'change']]) { e.value = v; e.dispatchEvent(new Event(n, { bubbles: true })); } });
+  const fills = await L(() => logoStudio.state.active.objects.map(o => o.fill).join());
+  check('document colour: passing another colour leaves it alone', fills === '#00ff00,#0000ff', fills);
+  await page.keyboard.press('Control+z'); await page.waitForTimeout(100);
+  check('document colour: one undo step', await L(() => logoStudio.state.active.objects.map(o => o.fill).join()) === '#ff0000,#0000ff');
   await L(() => { logoStudio.tools.recolorTool(); });
   await page.click('.idea >> nth=3'); await page.click('.recolor-dialog .btn.primary'); await page.waitForTimeout(200);
   check('recolour: palette applied', await L(() => logoStudio.ops.docColors(logoStudio.state.active).some(c => ['#1b4332', '#2d6a4f', '#40916c', '#74c69d', '#d8f3dc'].includes(c))));

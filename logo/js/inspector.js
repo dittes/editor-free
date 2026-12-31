@@ -134,8 +134,20 @@ export class Inspector {
   colorsSection(colors) {
     const row = el('div.doc-colors', ...colors.map(c => {
       const input = el('input.sw-any', { type: 'color', value: c, style: { '--c': c }, 'data-tip': c, 'aria-label': c });
-      let from = c;
-      const set = fin => { const to = input.value; input.style.setProperty('--c', to); this.edit('Change colour', () => { recolor(this.doc, { [from]: to }); from = to; }, fin); };
+      // Every step starts from the logo as it was, so passing another colour on the way does not pick that one up too
+      let from = c, before = null;
+      const set = fin => {
+        const to = input.value;
+        input.style.setProperty('--c', to);
+        this.edit('Change colour', () => {
+          before ||= structuredClone({ objects: this.doc.objects, bg: this.doc.artboard.bgColors });
+          const base = structuredClone(before);
+          this.doc.objects = base.objects;
+          if (base.bg) this.doc.artboard.bgColors = base.bg;
+          recolor(this.doc, { [from]: to });
+        }, fin);
+        if (fin) { from = to; before = null; }
+      };
       input.addEventListener('input', () => set(false));
       input.addEventListener('change', () => set(true));
       return input;

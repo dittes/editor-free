@@ -69,12 +69,14 @@ async def main():
           const s = photoStudio, d = s.state.active, P = await import('./js/project.js');
           const c = document.createElement('canvas'); c.width = c.height = 40; c.getContext('2d').fillRect(0, 0, 40, 40);
           d.change('p', () => { d.patches.push({ asset: d.addAsset(null, 'patch', c), x: 10, y: 10, w: 40, h: 40 }); d.adjustments.clarity = 30; d.adjustments.grain = 40; });
+          d.sourceName = 'shot.nef';
           const file = await P.writeProject(d), e = await P.readProject(file);
           const px = q => s.ops.renderDoc(q, { width: 300, height: 300 }).getContext('2d').getImageData(0, 0, 300, 300).data, A = px(d), B = px(e);
           let m = 0; for (let i = 0; i < A.length; i++) m = Math.max(m, Math.abs(A[i] - B[i]));
-          return [m, P.isProject(file), e.objects.length, e.patches.length];
+          e.name = 'renamed.photo'; const again = await P.readProject(await P.writeProject(e));
+          return [m, P.isProject(file), e.objects.length, e.patches.length, again.sourceName, again.name];
         }""")
-        ok('project file', r == [0, True, 1, 1], r)
+        ok('project file', r == [0, True, 1, 1, 'shot.nef', 'renamed.photo'], r)
         await pg.wait_for_timeout(3800)
         await pg.reload(); await pg.wait_for_selector('.start-unsaved .recent')
         await pg.click('.start-unsaved .recent'); await pg.wait_for_function('photoStudio.state.active')

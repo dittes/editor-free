@@ -218,7 +218,9 @@ export function contourArea(c) {
 export async function splitParts(o, W, H) {
   const P = await paper();
   const item = new P.CompoundPath({ pathData: absoluteD(o, W, H), insert: false, fillRule: o.rule === 'evenodd' ? 'evenodd' : 'nonzero' });
-  const kids = [...item.children].map(c => { c.closed = true; return { c, size: Math.abs(c.area) }; }).sort((a, b) => b.size - a.size);
+  // Open lines without a fill are pieces of their own; open outlines with a fill count as areas, but stay open
+  const all = [...item.children].map(c => ({ c, open: !c.closed })), lines = o.fill ? [] : all.filter(k => k.open);
+  const kids = all.filter(k => !lines.includes(k)).map(({ c, open }) => { c.closed = true; return { c, open, size: Math.abs(c.area) }; }).sort((a, b) => b.size - a.size);
   const parts = [];
   for (const k of kids) {
     const pt = k.c.getPointAt(0);
@@ -228,6 +230,8 @@ export async function splitParts(o, W, H) {
     if (k.depth % 2 && k.home) (k.home.part || (k.home.part = [])).push(k.c);
     else { k.part = [k.c]; parts.push(k); }
   }
+  for (const k of kids) if (k.open) k.c.closed = false;
+  for (const k of lines) parts.push({ part: [k.c] });
   return parts.map(({ part }) => {
     const n = { ...structuredClone(o), id: uid(), rule: 'evenodd' };
     delete n.name;

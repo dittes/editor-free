@@ -30,14 +30,15 @@ export async function writeProject(doc) {
     assets.push({ id, mime: a.bytes ? a.mime : 'image/png' });
     files[`pictures/${id}`] = [bytes, { level: 0 }];
   }
-  const json = { app: 'photostudio', version: 1, name: doc.name, mime: doc.mime, template: doc.template, guide: doc.guide, dpi: doc.dpi, initial: doc.initial, state, assets };
+  const json = { app: 'photostudio', version: 1, name: doc.name, source: doc.sourceName, mime: doc.mime, template: doc.template, guide: doc.guide, dpi: doc.dpi, initial: doc.initial, state, assets };
   return zipSync({ 'photo.json': [strToU8(JSON.stringify(json)), { level: 6 }], original: [doc.sourceBytes, { level: 0 }], ...files });
 }
 
 export async function readProject(bytes) {
   const { unzipSync, strFromU8 } = await fflate(), z = unzipSync(bytes), json = JSON.parse(strFromU8(z['photo.json']));
   if (json.app !== 'photostudio' || !z.original || !json.state) throw new Error('Not a Photo Studio file');
-  const doc = await PhotoDoc.open(z.original, String(json.name || 'photo'));
+  const doc = await PhotoDoc.open(z.original, String(json.source || json.name || 'photo'));
+  doc.name = String(json.name || 'photo');
   for (const a of json.assets || []) {
     const b = z[`pictures/${a.id}`];
     if (!b) continue;

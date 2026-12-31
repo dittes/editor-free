@@ -79,6 +79,7 @@ export class PhotoDoc extends EventTarget {
 
   static async open(bytes, name) {
     const doc = new PhotoDoc(name);
+    doc.sourceName = name;          // stays when the photo is renamed: the ending says how RAW files are read
     doc.sourceBytes = bytes;
     doc.mime = sniffMime(bytes) || '';
     const img = await decodeImage(bytes, doc.mime, name);
