@@ -87,7 +87,7 @@ export class Inspector {
     else if (lang === 'css') formatButtons.push(this.btn('pretty', 'Pretty-print CSS', () => a.format('pretty')), this.btn('minify', 'Minify CSS', () => a.format('minify')));
     else if (lang === 'yaml') formatButtons.push(this.btn('swap', 'YAML → JSON', () => a.convert('yaml2json')), this.btn('pretty', 'Normalize YAML', () => a.format('pretty')));
     else formatButtons.push(this.btn('braces', 'Format JSON / XML…', () => a.run('format'), { cls: 'wide' }));
-    this.root.replaceChildren(
+    this.root.replaceChildren(...[
       el('div.insp-title', el('span', { html: icon('wand', 18) }), el('span', t('Tools'))),
       this.scopeEl,
       lang !== 'markdown' ? null : el('div.insp-sec', el('h3', t('Markdown')),
@@ -136,7 +136,7 @@ export class Inspector {
           this.btn('code', 'Escape HTML', T('Escape HTML', s => ops.htmlEncode(s))),
           this.btn('code', 'Unescape HTML', T('Unescape HTML', s => ops.htmlDecode(s))),
           this.btn('hash', 'Encode, decode & hash…', () => a.run('encode'), { cls: 'wide' }))),
-    );
+    ].filter(Boolean));
     void fmtLang;
     this.updateScope();
     this.renderValidation();

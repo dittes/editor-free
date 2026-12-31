@@ -892,4 +892,4 @@ select.input { padding-right: 4px; }
 .lost-row { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
 .lost-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lost-date { color: var(--text-2); font-size: 12px; white-space: nowrap; }
-@media (max-width: 560px) { .lost-row { flex-wrap: wrap; } .lost-name { flex-basis: 100%; } .lost-date { flex: 1; } }
+@media (max-width: 560px) { .lost-row { flex-wrap: wrap; } .lost-name, .lost-date { flex: 0 0 100%; } .lost-date { margin-top: -6px; } }

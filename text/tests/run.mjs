@@ -323,6 +323,7 @@ if (SECTIONS.includes('desktop')) {
     await page.keyboard.type('one two');
     await page.keyboard.press('Control+b');
     eq(await text(), 'one **two**', 'bold word');
+    assert(!/null|undefined/.test(await page.locator('#inspector').innerText()), 'stray text in the tools panel');
     await page.keyboard.press('Control+b');
     eq(await text(), 'one two', 'bold off again');
     await page.keyboard.press('Control+a');
