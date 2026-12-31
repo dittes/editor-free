@@ -7,6 +7,7 @@ import { $, el, showMenu, closeMenus, toast, dialog, progress, download, pickFil
 import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
 import { registerExport, pdfPrintItems } from '../../shared/export.js';
+import { checkLink } from '../../shared/suite.js';
 import { getTheme, setTheme, onThemeChange } from '../../shared/theme.js';
 import { registerEntry } from '../../shared/entry.js';
 import { Song, LANES, COLORS, uid } from './doc.js';
@@ -418,7 +419,7 @@ on('playhead', clock); on('transport', () => { updateToolbar(); if (!player.play
 
 function buildStatus() {
   const grid = el('button.zoom-val', { id: 'sbGrid', 'data-menu-trigger': '', 'data-tip': 'Snap to grid', onclick: e => { const r = e.currentTarget.getBoundingClientRect(); showMenu(GRIDS.map(([v, l]) => ({ label: l, checked: () => gridIs(v), action: () => setGrid(v) })), r.left, r.top - 200); } });
-  $('#statusbar').replaceChildren(el('div.sb-group', el('span', { id: 'sbInfo' })), el('div.sb-msg', { id: 'statusMsg' }), el('div.grow'), el('span.sb-busy', { id: 'sbBusy' }), el('div.sb-privacy', { 'data-tip': 'Your files are processed on this computer and are never uploaded.' }, el('span', { html: icon('shield', 14) }), t('Offline · private')),
+  $('#statusbar').replaceChildren(el('div.sb-group', el('span', { id: 'sbInfo' })), el('div.sb-msg', { id: 'statusMsg' }), el('div.grow'), el('span.sb-busy', { id: 'sbBusy' }), el('a.sb-privacy', { ...checkLink(), 'data-tip': 'Your files are processed on this computer and are never uploaded.' }, el('span', { html: icon('shield', 14) }), t('Offline · private')),
     el('div.sb-group', el('span', { html: icon('snap', 14) }), grid, el('div.tb-sep'), el('button.icon-btn.sm', { 'data-tip': 'Zoom out', 'data-key': 'Mod+-', html: icon('zoomOut', 16), onclick: () => timeline.zoomStep(-1) }), el('button.icon-btn.sm', { 'data-tip': 'Zoom in', 'data-key': 'Mod+=', html: icon('zoomIn', 16), onclick: () => timeline.zoomStep(1) }), el('button.icon-btn.sm', { 'data-tip': 'Show the whole song', 'data-key': 'Mod+0', html: icon('fitWidth', 16), onclick: () => timeline.fit() })));
 }
 function renderStatus() { const s = song(); if (!$('#sbInfo')) return; $('#sbInfo').textContent = s ? [t(s.tracks.length === 1 ? '1 track' : '{n} tracks', { n: s.tracks.length }), t(s.clips.length && s.barsOf(s.end) === 1 ? '1 bar' : '{n} bars', { n: s.clips.length ? s.barsOf(s.end) : 0 }), dialogs.time(s.end * s.spb), s.sel.length ? t('{n} selected', { n: s.sel.length }) : ''].filter(Boolean).join(' · ') : ''; const g = GRIDS.find(([v]) => s && gridIs(v)); $('#sbGrid').textContent = s ? t(g ? g[1] : String(s.grid)) : ''; }

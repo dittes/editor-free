@@ -230,7 +230,7 @@ export default {
   "Ocean": "Ozean",
   "Offline audit of contact details, layout, length and wording": "Offline-Prüfung von Kontaktdaten, Layout, Länge und Formulierungen",
   "Offline · private": "Offline · privat",
-  "Offline · private: your resume never leaves this computer. No account, no upload, no tracking.": "Offline · privat: Dein Lebenslauf verlässt nie diesen Computer. Kein Konto, kein Upload, kein Tracking.",
+  "Offline · private: your resume never leaves this computer. No account, no upload.": "Offline · privat: Dein Lebenslauf verlässt nie diesen Computer. Kein Konto, kein Upload.",
   "One column": "Einspaltig",
   "Only add keywords that are true for you. Weave the rest into your bullet points.": "Füge nur Schlüsselwörter hinzu, die auf dich zutreffen. Baue den Rest in deine Aufzählungspunkte ein.",
   "Only {words} words. Describe your experience in more detail.": "Nur {words} Wörter. Beschreibe deine Erfahrung ausführlicher.",

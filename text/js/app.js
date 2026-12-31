@@ -8,6 +8,7 @@ import { $, el, showMenu, closeMenus, toast, dialog, confirmDialog, progress, do
 import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
 import { registerExport, pdfPrintItems } from '../../shared/export.js';
+import { checkLink, checkNote } from '../../shared/suite.js';
 import { getTheme, setTheme, onThemeChange } from '../../shared/theme.js';
 import { registerEntry } from '../../shared/entry.js';
 import { TextDoc, uid, indentLabel } from './doc.js';
@@ -980,7 +981,7 @@ function buildStatus() {
     sbBtn('sbEnc', 'Encoding', () => [...ops.ENCODINGS.map(([id, label]) => ({ label, checked: state.active?.encoding === id, action: () => actions.setEncoding(id) })), '-', { label: 'Convert encoding & line endings…', action: () => runTool('encoding') }]),
     sbBtn('sbEol', 'Line endings', () => [{ label: 'LF (Unix, macOS, Linux)', checked: state.active?.eol === '\n', action: () => actions.setEol('\n') }, { label: 'CRLF (Windows)', checked: state.active?.eol === '\r\n', action: () => actions.setEol('\r\n') }]),
     sbBtn('sbLang', 'Language', () => ops.LANGUAGES.map(l => ({ label: l.label, checked: state.active?.language === l.id, action: () => actions.setLanguage(l.id) }))),
-    el('div.sb-privacy', { 'data-tip': 'Your files are processed on this computer and are never uploaded.' }, el('span', { html: icon('shield', 14) }), t('Offline · private')),
+    el('a.sb-privacy', { ...checkLink(), 'data-tip': 'Your files are processed on this computer and are never uploaded.' }, el('span', { html: icon('shield', 14) }), t('Offline · private')),
     el('div.sb-group.sb-hide-m',
       el('button.icon-btn.sm', { 'data-tip': 'Smaller text', 'data-key': 'Mod+-', html: icon('zoomOut', 16), onclick: () => actions.fontSize(-1) }),
       el('button.sb-btn', { id: 'zoomVal', 'data-tip': 'Reset text size', 'data-key': 'Mod+0', onclick: () => actions.fontSize(0) }),
@@ -1186,7 +1187,7 @@ async function renderStart() {
       el('div.sd-sub', t('or')),
       el('div.sd-btns', el('button.btn.primary.lg', { onclick: openDialog }, t('Open a file…')), el('button.btn.lg', { onclick: () => newDoc() }, t('New text file'))),
       el('div.sd-keys', `${keyLabel('Mod+O')} · ${t('TXT, MD, JSON, CSV, HTML, CSS, JS, PY, SQL, XML, YAML and more')}`),
-      el('div.sd-privacy', el('span', { html: icon('shield', 14) }), t('Offline · private: your text never leaves this device.'))),
+      el('div.sd-privacy', el('span', { html: icon('shield', 14) }), t('Offline · private: your text never leaves this device.'), checkNote())),
     lost,
     el('div.start-grid',
       card('codeFile', 'New text or code file', 'Plain text or one of 28 languages with highlighting', () => runTool('newFile'), 'new'),

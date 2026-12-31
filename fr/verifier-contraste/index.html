@@ -2,6 +2,7 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' blob: data: 'unsafe-inline' 'unsafe-eval'; connect-src 'self' blob: data:; img-src 'self' blob: data: https://editor-free.goatcounter.com; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Vérifier le contraste des couleurs – WCAG AA et AAA</title>
   <meta name="description" content="Vérifiez si un texte est lisible sur son fond selon WCAG AA et AAA et obtenez une couleur qui convient. Gratuit, dans le navigateur.">
@@ -61,7 +62,7 @@
       <p class="lead">Voyez si la couleur de votre texte est bien lisible sur son fond.</p>
       <div class="drop start">
         <a class="btn primary lg" id="choose" href="/color/?task=contrast">Vérifier deux couleurs</a>
-        <span class="drop-private"><svg class="ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Vos fichiers restent sur cet appareil. Rien n&#x27;est envoyé.</span>
+        <span class="drop-private"><svg class="ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Vos fichiers restent sur cet appareil. Rien n&#x27;est envoyé. <a class="check" href="/fr/fichiers-prives/">Comment le vérifier</a></span></span>
       </div>
       <p class="opens"><img src="/color/icons/icon.svg" alt="" width="20" height="20">S&#x27;ouvre dans Color Studio</p>
     </section>
@@ -92,7 +93,7 @@
       <nav aria-label="Éditeurs"><h3>Éditeurs</h3><ul><li><a href="/pdf/">PDF Studio · Éditeur PDF en ligne gratuit</a></li><li><a href="/document/">Document Studio · Éditeur de documents Word en ligne gratuit</a></li><li><a href="/photo/">Photo Studio · Éditeur photo en ligne gratuit</a></li><li><a href="/drawing/">Drawing Studio · Application de dessin en ligne gratuite</a></li><li><a href="/meme/">Meme Studio · Générateur de mèmes gratuit</a></li><li><a href="/video/">Video Studio · Éditeur vidéo en ligne gratuit</a></li><li><a href="/screen-recorder/">Screen Recorder · Enregistreur d&#x27;écran en ligne gratuit</a></li><li><a href="/animation/">Animation Studio · Créateur de GIF et éditeur d’animations en ligne gratuit</a></li><li><a href="/resume/">Resume Studio · Créateur de CV gratuit</a></li><li><a href="/invoice/">Invoice Studio · Générateur de factures gratuit avec facture électronique</a></li><li><a href="/spreadsheet/">Spreadsheet Studio · Tableur en ligne gratuit</a></li><li><a href="/chart/">Chart Studio · Créateur de graphiques gratuit</a></li><li><a href="/presentation/">Presentation Studio · Éditeur de présentations en ligne gratuit</a></li><li><a href="/audio/">Audio Studio · Éditeur audio en ligne gratuit</a></li><li><a href="/midi/">MIDI Studio · Éditeur MIDI en ligne gratuit</a></li><li><a href="/music/">Music Studio · Créateur de musique en ligne gratuit</a></li><li><a href="/logo/">Logo Studio · Créateur de logo gratuit</a></li><li><a href="/color/">Color Studio · Générateur de palettes de couleurs gratuit</a></li><li><a href="/font/">Font Studio · Éditeur de polices en ligne gratuit</a></li><li><a href="/website/">Website Studio · Créateur de site web gratuit</a></li><li><a href="/text/">Text Studio · Éditeur de texte en ligne gratuit</a></li><li><a href="/hex/">Hex Studio · Éditeur hexadécimal en ligne gratuit</a></li><li><a href="/diagram/">Diagram Studio · Éditeur de diagrammes gratuit</a></li><li><a href="/qr-code/">QR Studio · Générateur de QR code gratuit</a></li><li><a href="/ebook/">E-book Studio · Éditeur EPUB gratuit</a></li><li><a href="/archive/">Archive Studio · Ouvrir ZIP, RAR et 7z en ligne</a></li></ul></nav>
       <nav aria-label="Langues"><h3>Langues</h3><ul><li><a href="/" hreflang="en" lang="en">English</a></li><li><a href="/de/" hreflang="de" lang="de">Deutsch</a></li><li><a href="/fr/" hreflang="fr" lang="fr">Français</a></li><li><a href="/es/" hreflang="es" lang="es">Español</a></li><li><a href="/cs/" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/pl/" hreflang="pl" lang="pl">Polski</a></li></ul></nav>
     </div>
-    <p class="copy">© 2026 editor-free.com · <a href="/privacy/">Confidentialité</a> · <a href="/imprint/">Mentions légales</a></p>
+    <p class="copy">© 2026 editor-free.com · <a href="/fr/fichiers-prives/">Vérifier que vos fichiers restent privés</a> · <a href="/privacy/">Confidentialité</a> · <a href="/imprint/">Mentions légales</a></p>
   </footer>
   <script src="/assets/site.js" defer></script>
   <script type="module">import { pageview } from '/shared/stats.js'; pageview();</script>

@@ -7,6 +7,7 @@ import { $, el, showMenu, closeMenus, toast, dialog, progress, download, pickFil
 import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
 import { registerExport, pdfPrintItems } from '../../shared/export.js';
+import { checkLink, checkNote } from '../../shared/suite.js';
 import { registerEntry } from '../../shared/entry.js';
 import { getTheme, setTheme, onThemeChange } from '../../shared/theme.js';
 import { PaletteDoc, uid, MAX_COLORS } from './doc.js';
@@ -591,7 +592,7 @@ function buildStatus() {
     el('div.sb-group.sb-info', { id: 'sbInfo' }),
     el('div.sb-msg', { id: 'statusMsg' }),
     el('div.grow'),
-    el('div.sb-privacy', { 'data-tip': 'Your files are processed on this computer and are never uploaded.' }, el('span', { html: icon('shield', 14) }), t('Offline · private')));
+    el('a.sb-privacy', { ...checkLink(), 'data-tip': 'Your files are processed on this computer and are never uploaded.' }, el('span', { html: icon('shield', 14) }), t('Offline · private')));
 }
 
 function renderStatus() {
@@ -770,7 +771,7 @@ async function renderStart() {
       el('div.start-pals', ...picks.map(s => el('button.pal-main', { type: 'button', onclick: () => newPalette({ name: t(s.name), data: { colors: s.colors } }) }, sidebar.bars(s.colors), el('span.pal-name', t(s.name)))))),
     recentEls.length ? el('div.start-recent', el('div.start-h', el('span', t('Recent palettes')), el('div.grow'),
       el('button.link-btn', { onclick: async () => { await recent.clear(); renderStart(); } }, t('Clear list'))), el('div.recent-grid', ...recentEls)) : null,
-    el('p.start-privacy', el('span', { html: icon('shield', 15) }), el('strong', t('Offline · private')), el('span.sep', '·'), t('Your pictures and palettes never leave this device: no upload, no account, works offline.')),
+    el('p.start-privacy', el('span', { html: icon('shield', 15) }), el('strong', t('Offline · private')), el('span.sep', '·'), t('Your pictures and palettes never leave this device: no upload, no account, works offline.'), checkNote()),
   ));
 }
 

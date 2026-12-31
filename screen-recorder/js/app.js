@@ -7,6 +7,7 @@ import { $, el, field, segmented, showMenu, closeMenus, toast, dialog, confirmDi
 import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
 import { registerExport, pdfPrintItems, refresh as refreshExport } from '../../shared/export.js';
+import { checkLink, checkNote } from '../../shared/suite.js';
 import { getTheme, setTheme, onThemeChange } from '../../shared/theme.js';
 import { newHandoffId, handoffUrl, sendHandoff, cancelHandoff } from '../../shared/handoff.js';
 import { RecDoc, clock, uid } from './doc.js';
@@ -820,7 +821,7 @@ function updateToolbar() {
 function buildStatus() {
   $('#statusbar').replaceChildren(
     el('div.sb-group.sb-info', { id: 'sbInfo' }), el('div.sb-msg', { id: 'statusMsg' }), el('div.grow'),
-    el('div.sb-privacy', { 'data-tip': 'Your recordings stay on this device and are never uploaded.' }, el('span', { html: icon('shield', 14) }), t('Offline · private')));
+    el('a.sb-privacy', { ...checkLink(), 'data-tip': 'Your recordings stay on this device and are never uploaded.' }, el('span', { html: icon('shield', 14) }), t('Offline · private')));
 }
 function renderStatus() {
   const info = $('#sbInfo');
@@ -930,7 +931,8 @@ async function renderStart() {
       el('div.sd-sub', t(can.screen ? 'Move the camera, change the background and trim after recording.' : 'Phones cannot record their screen from a web page. Camera and voice work.')),
       el('div.row.center', el('button.btn.primary.lg', { id: 'startMain', onclick: () => newRecording(can.screen ? 'both' : 'camera') }, t('New recording'))),
       el('div.sd-keys', keyLabel('Mod+Alt+N')),
-      el('div.sd-privacy', el('span', { html: icon('shield', 14) }), t('No sign-up, no watermark, no time limit.'))),
+      el('div.sd-privacy', el('span', { html: icon('shield', 14) }), t('No sign-up, no watermark, no time limit.')),
+      el('div.sd-privacy', t('Your recordings stay on this device and are never uploaded.'), checkNote())),
     el('div.start-grid',
       card('sceneBubble', 'Screen and camera', 'Tutorials and demos with your face in the corner', 'both'),
       card('screen', 'Screen only', 'A tab, a window or everything, with your voice', 'screen'),

@@ -7,6 +7,7 @@ import { $, el, showMenu, closeMenus, toast, dialog, confirmDialog, promptDialog
 import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
 import { registerExport, pdfPrintItems } from '../../shared/export.js';
+import { checkLink, checkNote } from '../../shared/suite.js';
 import { getTheme, setTheme, onThemeChange } from '../../shared/theme.js';
 import { registerEntry } from '../../shared/entry.js';
 import { PdfDoc, PasswordNeeded, uid } from './doc.js';
@@ -1129,7 +1130,7 @@ function buildStatus() {
       el('button.icon-btn.sm', { 'data-tip': 'Next page', 'data-key': 'PageDown', html: icon('chevronRight', 16), onclick: () => viewer.scrollToIndex(Math.min(state.active.pages.length - 1, viewer.current + 1)) })),
     el('div.sb-msg', { id: 'statusMsg' }),
     el('div.grow'),
-    el('div.sb-privacy', { 'data-tip': 'Your files are processed on this computer and are never uploaded.' }, el('span', { html: icon('shield', 14) }), t('Offline · private')),
+    el('a.sb-privacy', { ...checkLink(), 'data-tip': 'Your files are processed on this computer and are never uploaded.' }, el('span', { html: icon('shield', 14) }), t('Offline · private')),
     el('div.sb-group',
       el('button.icon-btn.sm', { 'data-tip': 'Zoom out', 'data-key': 'Mod+-', html: icon('zoomOut', 16), onclick: () => viewer.zoomStep(-1) }),
       zoomSel,
@@ -1366,7 +1367,8 @@ async function renderStart() {
       el('div.sd-title', t('Drop PDF files here')),
       el('div.sd-sub', t('or')),
       el('button.btn.primary.lg', { onclick: openDialog }, t('Open a file…')),
-      el('div.sd-keys', keyLabel('Mod+O'))),
+      el('div.sd-keys', keyLabel('Mod+O')),
+      el('div.sd-check', t('Your files are processed on this computer and are never uploaded.'), ' ', checkNote())),
     lost.length ? el('div.start-recent.start-lost', el('div.start-h', el('span', t('Not saved yet'))), el('p.field-hint', t('These documents were open when the window closed. Nothing is lost.')),
       el('div.recent-grid', ...lost.map(d => el('button.recent', { title: d.name, onclick: () => recoverDraft(d) },
         el('div.recent-thumb', el('span', { html: icon('file', 32) })), el('div.recent-name', d.name),

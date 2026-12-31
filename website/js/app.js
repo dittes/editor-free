@@ -7,6 +7,7 @@ import { $, el, showMenu, closeMenus, toast, dialog, progress, download, pickFil
 import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
 import { registerExport, pdfPrintItems } from '../../shared/export.js';
+import { checkLink, checkNote } from '../../shared/suite.js';
 import { getTheme, setTheme, onThemeChange } from '../../shared/theme.js';
 import { registerEntry } from '../../shared/entry.js';
 import { SiteDoc, uid, VIEWPORTS } from './doc.js';
@@ -996,7 +997,7 @@ function buildStatus() {
     el('div.sb-group.sb-info', { id: 'sbInfo' }),
     el('div.sb-msg', { id: 'statusMsg' }),
     el('div.grow'),
-    el('div.sb-privacy', { 'data-tip': 'Your files are processed on this computer and are never uploaded.' }, el('span', { html: icon('shield', 14) }), t('Offline · private')),
+    el('a.sb-privacy', { ...checkLink(), 'data-tip': 'Your files are processed on this computer and are never uploaded.' }, el('span', { html: icon('shield', 14) }), t('Offline · private')),
     el('div.sb-group',
       el('button.icon-btn.sm', { id: 'outlineBtn', 'data-tip': 'Element outlines', 'data-key': "Mod+'", html: icon('outlines', 15), onclick: toggleOutlines }),
       el('div.tb-sep'),
@@ -1225,7 +1226,7 @@ async function renderStart() {
       card('responsive', 'Responsive Preview', 'See your page on desktop, tablet and phone at once', responsiveTask, 'responsive'),
       card('seo', 'SEO & Meta Tag Editor', 'Title, description, social preview and favicon', () => runTool('seo'), 'seo'),
       card('zip', 'Export Static Site ZIP', 'Deploy-ready ZIP or one self-contained HTML file', () => runTool('export'), 'export')),
-    el('p.start-privacy', el('span', { html: icon('shield', 15) }), el('strong', t('Offline · private')), el('span.sep', '·'), t('Your pages never leave this device: no upload, no account, works offline.')),
+    el('p.start-privacy', el('span', { html: icon('shield', 15) }), el('strong', t('Offline · private')), el('span.sep', '·'), t('Your pages never leave this device: no upload, no account, works offline.'), checkNote()),
     recentEls.length ? el('div.start-recent', el('div.start-h', el('span', t('Recent websites')), el('div.grow'),
       el('button.link-btn', { onclick: async () => { await recent.clear(); renderStart(); } }, t('Clear list'))), el('div.recent-grid', ...recentEls)) : null,
   ));

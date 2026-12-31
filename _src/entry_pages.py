@@ -170,7 +170,7 @@ class Entries:
         ref_ui, ref = self.ui["en"], self.t["en"]
         shape = lambda t: (sorted(k for k in t if len(k) == 1 and isinstance(t[k], str)), len(t["S"]), len(t["F"]), len(t["faq"]),
                            [g[0] for g in t["G"]], [m[0] for m in t["M"]])
-        reserved = set(app_ids) | set(self.langs) | {"assets", "shared", "imprint", "privacy", "404"}
+        reserved = set(app_ids) | set(self.langs) | {"assets", "shared", "imprint", "privacy", "404", "private-files", "dateien-bleiben-privat", "fichiers-prives", "archivos-privados", "soukrome-soubory", "prywatne-pliki"}
         for l in self.langs:
             assert set(self.ui[l]) == set(ref_ui), (l, set(self.ui[l]) ^ set(ref_ui))
             assert list(self.t[l]) == [x["id"] for x in ENTRIES], (l, "entries differ from ENTRIES")
@@ -236,7 +236,7 @@ class Entries:
             return f"""
       <div class="drop start">
         <a class="btn primary lg" id="choose" href="{x['start']}">{e(t['B'])}</a>
-        <span class="drop-private">{icon('lock', 15)}{e(u['private'])}</span>
+        <span class="drop-private">{icon('lock', 15)}<span>{e(u['private'])} {self.check_link(lang)}</span></span>
       </div>
       {opens}"""
         n = "N" if x.get("multiple") else "1"
@@ -248,7 +248,7 @@ class Entries:
         <a class="btn primary lg" id="choose" href="/{a['id']}/">{e(u['choose' + n])}</a>
         <input type="file" id="file"{accept}{' multiple' if x.get('multiple') else ''} hidden>
         <span class="drop-hint">{e(u['drop' + n])}</span>{blank}
-        <span class="drop-private">{icon('lock', 15)}{e(u['private'])}</span>
+        <span class="drop-private">{icon('lock', 15)}<span>{e(u['private'])} {self.check_link(lang)}</span></span>
       </div>
       {opens}"""
 
@@ -307,6 +307,7 @@ class Entries:
 <html lang="{lang}">
 <head>
   <meta charset="utf-8">
+  {self.csp}
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>{e(t['T'])}</title>
   <meta name="description" content="{e(t['D'])}">

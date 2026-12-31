@@ -230,7 +230,7 @@ export default {
   "Ocean": "Océan",
   "Offline audit of contact details, layout, length and wording": "Audit hors ligne des coordonnées, de la mise en page, de la longueur et du style",
   "Offline · private": "Hors ligne · privé",
-  "Offline · private: your resume never leaves this computer. No account, no upload, no tracking.": "Hors ligne · privé : votre CV ne quitte jamais cet ordinateur. Pas de compte, pas d’envoi, pas de pistage.",
+  "Offline · private: your resume never leaves this computer. No account, no upload.": "Hors ligne · privé : votre CV ne quitte jamais cet ordinateur. Pas de compte, pas d’envoi.",
   "One column": "Une colonne",
   "Only add keywords that are true for you. Weave the rest into your bullet points.": "N’ajoutez que les mots-clés qui vous correspondent vraiment. Intégrez le reste dans vos puces.",
   "Only {words} words. Describe your experience in more detail.": "Seulement {words} mots. Décrivez votre expérience plus en détail.",

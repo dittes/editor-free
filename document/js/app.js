@@ -7,6 +7,7 @@ import { $, el, showMenu, closeMenus, toast, dialog, confirmDialog, progress, do
 import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
 import { registerExport, pdfPrintItems, savePdf } from '../../shared/export.js';
+import { checkLink, checkNote } from '../../shared/suite.js';
 import { getTheme, setTheme, onThemeChange } from '../../shared/theme.js';
 import { registerEntry } from '../../shared/entry.js';
 import { WordDoc, uid } from './doc.js';
@@ -729,7 +730,7 @@ function buildStatus() {
     el('div.sb-group.sb-info', { id: 'sbInfo' }),
     el('div.sb-msg', { id: 'statusMsg' }),
     el('div.grow'),
-    el('div.sb-privacy', { 'data-tip': 'Your files are processed on this computer and are never uploaded.' }, el('span', { html: icon('shield', 14) }), t('Offline · private')),
+    el('a.sb-privacy', { ...checkLink(), 'data-tip': 'Your files are processed on this computer and are never uploaded.' }, el('span', { html: icon('shield', 14) }), t('Offline · private')),
     el('div.sb-group', { id: 'sbZoom' },
       el('button.icon-btn.sm', { 'data-tip': 'Fit width', 'data-key': 'Mod+9', html: icon('fitWidth', 16), onclick: () => editor.fitWidth() }),
       el('button.icon-btn.sm', { 'data-tip': 'Zoom out', 'data-key': 'Mod+-', html: icon('zoomOut', 16), onclick: () => editor.zoomStep(-1) }),
@@ -893,7 +894,7 @@ async function renderStart() {
       card('quote', 'Write an essay', 'With footnotes, quotations and references', from('essay'), 'essay'),
       card('markdown', 'Markdown to Word', 'Also web pages and plain text', () => openPick('.md,.markdown,.txt,.html,.htm,image/*'), 'markdown'),
       card('palette', 'All templates', 'Minutes, notice, cancellation and more', () => tools.newTool({ template: 'letter' }), 'templates')),
-    el('p.start-privacy', el('span', { html: icon('shield', 15) }), el('strong', t('Offline · private')), el('span.sep', '·'), t('Your documents never leave this device: no upload, no account, works offline.')),
+    el('p.start-privacy', el('span', { html: icon('shield', 15) }), el('strong', t('Offline · private')), el('span.sep', '·'), t('Your documents never leave this device: no upload, no account, works offline.'), checkNote()),
     list.length ? el('div.start-recent', el('div.start-h', el('span', t('Recent documents')), el('div.grow'),
       el('button.link-btn', { onclick: async () => { await recent.clear(); renderStart(); } }, t('Clear list'))),
     el('div.recent-grid', ...list.slice(0, 12).map(r => tile({ name: r.name, meta: new Date(r.date).toLocaleDateString(LANG), thumb: r.thumb, tip: 'Remove from list', open: () => openRecent(r), remove: () => recent.forget(r.id) })))) : null,
@@ -937,8 +938,10 @@ document.addEventListener('keydown', e => {
   if (mod && e.altKey && !e.getModifierState('AltGraph')) {
     if (e.code === 'KeyN') return go(() => tools.newTool());
     if (!d || typing) return undefined;
-    if (e.code === 'KeyF') return notBody() ? undefined : go(() => editor.insertNote());
-    if (e.code === 'KeyD') return notBody() ? undefined : go(() => editor.insertNote('endnote'));
+    // sel follows a frame later, too late for a shortcut right after a click: ask the editor itself
+    const elsewhere = () => editor.selection()?.root !== editor.flow;
+    if (e.code === 'KeyF') return elsewhere() ? undefined : go(() => editor.insertNote());
+    if (e.code === 'KeyD') return elsewhere() ? undefined : go(() => editor.insertNote('endnote'));
     if (e.code === 'KeyM') return go(() => actions.comment());
     const lv = { Digit0: 'Normal', Digit1: 'Heading1', Digit2: 'Heading2', Digit3: 'Heading3', Digit4: 'Heading4' }[e.code];
     if (lv) return go(() => editor.setStyle(lv === 'Normal' ? d.styles.normal : lv));

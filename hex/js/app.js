@@ -7,6 +7,7 @@ import { $, el, showMenu, closeMenus, toast, dialog, progress, download, pickFil
 import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
 import { registerExport, pdfPrintItems } from '../../shared/export.js';
+import { checkLink, checkNote } from '../../shared/suite.js';
 import { getTheme, setTheme, onThemeChange } from '../../shared/theme.js';
 import { registerEntry } from '../../shared/entry.js';
 import { HexDoc, uid, MEMORY_COPY_LIMIT } from './doc.js';
@@ -733,7 +734,7 @@ function buildStatus() {
     el('div.sb-group', offBtn, el('span.sb-sel', { id: 'sbSel' })),
     el('div.sb-msg', { id: 'statusMsg' }),
     el('div.grow'),
-    el('div.sb-privacy', { 'data-tip': 'Your files are processed on this computer and are never uploaded.' }, el('span', { html: icon('shield', 14) }), t('Offline · private')),
+    el('a.sb-privacy', { ...checkLink(), 'data-tip': 'Your files are processed on this computer and are never uploaded.' }, el('span', { html: icon('shield', 14) }), t('Offline · private')),
     el('span.sb-size', { id: 'sbSize' }),
     el('span.sb-enc', { id: 'sbEnc' }),
     modeBtn,
@@ -953,7 +954,7 @@ async function renderStart() {
       el('div.sd-sub', t('or')),
       el('button.btn.primary.lg', { onclick: openDialog }, t('Open a file…')),
       el('div.sd-keys', keyLabel('Mod+O')),
-      el('div.sd-privacy', el('span', { html: icon('shield', 14) }), t('Offline · private: files never leave this device. Even huge files open instantly.'))),
+      el('div.sd-privacy', el('span', { html: icon('shield', 14) }), t('Offline · private: files never leave this device. Even huge files open instantly.'), checkNote())),
     lost,
     el('div.start-grid',
       card('open', 'Open binary file', 'Any size, opened instantly and read as you scroll', openDialog),

@@ -7,6 +7,7 @@ import { $, el, showMenu, closeMenus, toast, dialog, confirmDialog, progress, do
 import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
 import { registerExport, refresh as refreshExport, pdfPrintItems } from '../../shared/export.js';
+import { checkLink, checkNote } from '../../shared/suite.js';
 import { getTheme, setTheme, onThemeChange } from '../../shared/theme.js';
 import { unsaved } from '../../shared/unsaved.js';
 import { registerEntry } from '../../shared/entry.js';
@@ -634,7 +635,7 @@ function buildStatus() {
   zoom.addEventListener('click', () => viewer.fit());
   $('#statusbar').replaceChildren(
     el('div.sb-group.sb-info', { id: 'sbInfo' }), el('div.sb-msg', { id: 'statusMsg' }), el('div.grow'),
-    el('div.sb-privacy', { 'data-tip': 'Your files are processed on this computer and are never uploaded.' }, el('span', { html: icon('shield', 14) }), t('Offline · private')),
+    el('a.sb-privacy', { ...checkLink(), 'data-tip': 'Your files are processed on this computer and are never uploaded.' }, el('span', { html: icon('shield', 14) }), t('Offline · private')),
     el('div.sb-group',
       el('button.icon-btn.sm', { 'data-tip': 'Zoom out', 'data-key': 'Mod+-', 'aria-label': t('Zoom out'), html: icon('zoomOut', 16), onclick: () => viewer.zoomStep(-1) }), zoom,
       el('button.icon-btn.sm', { 'data-tip': 'Zoom in', 'data-key': 'Mod+=', 'aria-label': t('Zoom in'), html: icon('zoomIn', 16), onclick: () => viewer.zoomStep(1) }),
@@ -788,7 +789,7 @@ async function renderStart() {
       card('web', 'Web-font kit', 'WOFF2, stylesheet and demo page in a ZIP', needs(() => tools.webKit()), 'web'),
       card('subset', 'Make a font smaller', 'Keep only the characters you need', needs(() => tools.exportFont({ format: 'woff2' })), 'subset'),
       card('info', 'Rename a font', 'Family, style, author and licence details', needs(() => tools.fontInfo()), 'rename')),
-    el('p.start-privacy', el('span', { html: icon('shield', 15) }), el('strong', t('Offline · private')), el('span.sep', '·'), t('Your fonts never leave this device: no upload, no account, works offline.')),
+    el('p.start-privacy', el('span', { html: icon('shield', 15) }), el('strong', t('Offline · private')), el('span.sep', '·'), t('Your fonts never leave this device: no upload, no account, works offline.'), checkNote()),
     recentEls.length ? el('div.start-recent', el('div.start-h', el('span', t('Recent fonts')), el('div.grow'), el('button.link-btn', { onclick: async () => { await recent.clear(); renderStart(); } }, t('Clear list'))), el('div.recent-grid', ...recentEls)) : null,
   ));
   const tpl = $('#start [data-task="template"] .sc-text span'); if (tpl) tpl.textContent = t('{n} finished designs to adjust and redraw', { n: TEMPLATES.length });

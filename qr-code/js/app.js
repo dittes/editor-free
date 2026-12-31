@@ -7,6 +7,7 @@ import { $, el, showMenu, closeMenus, toast, dialog, progress, download, pickFil
 import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
 import { registerExport, pdfPrintItems } from '../../shared/export.js';
+import { checkLink, checkNote } from '../../shared/suite.js';
 import { getTheme, setTheme, onThemeChange } from '../../shared/theme.js';
 import { registerEntry } from '../../shared/entry.js';
 import { QrDoc, uid, PAYLOAD_TYPES, EMPTY_FIELDS } from './doc.js';
@@ -596,7 +597,7 @@ function buildStatus() {
     el('div.sb-group.sb-info', { id: 'sbInfo' }),
     el('div.sb-msg', { id: 'statusMsg' }),
     el('div.grow'),
-    el('div.sb-privacy', { 'data-tip': 'Your files are processed on this computer and are never uploaded.' }, el('span', { html: icon('shield', 14) }), t('Offline · private')),
+    el('a.sb-privacy', { ...checkLink(), 'data-tip': 'Your files are processed on this computer and are never uploaded.' }, el('span', { html: icon('shield', 14) }), t('Offline · private')),
     el('div.sb-group',
       el('button.icon-btn.sm', { 'data-tip': 'Zoom out', 'data-key': 'Mod+-', html: icon('zoomOut', 16), onclick: () => viewer.zoomStep(-1) }),
       zoomSel,
@@ -789,7 +790,7 @@ async function renderStart() {
       card('scan', 'Scan & decode a QR code', 'Read a code from a picture or the camera, then restyle it', scanTask, 'scan'),
       card('sheet', 'Label sheet', 'A page of stickers or table cards as a print-ready PDF', labelSheet, 'sheet'),
       card('event', 'WhatsApp, event or e-mail', 'Chats, calendar entries and prefilled messages', eventTask, 'event')),
-    el('p.start-privacy', el('span', { html: icon('shield', 15) }), el('strong', t('Offline · private')), el('span.sep', '·'), t('Your codes never leave this device: no upload, no account, works offline.')),
+    el('p.start-privacy', el('span', { html: icon('shield', 15) }), el('strong', t('Offline · private')), el('span.sep', '·'), t('Your codes never leave this device: no upload, no account, works offline.'), checkNote()),
     el('p.start-privacy.static', el('span', { html: icon('verified', 15) }), el('strong', t('100% static')), el('span.sep', '·'), t('Every code is permanent and never expires. No subscription, no redirect service that can be switched off.')),
     recentEls.length ? el('div.start-recent', el('div.start-h', el('span', t('Recent QR codes')), el('div.grow'),
       el('button.link-btn', { onclick: async () => { await recent.clear(); renderStart(); } }, t('Clear list'))), el('div.recent-grid', ...recentEls)) : null,

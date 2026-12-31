@@ -7,6 +7,7 @@ import { $, el, showMenu, closeMenus, toast, dialog, confirmDialog, promptDialog
 import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
 import { registerExport, pdfPrintItems } from '../../shared/export.js';
+import { checkLink, checkNote } from '../../shared/suite.js';
 import { getTheme, setTheme, onThemeChange } from '../../shared/theme.js';
 import { registerEntry } from '../../shared/entry.js';
 import { handoffId, takeHandoff } from '../../shared/handoff.js';
@@ -1366,7 +1367,7 @@ function buildStatus() {
     el('div.sb-group', el('span.sb-time', { id: 'sbTime' })),
     el('div.sb-msg', { id: 'statusMsg' }),
     el('div.grow'),
-    el('div.sb-privacy', { 'data-tip': 'Your files are processed on this computer and are never uploaded.' }, el('span', { html: icon('shield', 14) }), t('Offline · private')),
+    el('a.sb-privacy', { ...checkLink(), 'data-tip': 'Your files are processed on this computer and are never uploaded.' }, el('span', { html: icon('shield', 14) }), t('Offline · private')),
     el('div.sb-group.sb-info', el('span', { id: 'sbInfo' })),
     el('div.sb-group',
       el('button.icon-btn.sm', { 'data-tip': 'Zoom out timeline', 'data-key': '-', html: icon('zoomOut', 16), onclick: () => viewer.timeline.zoomStep(-1) }),
@@ -1534,7 +1535,7 @@ async function renderStart() {
       el('div.sd-sub', t('or')),
       el('div.row.center', el('button.btn.primary.lg', { onclick: openDialog }, t('Open a video…')), el('button.btn.lg', { onclick: () => newProject() }, t('Empty project'))),
       el('div.sd-keys', keyLabel('Mod+O')),
-      el('div.sd-privacy', el('span', { html: icon('shield', 14) }), t('Offline · private: your files never leave this device.'))),
+      el('div.sd-privacy', el('span', { html: icon('shield', 14) }), t('Offline · private: your files never leave this device.'), checkNote())),
     el('div.start-grid',
       card('scissors', 'Trim & cut', 'Keep the part you want, or cut a piece out', () => startTask('trim'), 'trim'),
       card('compress', 'Compress video', 'Make it small enough for e-mail and chats', () => startTask('compress'), 'compress'),

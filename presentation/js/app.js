@@ -7,6 +7,7 @@ import { $, el, showMenu, closeMenus, toast, dialog, progress, download, pickFil
 import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
 import { registerExport, pdfPrintItems, printDoc } from '../../shared/export.js';
+import { checkLink, checkNote } from '../../shared/suite.js';
 import { getTheme, setTheme, onThemeChange } from '../../shared/theme.js';
 import { registerEntry } from '../../shared/entry.js';
 import { TEMPLATES } from './templates.js';
@@ -981,7 +982,7 @@ function buildStatus() {
     el('div.sb-group', el('span.sb-sel', { id: 'sbSlide' })),
     el('div.sb-msg', { id: 'statusMsg' }),
     el('div.grow'),
-    el('div.sb-privacy', { 'data-tip': 'Your files are processed on this computer and are never uploaded.' }, el('span', { html: icon('shield', 14) }), t('Offline · private')),
+    el('a.sb-privacy', { ...checkLink(), 'data-tip': 'Your files are processed on this computer and are never uploaded.' }, el('span', { html: icon('shield', 14) }), t('Offline · private')),
     el('button.icon-btn.sm.sb-notes', { id: 'sbNotes', 'data-tip': 'Speaker notes', 'aria-label': t('Speaker notes'), html: icon('note', 16), onclick: () => setView('notes', !view().notes) }),
     el('div.sb-group',
       el('button.icon-btn.sm', { 'data-tip': 'Zoom out', 'data-key': 'Mod+-', 'aria-label': t('Zoom out'), html: icon('zoomOut', 16), onclick: () => viewer.zoomStep(-1) }),
@@ -1207,7 +1208,7 @@ async function renderStart() {
       el('div.sd-sub', t('or')),
       el('button.btn.primary.lg', { onclick: openDialog }, t('Open a presentation…')),
       el('div.sd-keys', keyLabel('Mod+O')),
-      el('div.sd-privacy', el('span', { html: icon('shield', 14) }), t('Offline · private: your data never leaves this device.'))),
+      el('div.sd-privacy', el('span', { html: icon('shield', 14) }), t('Offline · private: your data never leaves this device.'), checkNote())),
     el('div.start-grid',
       card('template', 'New deck from template', 'Pitch deck, report, keynote, roadmap and more', () => tools.templateGallery()),
       card('open', 'Open & edit PPTX or ODP', 'PowerPoint and LibreOffice Impress files', openDialog),

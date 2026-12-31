@@ -7,6 +7,7 @@ import { $, el, showMenu, closeMenus, toast, dialog, progress, download, pickFil
 import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
 import { registerExport, pdfPrintItems } from '../../shared/export.js';
+import { checkLink, checkNote } from '../../shared/suite.js';
 import { registerEntry } from '../../shared/entry.js';
 import { getTheme, setTheme, onThemeChange } from '../../shared/theme.js';
 import { InvoiceDoc, blankData, newItem, uid, taxNote, hasEinvoice, introKey, reminderData } from './doc.js';
@@ -789,7 +790,7 @@ function buildStatus() {
     el('div.sb-words', { id: 'sumInfo' }),
     el('div.sb-msg', { id: 'statusMsg' }),
     el('div.grow'),
-    el('div.sb-privacy', { 'data-tip': 'Your files are processed on this computer and are never uploaded.' }, el('span', { html: icon('shield', 14) }), t('Offline · private')),
+    el('a.sb-privacy', { ...checkLink(), 'data-tip': 'Your files are processed on this computer and are never uploaded.' }, el('span', { html: icon('shield', 14) }), t('Offline · private')),
     el('div.sb-group',
       el('button.icon-btn.sm', { 'data-tip': 'Zoom out', 'data-key': 'Mod+-', 'aria-label': t('Zoom out'), html: icon('zoomOut', 16), onclick: () => viewer.zoomStep(-1) }),
       zoomSel,
@@ -980,7 +981,7 @@ async function renderStart() {
       card('code', 'E-invoice (XRechnung)', 'For public authorities in Germany', () => newDoc('invoice', 'xrechnung')),
       card('list', 'Open and paid invoices', 'See who still has to pay and write reminders', openOverview),
       card('info', 'About e-invoices', 'What they are and who has to send them', showEinvoiceHelp)),
-    el('p.start-privacy', el('span', { html: icon('shield', 14) }), t('Offline · private: your invoices never leave this computer. No account, no upload.')),
+    el('p.start-privacy', el('span', { html: icon('shield', 14) }), t('Offline · private: your invoices never leave this computer. No account, no upload.'), checkNote()),
     due ? el('button.start-due', { type: 'button', onclick: openOverview }, el('span', { html: icon('invoice', 18) }), el('strong', due.text), due.late ? el('span.late', due.late) : null, el('div.grow'), el('span', t('Show'))) : null,
     recentEls.length ? el('div.start-recent', el('div.start-h', el('span', t('Recent documents')), el('div.grow'), el('button.link-btn', { onclick: async () => { const all = await recent.list(); if (!(await mayClear(all))) return; await recent.clear(); freeNumbers(all); renderStart(); } }, t('Clear list'))), el('div.recent-grid', ...recentEls)) : null));
 }

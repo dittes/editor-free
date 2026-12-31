@@ -7,6 +7,7 @@ import { $, el, showMenu, closeMenus, toast, dialog, promptDialog, progress, dow
 import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
 import { registerExport, pdfPrintItems } from '../../shared/export.js';
+import { checkLink, checkNote } from '../../shared/suite.js';
 import { registerEntry } from '../../shared/entry.js';
 import { getTheme, setTheme, onThemeChange } from '../../shared/theme.js';
 import { AnimDoc, uid } from './doc.js';
@@ -620,7 +621,7 @@ function buildStatus() {
     el('div.sb-group.sb-info', { id: 'sbInfo' }),
     el('div.sb-msg', { id: 'statusMsg' }),
     el('div.grow'),
-    el('div.sb-privacy', { 'data-tip': 'Your files are processed on this computer and are never uploaded.' }, el('span', { html: icon('shield', 14) }), t('Offline · private')),
+    el('a.sb-privacy', { ...checkLink(), 'data-tip': 'Your files are processed on this computer and are never uploaded.' }, el('span', { html: icon('shield', 14) }), t('Offline · private')),
     el('div.sb-group',
       el('button.icon-btn.sm', { 'data-tip': 'Zoom out', 'data-key': 'Mod+-', 'aria-label': t('Zoom out'), html: icon('zoomOut', 16), onclick: () => viewer.zoomStep(-1) }),
       zoomSel,
@@ -838,7 +839,7 @@ async function renderStart() {
       card('brush', 'Draw frame by frame', 'A flip book with see-through frames', () => actions.drawTask(), 'draw'),
       card('sparkles', 'Move a picture', 'Let a logo or photo pop, float or spin', async () => { const [f] = await choose('image/*'); if (f) openFile(f); }, 'picture')),
     el('div.start-tp', el('div.start-h', t('Templates')), templateGrid(actions.useTemplate)),
-    el('p.start-privacy', el('span', { html: icon('shield', 15) }), el('strong', t('Offline · private')), el('span.sep', '·'), t('Your files never leave this device: no upload, no account, works offline.')),
+    el('p.start-privacy', el('span', { html: icon('shield', 15) }), el('strong', t('Offline · private')), el('span.sep', '·'), t('Your files never leave this device: no upload, no account, works offline.'), checkNote()),
     recentCache.length ? el('div.start-recent', el('div.start-h', el('span', t('Recent animations')), el('div.grow'),
       el('button.link-btn', { onclick: async () => { await recent.clear(); renderStart(); } }, t('Clear list'))), el('div.recent-grid', ...recentCache.slice(0, 12).map(r => tile(r, () => openRecent(r), () => recent.forget(r.id))))) : null,
   ].filter(Boolean)));

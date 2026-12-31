@@ -7,6 +7,7 @@ import { $, el, showMenu, closeMenus, toast, dialog, confirmDialog, promptDialog
 import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
 import { registerExport, pdfPrintItems } from '../../shared/export.js';
+import { checkLink, checkNote } from '../../shared/suite.js';
 import { registerEntry } from '../../shared/entry.js';
 import { getTheme, setTheme, onThemeChange } from '../../shared/theme.js';
 import { MemeDoc, uid, makeText, makePanel, U } from './doc.js';
@@ -715,7 +716,7 @@ function buildStatus() {
   });
   $('#statusbar').replaceChildren(
     el('div.sb-group.sb-info', { id: 'sbInfo' }), el('div.sb-msg', { id: 'statusMsg' }), el('div.grow'),
-    el('div.sb-privacy', { 'data-tip': 'Your files are processed on this computer and are never uploaded.' }, el('span', { html: icon('shield', 14) }), t('Offline · private')),
+    el('a.sb-privacy', { ...checkLink(), 'data-tip': 'Your files are processed on this computer and are never uploaded.' }, el('span', { html: icon('shield', 14) }), t('Offline · private')),
     el('div.sb-group',
       el('button.icon-btn.sm', { 'data-tip': 'Zoom out', 'data-key': 'Mod+-', 'aria-label': t('Zoom out'), html: icon('zoomOut', 16), onclick: () => viewer.zoomStep(-1) }), zoomSel,
       el('button.icon-btn.sm', { 'data-tip': 'Zoom in', 'data-key': 'Mod+=', 'aria-label': t('Zoom in'), html: icon('zoomIn', 16), onclick: () => viewer.zoomStep(1) }),
@@ -848,7 +849,8 @@ async function renderStart() {
     lost.length ? el('div.start-recent.mm-lost', el('div.start-h', el('span', t('Unsaved memes from your last visit')), el('div.grow'), el('button.link-btn', { onclick: async () => { if (await askDiscard(lost.map(r => r.name))) { for (const r of lost) await library.drop(r.id); renderStart(); } } }, t('Discard all'))), el('div.recent-grid', ...lost.map(r => tile(r, () => restore(r), async () => { if (await askDiscard([r.name])) await library.drop(r.id); })))) : null,
     el('div.start-drop', { id: 'startDrop' }, el('div', { html: icon('images', 34) }), el('div.sd-title', t('Drop a picture, GIF or video here')), el('div.sd-sub', t('or')),
       el('div.row.center', el('button.btn.primary.lg', { onclick: openDialog }, t('Open a picture…')), el('button.btn.lg', { onclick: chooseTemplate }, t('Choose a template'))),
-      el('div.sd-keys', `${keyLabel('Mod+O')} · ${keyLabel('Mod+V')}`)),
+      el('div.sd-keys', `${keyLabel('Mod+O')} · ${keyLabel('Mod+V')}`),
+      el('div.sd-check', t('Your files are processed on this computer and are never uploaded.'), ' ', checkNote())),
     el('div.start-grid',
       card('meme', 'Classic meme', 'Bold white text at the top and bottom of your picture', () => withPicture('classic'), 'classic'),
       card('captionAbove', 'Caption above', 'Black text in a white bar above the picture', () => withPicture('above'), 'above'),
