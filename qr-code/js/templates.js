@@ -19,6 +19,13 @@ export const TEMPLATES = [
     ecc: 'Q',
     style: { moduleShape: 'classy', finderOuter: 'rounded', finderInner: 'square', fgColor: '#1e3a8a', fgGradient: { enabled: false }, bgColor: '#ffffff', transparentBg: false, quietZone: 3 },
     frame: { style: 'none' } },
+  { id: 'pay', name: 'Payment Slip', desc: 'Plain code for invoices with a "Scan to pay" line', type: 'pay',
+    ecc: 'M',
+    style: { moduleShape: 'square', finderOuter: 'square', finderInner: 'square', fgColor: '#111827', fgGradient: { enabled: false }, bgColor: '#ffffff', transparentBg: false, quietZone: 4 },
+    frame: { style: 'bottom-banner', labelText: 'SCAN TO PAY', frameColor: '#111827', labelColor: '#ffffff' } },
+  { id: 'chat', name: 'Chat Bubble', desc: 'Green dots with a badge for messages', type: 'whatsapp',
+    style: { moduleShape: 'dots', finderOuter: 'rounded', finderInner: 'circle', fgColor: '#166534', fgGradient: { enabled: false }, bgColor: '#ffffff', transparentBg: false, quietZone: 3 },
+    frame: { style: 'badge', labelText: 'WRITE TO US', frameColor: '#166534', labelColor: '#ffffff' } },
   { id: 'menu', name: 'Restaurant Menu', desc: 'Warm dots with a MENU banner for tables', type: 'url',
     style: { moduleShape: 'dots', finderOuter: 'rounded', finderInner: 'circle', fgColor: '#7c2d12', fgGradient: { enabled: false }, bgColor: '#fffbeb', transparentBg: false, quietZone: 3 },
     frame: { style: 'top-banner', labelText: 'MENU', frameColor: '#7c2d12', labelColor: '#fffbeb' } },
@@ -50,6 +57,6 @@ export function applyTemplateTo(doc, tpl) {
   if (tpl.frame.labelText) doc.frame.labelText = t(tpl.frame.labelText);
   if (tpl.ecc) doc.ecc = tpl.ecc;
   if (doc.logo.dataUrl && doc.ecc !== 'H') doc.ecc = 'H';
-  const empty = Object.values(doc.fields).every(v => v === '' || v === false || v == null);
+  const empty = Object.entries(doc.fields).every(([k, v]) => k === 'system' || v === '' || v === false || v == null);
   if (tpl.type && tpl.type !== doc.payloadType && empty) doc.setType(tpl.type);
 }

@@ -85,6 +85,13 @@ try:
     doc = fitz.open(D / 'framed.pdf'); pix = doc[0].get_pixmap(dpi=200)
     got = read_code(Image.open(io.BytesIO(pix.tobytes('png'))))
     check('framed.pdf: rendered page decodes to the payload', got == expected['framed.pdf'], repr(got)[:80])
+    from pyzbar.pyzbar import decode as zbar
+    for f in ('labels.pdf', 'labels-list.pdf'):
+        doc = fitz.open(D / f); found = []
+        for pg in doc:
+            for q in zbar(Image.open(io.BytesIO(pg.get_pixmap(dpi=250).tobytes('png')))): found.append(q.data.decode())
+        check(f'{f}: every label scans', sorted(found) == sorted(expected[f]), f'{len(found)} of {len(expected[f])} codes on {len(doc)} pages')
+        if f == 'labels.pdf': check(f'{f}: text beside the codes', 'Invoice 17' in doc[0].get_text())
 except ImportError:
     print('  (PyMuPDF not installed: PDF decode skipped)')
 
