@@ -68,10 +68,10 @@ const SAMPLE = {
   logo: ['x.svg', 'image/svg+xml', Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect width="60" height="60" fill="red"/></svg>')],
   font: ['x.ttf', 'font/ttf', fs.readFileSync(path.join(ROOT, 'resume/vendor/fonts/Inter-Bold.ttf'))],
 };
-const START = { resume: '?task=new', invoice: '?task=new', presentation: '?new=pitch' };   // no small file to open: start a new one
+const START = { resume: '?task=new', invoice: '?task=new', presentation: '?new=pitch', 'qr-code': '?' };   // no small file to open: start a new one
 
 const ASKS = new Set(['resume', 'invoice', 'ebook']);   // how to start or import: take what they suggest
-const PRINTS = new Set(['ebook', 'website']);   // their PDF comes from the browser's print dialog: save the file itself
+const PRINTS = new Set(['ebook', 'website']);   // their PDF comes from the browser's print dialog: only the file itself is checked
 
 // ─── The check ───────────────────────────────────────────────────────────────
 const browser = await pw.chromium.launch();
@@ -121,18 +121,24 @@ async function app(id) {
     }
     await page.goto(url + query);
     if (query) {
+      if (id === 'qr-code') { await page.waitForFunction(() => window.qrStudio); await page.evaluate(() => window.qrStudio.newCode('wifi', { template: 'wifi' })); await page.waitForTimeout(500); await page.keyboard.type('Guest'); await page.waitForTimeout(500); }
       if (ASKS.has(id)) await page.locator('.dialog .btn.primary').last().click({ timeout: 10000 });
       await page.waitForFunction(() => / – [A-Z][\w-]*( Studio)?$/.test(document.title), null, { timeout: 20000 })
         .catch(() => page.title().then(t => bad.push(`the file did not open offline (title: ${t})`)));
-      const down = page.waitForEvent('download', { timeout: 12000 }).then(() => true, () => false);
-      await page.keyboard.press('Escape');
-      if (PRINTS.has(id)) await page.keyboard.press('Control+s');
-      else await page.evaluate(async () => { const m = await import('../shared/export.js'); m.savePdf(); });
-      // Some editors ask first (paper size, pages): take what they suggest. 
-      const ask = page.locator('.dialog .btn.primary').last();
-      await ask.click({ timeout: 2500 }).catch(() => {});
-      if (!await down) bad.push(`nothing saved offline: ${(await page.locator('.toast, .dialog').allInnerTexts()).join(' | ').replace(/\s+/g, ' ').slice(0, 160)}`);
-    } else await page.waitForSelector('#suitePop', { state: 'attached' });
+      // Some editors ask first (format, pages): take what they suggest
+      const saves = async (what, start) => {
+        const down = page.waitForEvent('download', { timeout: 15000 }).then(() => true, () => false);
+        await page.keyboard.press('Escape');
+        await start();
+        await page.locator('.dialog .btn.primary').last().click({ timeout: 2500 }).catch(() => {});
+        if (!await down) bad.push(`${what} not saved offline: ${(await page.locator('.toast, .dialog').allInnerTexts()).join(' | ').replace(/\s+/g, ' ').slice(0, 160)}`);
+      };
+      await saves('its own format', () => page.keyboard.press('Control+s'));
+      if (!PRINTS.has(id)) await saves('PDF', () => page.evaluate(async () => { (await import('../shared/export.js')).savePdf(); }));
+    } else { // Screen Recorder: nothing to save without a recording, but what saving needs has to be there
+      await page.waitForSelector('#suitePop', { state: 'attached' });
+      await page.evaluate(() => import('../shared/vendor/pdf-lib/pdf-lib.esm.min.js')).catch(() => bad.push('the PDF library is missing offline'));
+    }
     if (process.env.LEARN) console.log(`  ${id} fetched later: ${[...new Set(s.got.slice(seen).map(r => r.path).filter(p => p.includes('/vendor/')))].join(' ')}`);
   } catch (err) { bad.push(err.message.split('\n')[0]); }
   if (s.got.some(r => r.body)) bad.push('the server received data');
