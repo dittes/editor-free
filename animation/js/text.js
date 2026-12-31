@@ -6,9 +6,9 @@ import { emit } from './store.js';
 
 // SIL Open Font License; all cover Czech and Polish.
 export const FONTS = [
-  ['Poppins', [['Poppins-Regular.ttf', 400], ['Poppins-Bold.ttf', 700]]], ['Archivo Black', [['ArchivoBlack-Regular.ttf', 400]]], ['Bebas Neue', [['BebasNeue-Regular.ttf', 400]]],
-  ['Righteous', [['Righteous-Regular.ttf', 400]]], ['Bungee', [['Bungee-Regular.ttf', 400]]], ['Lobster', [['Lobster-Regular.ttf', 400]]], ['Pacifico', [['Pacifico-Regular.ttf', 400]]],
-  ['Abril Fatface', [['AbrilFatface-Regular.ttf', 400]]], ['DM Serif Display', [['DMSerifDisplay-Regular.ttf', 400]]], ['Space Mono', [['SpaceMono-Bold.ttf', 400]]],
+  ['Poppins', [['Poppins-Regular.woff2', 400], ['Poppins-Bold.woff2', 700]]], ['Archivo Black', [['ArchivoBlack-Regular.woff2', 400]]], ['Bebas Neue', [['BebasNeue-Regular.woff2', 400]]],
+  ['Righteous', [['Righteous-Regular.woff2', 400]]], ['Bungee', [['Bungee-Regular.woff2', 400]]], ['Lobster', [['Lobster-Regular.woff2', 400]]], ['Pacifico', [['Pacifico-Regular.woff2', 400]]],
+  ['Abril Fatface', [['AbrilFatface-Regular.woff2', 400]]], ['DM Serif Display', [['DMSerifDisplay-Regular.woff2', 400]]], ['Space Mono', [['SpaceMono-Bold.woff2', 400]]],
 ];
 export const SYSTEM_FONTS = [['system-ui, sans-serif', 'System font'], ['Georgia, serif', 'Georgia'], ['Impact, "Arial Narrow Bold", sans-serif', 'Impact'], ['"Comic Sans MS", "Comic Neue", cursive', 'Comic Sans']];
 

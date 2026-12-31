@@ -13,6 +13,7 @@ const CORE = [
   'js/recent.js', 'js/lib.js', 'js/mermaid-more.js',
   'vendor/fflate/fflate.js', 'vendor/symbols/phosphor.js',
   'vendor/fonts/Inter-Regular.ttf', 'vendor/fonts/Inter-Bold.ttf', 'vendor/fonts/Inter-Italic.ttf', 'vendor/fonts/Inter-BoldItalic.ttf',
+  'vendor/fonts/Inter-Regular.woff2', 'vendor/fonts/Inter-Bold.woff2', 'vendor/fonts/Inter-Italic.woff2', 'vendor/fonts/Inter-BoldItalic.woff2',
   '../shared/vendor/pdf-lib/pdf-lib.esm.min.js', '../shared/vendor/pdf-lib/fontkit.umd.min.js?v=2',
 ];
 

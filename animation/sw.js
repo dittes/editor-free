@@ -12,7 +12,7 @@ const CORE = [
   'js/sidebar.js', 'js/inspector.js', 'js/tools.js', 'js/formats.js', 'js/exporters.js', 'js/autosave.js',
   'js/ui.js', 'js/icons.js', 'js/i18n.js', 'js/i18n-de.js', 'js/i18n-fr.js', 'js/i18n-es.js', 'js/i18n-cs.js', 'js/i18n-pl.js',
   'js/recent.js', 'js/lib.js',
-  'vendor/fonts/AbrilFatface-Regular.ttf', 'vendor/fonts/ArchivoBlack-Regular.ttf', 'vendor/fonts/BebasNeue-Regular.ttf', 'vendor/fonts/Bungee-Regular.ttf', 'vendor/fonts/DMSerifDisplay-Regular.ttf', 'vendor/fonts/Lobster-Regular.ttf', 'vendor/fonts/Pacifico-Regular.ttf', 'vendor/fonts/Poppins-Bold.ttf', 'vendor/fonts/Poppins-Regular.ttf', 'vendor/fonts/Righteous-Regular.ttf', 'vendor/fonts/SpaceMono-Bold.ttf',
+  'vendor/fonts/AbrilFatface-Regular.woff2', 'vendor/fonts/ArchivoBlack-Regular.woff2', 'vendor/fonts/BebasNeue-Regular.woff2', 'vendor/fonts/Bungee-Regular.woff2', 'vendor/fonts/DMSerifDisplay-Regular.woff2', 'vendor/fonts/Lobster-Regular.woff2', 'vendor/fonts/Pacifico-Regular.woff2', 'vendor/fonts/Poppins-Bold.woff2', 'vendor/fonts/Poppins-Regular.woff2', 'vendor/fonts/Righteous-Regular.woff2', 'vendor/fonts/SpaceMono-Bold.woff2',
   'vendor/fflate/fflate.js', 'vendor/mediabunny/mediabunny.min.mjs', 'vendor/symbols/phosphor.js',
 ];
 
