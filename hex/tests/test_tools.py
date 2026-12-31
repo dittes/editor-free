@@ -216,6 +216,50 @@ with sync_playwright() as p:
     pg.wait_for_timeout(300)
     names = P.js("() => [...document.querySelectorAll('.structure-view .tree-label')].map(e => e.textContent)")
     c('hello.txt' in names and 'dir/data.bin' in names, 'ZIP entries listed', names)
+    # More formats
+    import sqlite3, glob, struct
+    def make(name, data):
+        open(f'{DATA}/{name}', 'wb').write(data)
+        P.open(name); pg.wait_for_timeout(400)
+        return P.js("() => [document.querySelector('.fmt-card strong').textContent, ...[...document.querySelectorAll('.structure-view .tree-label')].map(e => e.textContent)]")
+    db = f'{DATA}/t.sqlite'
+    if os.path.exists(db): os.remove(db)
+    q = sqlite3.connect(db); q.execute('create table t (a text)'); q.execute("insert into t values ('x')"); q.commit(); q.close()
+    n = make('t.db', open(db, 'rb').read())
+    c(n[0] == 'SQLite database' and '#2' in n and 'Page size' in n, 'SQLite pages listed', n[:8])
+    root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
+    n = make('m.wasm', open(f'{root}/archive/vendor/7zip/7zz.wasm', 'rb').read())
+    c(n[0] == 'WebAssembly module' and 'code' in n and 'data' in n, 'WebAssembly sections listed', n[:14])
+    n = make('s.mid', b'MThd' + struct.pack('>IHHH', 6, 1, 2, 480) + (b'MTrk' + struct.pack('>I', 4) + b'\x00\xff\x2f\x00') * 2)
+    c(n == ['MIDI file', 'MThd', 'MTrk', 'MTrk'], 'MIDI tracks listed', n)
+    n = make('f.flac', b'fLaC' + b'\x00\x00\x00\x22' + bytes(10) + struct.pack('>I', 44100 << 12) + bytes(20) + b'\x81\x00\x00\x04abcd' + bytes(50))
+    c(n == ['FLAC audio', 'Signature', 'STREAMINFO', 'PADDING', 'Audio data'], 'FLAC blocks listed', n)
+
+    # Readable text: ASCII compared with a Python search, umlauts, UTF-16, and across a chunk border
+    import random, re
+    rnd = random.Random(4)
+    noise = bytes(rnd.randrange(256) for _ in range(300000))
+    big = noise + b'\x00Gr\xc3\xbc\xc3\x9fe aus K\xc3\xb6ln\x00\x00' + 'Wide text'.encode('utf-16le') + b'\x01\x02' + noise * 28
+    big = big[:8 * 1024 * 1024 - 6] + b'\x00Across the border\x00' + big[8 * 1024 * 1024 + 12:]
+    make('text.bin', big)
+    P.js("() => { hexStudio.tools.stringsDialog(); }")
+    pg.wait_for_function("() => /found|text/.test(document.querySelector('.dialog .stack > .field-hint').textContent) && document.querySelector('.str-list button')", timeout=30000)
+    pg.fill('.dialog input[type=search]', 'aus k')
+    c(pg.locator('.str-list button').all_inner_texts()[0].split('\n')[-1] == 'Grüße aus Köln', 'UTF-8 text with umlauts found', pg.locator('.str-list button').all_inner_texts())
+    pg.fill('.dialog input[type=search]', 'wide')
+    c('UTF-16' in pg.locator('.str-list button').first.inner_text(), 'UTF-16 text found')
+    pg.fill('.dialog input[type=search]', 'across the')
+    c(pg.locator('.str-list button').count() == 1, 'text across a chunk border found once', pg.locator('.str-list button').all_inner_texts())
+    pg.locator('.str-list button').first.click(); pg.wait_for_timeout(500)
+    s = P.doc()['sel']
+    c(big[s['start']:s['end']] == b'Across the border', 'a click selects the text', s)
+    r = P.js("async () => { const L = await import(new URL('js/lib.js', location.href)); const f = (await L.runWorker('strings', { blob: hexStudio.viewer.doc.toBlob(0, 1e6), min: 6 }, () => {})).found; return f.map(s => [s.at, s.at + s.n]); }")
+    want = [m.start() for m in re.finditer(rb'[\t -~]{6,}', big[:1000000])]
+    inside = set(i for a, z in r for i in range(a, z))
+    lost = [w for w in want if w not in inside]
+    c(len(want) > 20 and len(lost) <= len(want) * 0.01, 'every text a plain ASCII search finds is there', (len(want), len(r), lost[:5]))
+    # back to the ZIP for the bookmark check
+    P.open('arch.zip'); pg.wait_for_timeout(300)
     # bookmarks
     P.js("() => hexStudio.viewer.reveal(10, 20)")
     pg.keyboard.press('Control+b')

@@ -36,7 +36,8 @@ function tx(mode, fn) {
       const done = f => () => { db.close(); f(); };
       let out;
       x.oncomplete = done(() => resolve(out?.result));
-      x.onabort = x.onerror = done(() => reject(x.error));
+      x.onerror = e => reject(e.target.error);
+      x.onabort = done(() => reject(x.error));
       try { out = fn(x.objectStore('drafts'), x.objectStore('blobs')); } catch (err) { x.abort(); reject(err); }
     };
   });
