@@ -244,12 +244,14 @@ with sync_playwright() as p:
     make('text.bin', big)
     P.js("() => { hexStudio.tools.stringsDialog(); }")
     pg.wait_for_function("() => /found|text/.test(document.querySelector('.dialog .stack > .field-hint').textContent) && document.querySelector('.str-list button')", timeout=30000)
+    # rows that are not drawn yet (content-visibility) have an empty innerText, so read textContent
+    texts = lambda what='button': pg.locator('.str-list ' + what).all_text_contents()
     pg.fill('.dialog input[type=search]', 'aus k')
-    c(pg.locator('.str-list button').all_inner_texts()[0].split('\n')[-1] == 'Grüße aus Köln', 'UTF-8 text with umlauts found', pg.locator('.str-list button').all_inner_texts())
+    c(texts('span')[:1] == ['Grüße aus Köln'], 'UTF-8 text with umlauts found', texts())
     pg.fill('.dialog input[type=search]', 'wide')
-    c('UTF-16' in pg.locator('.str-list button').first.inner_text(), 'UTF-16 text found')
+    c(texts('small') == ['UTF-16'] and texts('span') == ['Wide text'], 'UTF-16 text found', texts())
     pg.fill('.dialog input[type=search]', 'across the')
-    c(pg.locator('.str-list button').count() == 1, 'text across a chunk border found once', pg.locator('.str-list button').all_inner_texts())
+    c(pg.locator('.str-list button').count() == 1, 'text across a chunk border found once', texts())
     pg.locator('.str-list button').first.click(); pg.wait_for_timeout(500)
     s = P.doc()['sel']
     c(big[s['start']:s['end']] == b'Across the border', 'a click selects the text', s)
