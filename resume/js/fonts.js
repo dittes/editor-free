@@ -3,7 +3,7 @@
 // files that are shown on screen (via FontFace) and embedded in the PDF, so line
 // breaks and page breaks are identical in the editor and in the exported file.
 
-import { fontkit, fontFile, fontUrl } from './lib.js';
+import { fontkit, fontFile } from './lib.js';
 
 export const FAMILIES = {
   inter: { label: 'Inter', file: 'Inter', css: 'RS Inter', kind: 'sans' },
@@ -30,12 +30,13 @@ export function loadFamily(fam) {
   if (!FAMILIES[fam]) fam = 'inter';
   if (!loaded.has(fam)) {
     const p = (async () => {
-      const kit = await fontkit();
+      const kitReady = fontkit();
       const fonts = {};
       await Promise.all(STYLES.map(async st => {
-        const bytes = await fontFile(`${FAMILIES[fam].file}-${st}`);
+        const [kit, bytes] = await Promise.all([kitReady, fontFile(`${FAMILIES[fam].file}-${st}`)]);
         fonts[st] = kit.create(bytes);
-        const face = new FontFace(FAMILIES[fam].css, `url("${fontUrl(`${FAMILIES[fam].file}-${st}`)}")`, {
+        // From the bytes: with a url() the browser downloads the same file a second time
+        const face = new FontFace(FAMILIES[fam].css, bytes, {
           weight: st.startsWith('Bold') ? '700' : '400', style: st.endsWith('Italic') ? 'italic' : 'normal',
         });
         document.fonts.add(face);

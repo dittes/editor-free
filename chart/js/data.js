@@ -139,14 +139,17 @@ function dateWords() {
   if (words) return words;
   const month = new Map(), day = new Map();
   for (const l of LANGS) {
+    // Making a formatter is slow, so each is made once and used for all months
+    const format = o => new Intl.DateTimeFormat(l, { ...o, timeZone: 'UTC' });
+    const months = [{ month: 'long' }, { month: 'short' }, { day: 'numeric', month: 'long' }, { day: 'numeric', month: 'short' }].map(format), days = [{ weekday: 'long' }, { weekday: 'short' }].map(format);
     for (let m = 0; m < 12; m++) {
       const d = Date.UTC(2023, m, 15);
-      for (const o of [{ month: 'long' }, { month: 'short' }, { day: 'numeric', month: 'long' }, { day: 'numeric', month: 'short' }]) {
-        const w = norm(new Intl.DateTimeFormat(l, { ...o, timeZone: 'UTC' }).format(d)).replace(/\b\d+\b/g, '').replace(/\bde\b/g, '').trim();
+      for (const f of months) {
+        const w = norm(f.format(d)).replace(/\b\d+\b/g, '').replace(/\bde\b/g, '').trim();
         if (/^\p{L}{3,}$/u.test(w) && !month.has(w)) month.set(w, m);
       }
     }
-    for (let k = 0; k < 7; k++) for (const w of ['long', 'short']) { const x = norm(new Intl.DateTimeFormat(l, { weekday: w, timeZone: 'UTC' }).format(Date.UTC(2023, 0, 2 + k))); if (!day.has(x)) day.set(x, k); }
+    for (let k = 0; k < 7; k++) for (const f of days) { const x = norm(f.format(Date.UTC(2023, 0, 2 + k))); if (!day.has(x)) day.set(x, k); }
   }
   for (const [w, m] of [['mrz', 2], ['sept', 8], ['marz', 2], ['jan', 0], ['okt', 9], ['dez', 11]]) month.set(w, m);
   return (words = { month, day });
