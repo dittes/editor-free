@@ -79,6 +79,7 @@ export class Inspector {
       sec('Text',
         prop('Font', selectEl(FONTS.map(([f, name]) => [f, name]), o.font, v => S('Font', q => { q.font = v; }))),
         prop('Largest size', slider(12, 300, 1, Math.min(300, o.max), v => S('Text size', q => { q.max = v; }, true), v => String(v))),
+        prop('Curve', slider(-100, 100, 1, Math.round(o.curve || 0), v => S('Curve', q => { q.curve = Math.abs(v) < 4 ? 0 : v; }, true), v => (v > 0 ? `+${v}` : String(v)))),
         el('div.row.wrap', segmented([['left', 'Left', 'alignLeft'], ['center', 'Centre', 'alignCenter'], ['right', 'Right', 'alignRight']], o.align, v => S('Alignment', q => { q.align = v; })),
           segmented([['top', 'Top', 'alignT'], ['middle', 'Middle', 'alignCV'], ['bottom', 'Bottom', 'alignB']], o.valign, v => S('Alignment', q => { q.valign = v; }))),
         el('div.row.wrap', checkboxEl('CAPITALS', o.upper, v => S('Capitals', q => { q.upper = v; })), checkboxEl('Shadow', o.shadow, v => S('Shadow', q => { q.shadow = v; })))),

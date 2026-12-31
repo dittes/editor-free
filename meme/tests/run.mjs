@@ -340,6 +340,34 @@ if (SECTIONS.includes('phone')) {
   await ctx.close();
 }
 
+// ─── Bent captions, fonts with every Central European letter ──────────────────
+if (SECTIONS.includes('edit')) {
+  const { ctx, page } = await open();
+  await S(page, async m => { const D = await import('./js/doc.js'), d = await m.newFrom('classic'); d.change('x', q => { q.panels[0].color = '#ffffff'; q.objects = [D.makeText('marker', { text: 'IIIIIIIIIIIIIII', x: 100, y: 200, w: 800, h: 160, max: 90 })]; }); d.select(d.objects[0].id); });
+  await page.waitForTimeout(500);
+  // Where the ink begins in a column of the picture
+  const topAt = x => S(page, (m, x) => { const c = m.viewer.canvas, k = c.width / 1000, d = c.getContext('2d').getImageData(Math.round((x - 25) * k), 0, Math.round(50 * k), c.height); for (let y = 0; y < d.height; y++) for (let i = 0; i < d.width; i++) if (d.data[(y * d.width + i) * 4] < 90) return y / k; return -1; }, x);
+  const flat = [await topAt(500), await topAt(330)];
+  const curve = v => page.locator('.prop', { hasText: 'Curve' }).locator('input[type=range]').evaluate((e, v) => { e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); }, v);
+  await curve(60); await page.waitForTimeout(250);
+  const up = [await topAt(500), await topAt(330)];
+  await curve(-60); await page.waitForTimeout(250);
+  const down = [await topAt(500), await topAt(330)];
+  ok('captions bend up and down', Math.abs(flat[0] - flat[1]) < 12 && up[1] - up[0] > 20 && down[0] - down[1] > 15, JSON.stringify([flat, up, down]));
+  await curve(2); ok('the middle of the slider is straight', await S(page, m => m.state.active.objects[0].curve === 0));
+  const lost = await page.evaluate(async () => {
+    const { FONTS, loadFont } = await import('./js/fonts.js'), out = [];
+    for (const [name] of FONTS) {
+      await loadFont(name); await document.fonts.load(`40px ${name}`, 'č');
+      const x = document.createElement('canvas').getContext('2d'), ink = (font, s) => { x.canvas.width = 80; x.canvas.height = 90; x.font = `60px ${font}`; x.fillText(s, 10, 70); return x.canvas.toDataURL(); };
+      for (const s of 'áčďéěíňóřšťúůýžÁČĎÉĚÍŇÓŘŠŤÚŮÝŽąćęłńóśźżĄĆĘŁŃÓŚŹŻäöüßÄÖÜ') if (ink(`${name}, monospace`, s) === ink('monospace', s)) out.push(name + s);
+    }
+    return out;
+  });
+  ok('every caption font has all letters of the six languages', !lost.length, lost.join(' '));
+  await ctx.close();
+}
+
 await browser.close();
 console.log(`${pass} passed, ${failed.length} failed${failed.length ? ': ' + failed.join('; ') : ''}`);
 process.exit(failed.length ? 1 : 0);
