@@ -18,6 +18,7 @@ const P = 10;
 const inset = (w, h, l = P, t = 6, rr = l, b = t) => [l, t, Math.max(8, w - l - rr), Math.max(8, h - t - b)];
 const polyShape = (name, cat, w, h, poly, box, more) => ({ name, cat, w, h, poly, path: (a, b) => polyPath(poly(a, b)), box, ...more });
 
+export const LIFE = 40;   // head of a lifeline
 export const HEAD = 34;   // title bar of containers and tables
 
 /** Path commands in the unturned frame of a shape, written turned clockwise by quarters into a box of w × h. */
@@ -74,6 +75,7 @@ export const SHAPES = {
   table: { name: 'Table', cat: 'struct', w: 190, h: 130, table: true, path: (w, h) => roundRect(0, 0, w, h, 6), extra: w => `M0 ${HEAD}L${w} ${HEAD}`, box: (w, h) => [12, 7, w - 24, h - 12] },
   note: { name: 'Sticky note', cat: 'struct', w: 130, h: 110, note: true, path: (w, h) => `M0 0L${w} 0L${w} ${h - 18}L${w - 18} ${h}L0 ${h}Z`, extra: (w, h) => `M${w} ${h - 18}L${w - 18} ${h - 18}L${w - 18} ${h}`, box: (w, h) => inset(w, h, 10, 8, 10, 18) },
   actor: { name: 'Person', cat: 'struct', w: 60, h: 96, path: (w, h) => { const b = h - 22, q = Math.min(w * 0.2, b * 0.18), c = w / 2; return `${ellipse(c, q, q, q)}M${r(c - w * 0.34)} ${r(b)}L${r(c - w * 0.34)} ${r(q * 3.6)}C${r(c - w * 0.34)} ${r(q * 2.3)} ${r(c + w * 0.34)} ${r(q * 2.3)} ${r(c + w * 0.34)} ${r(q * 3.6)}L${r(c + w * 0.34)} ${r(b)}Z`; }, box: (w, h) => [-20, h - 20, w + 40, 20], ports: (w, h) => ({ n: [w / 2, 0], e: [w * 0.84, h * 0.5], s: [w / 2, h], w: [w * 0.16, h * 0.5] }) },
+  lifeline: { name: 'Lifeline', cat: 'struct', w: 140, h: 320, life: true, path: w => roundRect(0, 0, w, LIFE, 5), extra: (w, h) => `M${r(w / 2)} ${LIFE}L${r(w / 2)} ${r(h)}`, box: w => [8, 3, w - 16, LIFE - 6], ports: (w, h) => ({ n: [w / 2, 0], e: [w / 2, h / 2], s: [w / 2, h], w: [w / 2, h / 2] }) },
   step: polyShape('Process step', 'struct', 160, 64, (w, h) => { const q = Math.min(22, w * 0.2); return [[0, 0], [w - q, 0], [w, h / 2], [w - q, h], [0, h], [q, h / 2]]; }, (w, h) => inset(w, h, 26, 6, 20), { ports: (w, h) => ({ n: [w / 2, 0], e: [w, h / 2], s: [w / 2, h], w: [Math.min(22, w * 0.2), h / 2] }) }),
   wall: { name: 'Wall', cat: 'plan', w: 180, h: 12, path: (w, h) => polyPath([[0, 0], [w, 0], [w, h], [0, h]]) },
   window: { name: 'Window', cat: 'plan', w: 110, h: 12, path: (w, h) => polyPath([[0, 0], [w, 0], [w, h], [0, h]]), extra: (w, h) => (w >= h ? `M0 ${r(h / 2)}L${w} ${r(h / 2)}` : `M${r(w / 2)} 0L${r(w / 2)} ${h}`) },

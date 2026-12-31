@@ -183,7 +183,7 @@ async function readFile(text, name) {
     return pages.filter(p => p.data.nodes.length || p.data.edges.length || pages.length === 1).map(p => ({ data: p.data, name: pages.length > 1 && p.name ? `${base} – ${p.name}` : base }));
   }
   if (/\.svg$/.test(low)) { toast(t('"{name}" is a picture without an editable diagram. Diagram Studio can reopen the SVG files it saved.', { name }), { kind: 'warn', timeout: 7000 }); return null; }
-  const kind = /\.(csv|tsv)$/.test(low) ? 'org' : /\.(mmd|mermaid)$/.test(low) || /^\s*(```mermaid|graph\s|flowchart\s|mindmap\b)/m.test(text) ? 'mermaid' : 'outline';
+  const kind = /\.(csv|tsv)$/.test(low) ? 'org' : /\.(mmd|mermaid)$/.test(low) || /^\s*(```mermaid|graph\s|flowchart\s|mindmap\b|sequenceDiagram\b|classDiagram\b|erDiagram\b|stateDiagram\b)/m.test(text) ? 'mermaid' : 'outline';
   const src = kind === 'mermaid' ? text.match(/```mermaid\s*\n([\s\S]*?)```/)?.[1] || text : text;
   const data = tools.parseText(kind, src);
   return data ? [{ data, name: base }] : null;
@@ -349,6 +349,13 @@ Object.assign(actions, {
   quickAdd(id, side, { x, y, edge } = {}) {
     const d = doc(), from = d.get(id), c = ctxNow(), st = resolve(from, c);
     const shape = ['decision', 'terminator', 'diamond', 'connector', 'text', 'icon', 'image', 'card'].includes(st.shape) && st.shape !== 'card' ? (st.def.cat === 'flow' ? 'process' : 'round') : st.shape;
+    if (st.def.life) { // the next participant, with a message to it
+      const at = edge?.a.at ?? viewer.lifeY ?? from.h / 2, lives = d.nodes.filter(q => SHAPES[q.shape]?.life), right = side !== 'w';
+      const q = { id: uid(), shape: 'lifeline', text: '', c: lives.length % 6, x: Math.round(x !== undefined ? x - from.w / 2 : right ? Math.max(...lives.map(k => k.x + k.w)) + 60 : Math.min(...lives.map(k => k.x)) - 60 - from.w), y: from.y, w: from.w, h: from.h };
+      d.change('Add shape', () => { d.nodes.push(q); d.edges.push({ ...(edge || { id: uid('e'), ...viewer.edgeDefaults() }), route: 'straight', a: { id, at }, b: { id: q.id, at } }); });
+      select(q.id); viewer.reveal(q.id); viewer.startEditing(q.id, { merge: true });
+      return;
+    }
     const s = SHAPES[shape], same = shape === st.shape, w = same ? from.w : s.w, h = same ? from.h : s.h;
     const n = { id: uid(), shape, text: '', x: 0, y: 0, w, h };
     if (same) for (const k of ['c', 'look', 'fill', 'stroke', 'color', 'size', 'sw', 'dash', 'bold']) if (from[k] !== undefined) n[k] = from[k];
@@ -488,7 +495,7 @@ Object.assign(actions, {
   /** Lay out the selected flowchart shapes, or all of them, along their connectors. */
   arrangeFlow(dir) {
     const d = doc(), sel = new Set(viewer.selectedNodes().length > 1 ? state.selection : d.nodes.map(n => n.id));
-    const ok = n => sel.has(n.id) && !isTree(n) && !n.locked && !isBox(n);
+    const ok = n => sel.has(n.id) && !isTree(n) && !n.locked && !isBox(n) && !SHAPES[n.shape]?.life;
     const linked = new Set(d.edges.flatMap(e => [e.a.id, e.b.id]));
     if (!d.nodes.some(n => ok(n) && linked.has(n.id))) { toast(t('Connect some shapes first. Then this lays them out along the connectors.')); return; }
     if (!dir) { const s = d.edges.reduce((a, e) => { const p = d.get(e.a.id || ''), q = d.get(e.b.id || ''); return p && q && ok(p) && ok(q) ? a + Math.abs(q.x - p.x) - Math.abs(q.y - p.y) : a; }, 0); dir = s > 0 ? 'right' : 'down'; }
@@ -1097,7 +1104,7 @@ async function renderStart() {
       card('template', 'All templates', 'Gantt, floor plan, family tree, UML, swimlanes, SWOT and more', () => runTool('templates'), 'templates'),
       card('textTo', 'Text to diagram', 'Turn an indented list into a mind map', () => runTool('textTo'), 'text'),
       card('fileText', 'CSV to org chart', 'Paste name, job title and manager from Excel', () => runTool('textTo', { kind: 'org' }), 'csv'),
-      card('merge', 'Mermaid to flowchart', 'Edit Mermaid code as a drawing', () => runTool('textTo', { kind: 'mermaid' }), 'mermaid'),
+      card('merge', 'Mermaid to diagram', 'Edit Mermaid code as a drawing', () => runTool('textTo', { kind: 'mermaid' }), 'mermaid'),
       card('open', 'Open draw.io files', 'Edit .drawio files and save them again', openDialog, 'drawio')),
     el('p.start-privacy', el('span', { html: icon('shield', 15) }), el('strong', t('Offline · private')), el('span.sep', '·'), t('Your diagrams never leave this device: no upload, no account, works offline.')),
     recentEls.length ? el('div.start-recent', el('div.start-h', el('span', t('Recent diagrams')), el('div.grow'), el('button.link-btn', { onclick: async () => { await recent.clear(); renderStart(); } }, t('Clear list'))), el('div.recent-grid', ...recentEls)) : null));
@@ -1224,7 +1231,7 @@ document.addEventListener('paste', async e => {
   if (pic) { insertPicture(pic); return; }
   if (clipboard && (!text.trim() || same(text) === same(clipboard.text ?? (clipboard.nodes.map(n => n.text).filter(Boolean).join('\n'))))) { paste(); return; }
   if (!text.trim()) return;
-  if (/^\s*(graph|flowchart|mindmap)\b/.test(text)) { runTool('textTo', { kind: 'mermaid', text }); return; }
+  if (/^\s*(graph|flowchart|mindmap|sequenceDiagram|classDiagram|erDiagram|stateDiagram)\b/.test(text)) { runTool('textTo', { kind: 'mermaid', text }); return; }
   if (/<mxGraphModel|<mxfile/.test(text)) { openText(text, `${t('Pasted diagram')}.drawio`); return; }
   // Lines pasted on a topic become its subtopics
   const tree = treeSel(), rows = formats.parseOutline(text).slice(0, 500), d = doc();

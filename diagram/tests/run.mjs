@@ -302,6 +302,27 @@ if (only.includes('desktop')) {
   }
   const mm = await page.evaluate(() => { const s = window.diagramStudio, code = s.formats.dataToMermaid(s.state.active.data), b = s.formats.mermaidToData(code); return { code, a: s.state.active.nodes.length, b: b.nodes.length, ea: s.state.active.edges.length, eb: b.edges.length }; });
   check('Mermaid round trip', mm.a === mm.b && mm.ea === mm.eb, JSON.stringify(mm));
+  // ─── Sequence, class, state and ER diagrams ───
+  const MM = {
+    sequence: ['sequenceDiagram\n autonumber\n participant A as Alice\n A->>+B: Hello\n loop Every minute\n B->>B: Think\n alt ok\n B-->>-A: Great\n else bad\n B-xC: Oh no\n end\n end\n Note over A,B: Done', 6, 5],
+    class: ['classDiagram\n Animal <|-- Duck\n Fish --|> Animal\n Animal : +int age\n class Duck{\n +swim()\n }\n Customer "1" --> "*" Ticket : buys', 5, 3],
+    er: ['erDiagram\n CUSTOMER ||--o{ ORDER : places\n CUSTOMER {\n string name PK\n }', 2, 1],
+    state: ['stateDiagram-v2\n [*] --> First\n First --> Second : go\n state First {\n [*] --> one\n one --> [*]\n }\n Second --> [*]', 7, 5],
+  };
+  for (const [k, [src, n, e]] of Object.entries(MM)) {
+    const q = await page.evaluate(src => { const f = window.diagramStudio.formats, a = f.mermaidToData(src), b = f.mermaidToData(f.dataToMermaid(a)); return { n: a.nodes.length, e: a.edges.length, n2: b?.nodes.length, e2: b?.edges.length, bad: a.nodes.some(v => !Number.isFinite(v.x + v.y + v.w + v.h)), ends: a.edges.map(v => [v.start, v.end].join('>')).join(), at: a.edges.filter(v => v.a.at !== undefined).map(v => v.a.at) }; }, src);
+    check(`Mermaid ${k} diagram, there and back`, q.n === n && q.e === e && !q.bad && (k === 'sequence' ? q.n2 === n && q.e2 === e && q.at.every((v, i) => !i || v > q.at[i - 1]) : true) && (k !== 'class' || q.ends.startsWith('triangle>none,triangle>none')) && (k !== 'er' || q.ends === 'one>zeroMany'), JSON.stringify(q));
+  }
+  const life = await page.evaluate(async src => { const s = window.diagramStudio, f = s.formats; const d = await s.openText(src, 'seq.mmd'); const back = (await f.readDrawio(f.writeDrawio(d)))[0].data, own = f.readNative(await f.writeNative(d)), at = q => q.edges.map(e => Math.round(e.a.at ?? -1)).join(); return { a: at(d.data), b: at(back), c: at(own) }; }, MM.sequence[0]);
+  check('messages keep their height in draw.io and in the own file', life.a === life.b && life.a === life.c, JSON.stringify(life));
+  {
+    const m = await page.evaluate(() => { const s = window.diagramStudio, e = s.state.active.edges[0], q = s.viewer.scene.routes.get(e.id).pts, r = s.viewer.root.getBoundingClientRect(), a = s.viewer.toScreen(q[0][0] + (q[1][0] - q[0][0]) * 0.2, q[0][1]); return { x: r.left + a[0], y: r.top + a[1], at: e.a.at, id: e.id }; });
+    await page.mouse.move(m.x, m.y); await page.mouse.down(); await page.mouse.move(m.x, m.y + 10, { steps: 4 }); await page.mouse.move(m.x, m.y + 26, { steps: 4 }); await page.mouse.up();
+    const e = await page.evaluate(id => window.diagramStudio.state.active.get(id), m.id);
+    check('a message moves up and down its lifelines', e.a.at > m.at + 8 && Math.abs(e.a.at - e.b.at) < 0.1, `${m.at} → ${e.a.at}, ${e.b.at}`);
+    await page.keyboard.press('Control+z'); await S('11-sequence');
+  }
+  await page.evaluate(() => window.diagramStudio.actions.useTemplate(window.diagramStudio.TEMPLATES[0], { newTab: true })); await page.waitForTimeout(300);
   // arrange
   await page.evaluate(() => window.diagramStudio.actions.arrangeFlow('right')); await page.waitForTimeout(200);
   await S('12-arranged-right');

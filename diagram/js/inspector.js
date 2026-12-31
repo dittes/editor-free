@@ -176,7 +176,7 @@ export class Inspector {
   shapeMenu(button, choice, set, tree) {
     document.querySelector('.shape-pop')?.remove();
     const pop = el('div.menu.shape-pop', el('div.shape-grid', tree ? el('button.shape-cell', { 'data-tip': 'Automatic', html: icon('wand', 20), onclick: () => { close(); set('Change shape', o => { delete o.shape; }); } }) : null,
-      ...choice.filter(([id]) => !tree || !SHAPES[id].container && !SHAPES[id].table && id !== 'actor').map(([id, s]) => el('button.shape-cell', { 'data-tip': s.name, 'aria-label': t(s.name), html: shapeThumb(id, 40, 30), onclick: () => { close(); set('Change shape', o => { o.shape = id; }); } }))));
+      ...choice.filter(([id]) => !SHAPES[id].life && (!tree || !SHAPES[id].container && !SHAPES[id].table && id !== 'actor')).map(([id, s]) => el('button.shape-cell', { 'data-tip': s.name, 'aria-label': t(s.name), html: shapeThumb(id, 40, 30), onclick: () => { close(); set('Change shape', o => { o.shape = id; }); } }))));
     const outside = e => { if (!pop.contains(e.target)) close(); };
     const key = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
     const close = () => { pop.remove(); document.removeEventListener('pointerdown', outside, true); document.removeEventListener('keydown', key, true); };
