@@ -15,6 +15,7 @@ On every pull request `.github/workflows/tests.yml` does the same for the editor
 - `names.mjs` clicks through every editor and fails for a button, field or menu entry that a screen reader can't name, or whose name is not translated. An icon button is named after its tooltip (`data-tip`) by `shared/names.js`, so it needs nothing more; anything else needs an `aria-label` or a visible caption. `PHONE=1` checks the phone layout, `NAMES_LANG=fr` another language.
 - A new editor gets one line in `SUITES` in `run.mjs`. `site.mjs` fails until it is there.
 - The log ends with the browser's last messages when a command fails. If the browser itself closed there: Playwright's pages are private windows, and in those Chromium 153 crashes when a page reads a file handle of the private file system back from IndexedDB. `archive/tests/run.mjs` uses a normal profile for that.
+- Add `page.on('filechooser', () => {})` right after opening a page. With only `waitForEvent('filechooser')`, Playwright starts to catch file dialogs at the key press, and about 1 in 200 is missed.
 - Tests that only measure time or depend on fonts of one computer are not stable there; give waits a condition instead of a fixed time.
 
 # Testing in Firefox and in Safari's engine
