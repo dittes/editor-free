@@ -9,6 +9,7 @@ import { t } from './i18n.js';
 import { DrawDoc, MAX_SIDE, MAX_PIXELS, maxLayers, defaultGuides } from './doc.js';
 import { makeCanvas, scaleCanvas, readPixels, blit, hexToRgb, clipped } from './canvas.js';
 import * as px from './pixels.js';
+import { curveEditor } from '../../shared/curves.js';
 import { writePicture, writeOra, writePsdFile, writeLayerZip, stem, MIME } from './formats.js';
 import { makeVideo, videoType } from './timelapse.js';
 
@@ -243,6 +244,7 @@ async function liveDialog(title, controls, defaults, apply, { pad = 0, label = t
   if (pad) { const b = doc.selection?.bounds || doc.full, x = Math.max(b.x, r.x - pad), y = Math.max(b.y, r.y - pad); r = { x, y, w: Math.min(b.x + b.w, r.x + r.w + pad) - x, h: Math.min(b.y + b.h, r.y + r.h + pad) - y }; }
   const o = { ...defaults }, src = readPixels(layer.canvas, r);
   let out = null, raf = 0;
+  o.source = src;
   const run = () => {
     raf = 0;
     const img = new ImageData(new Uint8ClampedArray(src.data), r.w, r.h);
@@ -266,6 +268,35 @@ const S = (label, key, min, max, o, set, fmt) => el('div.prop', el('span.field-l
 export const hueTool = () => liveDialog('Hue, saturation, lightness', (o, set) => [S('Hue', 'hue', -180, 180, o, set, v => `${v}°`), S('Saturation', 'saturation', -100, 100, o, set), S('Lightness', 'lightness', -100, 100, o, set)], { hue: 0, saturation: 0, lightness: 0 }, px.hueSatLight);
 export const brightnessTool = () => liveDialog('Brightness and contrast', (o, set) => [S('Brightness', 'brightness', -100, 100, o, set), S('Contrast', 'contrast', -100, 100, o, set)], { brightness: 0, contrast: 0 }, px.brightContrast);
 export const blurTool = () => liveDialog('Blur', (o, set) => [S('Radius', 'radius', 1, 80, o, set, v => `${v} px`)], { radius: 8 }, (img, o) => px.blur(img, o.radius), { pad: 100 });
+export const sharpenTool = () => liveDialog('Sharpen', (o, set) => [S('Strength', 'amount', 5, 300, o, set, v => `${v} %`), S('Radius', 'radius', 1, 20, o, set, v => `${v} px`)], { amount: 80, radius: 2 }, px.sharpen);
+export const levelsTool = () => liveDialog('Levels and curves', (o, set) => {
+  const hist = px.histogram(o.source), signed = v => (v > 0 ? `+${v}` : `${v}`);
+  return [S('Black point', 'black', 0, 250, o, set), S('Midtones', 'mid', -100, 100, o, set, signed), S('White point', 'white', 5, 255, o, set),
+    curveEditor({ get: () => o.curve, histogram: () => hist, live: c => set('curve', c), commit: c => set('curve', c) })];
+}, { black: 0, mid: 0, white: 255, curve: null }, px.levels);
+
+const SEL_KINDS = [['grow', 'Grow'], ['shrink', 'Shrink'], ['soft', 'Soften edge'], ['border', 'Border']];
+/** Grow, shrink or soften the selection, or keep only a ring along its edge; shown live on the canvas. */
+export async function selectionTool(kind) {
+  const doc = app.doc, old = doc?.selection;
+  if (!old) { toast(t('Select an area first.'), { kind: 'info' }); return; }
+  const o = { size: Math.max(2, Math.round(Math.min(doc.w, doc.h) / 100)), ...(prefs('selection') || {}), ...(typeof kind === 'string' ? { kind } : {}) };
+  o.kind ||= 'grow';
+  let next = old, timer = 0;
+  const run = () => { timer = 0; next = doc.selectionFrom(px.changeMask(old.mask, old.bounds, o.kind, o.size)); doc.selection = next; doc.invalidate(); };
+  const soon = () => { timer ||= setTimeout(run, 40); };
+  run();
+  const ok = await dialog({ title: 'Change selection', width: 340, className: 'live-dlg', onOpen: box => box.closest('.backdrop').classList.add('clear'), buttons: [{ label: 'Cancel', value: null }, { label: 'Apply', value: true, primary: true }],
+    body: el('div.stack', selectEl(SEL_KINDS, o.kind, v => { o.kind = v; soon(); }), el('div.prop', el('span.field-label', t('Width')), slider(1, Math.max(50, Math.round(Math.min(doc.w, doc.h) / 5)), 1, o.size, v => { o.size = v; soon(); }, v => `${v} px`))) });
+  if (timer) { clearTimeout(timer); if (ok) run(); }
+  doc.selection = old;
+  doc.invalidate();
+  if (!ok) return;
+  prefs('selection', { kind: o.kind, size: o.size });
+  if (!next) { toast(t('Nothing is left of the selection.'), { kind: 'warn' }); return; }
+  doc.change('Change selection', () => { doc.selection = next; });
+}
+
 export const lineArtTool = () => liveDialog('Clean up line art', (o, set) => [
   el('p.dlg-text', t('Removes the paper from a scan or photo of a sketch and keeps the lines on a transparent layer.')),
   S('Remove paper and smudges', 'threshold', 0, 100, o, set), S('Softness of the lines', 'softness', 0, 100, o, set),

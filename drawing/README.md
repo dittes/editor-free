@@ -20,7 +20,7 @@ Or run `python3 -m http.server 8140` in the editor-free folder and open http://l
   `js/png.js` writes and reads the layers without the rounding that Firefox and Safari add to half-transparent pixels.
 - `js/autosave.js` keeps unsaved drawings in IndexedDB and offers them again on the start screen.
 - `js/timelapse.js` keeps a small picture after each change and records them with MediaRecorder.
-- `js/pixels.js` flood fill, colour adjustments, line-art clean-up · `js/shapes.js` shape recognition ·
+- `js/pixels.js` flood fill, colour adjustments, levels and curves, sharpen, line-art clean-up, changing selections · `js/shapes.js` shape recognition ·
   `js/sidebar.js`, `js/inspector.js`, `js/optbar.js` panels · `js/tools.js` dialogs · `js/app.js` shell.
   `ui.js`, `i18n.js` and `recent.js` re-export the suite's `../shared/` modules.
 

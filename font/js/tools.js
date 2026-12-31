@@ -2,7 +2,7 @@
 // Dialogs for whole-font work: new font, font info, export with subsetting, web-font kit,
 // batch conversion, characters, spacing, slant and scale, importing drawings and instances.
 
-import { state, options, setOption } from './store.js';
+import { state, options, setOption, prefs } from './store.js';
 import { el, dialog, toast, progress, pickFiles, formatBytes, field, checkboxEl, selectEl, segmented, slider, nextFrame } from './ui.js';
 import { icon } from './icons.js';
 import { t } from './i18n.js';
@@ -17,6 +17,7 @@ import { bounds, transform, toPathData, removeOverlaps } from './outline.js';
 import * as ops from './ops.js';
 import { fitCanvas, cssVar } from './grid.js';
 import { pangram } from './samples.js';
+import { PAGES, sheetPDF, readSheet, cellContours } from './sheet.js';
 import { TEMPLATES, defaultsOf, sampleGlyph, templateFont } from './templates.js';
 
 let app = null;
@@ -72,6 +73,86 @@ export async function newFont({ brush = false } = {}) {
   doc.saved = {};                                        // unsaved until it is stored somewhere
   setOption('template', { on: options.template.on });
   return { doc, tool: start };
+}
+
+// ─── Handwriting sheet ──────────────────────────────────────────────────────
+
+/** Print a sheet, write on it, read the photos back in. Resolves to a new FontDoc, 'draw' (write on the screen instead) or null. */
+export async function handwriting() {
+  const picked = new Set(prefs('sheetPages') || ['1', '2']);
+  const boxes = Object.entries(PAGES).map(([n, [, label, chars]]) => {
+    const input = el('input', { type: 'checkbox', checked: picked.has(n) });
+    input.addEventListener('change', () => { if (input.checked) picked.add(n); else picked.delete(n); prefs('sheetPages', [...picked]); });
+    return el('label.set', input, el('span', el('strong', t(label)), el('small', `${[...chars].slice(0, 9).join(' ')} …`)), el('span.set-n', String([...chars].length)));
+  });
+  const save = async () => {
+    if (!picked.size) { toast(t('Choose at least one page.'), { kind: 'warn' }); return; }
+    const bytes = await busy('Building the PDF…', () => sheetPDF([...picked].map(Number).sort(), { title: t('Handwriting sheet'), steps: t('Write each character on the thick line with a dark pen. Then photograph the page from above or scan it, with all four corner marks visible.') }));
+    if (bytes) await app.saveFile(bytes, `${t('Handwriting sheet')}.pdf`, 'application/pdf');
+  };
+  let files = null;
+  const close = () => document.querySelector('.dlg-sheet .dlg-x')?.click();
+  const step = (n, title, ...kids) => el('div.step', el('span.step-n', n), el('div.dlg-stack.tight', el('strong', t(title)), ...kids));
+  const body = el('div.dlg-stack',
+    step('1', 'Print the sheet', el('div.sets', ...boxes), el('button.btn', { type: 'button', onclick: save }, el('span', { html: icon('fileText', 16) }), t('Save the sheet as PDF'))),
+    step('2', 'Write one character in each box', el('p.dlg-hint', t('Use a dark pen and keep to the thick line. Boxes that you leave empty stay empty in the font. Accented letters such as é or ü are put together for you.'))),
+    step('3', 'Photograph or scan the pages', el('p.dlg-hint', t('Lay the page flat in good light, and keep all four corner marks in the picture.')),
+      el('button.btn.primary', { type: 'button', onclick: async () => { files = await pickFiles({ accept: 'image/*', multiple: true }); if (files.length) close(); } }, el('span', { html: icon('image', 16) }), t('Choose photos or scans…'))));
+  const res = await dialog({ title: 'Turn handwriting into a font', body, width: 560, className: 'dlg-sheet', buttons: [{ label: 'Write on the screen instead', value: 'draw' }, { spacer: true }, { label: 'Close', value: null }] });
+  return res === 'draw' ? 'draw' : files;
+}
+
+/** Read filled-in sheets: shows what was found, then fills `doc` or a new font. Null when no picture is a sheet. */
+export async function fromSheets(files, doc = null) {
+  const cells = new Map(), bad = [];
+  await busy('Reading your handwriting…', async p => {
+    for (let i = 0; i < files.length; i++) {
+      p.set(i / files.length);
+      await nextFrame();
+      const s = await readSheet(files[i]).catch(() => null);
+      if (!s) bad.push(files[i].name); else for (const c of s.cells) cells.set(c.ch, c);
+    }
+  });
+  if (!cells.size) return null;
+  if (bad.length) toast(t('No sheet found in: {names}. All four corner marks must be visible.', { names: bad.slice(0, 4).join(', ') }), { kind: 'warn', timeout: 9000 });
+  const metrics = doc ? doc.metrics : ops.defaultMetrics(), outerCW = doc ? doc.outerCW : true;
+  let level = 0.36, glyphs = new Map(), timer;
+  const name = textIn('', { name: 'family', placeholder: t('My handwriting'), maxlength: 60 }), cv = el('canvas'), view = el('div.im-view.sheet-view', cv), info = el('p.dlg-hint');
+  const compute = () => {
+    glyphs = new Map();
+    for (const c of cells.values()) { const cs = cellContours(c, metrics, { level, outerCW }); if (cs.length) glyphs.set(c.ch, cs); }
+    info.textContent = t('Characters found: {n}. Empty boxes: {m}.', { n: glyphs.size, m: cells.size - glyphs.size });
+    draw();
+  };
+  const draw = () => {
+    const w = view.clientWidth, h = view.clientHeight; if (!w) return;
+    const ctx = fitCanvas(cv, w, h), n = Math.max(1, glyphs.size), cols = Math.ceil(Math.sqrt(n * w / h * 1.25)), rows = Math.ceil(n / cols), cw = w / cols, ch = h / rows, s = Math.min(cw / (metrics.upm * 0.95), ch / (metrics.upm * 1.2));
+    ctx.fillStyle = cssVar('--text');
+    [...glyphs.values()].forEach((cs, i) => { const b = bounds(cs); ctx.fill(new Path2D(toPathData(cs, { scale: s, dx: (i % cols + 0.5) * cw - (b.x1 - b.x0) * s / 2, dy: Math.floor(i / cols) * ch + ch * 0.74, p: 1 }))); });
+  };
+  const body = el('div.dlg-stack', view, info, field('Thickness', slider(0.2, 0.6, 0.02, 0.8 - level, v => { level = 0.8 - v; clearTimeout(timer); timer = setTimeout(compute, 100); }, () => '')), doc ? null : field('Font name', name));
+  const ok = await dialog({ title: 'Your handwriting', body, width: 620, onOpen: () => requestAnimationFrame(compute), validate: () => glyphs.size > 0, buttons: [{ label: 'Cancel', value: null }, { label: doc ? 'Put into this font' : 'Create font', value: true, primary: true }] });
+  if (!ok) return 'cancelled';
+  let d = doc;
+  if (!d) {
+    const pages = Object.values(PAGES).filter(p => [...p[2]].some(c => glyphs.has(c))).map(p => p[0]);
+    const model = ops.newFontModel({ family: name.value.trim() || t('My handwriting'), sets: ['basic', 'typo', 'west', 'central', ...pages.filter(p => p === 'greek' || p === 'cyrillic')], extra: [...glyphs.keys()].join('') });
+    d = new FontDoc(`${fullName(model.info)}.ttf`, model);
+  }
+  const fill = x => {
+    ops.addCharacters(x, [...glyphs.keys()].map(c => c.codePointAt(0)));
+    const ids = [];
+    for (const [ch, cs] of glyphs) { const g = x.byUnicode(ch.codePointAt(0)); x.setGlyph(g.id, { contours: cs, comps: [], width: Math.round(bounds(cs).x1), src: null }); ids.push(g.id); }
+    ops.buildCompounds(x);
+    ops.autoSpace(x, ids, options.sideBearing * x.metrics.upm / 1000 * 0.8, true);
+    return ids;
+  };
+  if (doc) { let ids; doc.change('Handwriting sheet', x => { ids = fill(x); }); app.showGlyphs(ids); return doc; }
+  fill(d);
+  // Characters nobody wrote and that cannot be put together would only be blanks in the font
+  d.glyphs = d.glyphs.filter(g => !g.unicodes.length || !d.isEmpty(g) || g.unicodes.some(u => /[\p{Z}\p{Cf}]/u.test(String.fromCodePoint(u))));
+  d.index = null; d.undoStack = []; d.saved = {};
+  return d;
 }
 
 // ─── Starter templates ──────────────────────────────────────────────────────

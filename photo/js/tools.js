@@ -2,11 +2,12 @@
 // Dialogs for whole-image tasks: resize, compress, convert / export,
 // watermark and batch conversion. Each one ends in an undo step or a download.
 
-import { state, select } from './store.js';
+import { state, select, prefs } from './store.js';
 import { el, dialog, field, segmented, selectEl, checkboxEl, colorRow, slider, toast, formatBytes, pickFiles, nextFrame } from './ui.js';
 import { icon } from './icons.js';
 import { t } from './i18n.js';
-import { uid } from './doc.js';
+import { uid, ADJUST_DEFAULTS } from './doc.js';
+import { PRESETS } from './pixels.js';
 import * as ops from './ops.js';
 import { emptySlots } from './templates.js';
 
@@ -331,7 +332,8 @@ export async function watermarkTool() {
 export async function batchTool(initialFiles = null) {
   let files = initialFiles ? [...initialFiles] : [];
   const support = { webp: await ops.canEncode('webp'), avif: await ops.canEncode('avif') };
-  let format = 'jpeg', quality = 0.85, maxSide = 0, meta = 'none', suffix = '';
+  let format = 'jpeg', quality = 0.85, maxSide = 0, meta = 'none', suffix = '', look = '';
+  const copied = prefs('look');
   const listEl = el('div.batch-list');
   const count = el('span.muted');
   const renderList = () => {
@@ -342,7 +344,7 @@ export async function batchTool(initialFiles = null) {
       : [el('div.batch-empty', el('span', { html: icon('images', 28) }), el('span', t('Add photos, or drop them here.')))]));
   };
   const add = list => { files.push(...[...list].filter(f => /^image\//.test(f.type) || ops.isImageName(f.name))); renderList(); };
-  const addBtn = el('button.btn', { type: 'button', onclick: async () => add(await pickFiles({ accept: 'image/*,.heic,.heif', multiple: true })) }, el('span', { html: icon('plus', 15) }), t('Add photos…'));
+  const addBtn = el('button.btn', { type: 'button', onclick: async () => add(await pickFiles({ accept: 'image/*,.heic,.heif,.tif,.tiff,.dng,.cr2,.cr3,.nef,.arw,.orf,.rw2,.raf', multiple: true })) }, el('span', { html: icon('plus', 15) }), t('Add photos…'));
   listEl.addEventListener('dragover', e => { e.preventDefault(); e.stopPropagation(); });
   listEl.addEventListener('drop', e => { e.preventDefault(); e.stopPropagation(); add(e.dataTransfer.files); });
   const qField = field('Quality', slider(0.3, 1, 0.01, quality, v => { quality = v; }, v => `${Math.round(v * 100)} %`));
@@ -352,7 +354,8 @@ export async function batchTool(initialFiles = null) {
     el('div.row.gap', addBtn, el('div.grow'), count),
     listEl,
     el('div.row.gap.wrap', field('Convert to', fmtSel),
-      field('Longest side', selectEl([[0, 'Keep size'], [3840, '3840 px'], [2560, '2560 px'], [1920, '1920 px'], [1280, '1280 px'], [1080, '1080 px'], [800, '800 px']], 0, v => { maxSide = +v; }))),
+      field('Longest side', selectEl([[0, 'Keep size'], [3840, '3840 px'], [2560, '2560 px'], [1920, '1920 px'], [1280, '1280 px'], [1080, '1080 px'], [800, '800 px']], 0, v => { maxSide = +v; })),
+      field('Look', selectEl([['', 'Unchanged'], ...(copied ? [['copied', 'Copied adjustments']] : []), ...PRESETS.filter(([id]) => !['none', 'auto'].includes(id))], '', v => { look = v; }))),
     qField,
     field('Metadata', segmented([['none', 'Remove all (incl. GPS)'], ['camera', 'Keep camera details']], meta, v => { meta = v; }), 'Camera details can only be kept in JPG files. The location is always removed.'),
     field('Add to file names', el('input.input', { placeholder: t('e.g. -web'), oninput: e => { suffix = e.target.value; } })));
@@ -368,7 +371,8 @@ export async function batchTool(initialFiles = null) {
       set(i / files.length, t('Converting {i} of {n}…', { i: i + 1, n: files.length }));
       try {
         const bytes = new Uint8Array(await files[i].arrayBuffer());
-        const r = await ops.convertFile(bytes, { format, quality, maxSide, keepCamera: meta === 'camera' });
+        const r = await ops.convertFile(bytes, { format, quality, maxSide, keepCamera: meta === 'camera', name: files[i].name,
+          adjustments: look && { ...ADJUST_DEFAULTS, ...(look === 'copied' ? copied : { filterPreset: look }) } });
         let name = `${ops.stem(files[i].name)}${suffix}.${ops.FORMATS[format].ext}`;
         for (let n = 2; used.has(name); n++) name = `${ops.stem(files[i].name)}${suffix}-${n}.${ops.FORMATS[format].ext}`;
         used.add(name);

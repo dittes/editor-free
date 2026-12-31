@@ -5,6 +5,7 @@ Create, edit and convert fonts in the browser. Route `/font/`, app-id `fontstudi
 ## What it does
 
 - Create a font from scratch (pen, brush, shapes), from one of nine templates, or from traced letters (SVG, PNG, photo).
+- Turn handwriting into a font: print the sheet, fill it in, photograph or scan it. Crooked and shaded photos are straightened.
 - Edit TTF, OTF, WOFF, WOFF2 and TTC: outlines, side bearings, kerning, names, licence, metrics.
 - Build accented letters, space letters automatically, merge overlaps, check the font.
 - Export TTF, OTF, WOFF2 and WOFF, whole or reduced to some characters; web-font kit; batch conversion; static fonts from variable ones; specimen PDF.
@@ -18,6 +19,7 @@ Create, edit and convert fonts in the browser. Route `/font/`, app-id `fontstudi
 | `js/otf/hb.js` | Subsetting and instancing with HarfBuzz (WASM, a fresh instance per job because memory is fixed at 64 MB) |
 | `js/doc.js` | `FontDoc`: glyphs, kerning, undo |
 | `js/ops.js`, `outline.js`, `svgpath.js` | Spacing, accents, brush, tracing, booleans, SVG import |
+| `js/sheet.js` | The handwriting sheet: PDF, and finding the letters in a photo of it |
 | `js/templates.js`, `skeleton.js` | Templates: centre lines and pixel sheets that are expanded into outlines |
 | `js/viewer.js`, `grid.js`, `editor.js`, `spacing.js`, `preview.js` | The four views |
 | `js/tools.js` | Dialogs and exports |

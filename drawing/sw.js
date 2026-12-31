@@ -4,7 +4,7 @@
 
 const CACHE = 'drawingstudio-v7';
 const CORE = [
-  '../shared/app.css', '../shared/ui.js', '../shared/names.js', '../shared/i18n.js', '../shared/theme.js', '../shared/recent.js', '../shared/suite.js', '../shared/suite.css', '../shared/export.js', '../shared/entry.js', '../shared/open-in.js', '../shared/filetypes.js', '../shared/stats.js',
+  '../shared/app.css', '../shared/ui.js', '../shared/names.js', '../shared/i18n.js', '../shared/theme.js', '../shared/recent.js', '../shared/suite.js', '../shared/suite.css', '../shared/export.js', '../shared/entry.js', '../shared/open-in.js', '../shared/filetypes.js', '../shared/stats.js', '../shared/curves.js',
   './', 'index.html', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
   'css/app.css', 'css/drawing.css',
   'js/app.js', 'js/store.js', 'js/canvas.js', 'js/engine.js', 'js/brushes.js', 'js/doc.js', 'js/pixels.js', 'js/shapes.js', 'js/viewer.js',

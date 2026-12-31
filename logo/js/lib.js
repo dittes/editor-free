@@ -14,3 +14,16 @@ export const fflate = once(() => import(`${V}/fflate/fflate.js`));
 export const symbols = once(async () => (await import(`${V}/symbols/phosphor.js`)).default);
 
 export const fontUrl = file => `${V}/fonts/${file}`;
+
+/** Paper.js (core only), used for exact joining and cutting of outlines. */
+export const paper = once(() => new Promise((resolve, reject) => {
+  const s = document.createElement('script');
+  s.src = new URL('../../shared/vendor/paper/paper-core.min.js', import.meta.url).href;
+  s.onload = () => {
+    window.paper.settings.insertItems = false;
+    window.paper.setup(new window.paper.Size(10, 10));
+    resolve(window.paper);
+  };
+  s.onerror = () => reject(new Error('paper.js'));
+  document.head.append(s);
+}));

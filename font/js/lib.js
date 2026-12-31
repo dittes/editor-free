@@ -15,7 +15,7 @@ export const pdfLib = once(() => import(`${SHARED}/pdf-lib/pdf-lib.esm.min.js`))
 /** Paper.js (core only), used for exact boolean operations on outlines. */
 export const paper = once(() => new Promise((resolve, reject) => {
   const s = document.createElement('script');
-  s.src = `${V}/paper/paper-core.min.js`;
+  s.src = `${SHARED}/paper/paper-core.min.js`;
   s.onload = () => {
     const scope = window.paper;
     scope.settings.insertItems = false;

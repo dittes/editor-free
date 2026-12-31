@@ -174,3 +174,5 @@
 .mobile .export-body { grid-template-columns: 1fr; gap: 14px; }
 .mobile .backdrop.clear { place-items: end center; padding: 0; }
 @media (pointer: coarse) { .layer-grip, .br-del { opacity: 1; } }
+.live-dlg .insp-help { margin: 0; padding: 0; font-size: 12px; color: var(--text-2); }
+.mobile .live-dlg .curve-box { aspect-ratio: 2; }

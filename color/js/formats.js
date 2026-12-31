@@ -2,7 +2,7 @@
 // Palette files in and out: code (CSS, SCSS, Tailwind, JSON, design tokens), Adobe .ase and
 // .aco, GIMP .gpl, plain lists, and the swatch sheet as SVG, PNG and PDF.
 
-import { contrast, formatColor, findColors, parseColor, hexToRgb, rgbToHex, labToRgb, cmykToRgb, hsvToRgb, scale, STEPS, inkOn, rgbToOklab, oklabToRgb } from './color.js';
+import { contrast, formatColor, findColors, parseColor, hexToRgb, rgbToHex, labToRgb, cmykToRgb, hsvToRgb, rgbToHsv, scale, STEPS, inkOn, rgbToOklab, oklabToRgb } from './color.js';
 import { pdfLib, fontkit, monoFont } from './lib.js';
 
 export const stem = name => String(name || 'palette').replace(/\.[a-z0-9]{1,8}$/i, '') || 'palette';
@@ -127,11 +127,49 @@ function readACO(bytes) {
   return one.out;
 }
 
+// ─── Procreate ────────────────────────────────────────────────────────────────
+
+/** .swatches: a zip file with Swatches.json, colours as hue, saturation and brightness from 0 to 1, 30 at most. */
+export const PROCREATE_MAX = 30;
+export function toSwatches(doc) {
+  const swatches = doc.colors.slice(0, PROCREATE_MAX).map(c => { const { h, s, v } = rgbToHsv(hexToRgb(c.hex)); return { hue: h / 360, saturation: s, brightness: v, alpha: 1, colorSpace: 0 }; });
+  const data = new TextEncoder().encode(JSON.stringify([{ name: stem(doc.name), swatches }])), file = 'Swatches.json';
+  let crc = -1;
+  for (const b of data) { crc ^= b; for (let k = 0; k < 8; k++) crc = crc >>> 1 ^ (crc & 1 ? 0xedb88320 : 0); }
+  // One stored file: local header, data, directory, end record (little endian)
+  const w = new Writer(), le = (v, n) => { for (let i = 0; i < n; i++) w.u8(v >>> 8 * i & 255); };
+  const head = () => { le(20, 2); le(0x800, 2); le(0, 2); le(0, 2); le(0x21, 2); le(~crc >>> 0, 4); le(data.length, 4); le(data.length, 4); le(file.length, 2); le(0, 2); };
+  le(0x04034b50, 4); head(); w.ascii(file); for (const b of data) w.u8(b);
+  const dir = w.b.length;
+  le(0x02014b50, 4); le(20, 2); head(); le(0, 2); le(0, 2); le(0, 2); le(0, 4); le(0, 4); w.ascii(file);
+  const size = w.b.length - dir;
+  le(0x06054b50, 4); le(0, 4); le(1, 2); le(1, 2); le(size, 4); le(dir, 4); le(0, 2);
+  return w.bytes;
+}
+
+export async function readSwatches(bytes) {
+  const d = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let end = bytes.length - 22;
+  while (end >= 0 && d.getUint32(end, true) !== 0x06054b50) end--;
+  if (end < 0) throw new Error('not a zip file');
+  for (let p = d.getUint32(end + 16, true), n = d.getUint16(end + 10, true); n > 0; n--) {
+    const len = d.getUint16(p + 28, true), name = new TextDecoder().decode(bytes.subarray(p + 46, p + 46 + len));
+    if (/(^|\/)Swatches\.json$/i.test(name)) {
+      const at = d.getUint32(p + 42, true), from = at + 30 + d.getUint16(at + 26, true) + d.getUint16(at + 28, true), raw = bytes.subarray(from, from + d.getUint32(p + 20, true));
+      const text = d.getUint16(p + 10, true) ? await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text() : new TextDecoder().decode(raw);
+      const json = JSON.parse(text), sets = Array.isArray(json) ? json : [json];
+      return { name: String(sets[0]?.name || ''), colors: sets.flatMap(s => s.swatches || []).filter(c => c && Number.isFinite(c.hue)).map(c => ({ hex: rgbToHex(hsvToRgb({ h: c.hue * 360 % 360, s: c.saturation, v: c.brightness })), name: '' })) };
+    }
+    p += 46 + len + d.getUint16(p + 30, true) + d.getUint16(p + 32, true);
+  }
+  throw new Error('no swatches inside');
+}
+
 const readGPL = text => text.split(/\r?\n/).map(l => l.match(/^\s*(\d{1,3})\s+(\d{1,3})\s+(\d{1,3})(?:\s+(.*))?$/)).filter(Boolean)
   .map(m => ({ hex: rgbToHex(m.slice(1, 4).map(v => +v / 255)), name: /^(untitled)?$/i.test((m[4] || '').trim()) ? '' : m[4].trim() }));
 
 export const TEXT_EXT = /\.(css|scss|sass|less|txt|csv|json|gpl|svg|html?|xml|js|ts|md|palette)$/i;
-export const PALETTE_EXT = /\.(ase|aco|palette|gpl|css|scss|sass|less|txt|csv|json|svg|html?|xml|js|ts|md)$/i;
+export const PALETTE_EXT = /\.(ase|aco|swatches|palette|gpl|css|scss|sass|less|txt|csv|json|svg|html?|xml|js|ts|md)$/i;
 
 /** Reads a palette file. Returns { native } for our own files, otherwise { colors: [{ hex, name }] }. */
 export function readPalette(bytes, name) {

@@ -195,7 +195,7 @@ export class Viewer {
     const { w, h } = this.targetSize();
     const full = !!this.cropDraft;
     const d = doc;
-    const key = JSON.stringify([w, h, full, d.crop, d.rotation, d.flipH, d.flipV, d.scale, d.adjustments, d.bitmap?.width, d.patches, d.cutout, d.backdrop]);
+    const key = JSON.stringify([w, h, full, d.crop, d.rotation, d.flipH, d.flipV, d.straighten, d.scale, d.adjustments, d.bitmap?.width, d.patches, d.cutout, d.backdrop]);
     if (this.base.key !== key) {
       renderDoc(doc, { width: w, height: h, region: full ? 'full' : 'crop', overlays: false, canvas: this.base.canvas });
       this.base.key = key;
@@ -389,6 +389,21 @@ export class Viewer {
     const same = ['x', 'y', 'w', 'h'].every(k => Math.abs(r[k] - doc.crop[k]) < 1e-6);
     if (!same) doc.change('Crop', () => { doc.crop = r; });
     setTool('select');
+  }
+
+  /** Portrait instead of landscape and the other way round. */
+  turnAspect() {
+    const a = state.cropAspect;
+    if (/^\d+:\d+$/.test(a)) { this.setCropAspect(a.split(':').reverse().join(':')); return; }
+    if (!this.cropDraft) return;
+    const { W, H } = this.doc.oriented, d = this.cropDraft, cx = d.x + d.w / 2, cy = d.y + d.h / 2;
+    let w = d.h * H, h = d.w * W;
+    const k = Math.min(1, Math.min(cx, 1 - cx) * 2 * W / w, Math.min(cy, 1 - cy) * 2 * H / h);
+    w *= k; h *= k;
+    if (a === 'orig') state.cropAspect = 'free';
+    this.cropDraft = { x: cx - w / W / 2, y: cy - h / H / 2, w: w / W, h: h / H };
+    this.drawUi();
+    emit('cropdraft');
   }
 
   cropCancel() { setTool('select'); }

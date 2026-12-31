@@ -322,6 +322,7 @@ function samePicture(a, b) {
 let clip = null;    // { canvas, box }: what was copied last inside the app
 
 Object.assign(actions, {
+  changeSelection: () => tools.selectionTool(),
   setTool(tool) {
     if (tool === 'transform' && state.active) {
       const prev = state.tool;
@@ -597,6 +598,8 @@ function menus() {
       '-',
       { label: 'Hue, saturation, lightness…', icon: 'palette', key: 'Mod+U', action: () => tools.hueTool(), disabled: noDoc },
       { label: 'Brightness and contrast…', icon: 'contrast', action: () => tools.brightnessTool(), disabled: noDoc },
+      { label: 'Levels and curves…', icon: 'contrast', key: 'Mod+L', action: () => tools.levelsTool(), disabled: noDoc },
+      { label: 'Sharpen…', icon: 'sparkle', action: () => tools.sharpenTool(), disabled: noDoc },
       { label: 'Blur…', icon: 'watermark', action: () => tools.blurTool(), disabled: noDoc },
       { label: 'Clean up line art…', icon: 'wand', action: () => tools.lineArtTool(), disabled: noDoc },
       { label: 'Recolour layer', icon: 'fill', action: actions.recolor, disabled: noDoc },
@@ -607,6 +610,7 @@ function menus() {
       { label: 'Select all', icon: 'selectAll', key: 'Mod+A', action: () => { viewer.applyTransform(); viewer.selectAll(); }, disabled: noDoc },
       { label: 'Deselect', key: 'Mod+D', action: () => { viewer.applyTransform(); viewer.deselect(); }, disabled: noSel },
       { label: 'Invert selection', icon: 'invertSel', key: 'Mod+Shift+I', action: () => { viewer.applyTransform(); viewer.invertSelection(); }, disabled: noDoc },
+      { label: 'Grow, shrink or soften…', icon: 'selRect', action: () => { viewer.applyTransform(); void tools.selectionTool(); }, disabled: noSel },
       { label: 'Select layer content', icon: 'layers', action: () => { viewer.applyTransform(); viewer.selectLayerContent(); }, disabled: noDoc },
       '-',
       ...[['lasso', 'Lasso', 'lasso', 'L'], ['rect', 'Rectangle', 'selRect', 'Shift+M'], ['ellipse', 'Ellipse', 'selEllipse', null], ['wand', 'Magic wand', 'wand', 'W']].map(([k, label, ic, key]) => ({ label, icon: ic, key, disabled: noDoc, checked: () => state.tool === 'select' && state.opts.select.kind === k, action: () => selectTool(k) })),
@@ -1089,7 +1093,7 @@ document.addEventListener('keydown', e => {
     const run = {
       e: s ? actions.mergeDown : tools.exportTool, z: s ? redo : undo, y: redo, j: actions.duplicateLayer,
       n: s ? actions.addLayer : null, a: () => { viewer.applyTransform(); viewer.selectAll(); }, d: () => { viewer.applyTransform(); viewer.deselect(); },
-      i: s ? () => { viewer.applyTransform(); viewer.invertSelection(); } : actions.invertColors, u: tools.hueTool, t: () => actions.setTool('transform'),
+      i: s ? () => { viewer.applyTransform(); viewer.invertSelection(); } : actions.invertColors, u: tools.hueTool, l: tools.levelsTool, t: () => actions.setTool('transform'),
       c: s ? actions.copyMerged : () => actions.copy(), x: () => actions.copy(true),
       '=': () => viewer.zoomStep(1), '+': () => viewer.zoomStep(1), '-': () => viewer.zoomStep(-1), 0: () => viewer.zoomTo(1), 1: () => viewer.fit(),
       ']': () => actions.moveLayer(1), '[': () => actions.moveLayer(-1),

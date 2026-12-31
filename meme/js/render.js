@@ -69,6 +69,19 @@ export function layoutText(o, ph = false) {
   return best;
 }
 
+const JOINED = /[\u0590-\u08ff\u0900-\u0dff]/, RTL = /[\u0590-\u08ff]/;      // scripts whose letters must stay together
+const letters = globalThis.Intl?.Segmenter ? s => [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(s)].map(g => g.segment) : s => [...s];
+
+/** The letters of a line with their places on a bent baseline. bend: angle over the width of the box, positive = arch. */
+function onArc(ctx, o, row, middle, bend) {
+  const R = o.w / bend, r = R + (middle - row.y), units = [];      // concentric lines; r keeps the sign of the bend
+  if (Math.sign(r) !== Math.sign(R)) return [];
+  const cy = middle + R;
+  if (JOINED.test(row.s)) { const w = row.s.split(' '), gap = ctx.measureText(' ').width; let x = 0; for (const s of RTL.test(row.s) ? w.reverse() : w) { const n = ctx.measureText(s).width; units.push([s, x, n]); x += n + gap; } }
+  else { let before = ''; for (const s of letters(row.s)) { const x = ctx.measureText(before + s).width - ctx.measureText(s).width; units.push([s, x, ctx.measureText(s).width]); before += s; } }
+  return units.map(([s, x, w]) => { const a = (row.x + x + w / 2 - o.w / 2) / r; return { s, w, a, x: o.w / 2 + r * Math.sin(a), y: cy - r * Math.cos(a) }; });
+}
+
 function drawText(ctx, o, { placeholder }) {
   if (!shown(o, placeholder)) return;
   const { size, lines } = layoutText(o, placeholder);
@@ -89,7 +102,20 @@ function drawText(ctx, o, { placeholder }) {
     y += lh;
     return row;
   });
-  if (o.bg) {
+  const bend = o.style === 'emoji' ? 0 : (o.curve || 0) / 100 * Math.PI;
+  const write = { fill: (r, dx = 0, dy = 0) => ctx.fillText(r.s, r.x + dx, r.y + dy), stroke: (r, dx = 0, dy = 0) => ctx.strokeText(r.s, r.x + dx, r.y + dy) };
+  if (Math.abs(bend) > 0.01 && rows.length) {
+    // The bent block stays in the middle of its place: half of the rise goes up, half goes down
+    const R = o.w / bend, widest = Math.max(...rows.map(r => r.w)), rise = R * (1 - Math.cos(widest / 2 / R)), middle = (rows[0].y + rows.at(-1).y) / 2 - rise / 2;
+    for (const r of rows) { r.y -= rise / 2; r.units = onArc(ctx, o, r, middle, bend); }
+    const each = how => (r, dx = 0, dy = 0) => { for (const u of r.units) { ctx.save(); ctx.translate(u.x + dx, u.y + dy); ctx.rotate(u.a); how.call(ctx, u.s, -u.w / 2, 0); ctx.restore(); } };
+    write.fill = each(ctx.fillText); write.stroke = each(ctx.strokeText);
+    if (o.bg) for (const r of rows) if (r.s) {
+      const rad = R + (middle - r.y) + ((asc - desc) / 2), from = (r.x - pad * 0.6 - o.w / 2) / rad, to = (r.x + r.w + pad * 0.6 - o.w / 2) / rad, q = rad > 0 ? -Math.PI / 2 : Math.PI / 2;
+      ctx.strokeStyle = o.bg; ctx.lineWidth = lh + 1; ctx.lineCap = 'butt';
+      ctx.beginPath(); ctx.arc(o.w / 2, middle + R, Math.abs(rad), q + from, q + to, rad < 0); ctx.stroke();
+    }
+  } else if (o.bg) {
     ctx.fillStyle = o.bg;
     for (const r of rows) if (r.s) { ctx.beginPath(); ctx.roundRect(r.x - pad, r.top - 0.5, r.w + 2 * pad, lh + 1, size * 0.22); ctx.fill(); }
   }
@@ -98,16 +124,16 @@ function drawText(ctx, o, { placeholder }) {
     ctx.globalAlpha *= 0.45;
     ctx.fillStyle = ctx.strokeStyle = '#000';
     ctx.lineWidth = size * o.strokeW;
-    for (const r of rows) { if (o.strokeW) ctx.strokeText(r.s, r.x + size * 0.06, r.y + size * 0.08); ctx.fillText(r.s, r.x + size * 0.06, r.y + size * 0.08); }
+    for (const r of rows) { if (o.strokeW) write.stroke(r, size * 0.06, size * 0.08); write.fill(r, size * 0.06, size * 0.08); }
     ctx.restore();
   }
   if (o.strokeW) {
     ctx.strokeStyle = o.stroke;
     ctx.lineWidth = size * o.strokeW;
-    for (const r of rows) ctx.strokeText(r.s, r.x, r.y);
+    for (const r of rows) write.stroke(r);
   }
   ctx.fillStyle = o.color;
-  for (const r of rows) ctx.fillText(r.s, r.x, r.y);
+  for (const r of rows) write.fill(r);
 }
 
 /** See-through captions are drawn whole on a layer first, or the outline would shine through the letters. */

@@ -270,3 +270,18 @@
 .mobile .tpl-pic { height: 140px; }
 .mobile .tpl-pic canvas { max-height: 124px; }
 .mobile .tpl-dialog .segmented { flex-wrap: wrap; height: auto; }
+
+/* Adjustments in groups, slider tracks that show what they do, tone curve */
+.presets { grid-template-columns: repeat(4, 1fr); }
+.preset span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.adj-group { margin: 12px 0 2px; font-size: 12px; font-weight: 600; color: var(--text-2); }
+.adj-temperature { --track: linear-gradient(90deg, #4d8ff5, #d9d9d9, #f5a524); }
+.adj-tint { --track: linear-gradient(90deg, #40b05a, #d9d9d9, #d64ac0); }
+.adj-saturation, .adj-vibrance { --track: linear-gradient(90deg, #9a9a9a, #c9a3a3, #f03e3e); }
+.prop.adj .slider { appearance: none; -webkit-appearance: none; height: 18px; background: none; margin: 2px 0; }
+.prop.adj .slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--track, var(--border)); }
+.prop.adj .slider::-moz-range-track { height: 4px; border-radius: 2px; background: var(--track, var(--border)); }
+.prop.adj .slider::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 50%; border: 2px solid var(--surface); background: var(--accent); box-shadow: 0 0 0 1px var(--border); }
+.prop.adj .slider::-moz-range-thumb { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--surface); background: var(--accent); box-shadow: 0 0 0 1px var(--border); }
+.ratio-row { margin-top: 8px; align-items: center; }
+.ratio-row .input { width: 62px; }

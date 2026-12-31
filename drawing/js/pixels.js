@@ -1,6 +1,7 @@
 // pixels.js
 // Pure pixel operations: flood fill, outlines of masks, adjustments, line-art clean-up, palettes.
 
+import { curveTable } from '../../shared/curves.js';
 import { makeCanvas, readPixels, rgbToHex, rgbToHsv, hsvToRgb } from './canvas.js';
 
 const clamp = v => (v < 0 ? 0 : v > 255 ? 255 : v);
@@ -61,18 +62,20 @@ export function traceMask(mask) {
   const w = src.width, h = src.height, d = readPixels(src, { x: 0, y: 0, w, h }).data;
   const on = (x, y) => x >= 0 && y >= 0 && x < w && y < h && d[(y * w + x) * 4 + 3] > 127;
   const N = w + 1, a = new Int32Array(N * (h + 1)).fill(-1), b = new Int32Array(N * (h + 1)).fill(-1), starts = [];
-  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;     // bounds include the soft edge, the outline runs at half strength
   const edge = (from, to) => { if (a[from] < 0) a[from] = to; else b[from] = to; starts.push(from); };
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    if (d[(y * w + x) * 4 + 3] <= 127) continue;
+    const alpha = d[(y * w + x) * 4 + 3];
+    if (alpha < 3) continue;
     if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; y1 = y;
+    if (alpha <= 127) continue;
     const p = y * N + x;
     if (!on(x, y - 1)) edge(p, p + 1);
     if (!on(x + 1, y)) edge(p + 1, p + 1 + N);
     if (!on(x, y + 1)) edge(p + 1 + N, p + N);
     if (!on(x - 1, y)) edge(p + N, p);
   }
-  if (x1 < 0) return null;
+  if (!starts.length) return null;
   const path = new Path2D();
   for (const s of starts) {
     let cur = s, prevStep = 0, first = true;
@@ -112,6 +115,73 @@ export function brightContrast(img, { brightness = 0, contrast = 0 }) {
   for (let v = 0; v < 256; v++) lut[v] = (v - 128) * k + 128 + brightness * 1.28;
   const d = img.data;
   for (let i = 0; i < d.length; i += 4) { d[i] = lut[d[i]]; d[i + 1] = lut[d[i + 1]]; d[i + 2] = lut[d[i + 2]]; }
+}
+
+/** Levels (black, white 0..255, mid = brightness of the middle −100..100), then curves {rgb, r, g, b}. */
+export function levels(img, { black = 0, white = 255, mid = 0, curve = null }) {
+  const span = Math.max(1, white - black), gamma = 2 ** (-mid / 50), all = curve?.rgb && curveTable(curve.rgb);
+  const lut = ['r', 'g', 'b'].map(k => {
+    const own = curve?.[k] && curveTable(curve[k]), out = new Uint8ClampedArray(256);
+    for (let v = 0; v < 256; v++) { let x = Math.round(Math.max(0, Math.min(1, (v - black) / span)) ** gamma * 255); if (all) x = Math.round(all[x]); out[v] = own ? own[x] : x; }
+    return out;
+  });
+  const d = img.data;
+  for (let i = 0; i < d.length; i += 4) { d[i] = lut[0][d[i]]; d[i + 1] = lut[1][d[i + 1]]; d[i + 2] = lut[2][d[i + 2]]; }
+}
+
+/** How often each brightness occurs, in 64 steps: {rgb, r, g, b}. */
+export function histogram(img) {
+  const h = { rgb: new Uint32Array(64), r: new Uint32Array(64), g: new Uint32Array(64), b: new Uint32Array(64) }, d = img.data;
+  for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 24) { h.r[d[i] >> 2]++; h.g[d[i + 1] >> 2]++; h.b[d[i + 2] >> 2]++; h.rgb[(d[i] * 77 + d[i + 1] * 150 + d[i + 2] * 29) >> 10]++; }
+  return h;
+}
+
+/** Unsharp mask: strengthens the difference to a blurred copy. The shape of the layer (alpha) stays. */
+export function sharpen(img, { amount = 80, radius = 2 }) {
+  const soft = new ImageData(new Uint8ClampedArray(img.data), img.width, img.height), k = amount / 100, d = img.data, s = soft.data;
+  blur(soft, radius);
+  for (let i = 0; i < d.length; i += 4) if (d[i + 3]) for (let c = 0; c < 3; c++) d[i + c] = d[i + c] + (d[i + c] - s[i + c]) * k;
+}
+
+/** Distance of every pixel to the nearest set pixel of a mask (exact, two passes of parabolas). */
+export function distanceTo(m, w, h) {
+  const INF = 1e12, f = new Float64Array(w * h), n = Math.max(w, h), v = new Int32Array(n), z = new Float64Array(n + 1), g = new Float64Array(n);
+  for (let i = 0; i < f.length; i++) f[i] = m[i] ? 0 : INF;
+  const line = (at, step, len) => {
+    for (let i = 0; i < len; i++) g[i] = f[at + i * step];
+    let k = 0; v[0] = 0; z[0] = -Infinity; z[1] = Infinity;
+    for (let q = 1; q < len; q++) {
+      let s;
+      do { const p = v[k]; s = (g[q] + q * q - g[p] - p * p) / (2 * q - 2 * p); } while (s <= z[k] && --k >= 0);
+      v[++k] = q; z[k] = s; z[k + 1] = Infinity;
+    }
+    k = 0;
+    for (let q = 0; q < len; q++) { while (z[k + 1] < q) k++; f[at + q * step] = (q - v[k]) ** 2 + g[v[k]]; }
+  };
+  for (let x = 0; x < w; x++) line(x, w, h);
+  for (let y = 0; y < h; y++) line(y * w, 1, w);
+  return f.map(Math.sqrt);
+}
+
+/** A changed copy of a selection mask: grow, shrink, soft (feathered edge) or border (a ring along the edge). */
+export function changeMask(mask, bounds, kind, r) {
+  const pad = Math.ceil(kind === 'soft' ? r * 3 : r) + 2, out = makeCanvas(mask.width, mask.height);
+  // One pixel beyond the canvas is included, so that shrinking also works from the canvas edge
+  const x0 = Math.max(-1, bounds.x - pad), y0 = Math.max(-1, bounds.y - pad), x1 = Math.min(mask.width + 1, bounds.x + bounds.w + pad), y1 = Math.min(mask.height + 1, bounds.y + bounds.h + pad), w = x1 - x0, h = y1 - y0;
+  const img = readPixels(mask, { x: x0, y: y0, w, h }), d = img.data;
+  if (kind === 'soft') blur(img, r);
+  else {
+    const m = new Uint8Array(w * h), inv = new Uint8Array(w * h);
+    for (let i = 0; i < m.length; i++) { m[i] = d[i * 4 + 3] > 127 ? 1 : 0; inv[i] = 1 - m[i]; }
+    const near = kind === 'shrink' ? null : distanceTo(m, w, h), deep = kind === 'grow' ? null : distanceTo(inv, w, h), R = kind === 'border' ? r / 2 : r;
+    for (let i = 0; i < m.length; i++) {
+      const grown = near ? Math.max(0, Math.min(1, R + 1 - near[i])) : 1, kept = deep ? Math.max(0, Math.min(1, deep[i] - R)) : 0;
+      d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = 0;
+      d[i * 4 + 3] = 255 * (kind === 'grow' ? grown : kind === 'shrink' ? kept : grown * (1 - kept));
+    }
+  }
+  out.getContext('2d').putImageData(img, x0, y0);
+  return out;
 }
 
 export function invert(img) { const d = img.data; for (let i = 0; i < d.length; i += 4) { d[i] = 255 - d[i]; d[i + 1] = 255 - d[i + 1]; d[i + 2] = 255 - d[i + 2]; } }

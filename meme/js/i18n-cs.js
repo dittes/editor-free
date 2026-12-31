@@ -521,4 +521,5 @@ export default {
   "{n} memes": "Memů: {n}",
   "{n} objects selected": "Vybrané objekty: {n}",
   "{n} pictures, {s} seconds, repeats forever.": "Snímků: {n}, délka {s} s, opakuje se stále dokola.",
+  "Curve": "Zakřivení",
 };

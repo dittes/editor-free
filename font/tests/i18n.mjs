@@ -38,6 +38,7 @@ async function check(lang) {
   await page.waitForTimeout(300); await shot('overview');
   await menus();
   await F(() => { fontStudio.actions.transform([fontStudio.state.active.byUnicode(65).id]); }); await close('transform');
+  await F(() => { fontStudio.tools.handwriting(); }); await page.waitForTimeout(300); await close('handwriting');
   for (const d of ['exportFont', 'webKit', 'fontInfo', 'addChars', 'spacing']) { await F(k => { fontStudio.tools[k](); }, d); await page.waitForTimeout(500); await F(() => document.querySelectorAll('.dialog details').forEach(x => { x.open = true; })); await close(d); }
   await F(() => { const s = fontStudio; s.actions.pick([s.state.active.byUnicode(65).id, s.state.active.byUnicode(66).id]); }); await page.waitForTimeout(80);
   await F(() => { const s = fontStudio; s.actions.pick([s.state.active.byUnicode(0xe4).id]); }); await page.waitForTimeout(80);

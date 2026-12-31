@@ -10,8 +10,8 @@ browser: nothing is uploaded, no account, works offline (service worker `colorst
 - **Picture**: main colours in six moods, movable rings with a loupe, eyedropper where the browser has one, 4 example pictures.
 - **Shades** 50 to 950, **Contrast** (WCAG 2, suggested fix, all combinations, colour vision), **Gradient**, **Preview**.
 - 48 sample palettes, all CSS colour names, own collection, mixing with locked colours (Space).
-- Opens .palette (own format, JSON), .ase, .aco, .gpl, CSS, SVG and text. Exports CSS, SCSS, Tailwind CSS, JSON, design
-  tokens, text, .gpl, .ase, .aco, PNG, SVG and PDF. Links such as `#c=9ae92b-2b9ae9` carry a palette.
+- Opens .palette (own format, JSON), .ase, .aco, Procreate .swatches, .gpl, CSS, SVG and text. Exports CSS, SCSS, Tailwind CSS, JSON, design
+  tokens, text, .gpl, .ase, .aco, .swatches, PNG, SVG and PDF. Links such as `#c=9ae92b-2b9ae9` carry a palette.
 - Start with a task: `?task=wheel|one|image|samples|shades|contrast|gradient|preview`.
 
 ## Code

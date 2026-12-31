@@ -41,6 +41,7 @@ export class OptBar {
       sel ? sep() : null,
       sel ? btn('Transform', () => A.setTool('transform'), '', 'move') : null,
       sel ? ib('invertSel', 'Invert selection', () => viewer.invertSelection()) : null,
+      sel ? btn('Change', () => A.changeSelection()) : null,
       sel ? btn('Deselect', () => viewer.deselect()) : null];
     if (tool === 'transform' && viewer.xf) {
       this.info = el('span.ob-info');
