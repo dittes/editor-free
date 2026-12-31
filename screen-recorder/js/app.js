@@ -411,7 +411,7 @@ Object.assign(actions, {
     const two = Math.min(84, subtitleChars(doc.edit.subs.size, width, height));
     const cues = await writeSubtitles({ samples: signal => ops.speechSamples(doc, signal), language, maxChars: length === 'short' ? Math.min(24, two / 2) : two });
     if (!cues?.length) return cues && 0;
-    doc.change('Create subtitles', e => { e.subs.cues = cues.map(c => ({ id: uid(), start: c.start + from, end: c.end + from, text: c.text })); e.subs.show = true; });
+    doc.change('Create subtitles', e => { e.subs.cues = cues.map(c => ({ id: uid(), start: c.start + from, end: Math.min(doc.duration, c.end + from), text: c.text })).filter(c => c.end > c.start); e.subs.show = true; });
     if (!isMobile()) actions.showSubtitles();
     return cues.length;
   },

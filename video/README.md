@@ -67,6 +67,9 @@ Decoding and probing use Mediabunny. Libraries load only when needed.
 
 Storage keys use the prefix `videostudio.`.
 
+`../shared/sound-spans.js` finds holes in the sound of browser recordings (Chrome drops sound on a busy computer) and
+puts what follows back in its place; Screen Recorder uses it too.
+
 ## Tests
 
 Need ffmpeg and ffprobe. Serve the repository root first (`python3 -m http.server 8140`).

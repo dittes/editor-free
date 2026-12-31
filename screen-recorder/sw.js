@@ -5,7 +5,7 @@
 const CACHE = 'screenrecorder-v6';
 const CORE = [
   '../shared/app.css', '../shared/ui.js', '../shared/i18n.js', '../shared/theme.js', '../shared/recent.js', '../shared/suite.js', '../shared/suite.css', '../shared/export.js', '../shared/entry.js', '../shared/open-in.js', '../shared/filetypes.js', '../shared/stats.js',
-  '../shared/handoff.js', '../shared/speech.js', '../video/js/speech-core.js', '../video/js/speech-model.js', '../video/js/speech-worker.js',
+  '../shared/handoff.js', '../shared/speech.js', '../shared/sound-spans.js', '../video/js/speech-core.js', '../video/js/speech-model.js', '../video/js/speech-worker.js',
   './', 'index.html', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
   'css/app.css', 'css/recorder.css',
   'js/app.js', 'js/doc.js', 'js/compose.js', 'js/capture.js', 'js/library.js', 'js/media.js', 'js/player.js', 'js/viewer.js', 'js/floating.js',

@@ -63,15 +63,20 @@ A free online video editor for Windows, Mac and Linux, with no watermark and no 
 - Automatic subtitles: the speech is recognised on the visitor's own device (Whisper base, about 90 MB, downloaded once from editor-free.com when the feature is first used); the video is not uploaded. The spoken language is detected or chosen from a list; whole sentences or a few words at a time for Reels. Names and dialects may need correcting.
 - 12 transitions: crossfade, dip to black or white, push, slide over, wipe, zoom through, blur, circle, blinds, spin and glitch. The sound crosses over too.
 - 15 templates in 16:9, 9:16, 1:1 and 4:5: intros and endings (among them a countdown and a logo intro), Reels and Stories (quick cuts, before and after, tips, offer, quote) and slideshows with music; 8 animated lower thirds; 12 text designs and animated backgrounds. Everything in a template can be edited afterwards.
+- Looks (ready-made colour styles with warmth and vignette), green screen (any background colour can be made transparent), freeze frame, and speed changes that keep the pitch of voices.
+- Voice-over recorded while the video plays, and background noise removal for speech.
+- Unsaved work is kept in the browser and offered again after a crash.
 - Save as PDF and Print produce a storyboard of 12 frames with timecodes.
 
 ### [Screen Recorder: free online screen recorder with webcam and voice](https://editor-free.com/screen-recorder/)
 A free online screen recorder for tutorials, demos and video messages, with no watermark, no account, no time limit and no upload.
 - Record a browser tab, a window or the whole screen, the camera and the microphone, together or on their own; pause and resume; countdown.
 - Arrange it afterwards: camera in a corner (circle, square or wide), side by side, screen only or camera only; move and resize the camera; backgrounds, margin, round corners and shadow; 16:9, 9:16, 1:1 or 4:5.
+- Automatic subtitles: recognised on the visitor's own device (the same speech model as in Video Studio, about 90 MB, downloaded once); edit them, burn them in or save them as SRT or VTT.
+- Cut out any part, remove pauses automatically, and zoom in on a place in the picture.
 - Trim start and end, set the volume of the voice and of the computer's sound separately.
 - Export MP4 (H.264/AAC), WebM, MP3 or WAV, or the original screen, camera and voice files; save a frame as PNG.
-- Continue in Video Studio: the recording opens there as a project with screen, camera and sound on separate tracks.
+- Continue in Video Studio: the recording opens there as a project with screen, camera and sound on separate tracks, with cuts and subtitles.
 - Floating controls with speaker notes stay on top while recording in Chrome and Edge. Recording the computer's sound works in Chrome and Edge, depending on the operating system.
 - Recordings are kept in the browser on the device, and a recording interrupted by a closed tab is recovered at the next start.
 - Phones and tablets can record camera and voice; browsers there do not let web pages record the screen.
@@ -93,8 +98,9 @@ A free online editor for animated GIFs, stickers and short motion graphics, with
 A free online audio editor for cutting, converting, cleaning up and exporting MP3, WAV, music and voice recordings, with no uploads.
 - Open MP3, WAV, FLAC, OGG and M4A, or drop an MP4/MOV/WebM video to use its sound; record from the microphone.
 - Waveform editing: multitrack timeline with millisecond-exact selection, cut, split, trim, markers and draggable fade handles (linear, exponential, S-curve).
-- Enhance: volume, normalize, speed (pitch changes with it), 3-band EQ, remove silence and one-click voice cleanup (rumble filter, compression, normalize).
-- Export: WAV (16 or 24-bit) and MP3 (128, 192 or 320 kbps) with live size estimates and ID3 tags; merge files with crossfades; split at markers into a ZIP.
+- Enhance: volume, normalize, speed with or without changing the pitch, 3-band EQ, background noise removal (hiss, hum, fans), remove silence and one-click voice cleanup (rumble filter, compression, normalize).
+- Export: WAV (16 or 24-bit), MP3 (128, 192 or 320 kbps), M4A (AAC), OGG (Opus) and FLAC with live size estimates and ID3 tags; merge files with crossfades; split at markers into a ZIP.
+- Projects with all tracks are saved as .audioproj files. Unsaved work is kept in the browser and offered again after a crash.
 - Save as PDF and Print produce a waveform sheet of every track with a time ruler and markers.
 
 ### [MIDI Studio: free online MIDI editor with piano roll](https://editor-free.com/midi/)
@@ -104,7 +110,7 @@ A free online MIDI editor for writing, fixing, playing and converting MIDI songs
 - Transport with loop, metronome, tempo and time signature; record from a MIDI keyboard (Web MIDI in Chrome and Edge) or with the computer keys.
 - Quantize to 1/4 to 1/32 and triplets with strength and swing, humanize timing and velocity, transpose by semitones or octaves, change tempo, snap notes into a scale, split a track by key or drums by sound, merge tracks.
 - 14 starter songs (piano ballad, lo-fi, synthwave, rock, ambient, classical, pop, house, trap, bossa nova, blues, funk, reggae, waltz), 12 drum patterns, a chord and progression inserter and a searchable event list.
-- Sound comes from a built-in Web Audio synthesizer with a preset per General MIDI instrument family and a synthesized drum kit; export a WAV (16-bit stereo, 44.1 or 48 kHz) that sounds exactly like playback, or each track as its own MIDI file in a ZIP.
+- Sound comes from the studio instruments and drum kits of Music Studio, or from a simple Web Audio synthesizer with a preset per General MIDI instrument family; export a WAV (16-bit stereo, 44.1 or 48 kHz) or MP3 that sounds exactly like playback, or each track as its own MIDI file in a ZIP.
 - Save as PDF and Print produce piano-roll pages of the song.
 
 ### [Music Studio: free online music maker and song generator](https://editor-free.com/music/)
@@ -112,9 +118,9 @@ A free online studio for making whole songs: generate, arrange, record and mix i
 - "Make me a song": choose one of 10 styles (lo-fi, house, trap, pop, rock, synthwave, funk, drum and bass, reggae, ambient), a mood, the energy and the length and get a complete song with sections, drums, bass, chords and melody. It is composed by rules on the user's device, not by an AI model or server, and every note, track and sound can be changed. "Another one" makes new music with the same settings, "New idea" does so for a single part.
 - 96 loops (drums, bass, chords, melody) that follow the key, chords and tempo of the song; change the chords and all loops play them.
 - 40 built-in instruments (pianos, guitars, basses, strings, winds, brass, mallets, synthesizers, pads) and 7 drum kits, all calculated for this app as one matching set, with no recordings or outside collections; own recordings as an instrument or drum pad; piano roll and drum grid with quantize, humanize and move into key.
-- Record voice or instruments with count-in, metronome and latency compensation, or notes from the screen keys, computer keyboard or a MIDI keyboard. Recordings can follow the song's tempo without changing pitch, be shifted or corrected in pitch, reversed and faded.
+- Record voice or instruments with count-in, metronome and latency compensation, or notes from the screen keys, computer keyboard or a MIDI keyboard. Recordings can follow the song's tempo without changing pitch, be cleaned of background noise, shifted or corrected in pitch, reversed and faded.
 - Mixer with a simple view (drums, bass, chords, melody, voice) and one with all tracks; "Mix it for me" measures every track and balances the levels; equalizer, compressor, distortion, tape, chorus, echo, reverb and ducking per track; automation of volume, pan and filter; finishing styles with a limiter for the whole song.
-- Opens MP3, WAV, M4A, FLAC, OGG and MIDI files and finds the tempo of a recording. Exports MP3 (128 to 320 kbps), WAV (16 or 24-bit, 44.1 or 48 kHz), every track as its own WAV in a ZIP, and MIDI; projects are saved with all recordings as .musicproj. 10 ready-made songs to start from.
+- Opens MP3, WAV, M4A, FLAC, OGG and MIDI files and finds the tempo of a recording. Exports MP3 (128 to 320 kbps), M4A (AAC), FLAC, WAV (16 or 24-bit, 44.1 or 48 kHz), every track as its own WAV in a ZIP, and MIDI; projects are saved with all recordings as .musicproj. 10 ready-made songs to start from.
 - Songs made with the built-in sounds may be used commercially. Save as PDF and Print produce an overview of the song with sections, chords and tracks.
 - Not included: live collaboration, separating the voice from a finished song, third-party plug-ins (VST).
 

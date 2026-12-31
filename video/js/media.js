@@ -4,6 +4,7 @@
 // elements and decodeAudioData are the fallback when it cannot.
 
 import { mediabunny } from './lib.js';
+import { soundTimes, soundSpans, spread } from '../../shared/sound-spans.js';
 
 const VIDEO_EXT = /\.(mp4|m4v|mov|webm|mkv|avi|wmv|flv|mpg|mpeg|ts|mts|m2ts|3gp|ogv)$/i;
 const AUDIO_EXT = /\.(mp3|wav|m4a|aac|ogg|oga|opus|flac|weba)$/i;
@@ -165,6 +166,17 @@ export async function stillBitmap(file, maxSide) {
 
 const audioCache = new WeakMap();
 
+/** The stretches of sound in a file made by a browser's recorder (Opus); [] for all others, which have no holes. */
+async function recordedSpans(file) {
+  let input = null;
+  try {
+    const { mb, input: i } = await openInput(file);
+    input = i;
+    const track = await i.getPrimaryAudioTrack();
+    return track?.codec === 'opus' ? soundSpans(await soundTimes(mb, track)) : [];
+  } catch { return []; } finally { input?.dispose?.(); }
+}
+
 /** The whole audio track of a source as an AudioBuffer (cached per file), or null. */
 export async function decodeAudio(src, sampleRate = 48000) {
   if (!src.hasAudio) return null;
@@ -175,7 +187,8 @@ export async function decodeAudio(src, sampleRate = 48000) {
     // Fast path: the browser decodes the whole file (MP4, WebM, MP3, WAV …)
     try {
       const ctx = new OfflineAudioContext(2, 1, sampleRate);
-      return await ctx.decodeAudioData(await src.file.arrayBuffer());
+      const whole = await ctx.decodeAudioData(await src.file.arrayBuffer());
+      return spread(whole, await recordedSpans(src.file));
     } catch { /* fall through */ }
     try {
       const { mb, input } = await openInput(src.file);

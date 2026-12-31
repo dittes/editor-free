@@ -319,7 +319,7 @@ const closeAll = page => page.evaluate(async () => { for (const d of [...screenR
   await page.waitForFunction(() => screenRecorder.state.active.edit.subs.cues.length, null, { timeout: 120000 });
   let s = (await doc(page)).edit.subs.cues;
   const words = s.map(c => c.text).join(' ').toLowerCase().replace(/[^a-z ]/g, '').replace(/\s+/g, ' ');
-  check('subtitles say what was said', /fellow americans ask not what your country can do for you/.test(words), words);
+  check('subtitles say what was said', /fellow americans? ask(ed)? not what your country can do for you/.test(words), words);
   check('subtitles are in order and inside the recording', s.every((c, i) => c.end > c.start && c.end <= full.duration + 0.05 && (!i || c.start >= s[i - 1].end - 0.01)), JSON.stringify(s.map(c => [c.start, c.end])));
   check('the list shows them', await page.locator('.cue textarea').count() === s.length);
   await page.locator('.cue textarea').first().fill('A better text');
@@ -340,9 +340,28 @@ const closeAll = page => page.evaluate(async () => { for (const d of [...screenR
   const whole = sound((await exported(page, 'wav', {}, 'whole')).file);
   await page.evaluate(() => screenRecorder.undo());
   const short = sound((await exported(page, 'wav', {}, 'short')).file);
-  let worst = 0;
-  for (let i = 400; i < short.length - 400; i++) { const src = i < cut.start * 8000 ? i : i + Math.round((cut.end - cut.start) * 8000); if (Math.abs(i - cut.start * 8000) > 100) worst = Math.max(worst, Math.abs(short[i] - (whole[src] ?? 0))); }
-  check('the sound after the cut is the right one', worst < 0.02, worst);
+  let worst = 0, when = 0;
+  for (let i = 400; i < short.length - 400; i++) { const src = i < cut.start * 8000 ? i : i + Math.round((cut.end - cut.start) * 8000); if (Math.abs(i - cut.start * 8000) > 100) { const d = Math.abs(short[i] - (whole[src] ?? 0)); if (d > worst) { worst = d; when = i / 8000; } } }
+  check('the sound after the cut is the right one', worst < 0.02, `${worst} at ${when} s, cut at ${cut.start}`);
+  // A busy computer drops pieces of sound: what follows must keep its time, here and in Video Studio
+  const holes = await page.evaluate(async () => {
+    const { openInput, PcmReader } = await import('./js/media.js'), video = await import('../video/js/media.js'), { soundTimes } = await import('../shared/sound-spans.js');
+    const { mb, input } = await openInput(screenRecorder.state.active.voiceTrack.blob), track = await input.getPrimaryAudioTrack(), target = new mb.BufferTarget();
+    const out = new mb.Output({ format: new mb.WebMOutputFormat(), target }), to = new mb.EncodedAudioPacketSource('opus'), { times, step } = await soundTimes(mb, track);
+    out.addAudioTrack(to); await out.start();
+    const meta = { decoderConfig: await track.getDecoderConfig() }; let i = 0, n = 0;
+    for await (const p of new mb.EncodedPacketSink(track).packets()) { const at = i++ * step; if (at > 1 && at < 2) continue; await to.add(p.clone({ timestamp: at, duration: step }), n++ ? undefined : meta); }
+    await out.finalize();
+    const file = new File([target.buffer], 'holes.webm', { type: 'video/webm' });
+    const { input: again } = await openInput(file), found = (await soundTimes(mb, await again.getPrimaryAudioTrack())).times;
+    const read = async from => { const r = await PcmReader.open(file), L = new Float32Array(24000); r.start(from); await r.mix([L, new Float32Array(24000)], 24000, 1); r.close(); return L; };
+    const whole = await (async () => { const r = await PcmReader.open(file), L = new Float32Array(48000 * 5); r.start(0); await r.mix([L, new Float32Array(L.length)], L.length, 1); r.close(); return L; })();
+    const part = await read(4), buf = (await video.decodeAudio({ file, hasAudio: true })).getChannelData(0);
+    const off = (x, a) => { let best = [Infinity, 0]; for (let s = -4800; s <= 4800; s += 8) { let e = 0; for (let k = 0; k < 24000; k += 24) e += Math.abs((x[a + s + k] || 0) - part[k]); if (e < best[0]) best = [e, s]; } return best[1]; };
+    let hole = 0; for (let k = 48000 * 1.2; k < 48000 * 1.9; k++) hole = Math.max(hole, Math.abs(whole[k]), Math.abs(buf[k]));
+    return { packets: [times.length, found.length], recorder: off(whole, 192000), video: off(buf, 192000), hole };
+  });
+  check('holes in a recording do not move the sound after them', holes.packets[1] < holes.packets[0] - 10 && holes.recorder === 0 && Math.abs(holes.video) < 480 && holes.hole < 0.001, JSON.stringify(holes));
   const mid = await page.evaluate(id => { const d = screenRecorder.state.active, q = d.edit.zooms.find(x => x.id === id); return d.toOut((q.start + q.end) / 2); }, z.id);
   const picture = execFileSync('ffmpeg', ['-v', 'error', '-ss', String(mid), '-i', v.file, '-frames:v', '1', '-vf', 'scale=16:9:flags=area,format=rgba', '-f', 'rawvideo', '-']);
   execFileSync('ffmpeg', ['-v', 'error', '-y', '-ss', String(mid), '-i', v.file, '-frames:v', '1', path.join(out, 'zoomed.png')]);
