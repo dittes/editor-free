@@ -239,6 +239,27 @@ A: None. Both endings mean the same format.
 Q: Does a JPG get worse every time I save it?
 A: A little, because JPG drops fine detail on each save. Make all changes in one go and keep the original, or save as PNG in between.
 
+== remove-background | remove-background | Remove background
+T: Remove Background from Image Free – No Upload
+D: Cut out people, animals and products and save a transparent PNG in full size. Free, no account, no watermark, the photo stays on your device.
+H: Remove the background from an image
+L: Cut out a person, an animal or a product, keep it transparent or put a new background behind it.
+S: Choose a picture. The first time, confirm the download of the AI model.
+S: The background disappears. Correct the edges with the brush if something is missing or left over.
+S: Save it as a transparent PNG or WebP, or choose a new background first.
+F: The AI model runs on your device. It is downloaded once (about 60 to 75 MB) and then works offline too.
+F: The picture keeps its full size in pixels.
+F: New background: a colour, a gradient, the blurred original or a picture of your own, with a shadow if you like.
+F: The original photo is not changed, and you can bring the background back at any time.
+Q: Is my photo uploaded?
+A: No. Only the AI model is downloaded to your device. The photo is cut out in your browser and is not sent anywhere.
+Q: How long does it take?
+A: Usually a few seconds to half a minute, depending on your device. The first time, the download is added to that.
+Q: Why is the background white after saving?
+A: JPG files cannot be transparent. Save as PNG or WebP to keep the background see-through.
+Q: Can I cut out several pictures at once?
+A: No, one picture at a time. That way you can check and correct the edges of each one.
+
 == compress-video | compress-video | Compress video
 T: Compress Video Free – Fit 8, 25 or 50 MB, No Watermark
 D: Make MP4, MOV and WebM videos smaller for e-mail, Discord and WhatsApp. Pick a size or quality. Free, no watermark, no upload.
@@ -323,6 +344,26 @@ Q: Can I open other formats than MP3?
 A: Yes: WAV, FLAC, OGG and M4A, and the sound of videos.
 Q: Does the quality suffer when I save an MP3 again?
 A: Slightly, because MP3 is compressed again each time. Use 320 kbps, or WAV if you want to keep editing later.
+
+== song-generator | song-generator | Song generator
+T: Song Generator Free – Make a Song You Can Edit
+D: Pick a style, mood and length and get a complete instrumental song. Change every note and export MP3, WAV or MIDI. Free, no account.
+H: Song generator
+L: Choose a style and a mood and get a complete song with drums, bass, chords and melody that you can change as you like.
+S: Choose one of 10 styles, a mood, the energy and a length from 30 seconds to 3 minutes.
+S: Listen to the song. If it isn't right, press “Another one” or change single parts.
+S: Export it as MP3, WAV or MIDI.
+F: Styles: lo-fi, house, trap, pop, rock, synthwave, funk, drum and bass, reggae and ambient.
+F: Every note, instrument and chord can be changed, and each track has its own place in the mixer.
+F: You can record your own voice or an instrument on top.
+F: No limit on the number of songs, and nothing is uploaded.
+Q: Does an AI write the songs?
+A: No. The songs are composed by musical rules and chance, right in your browser. That is why you get real notes on separate tracks instead of a finished recording.
+Q: Does the song have vocals or lyrics?
+A: No, the songs are instrumental. You can record your own singing in the same window and correct its pitch.
+Q: Can I use the songs in videos or commercially?
+A: Yes. Songs made with the built-in sounds may be used commercially too.
+B: Make a song
 
 == json-formatter | json-formatter | JSON formatter
 T: JSON Formatter & Validator Free – Runs in Your Browser

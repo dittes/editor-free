@@ -235,6 +235,27 @@ A: Žádný. Obě přípony označují stejný formát.
 Q: Zhoršuje se JPG při každém uložení?
 A: Trochu, protože JPG pokaždé ztratí jemné detaily. Udělejte všechny změny najednou a nechte si originál, nebo mezitím ukládejte do PNG.
 
+== remove-background | odstranit-pozadi | Odstranit pozadí
+T: Odstranit pozadí z fotky zdarma – bez nahrávání
+D: Vyřízněte lidi, zvířata i produkty a uložte průhledné PNG v plné velikosti. Zdarma, bez účtu, bez vodoznaku, fotka se neodesílá.
+H: Odstranit pozadí z obrázku
+L: Vyřízněte člověka, zvíře nebo produkt, nechte pozadí průhledné nebo za něj dejte nové.
+S: Vyberte obrázek. Poprvé potvrďte stažení modelu umělé inteligence.
+S: Pozadí zmizí. Když něco chybí nebo zbylo, opravte okraje štětcem.
+S: Uložte jako průhledné PNG nebo WebP, nebo předtím zvolte nové pozadí.
+F: Model umělé inteligence běží ve vašem zařízení. Stáhne se jen jednou (asi 60 až 75 MB) a pak funguje i offline.
+F: Obrázek si zachová plnou velikost v pixelech.
+F: Nové pozadí: barva, přechod, rozostřený originál nebo vlastní obrázek, na přání se stínem.
+F: Původní fotka se nemění a pozadí můžete kdykoli vrátit.
+Q: Nahrává se moje fotka na server?
+A: Ne. Do vašeho zařízení se jen stáhne model umělé inteligence. Fotka se vyřízne v prohlížeči a nikam se neposílá.
+Q: Jak dlouho to trvá?
+A: Obvykle několik sekund až půl minuty podle zařízení. Poprvé se k tomu připočte stahování.
+Q: Proč je pozadí po uložení bílé?
+A: Soubory JPG nemohou být průhledné. Uložte obrázek jako PNG nebo WebP, aby pozadí zůstalo průhledné.
+Q: Mohu vyříznout víc obrázků najednou?
+A: Ne, vždy jen jeden obrázek. Můžete tak u každého zkontrolovat a opravit okraje.
+
 == compress-video | zmensit-video | Zmenšit video
 T: Zmenšit video zdarma – na 8, 25 nebo 50 MB
 D: Zmenšete videa MP4, MOV a WebM pro e-mail, Discord a WhatsApp podle velikosti nebo kvality. Zdarma, bez vodoznaku a nahrávání.
@@ -319,6 +340,26 @@ Q: Mohu otevřít i jiné formáty než MP3?
 A: Ano: WAV, FLAC, OGG a M4A a také zvuk z videí.
 Q: Zhorší se kvalita, když MP3 uložím znovu?
 A: Trochu, protože se MP3 pokaždé znovu komprimuje. Použijte 320 kbit/s, nebo WAV, pokud chcete později pokračovat.
+
+== song-generator | generator-hudby | Generátor hudby
+T: Generátor hudby zdarma – skladby, které můžete upravit
+D: Zvolte styl, náladu a délku a získejte celou instrumentální skladbu. Změňte každou notu a exportujte MP3, WAV nebo MIDI. Zdarma.
+H: Generátor hudby
+L: Zvolte styl a náladu a získejte celou skladbu s bicími, basou, akordy a melodií, kterou můžete libovolně měnit.
+S: Zvolte jeden z 10 stylů, náladu, energii a délku od 30 sekund do 3 minut.
+S: Poslechněte si skladbu. Když nesedí, stiskněte „Další“ nebo změňte jednotlivé části.
+S: Exportujte ji jako MP3, WAV nebo MIDI.
+F: Styly: lo-fi, house, trap, pop, rock, synthwave, funk, drum and bass, reggae a ambient.
+F: Změnit můžete každou notu, nástroj i akord a každá stopa má své místo v mixéru.
+F: Můžete k ní nahrát svůj hlas nebo nástroj.
+F: Skladeb můžete vytvořit, kolik chcete, a nic se neodesílá.
+Q: Píše skladby umělá inteligence?
+A: Ne. Skladby vznikají podle hudebních pravidel a s trochou náhody přímo ve vašem prohlížeči. Díky tomu dostanete skutečné noty v samostatných stopách, a ne hotovou nahrávku.
+Q: Má skladba zpěv nebo text?
+A: Ne, skladby jsou instrumentální. Ve stejném okně můžete nahrát vlastní zpěv a opravit jeho intonaci.
+Q: Mohu skladby použít ve videích nebo komerčně?
+A: Ano. Skladby vytvořené s vestavěnými zvuky můžete používat i komerčně.
+B: Vytvořit skladbu
 
 == json-formatter | formatovat-json | Formátovat JSON
 T: Formátovat a ověřit JSON zdarma – v prohlížeči

@@ -235,6 +235,27 @@ A: Niczym. Oba rozszerzenia oznaczają ten sam format.
 Q: Czy JPG pogarsza się przy każdym zapisie?
 A: Trochę, bo JPG za każdym razem gubi drobne szczegóły. Zrób wszystkie zmiany naraz i zachowaj oryginał albo zapisuj po drodze jako PNG.
 
+== remove-background | usun-tlo | Usuń tło
+T: Usuń tło ze zdjęcia za darmo – bez wysyłania
+D: Wytnij osoby, zwierzęta i produkty i zapisz przezroczysty PNG w pełnym rozmiarze. Za darmo, bez konta i znaku wodnego, bez wysyłania.
+H: Usuń tło ze zdjęcia
+L: Wytnij osobę, zwierzę lub produkt, zostaw przezroczyste tło albo wstaw nowe.
+S: Wybierz obraz. Za pierwszym razem potwierdź pobranie modelu AI.
+S: Tło znika. Jeśli czegoś brakuje albo coś zostało, popraw krawędzie pędzlem.
+S: Zapisz jako przezroczysty PNG lub WebP albo wybierz najpierw nowe tło.
+F: Model AI działa na Twoim urządzeniu. Jest pobierany tylko raz (około 60 do 75 MB), a potem działa także offline.
+F: Obraz zachowuje pełny rozmiar w pikselach.
+F: Nowe tło: kolor, gradient, rozmyty oryginał lub własny obraz, w razie potrzeby z cieniem.
+F: Oryginalne zdjęcie się nie zmienia, a tło możesz w każdej chwili przywrócić.
+Q: Czy moje zdjęcie jest wysyłane na serwer?
+A: Nie. Na Twoje urządzenie pobierany jest tylko model AI. Zdjęcie jest wycinane w przeglądarce i nigdzie nie jest wysyłane.
+Q: Ile to trwa?
+A: Zwykle od kilku sekund do pół minuty, zależnie od urządzenia. Za pierwszym razem dochodzi czas pobierania.
+Q: Dlaczego po zapisaniu tło jest białe?
+A: Pliki JPG nie mogą być przezroczyste. Zapisz obraz jako PNG lub WebP, aby tło pozostało przezroczyste.
+Q: Czy mogę wyciąć kilka zdjęć naraz?
+A: Nie, zawsze jedno zdjęcie na raz. Dzięki temu możesz sprawdzić i poprawić krawędzie każdego z nich.
+
 == compress-video | zmniejsz-film | Zmniejsz film
 T: Zmniejsz film za darmo – do 8, 25 lub 50 MB
 D: Zmniejsz filmy MP4, MOV i WebM do e-maila, Discorda i WhatsAppa według rozmiaru lub jakości. Bez znaku wodnego i wysyłania.
@@ -319,6 +340,26 @@ Q: Czy mogę otworzyć inne formaty niż MP3?
 A: Tak: WAV, FLAC, OGG i M4A oraz dźwięk z filmów.
 Q: Czy jakość spada, gdy zapisuję MP3 ponownie?
 A: Trochę, bo MP3 jest za każdym razem kompresowane od nowa. Wybierz 320 kb/s albo WAV, jeśli chcesz później edytować dalej.
+
+== song-generator | generator-muzyki | Generator muzyki
+T: Generator muzyki za darmo – utwory do edycji
+D: Wybierz styl, nastrój i długość i otrzymaj cały utwór instrumentalny. Zmień każdą nutę i wyeksportuj MP3, WAV lub MIDI. Za darmo.
+H: Generator muzyki
+L: Wybierz styl i nastrój i otrzymaj cały utwór z perkusją, basem, akordami i melodią, który możesz dowolnie zmieniać.
+S: Wybierz jeden z 10 stylów, nastrój, energię i długość od 30 sekund do 3 minut.
+S: Posłuchaj utworu. Jeśli nie pasuje, naciśnij „Jeszcze jeden” albo zmień wybrane części.
+S: Wyeksportuj go jako MP3, WAV lub MIDI.
+F: Style: lo-fi, house, trap, pop, rock, synthwave, funk, drum and bass, reggae i ambient.
+F: Możesz zmienić każdą nutę, instrument i akord, a każda ścieżka ma swoje miejsce w mikserze.
+F: Możesz dograć swój głos lub instrument.
+F: Dowolna liczba utworów i nic nie jest wysyłane.
+Q: Czy utwory pisze AI?
+A: Nie. Utwory powstają według zasad muzycznych i z odrobiną przypadku, bezpośrednio w przeglądarce. Dlatego otrzymujesz prawdziwe nuty na osobnych ścieżkach, a nie gotowe nagranie.
+Q: Czy utwór ma wokal lub tekst?
+A: Nie, utwory są instrumentalne. W tym samym oknie możesz nagrać własny śpiew i poprawić jego intonację.
+Q: Czy mogę używać utworów w filmach lub komercyjnie?
+A: Tak. Utworów stworzonych z wbudowanych dźwięków możesz używać także komercyjnie.
+B: Utwórz utwór
 
 == json-formatter | formatuj-json | Formatuj JSON
 T: Formatuj i sprawdź JSON za darmo – w przeglądarce
