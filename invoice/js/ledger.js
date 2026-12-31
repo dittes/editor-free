@@ -47,7 +47,7 @@ export function record(doc) {
   const d = doc.data, m = d.meta, list = entries();
   if (d.kind === 'reminder') {
     const e = list.find(x => x.id === d.claim);
-    if (!e || d.origin) return;
+    if (!e || !doc.ownNumber) return;
     const r = { id: d.docId, date: m.date, level: d.level }, i = e.reminders.findIndex(x => x.id === r.id);
     if (i < 0) e.reminders.push(r); else e.reminders[i] = r;
     store(list);

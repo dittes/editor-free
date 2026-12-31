@@ -676,6 +676,7 @@ function chooseTool(name) {
   if (name === 'editText' && page) viewer.isScan(page).then(yes => { if (yes && state.tool === 'editText') viewer.hintScan(); });
 }
 on('runtool', name => runTool(name));
+on('typing', doc => scheduleDraft(doc));
 
 async function pickImage() {
   const [f] = await pick({ accept: 'image/*' });

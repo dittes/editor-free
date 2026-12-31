@@ -390,6 +390,7 @@ export default {
   "OK": "OK",
   "Payment reminder": "Upomínka platby",
   "Write a payment reminder": "Napsat upomínku platby",
+  "This invoice is settled. Nothing is open.": "Tato faktura je vyrovnaná. Nic nezbývá zaplatit.",
   "Payment reminder created": "Upomínka platby vytvořena",
   "Reminder": "Upomínka",
   "First": "První",

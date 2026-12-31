@@ -390,6 +390,7 @@ export default {
   "OK": "OK",
   "Payment reminder": "Rappel de paiement",
   "Write a payment reminder": "Rédiger un rappel de paiement",
+  "This invoice is settled. Nothing is open.": "Cette facture est réglée. Il ne reste rien à payer.",
   "Payment reminder created": "Rappel de paiement créé",
   "Reminder": "Rappel",
   "First": "Premier",

@@ -248,7 +248,8 @@ function remindActive() {
   if (doc?.kind !== 'invoice') return null;
   settle();
   const known = ledger.overview().find(x => x.id === doc.data.docId), m = doc.data.meta;
-  return remind({ id: doc.data.docId, no: m.number, date: m.date, due: m.due, currency: doc.data.currency, open: known?.open || doc.totals().due, reminders: known?.reminders || [] }, doc.data);
+  if (known && !known.open) { toast(t('This invoice is settled. Nothing is open.')); return null; }
+  return remind({ id: doc.data.docId, no: m.number, date: m.date, due: m.due, currency: doc.data.currency, open: known?.open ?? doc.totals().due, reminders: known?.reminders || [] }, doc.data);
 }
 
 async function openBytes(bytes, name, { handle = null, recentId = null } = {}) {

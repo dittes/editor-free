@@ -264,6 +264,10 @@ await step('unsaved work comes back after a crash, and goes once saved', async (
   });
   const kept = async p => { for (let i = 0; i < 40; i++, await p.waitForTimeout(250)) if ((await p.evaluate(async () => (await (await import('./js/drafts.js')).list()).some(d => d.name.startsWith('crash')))) === (p === two)) return; throw new Error(p === two ? 'nothing was kept' : 'the draft is still there after saving'); };
   await kept(two);
+  // Words typed into a box that is still open count as well
+  await two.evaluate(() => window.pdfStudio.viewer.startEditing('x'));
+  await two.keyboard.press('End'); await two.keyboard.type(' still typing');
+  for (let i = 0; !(await two.evaluate(async () => JSON.stringify(await (await import('./js/drafts.js')).list()).includes('still typing'))); i++) { assert(i < 40, 'typed words are not kept'); await two.waitForTimeout(250); }
   await two.close({ runBeforeUnload: false });
   const three = await ctx.newPage();
   await three.addInitScript(() => { Object.defineProperty(window, 'showSaveFilePicker', { value: undefined }); });
@@ -272,7 +276,7 @@ await step('unsaved work comes back after a crash, and goes once saved', async (
   await three.waitForFunction(() => window.pdfStudio.state.active?.pages[0].objects.length === 1);
   fs.writeFileSync(path.join(OUT, 'recovered.pdf'), Buffer.from(await three.evaluate(async () => Array.from(await window.pdfStudio.state.active.exportBytes()))));
   const words = python(CHARS, path.join(OUT, 'recovered.pdf')).map(w => w[0]).join(' ');
-  assert(/Kept text/.test(words) && /My unsaved words/.test(words), words);
+  assert(/Kept text/.test(words) && /My unsaved words/.test(words) && /still typing/.test(words), words);
   await Promise.all([three.waitForEvent('download'), three.keyboard.press('ControlOrMeta+s')]);
   await kept(three);
   await three.close();

@@ -414,6 +414,7 @@ OK|OK|OK|Aceptar|OK|OK
 # Overview and payment reminders
 Payment reminder|Zahlungserinnerung|Rappel de paiement|Recordatorio de pago|Upomínka platby|Przypomnienie o płatności
 Write a payment reminder|Zahlungserinnerung schreiben|Rédiger un rappel de paiement|Escribir un recordatorio de pago|Napsat upomínku platby|Napisz przypomnienie o płatności
+This invoice is settled. Nothing is open.|Diese Rechnung ist beglichen. Es ist nichts offen.|Cette facture est réglée. Il ne reste rien à payer.|Esta factura está saldada. No queda nada pendiente.|Tato faktura je vyrovnaná. Nic nezbývá zaplatit.|Ta faktura jest rozliczona. Nic nie pozostało do zapłaty.
 Payment reminder created|Zahlungserinnerung erstellt|Rappel de paiement créé|Recordatorio de pago creado|Upomínka platby vytvořena|Utworzono przypomnienie o płatności
 Reminder|Mahnstufe|Rappel|Recordatorio|Upomínka|Przypomnienie
 First|Erste|Premier|Primero|První|Pierwsze

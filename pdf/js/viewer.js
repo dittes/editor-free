@@ -1232,6 +1232,7 @@ export class Viewer {
       if (!obj.wrap) { node.style.width = 'max-content'; node.style.left = `${obj.x * 100}%`; }
       this.drawSelection();
       this.doc.dirty = true;
+      emit('typing', this.doc); // the draft for a crash must not wait until the box is left
     };
     const onKey = ev => {
       if (ev.key === 'Escape') { ev.preventDefault(); this.finishEditing(); }
