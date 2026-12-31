@@ -27,6 +27,7 @@ import * as T from './tables.js';
 import * as tools from './tools.js';
 import * as recent from './recent.js';
 import * as drafts from './drafts.js';
+import { onLeave, stored, notKept, isFull, RETRY } from '../../shared/safety.js';
 
 const APP = 'Document Studio';
 
@@ -145,12 +146,26 @@ const draftTimers = new Map();
 function scheduleDraft(doc) {
   if (draftTimers.has(doc.id)) return;
   const size = [...doc.media.values()].reduce((s, m) => s + m.data.length, 0);
-  draftTimers.set(doc.id, setTimeout(() => {
-    draftTimers.delete(doc.id);
-    if (!doc.dirty || !state.docs.includes(doc)) return;
-    drafts.put({ id: doc.id, session: SESSION, name: doc.name, recentId: doc.recentId, data: doc.toDraft() });
-  }, size > 4e7 ? 30000 : 3000));
+  draftTimers.set(doc.id, setTimeout(() => writeDraft(doc), Math.max(size > 4e7 ? 30000 : 3000, full + RETRY - Date.now())));
 }
+let full = 0; // when the storage was found full
+async function writeDraft(doc) {
+  clearTimeout(draftTimers.get(doc.id));
+  draftTimers.delete(doc.id);
+  if (!doc.dirty || !state.docs.includes(doc)) return;
+  try {
+    await drafts.put({ id: doc.id, session: SESSION, name: doc.name, recentId: doc.recentId, data: doc.toDraft() });
+    full = 0;
+    stored();
+  } catch (err) {
+    console.warn('draft', err);
+    if (!isFull(err)) return;
+    full = Date.now();
+    notKept(doc.name);
+    scheduleDraft(doc);
+  }
+}
+onLeave(() => { for (const doc of state.docs) if (draftTimers.has(doc.id)) writeDraft(doc); });
 function dropDraft(doc) {
   clearTimeout(draftTimers.get(doc.id));
   draftTimers.delete(doc.id);
@@ -168,14 +183,14 @@ async function recoverDraft(d) {
   doc.recentId = d.recentId || null;
   doc.saved = { ...doc.saved, body: [] }; // counts as changed until it is saved
   doc.dirty = true;
+  doc.id = d.id; // the draft stays until the next one replaces it
   addDoc(doc);
-  await drafts.remove(d.id);
-  scheduleDraft(doc);
+  await writeDraft(doc);
 }
 
 // ─── Opening files ────────────────────────────────────────────────────────────
 
-const ACCEPT = '.docx,.dotx,.docm,.md,.markdown,.txt,.html,.htm';
+const ACCEPT = '.docx,.dotx,.docm,.odt,.ott,.md,.markdown,.txt,.html,.htm';
 const extOf = name => name.split('.').pop().toLowerCase();
 const isPicture = f => /^image\//.test(f.type) || /\.(png|jpe?g|webp|gif|svg|avif|bmp)$/i.test(f.name);
 
@@ -187,7 +202,7 @@ async function openFile(file, { handle = null, recentId = null, images = new Map
     let doc;
     if (zip || /^do[ct]/.test(ext)) {
       const data = await readDocx(bytes);
-      doc = new WordDoc(file.name.replace(/\.(dotx|docm|dotm)$/i, '.docx'), data);
+      doc = new WordDoc(file.name.replace(/\.(dotx|docm|dotm|odt|ott)$/i, '.docx'), data);
       for (const [m, cr] of data.crops) await doc.prepareCrop(m, cr);
     } else if (/^(md|markdown)$/.test(ext)) doc = await fromMarkdown(file.name, decodeText(bytes), images);
     else if (/^html?$/.test(ext)) doc = await fromHtmlFile(file.name, decodeText(bytes), images);
@@ -203,7 +218,6 @@ async function openFile(file, { handle = null, recentId = null, images = new Map
     console.warn(err);
     const why = {
       old: () => t('"{name}" is an old .doc file or protected with a password. Save it as .docx without a password in Word or LibreOffice first.', { name: file.name }),
-      odt: () => t('"{name}" is an OpenDocument file. Save it as .docx in LibreOffice first.', { name: file.name }),
       notword: () => t('"{name}" is not a Word document.', { name: file.name }),
     }[err.code] || (() => t('"{name}" could not be opened. The file may be damaged.', { name: file.name }));
     toast(why(), { kind: 'error', timeout: 7000 });
@@ -218,7 +232,7 @@ async function openFiles(files, handles = []) {
   for (let i = 0; i < files.length; i++) {
     const f = files[i], ext = extOf(f.name);
     if (isPicture(f)) continue;
-    if (ACCEPT.split(',').includes(`.${ext}`) || /^do[ct]/.test(ext) || /^text\//.test(f.type) || ext === 'odt') last = (await openFile(f, { handle: handles[i] || null, images })) || last;
+    if (ACCEPT.split(',').includes(`.${ext}`) || /^do[ct]/.test(ext) || /^text\//.test(f.type)) last = (await openFile(f, { handle: handles[i] || null, images })) || last;
     else toast(ext === 'pdf' ? t('PDF files open in PDF Studio, which you find in the menu at the top left.') : t('"{name}" is not a text document.', { name: f.name }), { kind: 'warn', timeout: 5000 });
   }
   if (pics.length && !texts.length) {
@@ -231,7 +245,7 @@ async function openFiles(files, handles = []) {
 async function openDialog() {
   if (window.showOpenFilePicker) {
     try {
-      const handles = await showOpenFilePicker({ multiple: true, types: [{ description: t('Text documents'), accept: { [DOCX_MIME]: ['.docx', '.dotx', '.docm'], 'text/plain': ['.md', '.markdown', '.txt'], 'text/html': ['.html', '.htm'] } }] });
+      const handles = await showOpenFilePicker({ multiple: true, types: [{ description: t('Text documents'), accept: { [DOCX_MIME]: ['.docx', '.dotx', '.docm'], 'application/vnd.oasis.opendocument.text': ['.odt'], 'application/vnd.oasis.opendocument.text-template': ['.ott'], 'text/plain': ['.md', '.markdown', '.txt'], 'text/html': ['.html', '.htm'] } }] });
       const files = await Promise.all(handles.map(h => h.getFile()));
       return openFiles(files, handles);
     } catch (err) { if (err.name === 'AbortError') return null; }
@@ -643,7 +657,7 @@ function colorMenu(kind, r) {
   const text = kind === 'color', set = v => { closeMenus(); prefs(kind, v); editor.format(text ? { color: v || undefined } : { hl: v || undefined, shd: undefined }, text ? 'Text colour' : 'Highlight'); editor.focus(); updateToolbar(); };
   const well = el('input.sw.custom', { type: 'color', value: /^#/.test(sel.rp?.color || '') ? sel.rp.color : '#1d4ed8', 'aria-label': t('Own colour'), onchange: e => set(e.target.value) });
   const m = showMenu([{ label: text ? 'Automatic' : 'No highlight', action: () => set('') }], r.left, r.bottom + 4, { minWidth: 178 });
-  m.append(el('div.swatches', { style: { padding: '6px 10px 8px', maxWidth: '170px' } }, ...(text ? COLORS.map(c => [c, c]) : MARKS).map(([k, c]) => el('button.sw', { type: 'button', 'aria-label': k, style: { '--c': c }, onclick: () => set(k) })), text ? well : null));
+  m.append(el('div.swatches', { style: { padding: '6px 10px 8px', maxWidth: '170px' } }, ...(text ? COLORS.map(c => [c, c]) : MARKS).map(([k, c]) => el('button.sw', { type: 'button', 'aria-label': c, style: { '--c': c }, onclick: () => set(k) })), text ? well : null));
 }
 
 function updateToolbar() {
@@ -872,7 +886,7 @@ async function renderStart() {
     lost.length ? el('div.start-recent.start-lost', el('div.start-h', el('span', t('Not saved yet'))), el('p.field-hint', t('These documents were open when the window closed. Nothing is lost.')),
       el('div.recent-grid', ...lost.map(d => tile({ name: d.name, meta: new Date(d.date).toLocaleString(LANG, { dateStyle: 'medium', timeStyle: 'short' }), tip: 'Discard', open: () => recoverDraft(d), remove: async () => { if (await confirmDialog('Discard draft', t('Delete the unsaved version of "{name}"?', { name: d.name }), { ok: 'Discard', danger: true })) await drafts.remove(d.id); } })))) : null,
     el('div.start-grid',
-      card('word', 'Edit a Word file', 'Text, tables, pictures, comments and tracked changes', () => openPick('.docx,.dotx,.docm'), 'edit'),
+      card('word', 'Edit a Word file', 'Text, tables, pictures, comments and tracked changes', () => openPick('.docx,.dotx,.docm,.odt,.ott'), 'edit'),
       card('fileText', 'Word to PDF', 'Real text, links and bookmarks', () => openThenPdf(), 'pdf'),
       card('letter', 'Write a letter', 'Business letter with address and reference line', from('letter'), 'letter'),
       card('bookOpen', 'Write a report', 'With title page, contents and page numbers', from('report'), 'report'),
@@ -886,7 +900,7 @@ async function renderStart() {
     el('div.recent-grid', ...list.slice(0, 12).map(r => tile({ name: r.name, meta: new Date(r.date).toLocaleDateString(LANG), thumb: r.thumb, tip: 'Remove from list', open: () => openRecent(r), remove: () => recent.forget(r.id) })))) : null,
   ));
 }
-async function openThenPdf() { const doc = await openPick('.docx,.dotx,.docm'); if (doc) { await editor.job; savePdf(); } }
+async function openThenPdf() { const doc = await openPick('.docx,.dotx,.docm,.odt,.ott'); if (doc) { await editor.job; savePdf(); } }
 
 // ─── Drag and drop ────────────────────────────────────────────────────────────
 

@@ -23,6 +23,7 @@ import { Inspector } from './inspector.js';
 import * as tools from './tools.js';
 import { stem, pdfFile, fontsReady } from './export.js';
 import * as recent from './recent.js';
+import { unsaved } from '../../shared/unsaved.js';
 
 const APP = 'Chart Studio';
 const VIEW_INFO = { ideas: ['ideas', 'Suggestions'], chart: ['column', 'Chart'], data: ['table', 'Table'] };
@@ -99,8 +100,25 @@ function renderTabs() {
 }
 
 let chromeQueued = false;
+// A copy of unsaved work stays in this browser until it is saved or closed
+const keeper = unsaved('chartstudio', {
+  write: async doc => (doc.undoStack.length || doc.restored ? doc.toJSON() : null), thumb: doc => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(toSVG(draw(doc, doc.spec, true)))}`,
+});
+async function openUnsaved(r) {
+  try {
+    const doc = new ChartDoc(r.name, { table: r.bytes.table, spec: r.bytes.spec });
+    doc.savedSnap = null;
+    await doc.ready();
+    doc.dirty = true;
+    doc.restored = true;
+    keeper.replaces(doc, r.id);
+    addDoc(doc, 'chart');
+  } catch (err) { console.warn(err); toast(t('"{name}" could not be opened. The file may be damaged.', { name: r.name }), { kind: 'error' }); }
+}
+
 function addDoc(doc, view) {
   state.docs.push(doc);
+  keeper.watch(doc);
   if (view) state.view = view;
   doc.addEventListener('change', () => {
     if (doc === state.active && !chromeQueued) { chromeQueued = true; requestAnimationFrame(() => { chromeQueued = false; renderChrome(); }); }
@@ -124,6 +142,7 @@ async function closeDoc(doc, { force = false } = {}) {
     if (!res) return false;
     if (res === 'save' && !(await save())) return false;
   }
+  keeper.close(doc);
   const i = state.docs.indexOf(doc);
   state.docs.splice(i, 1);
   if (state.active === doc) activate(state.docs[Math.min(i, state.docs.length - 1)] || null);
@@ -609,7 +628,7 @@ const TASKS = {
   open: files => (files?.length ? openFiles(files) : openDialog()),
   paste: files => (files?.length ? openFiles(files) : pasteDialog()),
   new: files => (files?.length ? openFiles(files) : newTable()),
-  line: example('sales'), map: example('countries'), gantt: example('project'), sankey: example('energy'), waterfall: example('profit'), treemap: example('budget'), heatmap: example('traffic'), box: example('schools'), scatter: example('flats'), funnel: example('funnel'), calendar: example('steps'), cities: example('cities'),
+  line: example('sales'), map: example('countries'), gantt: example('project'), sankey: example('energy'), waterfall: example('profit'), treemap: example('budget'), heatmap: example('traffic'), box: example('schools'), scatter: example('flats'), funnel: example('funnel'), calendar: example('steps'), cities: example('cities'), combo: example('climate'), radar: example('phones'),
 };
 
 const samplePics = new Map();
@@ -625,7 +644,8 @@ async function samplePicture(s, box) {
 }
 
 async function renderStart() {
-  recentCache = await recent.list();
+  const [list, lost] = await Promise.all([recent.list(), keeper.list()]);
+  recentCache = list;
   const start = $('#start');
   if (state.active) return;
   const card = (id, ic, title, desc) => el('button.start-card', { onclick: () => TASKS[id](), dataset: { task: id } },
@@ -640,6 +660,7 @@ async function renderStart() {
     el('div.start-hero',
       el('img', { src: 'icons/icon.svg', width: 54, height: 54, alt: '' }),
       el('div', el('h1', APP), el('p', t('Drop in a table and choose from finished charts. Everything happens on your computer; nothing is uploaded.')))),
+    keeper.section(lost, { t, title: 'Unsaved charts from your last visit', open: openUnsaved, refresh: renderStart, icon: icon('column', 32), close: icon('close', 12) }),
     el('div.start-drop', { id: 'startDrop' },
       el('div', { html: icon('column', 34) }),
       el('div.sd-title', t('Drop a CSV or Excel file here')),

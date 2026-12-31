@@ -6,11 +6,19 @@ export class ArchiveError extends Error {
 }
 
 const SIZE = Math.max(2, Math.min(6, (navigator.hardwareConcurrency || 4) - 1));
-const idle = [], busy = new Set(), queue = [];
+// 7-Zip needs a lot of memory, so only one of its jobs runs at a time.
+const KINDS = {
+  codec: { max: SIZE, idle: [], make: () => new Worker(new URL('./codec-worker.js', import.meta.url), { type: 'module' }) },
+  seven: { max: 1, idle: [], make: () => new Worker(new URL('./seven-worker.js', import.meta.url), { type: 'module' }) },
+};
+const busy = new Set(), queue = [];
+const kindOf = job => job.data.kind || 'codec', working = kind => [...busy].filter(b => kindOf(b.job) === kind).length;
 
 function pump() {
-  while (queue.length && (idle.length || busy.size < SIZE)) {
-    const job = queue.shift(), w = idle.pop() || new Worker(new URL('./codec-worker.js', import.meta.url), { type: 'module' });
+  for (;;) {
+    const at = queue.findIndex(j => working(kindOf(j)) < KINDS[kindOf(j)].max);
+    if (at < 0) return;
+    const [job] = queue.splice(at, 1), { idle, make } = KINDS[kindOf(job)], w = idle.pop() || make();
     const entry = { w, job };
     busy.add(entry);
     const end = keep => { busy.delete(entry); if (keep) idle.push(w); else w.terminate(); pump(); };

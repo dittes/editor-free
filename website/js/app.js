@@ -17,7 +17,10 @@ import { Inspector } from './inspector.js';
 import * as tools from './tools.js';
 import * as ops from './ops.js';
 import { BLOCKS, EMAIL_BLOCKS, blockById, cssFor, assetFile, placeholderSvg } from './blocks.js';
+import { initCheck, replaceTool, checkTool } from './check.js';
+import { localize } from './samples.js';
 import * as recent from './recent.js';
+import { keepDrafts } from '../../shared/drafts.js';
 
 const APP = 'Website Studio';
 
@@ -34,6 +37,7 @@ const app = {
   newDoc, saveFile, undo: () => undo(), addAssetFile: (f, o) => addAssetFile(f, o),
 };
 tools.initTools(app);
+initCheck(app);
 
 applyTheme(getTheme());
 initTooltips();
@@ -104,8 +108,29 @@ function addDoc(doc) {
   });
   doc.addEventListener('page', () => { if (doc === state.active) { renderStatus(); updateToolbar(); } });
   doc.addEventListener('saved', () => renderChrome());
+  drafts.track(doc);
   activate(doc);
 }
+
+// Unsaved work survives a crash; text that is being typed right now counts too
+const typing = doc => doc === state.active && state.editing && state.editing.innerHTML !== viewer.editBefore;
+const drafts = keepDrafts({
+  docs: () => state.docs,
+  isDirty: doc => doc.dirty || !!typing(doc),
+  toDraft: doc => {
+    const data = { ...JSON.parse(doc.snapshot()), kind: doc.kind, activePageId: doc.activePageId, viewMode: doc.viewMode, fileKind: doc.fileKind };
+    if (typing(doc)) data.pages.find(p => p.id === doc.page.id).bodyHtml = viewer.serialize();
+    return { data, blobs: Object.fromEntries(doc.assets.map(a => [a.id, a.blob])) };
+  },
+  open: ({ data, blobs, name, handle, recentId }) => {
+    const doc = newDoc({ ...data, assets: data.assets.map(a => ({ ...a, blob: blobs[a.id] })).filter(a => a.blob) }, name);
+    Object.assign(doc, { fileHandle: handle, fileKind: data.fileKind, recentId });
+    if (data.activePageId) doc.setActivePage(data.activePageId);
+    return doc;
+  },
+  changed: () => renderStartIfVisible(),
+});
+viewer.onTyping = () => { if (state.active) drafts.soon(state.active); };
 
 async function closeDoc(doc, { force = false } = {}) {
   if (doc.dirty && !force) {
@@ -122,6 +147,7 @@ async function closeDoc(doc, { force = false } = {}) {
   state.docs.splice(i, 1);
   if (state.active === doc) activate(state.docs[Math.min(i, state.docs.length - 1)] || null);
   else renderChrome();
+  drafts.drop(doc);
   doc.destroy();
   return true;
 }
@@ -385,7 +411,7 @@ Object.assign(actions, {
     const d = doc();
     if (!d) return;
     if (kind === 'image') { actions.pickImage(); return; }
-    const html = (d.kind === 'email' ? EMAIL_ELEMENT_HTML : ELEMENT_HTML)[kind]?.();
+    const html = localize((d.kind === 'email' ? EMAIL_ELEMENT_HTML : ELEMENT_HTML)[kind]?.() || '');
     if (!html) return;
     const label = ELEMENTS.find(e => e[0] === kind)?.[2] || 'element';
     viewer.insertHtml(html, `Insert ${label.toLowerCase()}`, null, { section: false });
@@ -650,13 +676,14 @@ async function ensureDoc() {
 async function runTool(name) {
   viewer.finishEditing();
   viewer.flushCode();
-  const needsDoc = ['export', 'exportZip', 'exportSingle', 'exportEmail', 'seo', 'responsive', 'inline', 'split'];
+  const needsDoc = ['export', 'exportZip', 'exportSingle', 'exportEmail', 'seo', 'responsive', 'inline', 'split', 'replace', 'check'];
   if (needsDoc.includes(name) && !(await ensureDoc())) return;
   const map = {
     newSite: () => tools.newSiteTool(), newEmail: tools.newEmailTool, clean: tools.cleanTool, inline: tools.inlineTool,
     seo: tools.seoTool, responsive: tools.responsiveTool,
     export: () => tools.exportTool(), exportZip: () => tools.exportTool('zip'), exportSingle: () => tools.exportTool('single'), exportEmail: () => tools.exportTool('email'),
     split: () => viewer.setViewMode('split'), newPage: tools.newPageTool,
+    replace: replaceTool, check: checkTool,
   };
   try { await map[name]?.(); } catch (err) {
     console.error(err);
@@ -742,6 +769,8 @@ function menus() {
       { label: 'Duplicate', icon: 'duplicate', key: 'Mod+D', action: actions.duplicate, disabled: noSel },
       { label: 'Delete', icon: 'trash', key: 'Delete', action: actions.deleteSelection, disabled: noSel },
       '-',
+      { label: 'Find and replace…', icon: 'search', key: 'Mod+F', action: () => runTool('replace'), disabled: noDoc },
+      '-',
       { label: 'Edit text', icon: 'editText', key: 'Enter', action: actions.editText, disabled: noSel },
       { label: 'Select parent', icon: 'parent', key: 'Escape', action: actions.selectParent, disabled: noSel },
       { label: 'Move up', icon: 'arrowUp', key: 'Alt+↑', action: actions.moveUp, disabled: noSel },
@@ -792,6 +821,9 @@ function menus() {
       { label: 'SEO & meta tags…', icon: 'seo', action: () => runTool('seo'), disabled: noDoc },
     ]],
     ['Tools', [
+      { label: 'Check website…', icon: 'check', action: () => runTool('check'), disabled: noDoc },
+      { label: 'Find and replace…', icon: 'search', key: 'Mod+F', action: () => runTool('replace'), disabled: noDoc },
+      '-',
       { label: 'Clean & format HTML…', icon: 'clean', action: () => runTool('clean') },
       { label: 'Inline CSS for e-mail…', icon: 'inline', action: () => runTool('inline'), disabled: noDoc },
       { label: 'Format code', icon: 'format', key: 'Mod+Shift+F', action: formatAll, disabled: noDoc },
@@ -1084,7 +1116,7 @@ $('#themeBtn').addEventListener('click', () => applyTheme(document.documentEleme
 function showShortcuts() {
   const groups = [
     ['Editing', [['Enter', 'Edit the selected text'], ['Escape', 'Finish editing / select parent'], ['Delete', 'Delete element'], ['Mod+D', 'Duplicate'], ['Alt+↑', 'Move up'], ['Alt+↓', 'Move down'], ['↑ ↓', 'Previous / next element'], ['← →', 'Parent / first child'], ['Mod+C', 'Copy'], ['Mod+X', 'Cut'], ['Mod+V', 'Paste'], ['Mod+Z', 'Undo'], [isMac ? 'Mod+Shift+Z' : 'Mod+Y', 'Redo']]],
-    ['Text', [['Mod+B', 'Bold'], ['Mod+I', 'Italic'], ['Mod+U', 'Underline'], ['Mod+K', 'Link'], ['Shift+Enter', 'Line break']]],
+    ['Text', [['Mod+B', 'Bold'], ['Mod+I', 'Italic'], ['Mod+U', 'Underline'], ['Mod+K', 'Link'], ['Mod+F', 'Find and replace'], ['Shift+Enter', 'Line break']]],
     ['View & file', [['V', 'Edit mode'], ['P', 'Preview mode'], ['Alt+1', 'Visual'], ['Alt+2', 'Split: visual + code'], ['Alt+3', 'Code'], ['Alt+7', 'Desktop'], ['Alt+8', 'Tablet'], ['Alt+9', 'Mobile'], ["Mod+'", 'Element outlines'], ['Mod+O', 'Open'], ['Mod+S', 'Save'], ['Mod+E', 'Export'], ['Mod+Shift+F', 'Format code'], ['F4', 'Sidebar'], ['F6', 'Properties panel']]],
   ];
   dialog({
@@ -1161,7 +1193,8 @@ async function splitTask() { if (await ensureDoc()) viewer.setViewMode('split');
 async function responsiveTask() { if (await ensureDoc()) runTool('responsive'); }
 
 async function renderStart() {
-  recentCache = await recent.list();
+  const [list, lost] = await Promise.all([recent.list(), drafts.section()]);
+  recentCache = list;
   const start = $('#start');
   if (state.active) return;
   const card = (ic, title, desc, fn, id) => el('button.start-card', { onclick: fn, dataset: { task: id } },
@@ -1183,6 +1216,7 @@ async function renderStart() {
         el('button.btn.primary.lg', { onclick: () => runTool('newSite') }, t('New landing page…')),
         el('button.btn.lg', { onclick: openDialog }, t('Open HTML file…'))),
       el('div.sd-keys', `${keyLabel('Mod+Alt+N')} · ${keyLabel('Mod+O')}`)),
+    lost,
     el('div.start-grid',
       card('template', 'New Landing Page', 'Restaurant, event, club, portfolio, wedding and more', () => runTool('newSite'), 'new'),
       card('editText', 'Open & Edit HTML File', 'Change any .html page visually, right in the preview', openDialog, 'open'),
@@ -1242,6 +1276,7 @@ function onKey(e) {
     }[k];
     if (handled && !(typing && ['=', '+', '-', '0', "'"].includes(k))) { e.preventDefault(); handled(); renderStatus(); updateToolbar(); return; }
     if (k === 'f' && e.shiftKey && state.active) { e.preventDefault(); formatAll(); return; }
+    if (k === 'f' && state.active) { e.preventDefault(); runTool('replace'); return; }
     if (typing) return;
     if (k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
     if (k === 'y') { e.preventDefault(); redo(); return; }

@@ -23,6 +23,7 @@ import * as formats from './formats.js';
 import * as autosave from './autosave.js';
 import { capture } from './timelapse.js';
 import * as recent from './recent.js';
+import { askDiscard } from '../../shared/safety.js';
 
 const APP = 'Drawing Studio';
 await initBrushes();
@@ -111,7 +112,7 @@ function addDoc(doc) {
     if (!e.detail?.guides) capture(doc);
     if (doc === state.active) { if (doc.dirty !== was) renderChrome(); else { frame ||= requestAnimationFrame(() => { frame = 0; updateToolbar(); renderStatus(); }); } }
     was = doc.dirty;
-    autosave.schedule(doc, () => viewer.busy);
+    if (doc.dirty) autosave.schedule(doc, () => viewer.busy); else autosave.drop(doc.id);      // everything was undone
     scheduleRecentThumb(doc);
   });
   doc.addEventListener('saved', () => { was = doc.dirty; renderChrome(); if (doc.dirty) autosave.schedule(doc, () => viewer.busy); else autosave.drop(doc.id); });   // strokes made during the save are still at risk
@@ -323,6 +324,7 @@ function samePicture(a, b) {
 let clip = null;    // { canvas, box }: what was copied last inside the app
 
 Object.assign(actions, {
+  changeSelection: () => tools.selectionTool(),
   setTool(tool) {
     if (tool === 'transform' && state.active) {
       const prev = state.tool;
@@ -598,6 +600,8 @@ function menus() {
       '-',
       { label: 'Hue, saturation, lightness…', icon: 'palette', key: 'Mod+U', action: () => tools.hueTool(), disabled: noDoc },
       { label: 'Brightness and contrast…', icon: 'contrast', action: () => tools.brightnessTool(), disabled: noDoc },
+      { label: 'Levels and curves…', icon: 'contrast', key: 'Mod+L', action: () => tools.levelsTool(), disabled: noDoc },
+      { label: 'Sharpen…', icon: 'sparkle', action: () => tools.sharpenTool(), disabled: noDoc },
       { label: 'Blur…', icon: 'watermark', action: () => tools.blurTool(), disabled: noDoc },
       { label: 'Clean up line art…', icon: 'wand', action: () => tools.lineArtTool(), disabled: noDoc },
       { label: 'Recolour layer', icon: 'fill', action: actions.recolor, disabled: noDoc },
@@ -608,6 +612,7 @@ function menus() {
       { label: 'Select all', icon: 'selectAll', key: 'Mod+A', action: () => { viewer.applyTransform(); viewer.selectAll(); }, disabled: noDoc },
       { label: 'Deselect', key: 'Mod+D', action: () => { viewer.applyTransform(); viewer.deselect(); }, disabled: noSel },
       { label: 'Invert selection', icon: 'invertSel', key: 'Mod+Shift+I', action: () => { viewer.applyTransform(); viewer.invertSelection(); }, disabled: noDoc },
+      { label: 'Grow, shrink or soften…', icon: 'selRect', action: () => { viewer.applyTransform(); void tools.selectionTool(); }, disabled: noSel },
       { label: 'Select layer content', icon: 'layers', action: () => { viewer.applyTransform(); viewer.selectLayerContent(); }, disabled: noDoc },
       '-',
       ...[['lasso', 'Lasso', 'lasso', 'L'], ['rect', 'Rectangle', 'selRect', 'Shift+M'], ['ellipse', 'Ellipse', 'selEllipse', null], ['wand', 'Magic wand', 'wand', 'W']].map(([k, label, ic, key]) => ({ label, icon: ic, key, disabled: noDoc, checked: () => state.tool === 'select' && state.opts.select.kind === k, action: () => selectTool(k) })),
@@ -949,7 +954,7 @@ async function restore(r) {
   try {
     const d = await formats.readOra(new Uint8Array(r.bytes), r.name);
     d.savedStep = null;           // still unsaved
-    await autosave.drop(r.id);
+    d.id = r.id;                  // the copy stays until a new one replaces it
     addDoc(d);
     autosave.schedule(d, () => viewer.busy, 500);
   } catch (err) { console.info(err); toast(t('"{name}" could not be opened: {msg}', { name: r.name, msg: err.message }), { kind: 'error' }); } finally { p.done(); }
@@ -971,7 +976,7 @@ async function renderStart() {
     el('div.start-hero',
       el('img', { src: 'icons/icon.svg', width: 54, height: 54, alt: '' }),
       el('div', el('h1', APP), el('p', t('Sketch, ink and paint with layers and pen pressure. Nothing is uploaded.')))),
-    lost.length ? el('div.start-lost', el('div.start-h', el('span', { html: icon('undo', 16) }), el('span', t('Unsaved drawings from your last visit')), el('div.grow'), el('button.link-btn', { onclick: async () => { for (const r of lost) await autosave.drop(r.id); renderStart(); } }, t('Discard all'))), el('div.recent-grid', ...lost.map(r => tile(r, () => restore(r), () => autosave.drop(r.id))))) : null,
+    lost.length ? el('div.start-lost', el('div.start-h', el('span', { html: icon('undo', 16) }), el('span', t('Unsaved drawings from your last visit')), el('div.grow'), el('button.link-btn', { onclick: async () => { if (await askDiscard(lost.map(r => r.name))) { for (const r of lost) await autosave.drop(r.id); renderStart(); } } }, t('Discard all'))), el('div.recent-grid', ...lost.map(r => tile(r, () => restore(r), async () => { if (await askDiscard([r.name])) await autosave.drop(r.id); })))) : null,
     el('div.start-drop', { id: 'startDrop' },
       el('div', { html: icon('brush', 34) }),
       el('div.sd-title', t('Start with an empty page or drop a file here')),
@@ -1090,7 +1095,7 @@ document.addEventListener('keydown', e => {
     const run = {
       e: s ? actions.mergeDown : tools.exportTool, z: s ? redo : undo, y: redo, j: actions.duplicateLayer,
       n: s ? actions.addLayer : null, a: () => { viewer.applyTransform(); viewer.selectAll(); }, d: () => { viewer.applyTransform(); viewer.deselect(); },
-      i: s ? () => { viewer.applyTransform(); viewer.invertSelection(); } : actions.invertColors, u: tools.hueTool, t: () => actions.setTool('transform'),
+      i: s ? () => { viewer.applyTransform(); viewer.invertSelection(); } : actions.invertColors, u: tools.hueTool, l: tools.levelsTool, t: () => actions.setTool('transform'),
       c: s ? actions.copyMerged : () => actions.copy(), x: () => actions.copy(true),
       '=': () => viewer.zoomStep(1), '+': () => viewer.zoomStep(1), '-': () => viewer.zoomStep(-1), 0: () => viewer.zoomTo(1), 1: () => viewer.fit(),
       ']': () => actions.moveLayer(1), '[': () => actions.moveLayer(-1),

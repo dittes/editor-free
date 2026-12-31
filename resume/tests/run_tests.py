@@ -194,12 +194,54 @@ def i18n(browser):
         ctx.close()
 
 
+def word(browser):
+    """Word files: what is exported opens in python-docx with real headings, and comes back complete; a typical Word resume is sorted into sections."""
+    import base64, io
+    from docx import Document
+    print('\n== Word')
+    ctx, pg = new_page(browser, False, 'light')
+    for tid in TEMPLATES:
+        r = pg.evaluate("""async id => {
+          const R = window.resumeStudio, d = R.sampleData(id), { toDocx } = await import('./js/docx.js'), { fromDocx } = await import('./js/importers.js');
+          const bytes = await toDocx(d), flat = x => x.sections.map(s => [s.type, s.items.map(i => [i.title, i.org, i.start, i.end, i.text, i.bullets].flat().filter(Boolean).join('|').replace(/[*]{2}/g, ''))]).sort();
+          const back = await fromDocx(bytes);
+          return { b64: btoa(String.fromCharCode(...bytes)), a: JSON.stringify(flat(d)), b: JSON.stringify(flat(back)), name: back.profile.fullName, mail: back.profile.email };
+        }""", tid)
+        d = Document(io.BytesIO(base64.b64decode(r['b64'])))
+        paras = [q for q in d.element.body.iter('{http://schemas.openxmlformats.org/wordprocessingml/2006/main}pStyle')]
+        styles = [q.get('{http://schemas.openxmlformats.org/wordprocessingml/2006/main}val') for q in paras]
+        check(f'{tid}: Word file has a title, headings and lists', styles.count('Title') == 1 and styles.count('Heading1') + styles.count('SideHeading') >= 6 and styles.count('ListBullet') >= 6, styles)
+        check(f'{tid}: Word file read back is complete', r['a'] == r['b'] and r['name'] == 'Alex Morgan' and r['mail'], f"{r['a']}\n{r['b']}")
+    d = Document()
+    d.sections[0].header.paragraphs[0].text = 'jana.kralova@example.com\t+420 601 234 567'
+    d.add_heading('Jana Králová', 0); d.add_paragraph('Data analyst')
+    d.add_heading('Work experience', 1)
+    t = d.add_table(1, 2); t.cell(0, 0).text = 'Data Analyst'; t.cell(0, 1).text = '2019 – 2024'
+    d.add_paragraph('Orchid Bank, Prague')
+    d.add_paragraph('Built 30 reports used every day', style='List Bullet'); d.add_paragraph('Cut costs by 12 %', style='List Bullet')
+    d.add_heading('Skills', 1); d.add_paragraph('SQL, Python, Excel')
+    d.add_heading('Boats I have sailed', 1); d.add_paragraph('Copper Lantern')
+    buf = io.BytesIO(); d.save(buf)
+    r = pg.evaluate("""async a => { await window.resumeStudio.openBytes(new Uint8Array(a), 'cv.docx'); return window.resumeStudio.state.active.data; }""", list(buf.getvalue()))
+    sec = [(s['type'], [i['title'] for i in s['items']]) for s in r['sections']]
+    check('typical Word resume: name, contact and sections', r['profile']['fullName'] == 'Jana Králová' and r['profile']['email'] and r['profile']['phone'] and [s[0] for s in sec] == ['experience', 'skills', 'custom'] and sec[1][1] == ['SQL', 'Python', 'Excel'], (r['profile'], sec))
+    check('typical Word resume: bullets', 'Cut costs by 12 %' in sum([i.get('bullets', []) for i in r['sections'][0]['items']], []), r['sections'][0]['items'])
+    pg.evaluate("window.resumeStudio.openBytes(new Uint8Array([80, 75, 3, 4, 0, 0]), 'x.docx')"); pg.wait_for_timeout(400)
+    check('a broken Word file gives a clear message', 'not a Word document' in pg.inner_text('body'))
+    ctx.close()
+
+
+# RS_PART=desktop|mobile|languages|word runs one part, so the parts can run side by side
+PART = os.environ.get('RS_PART')
+
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=CHROME, args=['--no-sandbox']) if CHROME else p.chromium.launch()
     for mobile in (False, True):
+        if PART and PART != ('mobile' if mobile else 'desktop'): continue
         for scheme in ('light', 'dark'):
             scenario(browser, mobile, scheme)
-    i18n(browser)
+    if PART in (None, 'languages'): i18n(browser)
+    if PART in (None, 'word'): word(browser)
     browser.close()
 
 failed = [r for r in results if not r[1]]

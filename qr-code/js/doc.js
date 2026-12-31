@@ -4,12 +4,13 @@
 // Every edit goes through doc.change(label, fn), which records a snapshot for undo.
 
 import { DEFAULTS, prefs } from './store.js';
-import { t } from './i18n.js';
+import { t, LANG } from './i18n.js';
+import { EMPTY as EMPTY_PAYMENT, homeSystem } from './payment.js';
 
 let counter = 0;
 export const uid = (p = 'q') => `${p}${Date.now().toString(36)}${(counter++).toString(36)}${Math.random().toString(36).slice(2, 5)}`;
 
-export const PAYLOAD_TYPES = ['url', 'wifi', 'vcard', 'email', 'sms', 'phone', 'geo', 'event', 'text'];
+export const PAYLOAD_TYPES = ['url', 'wifi', 'vcard', 'pay', 'whatsapp', 'email', 'sms', 'phone', 'geo', 'event', 'text'];
 
 /** Empty fields for each payload type. */
 export const EMPTY_FIELDS = {
@@ -17,6 +18,8 @@ export const EMPTY_FIELDS = {
   wifi: { ssid: '', password: '', encryption: 'WPA', hidden: false },
   vcard: { firstName: '', lastName: '', org: '', title: '', phone: '', email: '', url: '', address: '' },
   email: { to: '', subject: '', body: '' },
+  pay: { ...EMPTY_PAYMENT, system: homeSystem(LANG) },
+  whatsapp: { phone: '', message: '' },
   sms: { phone: '', message: '' },
   phone: { phone: '' },
   geo: { lat: '', lng: '', label: '' },

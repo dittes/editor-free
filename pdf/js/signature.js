@@ -130,7 +130,7 @@ export async function signatureDialog() {
   let font = fonts[0];
   const typed = [];
   const fontList = el('div.sig-fonts', ...fonts.map(f => {
-    const b = el('button.sig-font', { type: 'button', style: { fontFamily: f, color } });
+    const b = el('button.sig-font', { type: 'button', title: f, style: { fontFamily: f, color } });
     typed.push(b);
     b.addEventListener('click', () => { font = f; fontList.querySelectorAll('.sig-font').forEach(x => x.classList.toggle('on', x === b)); });
     if (f === font) b.classList.add('on');

@@ -4,6 +4,7 @@
 // elements and decodeAudioData are the fallback when it cannot.
 
 import { mediabunny } from './lib.js';
+import { soundTimes, soundSpans, spread } from '../../shared/sound-spans.js';
 
 const VIDEO_EXT = /\.(mp4|m4v|mov|webm|mkv|avi|wmv|flv|mpg|mpeg|ts|mts|m2ts|3gp|ogv)$/i;
 const AUDIO_EXT = /\.(mp3|wav|m4a|aac|ogg|oga|opus|flac|weba)$/i;
@@ -87,6 +88,21 @@ function mediaElementMeta(file, kind) {
   });
 }
 
+/** One picture of a video at its full size, as a PNG file. */
+export async function pictureAt(src, time) {
+  const { mb, input } = await openInput(src.file);
+  try {
+    const track = await input.getPrimaryVideoTrack(), sink = new mb.CanvasSink(track, { poolSize: 1 });
+    const got = await sink.getCanvas(Math.max(await track.getFirstTimestamp(), time));
+    if (!got) throw new Error('No picture here.');
+    const c = document.createElement('canvas');
+    c.width = got.canvas.width; c.height = got.canvas.height;
+    c.getContext('2d').drawImage(got.canvas, 0, 0);
+    const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+    return new File([blob], `${src.name.replace(/\.[^.]+$/, '')}.png`, { type: 'image/png' });
+  } finally { input.dispose?.(); }
+}
+
 /** A strip of small frames for the timeline and the media bin. */
 export async function makeThumbs(src, { height = 72, maxCount = 40 } = {}) {
   if (src.kind === 'image') {
@@ -150,6 +166,17 @@ export async function stillBitmap(file, maxSide) {
 
 const audioCache = new WeakMap();
 
+/** The stretches of sound in a file made by a browser's recorder (Opus); [] for all others, which have no holes. */
+async function recordedSpans(file) {
+  let input = null;
+  try {
+    const { mb, input: i } = await openInput(file);
+    input = i;
+    const track = await i.getPrimaryAudioTrack();
+    return track?.codec === 'opus' ? soundSpans(await soundTimes(mb, track)) : [];
+  } catch { return []; } finally { input?.dispose?.(); }
+}
+
 /** The whole audio track of a source as an AudioBuffer (cached per file), or null. */
 export async function decodeAudio(src, sampleRate = 48000) {
   if (!src.hasAudio) return null;
@@ -160,7 +187,8 @@ export async function decodeAudio(src, sampleRate = 48000) {
     // Fast path: the browser decodes the whole file (MP4, WebM, MP3, WAV …)
     try {
       const ctx = new OfflineAudioContext(2, 1, sampleRate);
-      return await ctx.decodeAudioData(await src.file.arrayBuffer());
+      const whole = await ctx.decodeAudioData(await src.file.arrayBuffer());
+      return spread(whole, await recordedSpans(src.file));
     } catch { /* fall through */ }
     try {
       const { mb, input } = await openInput(src.file);

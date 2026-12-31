@@ -20,6 +20,7 @@ import { loadImage, extract } from './extract.js';
 import { SAMPLES, PICTURES } from './samples.js';
 import { parseColor, findColors, formatColor, FORMATS, RULES, hexToOklch, oklchToHex } from './color.js';
 import * as recent from './recent.js';
+import { unsaved } from '../../shared/unsaved.js';
 
 const APP = 'Color Studio';
 const VIEW_INFO = { wheel: ['wheel', 'Wheel'], image: ['image', 'Picture'], shades: ['shades', 'Shades'], contrast: ['contrast', 'Contrast'], gradient: ['gradient', 'Gradient'], preview: ['eye', 'Preview'] };
@@ -95,6 +96,17 @@ function renderTabs() {
   document.body.classList.toggle('multi-tab', state.docs.length > 1);
 }
 
+// A copy of unsaved work stays in this browser until it is saved or closed
+const keeper = unsaved('colorstudio', { write: doc => (doc.undoStack.length || doc.image || doc.rescued ? nativeBytes(doc) : null), thumb: doc => svgUrl(formats.thumbSVG(doc.hexes)) });
+const svgUrl = s => `data:image/svg+xml,${encodeURIComponent(s)}`;
+async function openUnsaved(r) {
+  const doc = await openFile(new File([r.bytes], `${r.name}.palette`), { rescued: true });
+  if (!doc) return;
+  doc.name = r.name; doc.rescued = true; doc.dirty = true; doc.savedSnap = null;
+  keeper.replaces(doc, r.id);
+  doc.touch();
+}
+
 let chromeQueued = false;
 function addDoc(doc) {
   state.docs.push(doc);
@@ -105,6 +117,7 @@ function addDoc(doc) {
   });
   doc.addEventListener('select', () => { renderStatus(); });
   doc.addEventListener('saved', () => renderChrome());
+  keeper.watch(doc);
   activate(doc);
   return doc;
 }
@@ -122,6 +135,7 @@ async function closeDoc(doc, { force = false } = {}) {
   }
   const i = state.docs.indexOf(doc);
   state.docs.splice(i, 1);
+  keeper.close(doc);
   if (state.active === doc) activate(state.docs[Math.min(i, state.docs.length - 1)] || null);
   else renderChrome();
   return true;
@@ -180,11 +194,11 @@ async function openPicture(blob, name, { newTab = false } = {}) {
   } finally { p.done(); }
 }
 
-async function openFile(file, { handle = null, recentId = null } = {}) {
+async function openFile(file, { handle = null, recentId = null, rescued = false } = {}) {
   if (isPicture(file)) return openPicture(file, file.name, { newTab: state.view !== 'image' || !state.active });
   try {
     const bytes = new Uint8Array(await file.arrayBuffer());
-    const { native, colors } = formats.readPalette(bytes, file.name);
+    const { native, colors, name: title } = /\.swatches$/i.test(file.name) ? await formats.readSwatches(bytes) : formats.readPalette(bytes, file.name);
     if (native) {
       const own = /\.palette$/i.test(file.name);
       const doc = new PaletteDoc(file.name, native);
@@ -196,12 +210,13 @@ async function openFile(file, { handle = null, recentId = null } = {}) {
       state.view = doc.image ? 'image' : 'wheel';
       addDoc(doc);
       doc.fileHandle = own ? handle : null;
+      if (rescued) return doc;
       doc.recentId = recentId || uid('r');
       recent.remember({ id: doc.recentId, name: file.name, size: bytes.length, handle, bytes: handle ? null : bytes }).then(id => { doc.recentId = id; scheduleRecentThumb(doc, 300); });
       return doc;
     }
     if (colors.length) {
-      const doc = newPalette({ name: formats.stem(file.name), data: { colors }, view: 'wheel' });
+      const doc = newPalette({ name: title || formats.stem(file.name), data: { colors }, view: 'wheel' });
       const n = Math.min(colors.length, MAX_COLORS);
       toast(colors.length > MAX_COLORS ? t('{m} colours found, the first {n} were taken.', { m: colors.length, n }) : t('{n} colours read from "{name}".', { n, name: file.name }), { kind: 'success' });
       return doc;
@@ -219,7 +234,7 @@ async function openFiles(files, handles = []) {
   for (let i = 0; i < files.length; i++) await openFile(files[i], { handle: handles[i] || null });
 }
 
-const OPEN_EXT = ['.palette', '.ase', '.aco', '.gpl', '.css', '.scss', '.json', '.txt', '.csv', '.svg', '.html', '.png', '.jpg', '.jpeg', '.webp', '.avif', '.gif', '.bmp'];
+const OPEN_EXT = ['.palette', '.ase', '.aco', '.swatches', '.gpl', '.css', '.scss', '.json', '.txt', '.csv', '.svg', '.html', '.png', '.jpg', '.jpeg', '.webp', '.avif', '.gif', '.bmp'];
 async function openDialog() {
   if (window.showOpenFilePicker) {
     try {
@@ -718,6 +733,7 @@ const TASKS = {
 function pictureTask() { newPalette({ name: t('Picture'), view: 'image' }); }
 
 async function renderStart() {
+  const lost = await keeper.list();
   recentCache = await recent.list();
   const start = $('#start');
   if (state.active) return;
@@ -741,6 +757,7 @@ async function renderStart() {
         el('button.btn.primary.lg', { onclick: () => newPalette() }, t('New palette')),
         el('button.btn.lg', { onclick: openDialog }, t('Open…'))),
       el('div.sd-keys', `${keyLabel('Mod+Alt+N')} · ${keyLabel('Mod+O')}`)),
+    keeper.section(lost, { t, title: 'Unsaved palettes from your last visit', open: openUnsaved, refresh: renderStart, icon: icon('palette', 32), close: icon('close', 12) }),
     el('div.start-grid',
       card('wheel', 'wheel', 'Colour wheel', 'Complementary, analogous, triadic and more harmonies'),
       card('one', 'wand', 'Palettes from one colour', 'Enter a hex code and choose from 14 matching palettes'),
@@ -889,7 +906,7 @@ registerEntry({
 });
 
 // Expose for debugging and tests
-window.colorStudio = { state, app, viewer, sidebar, inspector, actions, tools, formats, newPalette, openFile, openPicture, save, saveAs, undo, redo, setView, SAMPLES };
+window.colorStudio = { keeper, state, app, viewer, sidebar, inspector, actions, tools, formats, newPalette, openFile, openPicture, save, saveAs, undo, redo, setView, SAMPLES };
 
 // The window itself never scrolls
 document.addEventListener('scroll', () => {

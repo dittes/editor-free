@@ -2,6 +2,7 @@
 // Reading recorded files: making them seekable, metadata, thumbnails, waveforms and sound.
 
 import { mediabunny } from './lib.js';
+import { soundTimes, decodeFrom, SLACK } from '../../shared/sound-spans.js';
 
 /**
  * Collects a muxer's output as a Blob without holding one big buffer in memory. Muxers go back
@@ -89,6 +90,7 @@ export async function lastPicture(track) {
 }
 
 export const RATE = 48000;
+const timesOf = new WeakMap();   // file → when its pieces of sound start
 
 /** Reads a track's sound as a gapless 48 kHz stereo stream, in order and without loading it all. */
 export class PcmReader {
@@ -99,13 +101,17 @@ export class PcmReader {
     const track = await input.getPrimaryAudioTrack();
     if (!track || !(await track.canDecode())) { input.dispose?.(); return null; }
     r.sink = new mb.AudioBufferSink(track);
+    if (track.codec === 'opus' && window.AudioDecoder) {
+      if (!timesOf.has(blob)) timesOf.set(blob, await soundTimes(mb, track));
+      r.decode = from => decodeFrom(mb, track, timesOf.get(blob), from);
+    } else r.decode = from => r.sink.buffers(from);
     return r;
   }
   start(seconds) {
     this.pos = Math.round(seconds * RATE);  // next output sample
     this.cursor = null;                     // where the next decoded buffer continues
     this.queue = [];                        // { at, ch: [L, R] }
-    this.iter = this.sink.buffers(Math.max(0, seconds - 0.1))[Symbol.asyncIterator]();
+    this.iter = this.decode(Math.max(0, seconds - 0.1))[Symbol.asyncIterator]();
     this.ended = false;
   }
   async fill(until) {
@@ -120,7 +126,8 @@ export class PcmReader {
       }
       let at = Math.round(timestamp * RATE);
       // Container timestamps are rounded to milliseconds; following them exactly would click
-      if (this.cursor !== null && Math.abs(at - this.cursor) < RATE * 0.03) at = this.cursor;
+      if (this.cursor !== null && Math.abs(at - this.cursor) <= RATE * SLACK) at = this.cursor;
+      if (this.cursor !== null) at = Math.max(at, this.cursor);
       this.queue.push({ at, ch });
       this.cursor = at + ch[0].length;
     }

@@ -73,7 +73,8 @@ export class Dock {
       sl('Pitch', -12, 12, 1, c.pitch, v => { C().pitch = v; }, v => (v > 0 ? `+${v}` : `${v}`)), sl('Correct the pitch', 0, 100, 5, c.tune, v => { C().tune = v; }, v => (v ? `${v} %` : t('Off'))), sl('Loudness', -24, 18, .5, c.gain, v => { C().gain = v; }, v => `${v > 0 ? '+' : ''}${v} dB`, { fast: true }),
       sl('Fade in', 0, Math.min(10, c.len * s.spb), .05, c.fadeIn, v => { C().fadeIn = Math.min(v, C().len * s.spb - C().fadeOut); }, v => `${v.toFixed(1)} s`, { fast: true }), sl('Fade out', 0, Math.min(10, c.len * s.spb), .05, c.fadeOut, v => { C().fadeOut = Math.min(v, C().len * s.spb - C().fadeIn); }, v => `${v.toFixed(1)} s`, { fast: true }),
       el('div.audio-row', checkboxEl('Follow the song’s tempo', c.warp && !!c.srcBpm, v => this.actions.setWarp(c.id, v)), el('label.mini', bpm, el('span', 'BPM'))),
-      el('div.audio-row', checkboxEl('Repeat', c.loop, v => s.change('Change clip', () => { const x = C(); x.loop = v; if (!v) { x.off = x.off % x.size; x.len = Math.min(x.len, x.size - x.off); } })), checkboxEl('Backwards', c.reverse, v => s.change('Change clip', () => { C().reverse = v; }))));
+      el('div.audio-row', checkboxEl('Repeat', c.loop, v => s.change('Change clip', () => { const x = C(); x.loop = v; if (!v) { x.off = x.off % x.size; x.len = Math.min(x.len, x.size - x.off); } })), checkboxEl('Backwards', c.reverse, v => s.change('Change clip', () => { C().reverse = v; }))),
+      el('div.audio-row', el('button.btn.sm', { type: 'button', dataset: { act: 'denoise' }, onclick: () => this.actions.removeNoise(c.id) }, el('span', { html: icon('wand', 14) }), t('Remove noise…'))));
   }
 
   // ─── Mixer ─────────────────────────────────────────────────────────────────

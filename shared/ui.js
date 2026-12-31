@@ -5,6 +5,7 @@
 // Icons differ per app, so they come from the app's own js/icons.js.
 const { icon } = await import(new URL('js/icons.js', document.baseURI).href);
 import { t } from './i18n.js';
+import './names.js';
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];

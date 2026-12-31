@@ -1,6 +1,8 @@
 // library.js
 // Own templates and unsaved memes, kept as .meme files in this browser's database only.
 
+import { onLeave, stored, notKept, isFull, RETRY } from '../../shared/safety.js';
+
 const open = () => new Promise((res, rej) => {
   const r = indexedDB.open('memestudio-library', 1);
   r.onupgradeneeded = () => { r.result.createObjectStore('templates', { keyPath: 'id' }); r.result.createObjectStore('unsaved', { keyPath: 'id' }); };
@@ -25,18 +27,34 @@ export const templates = {
 
 // ─── Unsaved memes: a copy a few seconds after each change ────────────────────
 
-const timers = new Map();
+const timers = new Map(), waiting = new Map();   // waiting: id → { doc, pack, since } with changes that are not stored yet
+const LONGEST = 10000;
+let full = 0;                                    // when the storage was found full
 export function keep(doc, pack, delay = 3000) {
   clearTimeout(timers.get(doc.id));
-  timers.set(doc.id, setTimeout(async () => {
-    if (!doc.dirty) return;
-    try {
-      const { bytes, thumb } = await pack(doc);
-      if (doc.dirty && !doc.closed) await tx('unsaved', 'readwrite', s => s.put({ id: doc.id, name: doc.name, date: Date.now(), bytes, thumb }));
-    } catch (err) { console.info('unsaved copy', err.message); }
-  }, delay));
+  // Editing without a pause must not put the copy off forever
+  if (!waiting.has(doc.id)) waiting.set(doc.id, { doc, pack, since: Date.now() });
+  timers.set(doc.id, setTimeout(() => store(doc, pack), Math.max(200, Math.min(delay, waiting.get(doc.id).since + LONGEST - Date.now()), full + RETRY - Date.now())));
 }
-export async function drop(id) { clearTimeout(timers.get(id)); try { await tx('unsaved', 'readwrite', s => s.delete(id)); } catch { /* nothing stored */ } }
+async function store(doc, pack) {
+  clearTimeout(timers.get(doc.id)); waiting.delete(doc.id);
+  if (!(doc.dirty || doc.typing) || doc.closed) return;
+  try {
+    const { bytes, thumb } = await pack(doc);
+    if (!(doc.dirty || doc.typing) || doc.closed) return;
+    await tx('unsaved', 'readwrite', s => s.put({ id: doc.id, name: doc.name, date: Date.now(), bytes, thumb }));
+    full = 0;
+    stored();
+  } catch (err) {
+    console.info('unsaved copy', err);
+    if (!isFull(err)) return;
+    full = Date.now();
+    notKept(doc.name);
+    keep(doc, pack);
+  }
+}
+onLeave(() => { for (const { doc, pack } of [...waiting.values()]) store(doc, pack); });
+export async function drop(id) { clearTimeout(timers.get(id)); waiting.delete(id); try { await tx('unsaved', 'readwrite', s => s.delete(id)); } catch { /* nothing stored */ } }
 
 /** Mark a meme as open in this window, so other windows don't offer to restore it. */
 export function hold(id) {

@@ -15,6 +15,8 @@ IMG = "image/*,.heic,.heif,.avif,.webp"
 VIDEO = "video/*,.mp4,.mov,.webm,.mkv,.m4v"
 GIF = "image/gif,image/webp,image/png,.apng"
 ZIP = ".zip,.tar,.tgz,.gz,.epub,.docx,.xlsx,.pptx,.jar,.cbz,application/zip"
+RAR = ".rar,.cbr,.r00,.r01,.r02,.r03,.r04,.r05,application/vnd.rar,application/x-rar-compressed"
+SEVEN = ".7z,.cb7,.001,.002,.003,.004,.005,.006,.007,.008,.009,application/x-7z-compressed"
 AUDIO = "audio/*,.mp3,.wav,.flac,.ogg,.m4a,.opus"
 
 # Order = order in the lists. task = name in the editor's registerEntry() call.
@@ -28,17 +30,19 @@ ENTRIES = [
     {"id": "jpg-to-pdf", "app": "pdf", "task": "jpg-to-pdf", "accept": "image/*", "multiple": True, "related": ["pdf-to-jpg", "heic-to-jpg", "merge-pdf", "compress-pdf"]},
     {"id": "pdf-to-jpg", "app": "pdf", "task": "pdf-to-jpg", "accept": "application/pdf,.pdf", "related": ["jpg-to-pdf", "pdf-to-word", "compress-image", "split-pdf"]},
     {"id": "pdf-to-word", "app": "pdf", "task": "pdf-to-word", "accept": "application/pdf,.pdf", "related": ["word-to-pdf", "pdf-to-jpg", "sign-pdf", "compare-text"]},
-    {"id": "word-to-pdf", "app": "document", "task": "word-to-pdf", "accept": ".docx,.dotx,.docm", "related": ["pdf-to-word", "sign-pdf", "merge-pdf", "templates"]},
+    {"id": "word-to-pdf", "app": "document", "task": "word-to-pdf", "accept": ".docx,.dotx,.docm,.odt,.ott", "related": ["pdf-to-word", "sign-pdf", "merge-pdf", "templates"]},
     {"id": "csv", "app": "spreadsheet", "task": "open", "accept": ".csv,.tsv,.tab,.txt", "multiple": True, "related": ["templates", "json-formatter", "compare-text", "sql"]},
     {"id": "compress-image", "app": "photo", "task": "compress", "accept": IMG, "multiple": True, "related": ["resize-image", "heic-to-jpg", "jpg", "compress-pdf"]},
-    {"id": "resize-image", "app": "photo", "task": "resize", "accept": IMG, "multiple": True, "related": ["compress-image", "jpg", "heic-to-jpg", "jpg-to-pdf"]},
+    {"id": "resize-image", "app": "photo", "task": "resize", "accept": IMG, "multiple": True, "related": ["compress-image", "remove-background", "jpg", "heic-to-jpg"]},
     {"id": "heic-to-jpg", "app": "photo", "task": "convert", "accept": ".heic,.heif,image/heic,image/heif", "multiple": True, "related": ["compress-image", "resize-image", "jpg-to-pdf", "jpg"]},
-    {"id": "jpg", "app": "photo", "task": "open", "accept": IMG, "related": ["compress-image", "resize-image", "meme-maker", "palette-from-image"]},
+    {"id": "jpg", "app": "photo", "task": "open", "accept": IMG, "related": ["remove-background", "compress-image", "resize-image", "meme-maker"]},
+    {"id": "remove-background", "app": "photo", "task": "cutout", "accept": IMG, "related": ["resize-image", "compress-image", "jpg", "heic-to-jpg"]},
     {"id": "compress-video", "app": "video", "task": "compress", "accept": VIDEO, "related": ["trim-video", "mp4-to-gif", "mp4-to-mp3", "compress-image"]},
     {"id": "trim-video", "app": "video", "task": "trim", "accept": VIDEO, "related": ["compress-video", "mp4-to-gif", "mp4-to-mp3", "mp3"]},
     {"id": "mp4-to-gif", "app": "video", "task": "gif", "accept": VIDEO, "related": ["gif-editor", "compress-gif", "trim-video", "images-to-gif"]},
     {"id": "mp4-to-mp3", "app": "audio", "task": "from-video", "accept": VIDEO, "related": ["mp3", "trim-video", "compress-video", "mp4-to-gif"]},
-    {"id": "mp3", "app": "audio", "task": "open", "accept": AUDIO, "multiple": True, "related": ["mp4-to-mp3", "trim-video", "compress-video", "mp4-to-gif"]},
+    {"id": "mp3", "app": "audio", "task": "open", "accept": AUDIO, "multiple": True, "related": ["mp4-to-mp3", "song-generator", "trim-video", "compress-video"]},
+    {"id": "song-generator", "app": "music", "start": "/music/?new=make", "related": ["mp3", "mp4-to-mp3", "trim-video", "record-webcam"]},
     {"id": "json-formatter", "app": "text", "task": "json", "accept": ".json,.jsonc,.geojson,.yaml,.yml,.txt,application/json", "blank": "/text/?task=json", "related": ["xml", "compare-text", "csv", "sql"]},
     {"id": "xml", "app": "text", "task": "xml", "accept": ".xml,.svg,.xsd,.xsl,.xslt,.plist,.rss,text/xml,application/xml", "blank": "/text/?task=xml", "related": ["json-formatter", "html", "compare-text", "sql"]},
     {"id": "sql", "app": "text", "task": "sql", "accept": ".sql,.psql,.mysql,.txt", "blank": "/text/?task=sql", "related": ["csv", "json-formatter", "compare-text", "xml"]},
@@ -51,7 +55,9 @@ ENTRIES = [
     {"id": "compress-gif", "app": "animation", "task": "compress", "accept": GIF, "related": ["gif-editor", "compress-image", "compress-video", "mp4-to-gif"]},
     {"id": "record-screen", "app": "screen-recorder", "start": "/screen-recorder/#mode=both", "related": ["record-webcam", "trim-video", "compress-video", "mp4-to-gif"]},
     {"id": "record-webcam", "app": "screen-recorder", "start": "/screen-recorder/#mode=camera", "related": ["record-screen", "trim-video", "compress-video", "mp4-to-mp3"]},
-    {"id": "open-zip", "app": "archive", "task": "open", "accept": ZIP, "multiple": True, "related": ["create-zip", "zip-password", "compress-pdf", "compress-image"]},
+    {"id": "open-zip", "app": "archive", "task": "open", "accept": ZIP, "multiple": True, "related": ["open-rar", "open-7z", "create-zip", "zip-password"]},
+    {"id": "open-rar", "app": "archive", "task": "open", "accept": RAR, "multiple": True, "related": ["open-7z", "open-zip", "create-zip", "zip-password"]},
+    {"id": "open-7z", "app": "archive", "task": "open", "accept": SEVEN, "multiple": True, "related": ["open-rar", "open-zip", "create-zip", "zip-password"]},
     {"id": "create-zip", "app": "archive", "task": "zip", "accept": "", "multiple": True, "related": ["open-zip", "zip-password", "compress-pdf", "compress-image"]},
     {"id": "zip-password", "app": "archive", "task": "password", "accept": "", "multiple": True, "related": ["create-zip", "open-zip", "sign-pdf", "merge-pdf"]},
     {"id": "create-invoice", "app": "invoice", "start": "/invoice/?task=new", "related": ["open-xrechnung", "sign-pdf", "merge-pdf", "templates"]},

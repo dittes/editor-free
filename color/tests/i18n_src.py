@@ -314,6 +314,10 @@ Plain list|Einfache Liste|Liste simple|Lista simple|Prostý seznam|Zwykła lista
 GIMP, Inkscape and Krita (.gpl)|GIMP, Inkscape und Krita (.gpl)|GIMP, Inkscape et Krita (.gpl)|GIMP, Inkscape y Krita (.gpl)|GIMP, Inkscape a Krita (.gpl)|GIMP, Inkscape i Krita (.gpl)
 Adobe Swatch Exchange (.ase)|Adobe Swatch Exchange (.ase)|Adobe Swatch Exchange (.ase)|Adobe Swatch Exchange (.ase)|Adobe Swatch Exchange (.ase)|Adobe Swatch Exchange (.ase)
 Adobe swatches (.ase)|Adobe-Farbfelder (.ase)|Nuancier Adobe (.ase)|Muestras de Adobe (.ase)|Vzorník Adobe (.ase)|Próbki Adobe (.ase)
+Procreate palette (.swatches)|Procreate-Palette (.swatches)|Palette Procreate (.swatches)|Paleta de Procreate (.swatches)|Paleta Procreate (.swatches)|Paleta Procreate (.swatches)
+For Procreate on the iPad. It holds up to 30 colours.|Für Procreate auf dem iPad. Sie fasst bis zu 30 Farben.|Pour Procreate sur iPad. Elle contient jusqu'à 30 couleurs.|Para Procreate en el iPad. Admite hasta 30 colores.|Pro Procreate na iPadu. Pojme až 30 barev.|Dla Procreate na iPadzie. Mieści do 30 kolorów.
+Unsaved palettes from your last visit|Nicht gespeicherte Paletten vom letzten Besuch|Palettes non enregistrées de votre dernière visite|Paletas sin guardar de tu última visita|Neuložené palety z poslední návštěvy|Niezapisane palety z ostatniej wizyty
+Discard all|Alle verwerfen|Tout supprimer|Descartar todo|Zahodit vše|Odrzuć wszystko
 Photoshop swatches (.aco)|Photoshop-Farbfelder (.aco)|Nuancier Photoshop (.aco)|Muestras de Photoshop (.aco)|Vzorník Photoshopu (.aco)|Próbki Photoshopa (.aco)
 Picture (PNG)|Bild (PNG)|Image (PNG)|Imagen (PNG)|Obrázek (PNG)|Obraz (PNG)
 Picture of the palette (PNG)|Bild der Palette (PNG)|Image de la palette (PNG)|Imagen de la paleta (PNG)|Obrázek palety (PNG)|Obraz palety (PNG)

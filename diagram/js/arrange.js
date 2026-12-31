@@ -2,13 +2,18 @@
 // Automatic layout for flowcharts: shapes in layers along the direction of the connectors,
 // few crossings, straight main lines. Used by Arrange, by Mermaid import and by the templates.
 
+import { layoutText } from './text.js';
+
 const gap = { layer: 64, node: 44 };
 
 /** Moves `nodes` (objects with id, x, y, w, h) in place. dir: 'down', 'right', 'up' or 'left'. */
-export function layered(nodes, edges, dir = 'down') {
+export function layered(nodes, edges, dir = 'down', { layer = gap.layer } = {}) {
   if (!nodes.length) return;
   const horiz = dir === 'right' || dir === 'left';
-  const size = n => (horiz ? { b: n.h, d: n.w } : { b: n.w, d: n.h }); // breadth, depth
+  // Room for the texts on the connectors: beside each other above a shape, or between the columns
+  const label = new Map();
+  for (const e of edges) if (e.text && e.b.id) label.set(e.b.id, Math.max(label.get(e.b.id) || 0, layoutText(e.text, { size: e.size || 13 }, 180).w));
+  const size = n => (horiz ? { b: n.h, d: n.w } : { b: Math.max(n.w, (label.get(n.id) || 0) - gap.node + 28), d: n.h }); // breadth, depth
   const ox = Math.min(...nodes.map(n => n.x)), oy = Math.min(...nodes.map(n => n.y));
   const byId = new Map(nodes.map(n => [n.id, n]));
   const links = [];
@@ -86,15 +91,22 @@ export function layered(nodes, edges, dir = 'down') {
   // 6. Depth positions and write back
   let d = 0;
   const pos = new Map();
-  for (const L of layers) { const m = Math.max(0, ...L.map(it => it.d)); for (const it of L) if (!it.dummy) pos.set(it.id, [it.p, d + m / 2]); d += m + gap.layer; }
+  for (const [i, L] of layers.entries()) { const m = Math.max(0, ...L.map(it => it.d)); if (horiz && i) d += Math.max(0, Math.max(0, ...L.map(it => label.get(it.id) || 0)) + 50 - layer); for (const it of L) if (!it.dummy) pos.set(it.id, [it.p, d + m / 2]); d += m + layer; }
   const all = [...item.values()].filter(it => !it.dummy);
   const min = all.length ? Math.min(...all.map(it => it.p - it.b / 2)) : 0;
-  const total = Math.max(0, d - gap.layer);
+  const total = Math.max(0, d - layer);
   for (const n of linked) {
     let [p, q] = pos.get(n.id);
     p -= min;
     if (dir === 'up' || dir === 'left') q = total - q;
     n.x = Math.round(ox + (horiz ? q : p) - n.w / 2); n.y = Math.round(oy + (horiz ? p : q) - n.h / 2);
+  }
+  // Two ways out of the same shape share the first half of their path: put the texts above the shapes they lead to
+  if (!horiz) for (const e of edges) {
+    const a = byId.get(e.a.id), b = byId.get(e.b.id);
+    if (!a || !b || a === b || !e.text || a.shape === 'decision' || a.shape === 'diamond' || succs.get(a.id).length < 2) continue;
+    const dx = Math.abs(a.x + a.w / 2 - b.x - b.w / 2), dy = Math.max(b.y - a.y - a.h, a.y - b.y - b.h);
+    if (dx > 20 && dy > 0) e.lt = Math.round((dx + dy / 2) / (dx + dy) * 1000) / 1000;
   }
   // Shapes without connectors go in a row below
   let lx = ox, ly = linked.length ? Math.max(...linked.map(n => n.y + n.h)) + 60 : oy, rowH = 0;

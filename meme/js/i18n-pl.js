@@ -521,4 +521,5 @@ export default {
   "{n} memes": "Memy: {n}",
   "{n} objects selected": "Zaznaczone obiekty: {n}",
   "{n} pictures, {s} seconds, repeats forever.": "Klatek: {n}, {s} s, zapętlone.",
+  "Curve": "Zakrzywienie",
 };

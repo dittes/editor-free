@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Archives for run.mjs, made with other tools:  python3 -I tests/fixtures.py <workDir>/in
-Needs pyzipper, Info-ZIP's zip, and Pillow. 7z is used when present."""
+Needs pyzipper, Info-ZIP's zip, and Pillow."""
 import gzip, io, os, random, shutil, struct, subprocess, sys, tarfile, zipfile
 from pathlib import Path
 import pyzipper
@@ -69,6 +69,14 @@ with tarfile.open(out / "gnu.tar", "w", format=tarfile.GNU_FORMAT) as t:
 
 # An unusual compression: kept, but not readable
 with zipfile.ZipFile(out / "lzma.zip", "w") as z: z.writestr("l.txt", text, zipfile.ZIP_LZMA); z.writestr("b.txt", text, zipfile.ZIP_BZIP2); z.writestr("ok.txt", "fine")
+
+# Formats that 7-Zip reads for the app; RAR and 7z are ready-made in tests/files
+import bz2, lzma
+(out / "sample.tar.xz").write_bytes(lzma.compress(gzip.decompress((out / "t.tar.gz").read_bytes()))); (out / "log.txt.bz2").write_bytes(bz2.compress(text))
+def cpio(name, data):
+    head = "070701" + "".join(f"{v:08X}" for v in (1, 0o100644 if data else 0, 0, 0, 1, 1700000000 if data else 0, len(data), 0, 0, 0, 0, len(name) + 1, 0))
+    b = head.encode() + name.encode() + b"\0"; b += bytes(-len(b) % 4) + data; return b + bytes(-len(b) % 4)
+(out / "old.cpio").write_bytes(cpio("hello.txt", b"hi cpio") + cpio("TRAILER!!!", b""))
 
 # An EPUB skeleton: "mimetype" must stay first, stored and without extra fields
 with zipfile.ZipFile(out / "book.epub", "w", zipfile.ZIP_DEFLATED) as z: z.writestr("mimetype", "application/epub+zip", zipfile.ZIP_STORED); z.writestr("META-INF/container.xml", "<container/>")

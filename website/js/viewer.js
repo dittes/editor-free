@@ -353,7 +353,7 @@ export class Viewer {
       const text = e.clipboardData.getData('text/plain');
       fd.execCommand('insertText', false, text);
     });
-    fd.addEventListener('input', () => { if (state.editing) this.positionTextBar(); });
+    fd.addEventListener('input', () => { if (state.editing) { this.positionTextBar(); this.onTyping?.(); } });
     fd.addEventListener('selectionchange', () => { if (state.editing) this.updateTextBar(); });
     win.addEventListener('scroll', () => this.updateOverlay(), { passive: true });
     new win.ResizeObserver(() => this.updateOverlay()).observe(fd.body);

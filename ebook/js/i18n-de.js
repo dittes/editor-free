@@ -32,6 +32,8 @@ export default {
   "Right": "Rechts",
   "Justify": "Blocksatz",
   "Markdown": "Markdown",
+  "Word document (DOCX)": "Word-Dokument (DOCX)",
+  "To print, to share or for editors and proofreaders": "Zum Drucken, Weitergeben oder fürs Lektorat",
   "Table…": "Tabelle…",
   "File": "Datei",
   "Open…": "Öffnen…",

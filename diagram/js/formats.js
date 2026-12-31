@@ -3,11 +3,13 @@
 // Mermaid, indented outlines (mind maps) and CSV (org charts).
 
 import { uid, emptyData } from './doc.js';
-import { SHAPES } from './shapes.js';
+import { SHAPES, LIFE } from './shapes.js';
+import { lifeAt } from './route.js';
 import { context, resolve, normalize } from './tree.js';
 import { buildScene, sceneSVG } from './scene.js';
 import { layered } from './arrange.js';
 import { fflate } from './lib.js';
+import { clean, sequenceToData, dataToSequence, classToData, erToData, stateToFlow } from './mermaid-more.js';
 import { t } from './i18n.js';
 
 // ─── Native ───────────────────────────────────────────────────────────────────
@@ -46,7 +48,7 @@ export function sanitize(d) {
   // parents must exist and must not form a loop
   const byId = new Map(out.nodes.map(n => [n.id, n]));
   for (const n of out.nodes) { const seen = new Set([n.id]); let p = n; while (p?.parent) { p = byId.get(p.parent); if (!p || seen.has(p.id)) { delete n.parent; break; } seen.add(p.id); } }
-  const end = e => (e?.id ? (ids.has(e.id) ? { id: e.id, ...(/^[nesw]$/.test(e.p) ? { p: e.p } : {}) } : null) : e ? { x: num(e.x, 0), y: num(e.y, 0) } : null);
+  const end = e => (e?.id ? (ids.has(e.id) ? { id: e.id, ...(/^[nesw]$/.test(e.p) ? { p: e.p } : {}), ...(Number.isFinite(e.at) ? { at: num(e.at, 0) } : {}) } : null) : e ? { x: num(e.x, 0), y: num(e.y, 0) } : null);
   for (const e of d.edges || []) {
     const a = end(e?.a), b = end(e?.b);
     if (!a || !b) continue;
@@ -179,13 +181,16 @@ export function csvToData(src) {
 // ─── Mermaid ──────────────────────────────────────────────────────────────────
 
 const M_SHAPES = [['(((', ')))', 'ellipse'], ['((', '))', 'ellipse'], ['([', '])', 'terminator'], ['[[', ']]', 'subprocess'], ['[(', ')]', 'database'], ['{{', '}}', 'hexagon'], ['[/', '/]', 'data'], ['[\\', '\\]', 'data'], ['[/', '\\]', 'manual'], ['[\\', '/]', 'manual'], ['(', ')', 'round'], ['[', ']', 'process'], ['{', '}', 'decision'], ['>', ']', 'offpage']];
-const clean = s => s.trim().replace(/^"([\s\S]*)"$/, '$1').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '').replace(/#quot;/g, '"').replace(/#35;/g, '#').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/^`|`$/g, '');
 
-/** Mermaid flowcharts and mind maps. Returns null when the text is neither. */
+/** Mermaid flowcharts, mind maps, sequence, class, state and ER diagrams. Returns null for anything else. */
 export function mermaidToData(src) {
   src = src.replace(/^\s*```(mermaid)?\s*$/gm, '').replace(/^---[\s\S]*?\n---\s*\n/, '').replace(/%%\{[\s\S]*?\}%%/g, '').replace(/^\s*%%.*$/gm, '');
-  const lines = src.split('\n').filter(l => l.trim());
-  const head = lines.shift()?.trim() || '';
+  let lines = src.split('\n').filter(l => l.trim());
+  let head = lines.shift()?.trim() || '';
+  if (/^sequenceDiagram\b/.test(head)) return sequenceToData(lines);
+  if (/^classDiagram\b/.test(head)) return classToData(lines);
+  if (/^erDiagram\b/.test(head)) return erToData(lines);
+  if (/^stateDiagram\b/.test(head)) { lines = stateToFlow(lines); head = lines.shift(); }
   if (/^mindmap\b/.test(head)) {
     const body = lines.filter(l => !/^\s*(:::|::icon)/.test(l)).map(l => {
       const [, sp, rest] = l.match(/^(\s*)(.*)$/);
@@ -229,7 +234,7 @@ export function mermaidToData(src) {
     let s = line.trim();
     if (!s || /^(classDef|class|style|linkStyle|click|direction|accTitle|accDescr)\b/.test(s)) continue;
     const sub = s.match(/^subgraph\s*(.*)$/);
-    if (sub) { const m = sub[1].match(/^([\w-]+)?\s*\[(.*)\]$/); const g = { title: clean(m ? m[2] : sub[1]), members: [], key: m?.[1] || sub[1].trim(), up: stack.at(-1) }; groups.push(g); stack.push(g); continue; }
+    if (sub) { const m = sub[1].match(/^([\w-]+)?\s*\[(.*)\]$/) || sub[1].match(/^([\w-]+)$/)?.concat(sub[1]); const g = { title: clean(m ? m[2] : sub[1]), members: [], key: m?.[1] || sub[1].trim(), up: stack.at(-1) }; groups.push(g); stack.push(g); continue; }
     if (s === 'end') { stack.pop(); continue; }
     let left = readGroup(s);
     if (!left) continue;
@@ -247,7 +252,15 @@ export function mermaidToData(src) {
   data.nodes = [...nodes.values()].filter(n => !groups.some(g => g.key === n.key));
   if (!data.nodes.length) return null;
   const known = new Set(data.nodes.map(n => n.id));
+  // Connectors to a whole group: laid out as if they went to its first or last shape, attached to the box below
+  const toGroup = [];
+  for (const g of groups) {
+    const n = nodes.get(g.key), inner = g.members.filter(m => known.has(m.id));
+    if (!n || !inner.length) continue;
+    for (const e of data.edges) for (const [k, m] of [['a', inner.at(-1)], ['b', inner[0]]]) if (e[k].id === n.id) { e[k] = { id: m.id }; toGroup.push([e, k, g]); }
+  }
   data.edges = data.edges.filter(e => known.has(e.a.id) && known.has(e.b.id));
+  for (const n of data.nodes) if (n.text[0] === '\u0001') { const bar = /fork|join/.test(n.text), end = /end/.test(n.text); Object.assign(n, { shape: bar ? 'rect' : 'connector', c: 7, look: 'solid', w: bar ? 90 : 20, h: bar ? 8 : 20, text: '' }, end ? { look: 'outline', sw: 6 } : {}); }
   for (const n of data.nodes) { delete n.key; if (n.shape === 'decision') n.c = 2; else if (n.shape === 'terminator') n.look = 'solid'; }
   normalize(data);
   layered(data.nodes, data.edges, { LR: 'right', RL: 'left', BT: 'up' }[hm[1]] || 'down');
@@ -257,14 +270,16 @@ export function mermaidToData(src) {
     const x = Math.min(...m.map(n => n.x)) - 20, y = Math.min(...m.map(n => n.y)) - 52;
     const box = { id: uid(), shape: 'container', c: 7, text: g.title, x, y, w: Math.max(...m.map(n => n.x + n.w)) + 20 - x, h: Math.max(...m.map(n => n.y + n.h)) + 20 - y };
     data.nodes.unshift(box);
+    for (const [e, k, q] of toGroup) if (q === g) e[k] = { id: box.id };
     g.up?.members.push(box);
   }
   return data;
 }
 
-/** Flowcharts as `flowchart`, a single tree as `mindmap`. */
+/** Flowcharts as `flowchart`, a single tree as `mindmap`, lifelines as `sequenceDiagram`. */
 export function dataToMermaid(data) {
   const ctx = context(data);
+  if (data.nodes.some(n => SHAPES[n.shape]?.life)) return dataToSequence(data);
   const roots = data.nodes.filter(n => n.tree);
   const q = s => String(s || ' ').replace(/"/g, '#quot;').replace(/\n/g, '<br>');
   if (roots.length === 1 && data.nodes.every(n => ctx.info.get(n.id).root) && !data.edges.length) {
@@ -312,6 +327,7 @@ const DIRECTION = ['east', 'south', 'west', 'north'];
 
 function drawioShape(s) {
   if (s.shape === 'image') return 'image';
+  if (s.shape === 'umlLifeline') return 'lifeline';
   if (s.swimlane === true && s.horizontal === '0') return 'lane';
   const by = { ellipse: 'ellipse', rhombus: 'decision', triangle: 'triangle', hexagon: 'hexagon', cloud: 'cloud', cylinder: 'database', cylinder3: 'database', parallelogram: 'data', document: 'document', process: 'subprocess', step: 'step', note: 'note', umlActor: 'actor', actor: 'actor', callout: 'callout', singleArrow: 'arrow', manualInput: 'manual', delay: 'delay', offPageConnector: 'offpage', swimlane: 'container', text: 'text' };
   for (const [k, v] of Object.entries(by)) if (s[k] === true || s.shape === k) return v;
@@ -435,7 +451,8 @@ function modelToData(model) {
     const pt = as => { const p = q.g?.querySelector(`mxPoint[as="${as}"]`); return p ? { x: px + (+p.getAttribute('x') || 0), y: py + (+p.getAttribute('y') || 0) } : null; };
     const port = (x, y) => (x === undefined ? {} : +y === 0 && +x > 0 && +x < 1 ? { p: 'n' } : +y === 1 && +x > 0 && +x < 1 ? { p: 's' } : +x === 0 ? { p: 'w' } : +x === 1 ? { p: 'e' } : {});
     const end = k => { const id = q.c.getAttribute(k); return map.get(inTable.get(id) || id); }, A = end('source'), B = end('target');
-    const a = A ? { id: A.id, ...port(s.exitX, s.exitY) } : pt('sourcePoint'), b = B ? { id: B.id, ...port(s.entryX, s.entryY) } : pt('targetPoint');
+    const life = (n, y) => (SHAPES[n.shape]?.life && y !== undefined ? { at: Math.round(+y * n.h) || 0 } : null);
+    const a = A ? { id: A.id, ...(life(A, s.exitY) || port(s.exitX, s.exitY)) } : pt('sourcePoint'), b = B ? { id: B.id, ...(life(B, s.entryY) || port(s.entryX, s.entryY)) } : pt('targetPoint');
     if (!a || !b) { skipped++; continue; }
     const mark = (v, fill, def) => (v === undefined ? def : { none: 'none', classic: 'arrow', block: fill === '0' ? 'triangle' : 'arrow', classicThin: 'arrow', blockThin: 'arrow', open: 'open', openThin: 'open', diamond: fill === '0' ? 'diamondOpen' : 'diamond', diamondThin: fill === '0' ? 'diamondOpen' : 'diamond', oval: 'circle', ERmany: 'many', ERoneToMany: 'many', ERone: 'one', ERmandOne: 'one', ERzeroToMany: 'zeroMany', ERzeroToOne: 'zeroOne' }[v] || 'arrow');
     const label = [q.value, ...[...cells.values()].filter(k => k.parent === q.id && k.vertex).map(k => k.value)].map(htmlText).filter(Boolean).join('\n');
@@ -465,7 +482,7 @@ export function writeDrawio(doc) {
     let extra = '';
     if (n.img && doc.assets[n.img]) extra = `;image=${doc.assets[n.img].replace(/;base64,/, ',')}`;
     if (st.shape === 'icon') extra = `;image=data:image/svg+xml,${btoa(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><path fill="${n.color || st.base}"${n.rule ? ` fill-rule="${n.rule}"` : ''} d="${n.icon || ''}"/></svg>`)}`;
-    const plan = PLAN[st.shape] ? `shape=mxgraph.floorplan.${PLAN[st.shape]};direction=${DIRECTION[n.turn || 0]}` : null;
+    const plan = st.def.life ? `shape=umlLifeline;perimeter=lifelinePerimeter;size=${LIFE}` : PLAN[st.shape] ? `shape=mxgraph.floorplan.${PLAN[st.shape]};direction=${DIRECTION[n.turn || 0]}` : null;
     const style = `${plan ?? shapeStyle[st.shape] ?? ''};html=1;whiteSpace=wrap;fillColor=${st.fill || 'none'};strokeColor=${st.def.underline ? 'none' : st.stroke || 'none'};fontColor=${st.color};fontSize=${st.size};fontStyle=${(st.bold || st.card ? 1 : 0) + (st.italic ? 2 : 0)};align=${st.align}${['actor', 'icon', 'image'].includes(st.shape) ? '' : `;verticalAlign=${st.valign}`};strokeWidth=${st.sw}${st.dash ? ';dashed=1' : ''}${st.align === 'left' ? ';spacingLeft=10' : ''}${extra};`.replace(/^;/, '');
     const label = html(n.text);
     const iconH = st.shape === 'icon' && n.text ? 24 : 0;
@@ -478,10 +495,11 @@ export function writeDrawio(doc) {
     const q = scene.routes.get(e.id);
     if (!q) return;
     const ex = q.a && e.a.id ? `exitX=${PORT[q.a][0]};exitY=${PORT[q.a][1]};exitDx=0;exitDy=0;` : '', en = q.b && e.b.id ? `entryX=${PORT[q.b][0]};entryY=${PORT[q.b][1]};entryDx=0;entryDy=0;` : '';
+    const life = (o, w) => { const n = o.id && ctx.byId.get(o.id); return n && SHAPES[n.shape]?.life ? `${w}X=0.5;${w}Y=${Math.round(lifeAt(n, o.at) / n.h * 1e4) / 1e4};${w}Dx=0;${w}Dy=0;${w}Perimeter=0;` : ''; };
     const s = e.start || 'none', d = e.end || 'arrow';
-    const style = `${e.route === 'straight' ? 'edgeStyle=none;' : e.route === 'curve' ? 'curved=1;edgeStyle=orthogonalEdgeStyle;' : 'edgeStyle=orthogonalEdgeStyle;rounded=1;'}html=1;startArrow=${mark[s]};startFill=${hollow(s)};endArrow=${mark[d]};endFill=${hollow(d)};strokeColor=${e.stroke || ctx.theme.line};strokeWidth=${e.sw ?? 1.6};fontSize=${e.size || 13};fontColor=${e.color || ctx.theme.ink};${e.dash ? 'dashed=1;' : ''}${ex}${en}`;
+    const style = `${e.route === 'straight' ? 'edgeStyle=none;' : e.route === 'curve' ? 'curved=1;edgeStyle=orthogonalEdgeStyle;' : 'edgeStyle=orthogonalEdgeStyle;rounded=1;'}${life(e.a, 'exit')}${life(e.b, 'entry')}html=1;startArrow=${mark[s]};startFill=${hollow(s)};endArrow=${mark[d]};endFill=${hollow(d)};strokeColor=${e.stroke || ctx.theme.line};strokeWidth=${e.sw ?? 1.6};fontSize=${e.size || 13};fontColor=${e.color || ctx.theme.ink};${e.dash ? 'dashed=1;' : ''}${ex}${en}`;
     const pt = (o, as) => (o.id ? '' : `<mxPoint x="${Math.round(o.x)}" y="${Math.round(o.y)}" as="${as}"/>`);
-    const bends = q.manual ? `<Array as="points">${q.pts.slice(1, -1).map(p => `<mxPoint x="${Math.round(p[0])}" y="${Math.round(p[1])}"/>`).join('')}</Array>` : '';
+    const bends = q.manual || q.self ? `<Array as="points">${q.pts.slice(1, -1).map(p => `<mxPoint x="${Math.round(p[0])}" y="${Math.round(p[1])}"/>`).join('')}</Array>` : '';
     out.push(`<mxCell id="e${i + 1}" value="${xmlAttr(html(e.text))}" style="${style}" edge="1" parent="1"${e.a.id ? ` source="${name.get(e.a.id)}"` : ''}${e.b.id ? ` target="${name.get(e.b.id)}"` : ''}><mxGeometry relative="1" as="geometry">${pt(e.a, 'sourcePoint')}${pt(e.b, 'targetPoint')}${bends}</mxGeometry></mxCell>`);
   });
   for (const n of data.nodes) {

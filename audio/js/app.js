@@ -20,6 +20,10 @@ import * as tools from './tools.js';
 import * as ops from './ops.js';
 import * as engine from './engine.js';
 import * as recent from './recent.js';
+import * as project from './project.js';
+import { keeper } from '../../shared/keep.js';
+import { takeStore } from '../../shared/takes.js';
+import { askRaw } from '../../shared/safety.js';
 import { fflate } from './lib.js';
 
 // ─── Boot ─────────────────────────────────────────────────────────────────────
@@ -30,6 +34,8 @@ const actions = {};
 const sidebar = new Sidebar({ rail: $('#rail'), panel: $('#sidePanel'), player, actions });
 const inspector = new Inspector($('#inspector'), timeline, player, actions);
 const recorder = new Recorder();
+// Unsaved work is kept in this browser until it is saved or closed
+const kept = keeper('audiostudio', { write: doc => ({ ...project.describe(doc), thumb: thumbnail(doc) }), busy: () => state.recording });
 
 const app = {
   timeline, player, actions,
@@ -117,6 +123,7 @@ function addDoc(doc) {
     if (e.detail?.reason !== 'live') scheduleRecentThumb(doc);
   });
   doc.addEventListener('saved', () => renderChrome());
+  kept.watch(doc);
   activate(doc);
 }
 
@@ -135,6 +142,7 @@ async function closeDoc(doc, { force = false } = {}) {
   state.docs.splice(i, 1);
   if (state.active === doc) activate(state.docs[Math.min(i, state.docs.length - 1)] || null);
   else renderChrome();
+  kept.drop(doc.id).then(renderStartIfVisible);
   doc.destroy();
   return true;
 }
@@ -150,17 +158,31 @@ function newProject(name = t('Untitled'), sampleRate = 48000, channels = 2) {
 
 async function decodeFile(file, sampleRate) {
   const bytes = new Uint8Array(await file.arrayBuffer());
-  const buffer = await ops.decodeAudio(bytes, sampleRate || 48000);
-  if (sampleRate && buffer.sampleRate !== sampleRate) {
-    // Bring it to the project's rate so it lines up sample for sample
-    const ctx = new OfflineAudioContext(buffer.numberOfChannels, Math.ceil(buffer.duration * sampleRate), sampleRate);
-    const s = ctx.createBufferSource(); s.buffer = buffer; s.connect(ctx.destination); s.start();
-    return { buffer: await ctx.startRendering(), name: tools.stem(file.name), size: file.size, format: ops.detectFormat(bytes), bytes };
+  // At the project's rate, so it lines up sample for sample
+  const buffer = await ops.decodeAudio(bytes, sampleRate || 48000, sampleRate || 0);
+  return { buffer, name: tools.stem(file.name), size: file.size, format: ops.detectFormat(bytes), blob: ops.isVideoFile(file) ? null : new Blob([bytes]) };
+}
+
+async function openProject(bytes, name, { handle = null, recentId = null } = {}) {
+  let doc;
+  try { doc = await withBusy('Opening…', p => project.readProject(bytes, p)); } catch (err) {
+    console.warn(err);
+    toast(t('"{name}" could not be read as a project.', { name }), { kind: 'error', timeout: 6000 });
+    return null;
   }
-  return { buffer, name: tools.stem(file.name), size: file.size, format: ops.detectFormat(bytes), bytes };
+  Object.assign(doc, { name, format: project.EXT, fileHandle: handle });
+  addDoc(doc);
+  rememberProject(doc, bytes, recentId);
+  return doc;
+}
+
+function rememberProject(doc, bytes, id = doc.recentId) {
+  doc.recentId = id || uid('r');
+  recent.remember({ id: doc.recentId, name: doc.name, size: bytes.length, handle: doc.fileHandle, bytes: doc.fileHandle ? null : bytes }).then(rid => { doc.recentId = rid; renderStartIfVisible(); scheduleRecentThumb(doc, 300); });
 }
 
 async function openBytes(bytes, name, { handle = null, recentId = null, video = false } = {}) {
+  if (project.isProject(bytes, name)) return openProject(bytes, name, { handle, recentId });
   const p = progress(video ? 'Extracting audio…' : 'Opening…');
   try {
     let buffer;
@@ -170,10 +192,11 @@ async function openBytes(bytes, name, { handle = null, recentId = null, video = 
     }
     const doc = new AudioDoc(name, { sampleRate: buffer.sampleRate, channels: Math.min(2, buffer.numberOfChannels) });
     doc.format = ops.detectFormat(bytes);
-    const sid = doc.addSource(buffer, tools.stem(name), { size: bytes.length });
+    doc.bits = ops.sniffBits(bytes);
+    const sid = doc.addSource(buffer, tools.stem(name), { size: bytes.length, blob: video ? null : new Blob([bytes]) });
     const tr = doc.newTrack(tools.stem(name).slice(0, 40) || t('Track {n}', { n: 1 }));
     doc.newClip(tr.id, sid, 0);
-    doc.fileHandle = handle && ['wav', 'mp3'].includes(doc.format) ? handle : null;
+    doc.fileHandle = handle && SAVES[doc.format] ? handle : null;
     doc.recentId = recentId || uid('r');
     p.done();
     addDoc(doc);
@@ -196,7 +219,7 @@ async function openFiles(files, handles = []) {
   let last = null;
   for (let i = 0; i < files.length; i++) {
     const f = files[i];
-    if (!ops.isMediaFile(f) && !/\.(wav|mp3|flac|ogg|m4a|aac|opus|webm|mp4|mov)$/i.test(f.name)) {
+    if (!ops.isMediaFile(f) && !/\.(wav|mp3|flac|ogg|m4a|aac|opus|webm|mp4|mov|audioproj)$/i.test(f.name)) {
       toast(t('"{name}" is not an audio or video file.', { name: f.name }), { kind: 'warn' });
       continue;
     }
@@ -206,7 +229,7 @@ async function openFiles(files, handles = []) {
   return last;
 }
 
-const AUDIO_TYPES = [{ description: t('Audio'), accept: { 'audio/*': ['.wav', '.mp3', '.flac', '.ogg', '.oga', '.opus', '.m4a', '.aac', '.aif', '.aiff', '.weba'] } }, { description: t('Video'), accept: { 'video/*': ['.mp4', '.mov', '.webm', '.mkv', '.m4v'] } }];
+const AUDIO_TYPES = [{ description: t('Audio'), accept: { [project.MIME]: ['.audioproj'], 'audio/*': ['.wav', '.mp3', '.flac', '.ogg', '.oga', '.opus', '.m4a', '.aac', '.aif', '.aiff', '.weba'] } }, { description: t('Video'), accept: { 'video/*': ['.mp4', '.mov', '.webm', '.mkv', '.m4v'] } }];
 
 async function openDialog() {
   if (window.showOpenFilePicker) {
@@ -216,7 +239,7 @@ async function openDialog() {
       return openFiles(files, handles);
     } catch (err) { if (err.name === 'AbortError') return null; }
   }
-  const files = await pick({ accept: 'audio/*,video/*,.wav,.mp3,.flac,.ogg,.m4a,.opus', multiple: true });
+  const files = await pick({ accept: 'audio/*,video/*,.wav,.mp3,.flac,.ogg,.m4a,.opus,.audioproj', multiple: true });
   return files.length ? openFiles(files) : null;
 }
 
@@ -231,6 +254,8 @@ async function openVideo() {
 async function importFiles(files, { trackId = null, at = null } = {}) {
   const doc = state.active;
   if (!doc) return openFiles(files);
+  const projects = [...files].filter(f => /\.audioproj$/i.test(f.name));
+  if (projects.length) { await openFiles(projects); files = [...files].filter(f => !projects.includes(f)); if (!files.length) return; }
   const decoded = [];
   await withBusy('Decoding audio…', async p => {
     for (let i = 0; i < files.length; i++) {
@@ -239,7 +264,7 @@ async function importFiles(files, { trackId = null, at = null } = {}) {
     }
   });
   if (!decoded.length) return;
-  const ids = decoded.map(d => doc.addSource(d.buffer, d.name, { size: d.size }));
+  const ids = decoded.map(d => doc.addSource(d.buffer, d.name, { size: d.size, blob: d.blob }));
   let added = [];
   doc.change(ids.length > 1 ? 'Add audio files' : 'Add audio file', () => {
     if (decoded.some(d => d.buffer.numberOfChannels > 1)) doc.channels = 2;
@@ -263,14 +288,18 @@ async function withBusy(label, fn) {
   try { return await fn(f => p.set(f)); } finally { p.done(); }
 }
 
-/** Save back to the opened file in its own format when we can; otherwise export. */
+// The formats Save writes back to the opened file
+const SAVES = { wav: doc => (doc.bits > 16 ? 'wav24' : 'wav16'), mp3: () => 'mp3-192', flac: doc => (doc.bits > 16 ? 'flac24' : 'flac16'), [project.EXT]: () => 'project' };
+
+/** Save back to the opened file in its own format when we can; otherwise ask. Several tracks go into a project. */
 async function save() {
   const doc = state.active;
   if (!doc) return false;
   if (state.recording) await stopRecording(true);
-  const canWrite = ['wav', 'mp3'].includes(doc.format) && /\.(wav|mp3)$/i.test(doc.name);
-  if (!canWrite) return saveAs();
-  const format = doc.format === 'wav' ? 'wav16' : 'mp3-192';
+  const isProject = doc.format === project.EXT;
+  if (!isProject && (doc.layered || !doc.format)) return saveAs('project');
+  if (!SAVES[doc.format] || !/\.(wav|mp3|flac|audioproj)$/i.test(doc.name)) return saveAs();
+  const format = SAVES[doc.format](doc);
   let out;
   try { out = await withBusy('Saving…', p => tools.exportAudio(doc, { format, onProgress: p })); } catch (err) {
     toast(t('The audio could not be saved: {msg}', { msg: err.message }), { kind: 'error', timeout: 8000 }); return false;
@@ -287,25 +316,29 @@ async function save() {
   const handle = await saveBytesAs(out.bytes, doc.name, out.mime);
   if (handle === false) return false;
   if (handle) { doc.fileHandle = handle; doc.name = handle.name; }
+  if (isProject) rememberProject(doc, out.bytes);
   doc.markSaved();
   return true;
 }
 
-async function saveAs() {
+async function saveAs(format) {
   const doc = state.active;
   if (!doc) return false;
   if (state.recording) await stopRecording(true);
   let res;
-  try { res = await tools.exportTool({ title: 'Save as' }); } catch (err) {
+  try { res = await tools.exportTool({ title: 'Save as', format: typeof format === 'string' ? format : null }); } catch (err) {
     console.error(err);
     toast(t('The audio could not be saved: {msg}', { msg: err.message }), { kind: 'error', timeout: 8000 });
     return false;
   }
   if (!res || res.handle === false) return false;
+  // A sound file made from a project, or from several tracks, is a copy: the project itself is still unsaved
+  if (res.ext !== project.EXT && (doc.format === project.EXT || doc.layered)) return true;
   if (res.whole) {
-    doc.format = res.ext;
+    doc.format = res.ext; doc.bits = res.bits || 0;
     doc.name = res.handle?.name || res.name;
-    if (res.handle) doc.fileHandle = res.handle;
+    doc.fileHandle = res.handle || null;
+    if (res.ext === project.EXT) rememberProject(doc, res.bytes, null);
     doc.markSaved();
   }
   return true;
@@ -381,6 +414,31 @@ on('playhead', tm => updateClock(tm));
 
 // ─── Recording ────────────────────────────────────────────────────────────────
 
+// A running recording is written to this browser every second, see shared/takes.js
+const takes = takeStore('audiostudio');
+let take = null;
+const clockTime = () => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+/** Recordings that a crash or a closed tab cut off become unsaved projects on the start screen. */
+async function recoverTakes() {
+  let n = 0;
+  for (const { info, chunks, forget } of await takes.lost()) {
+    const blob = new Blob(chunks, { type: chunks[0].type });
+    try {
+      const buffer = await ops.decodeAudio(new Uint8Array(await blob.arrayBuffer()), 48000);
+      const doc = new AudioDoc(info.name, { sampleRate: 48000, channels: 2 }), tr = doc.newTrack(info.name);
+      const sid = doc.addSource(buffer, info.name, { size: blob.size });
+      doc.change('Record', () => doc.newClip(tr.id, sid, 0));
+      if (await kept.now(doc)) { await forget(); n++; }
+    } catch (err) {
+      console.warn('take', err);
+      const answer = await askRaw(info.name);
+      if (answer === 'save') download(blob, `${info.name.replace(/[\\/:]/g, '-')}.${/mp4/.test(blob.type) ? 'm4a' : /ogg/.test(blob.type) ? 'ogg' : 'webm'}`);
+      if (answer) await forget();
+    }
+  }
+  if (n) renderStartIfVisible();
+}
+
 async function toggleRecord() {
   if (state.recording) return stopRecording(true);
   if (!Recorder.supported()) { toast(t('Recording is not supported in this browser.'), { kind: 'error' }); return; }
@@ -393,8 +451,11 @@ async function toggleRecord() {
   if (!tr || doc.clips.some(c => c.trackId === tr.id && doc.end(c) > start)) tr = null;
   const takeNo = doc.tracks.filter(x => /\d+$/.test(x.name)).length + 1;
   try {
-    await recorder.start({ onTick: r => { if (!timeline.rec) return; timeline.rec = { trackId: timeline.rec.trackId, start, seconds: r.seconds, peaks: r.peaks, rate: r.rate }; timeline.invalidate(false); updateClock(start + r.seconds); emit('meter', { peaks: [r.level, r.level], hold: [r.level, r.level] }); } });
+    kept.flush();
+    take = takes.start({ name: t('Recording {time}', { time: clockTime() }) });
+    await recorder.start({ onChunk: c => take.add(c), onTick: r => { if (!timeline.rec) return; timeline.rec = { trackId: timeline.rec.trackId, start, seconds: r.seconds, peaks: r.peaks, rate: r.rate }; timeline.invalidate(false); updateClock(start + r.seconds); emit('meter', { peaks: [r.level, r.level], hold: [r.level, r.level] }); } });
   } catch (err) {
+    take.end();
     console.warn(err);
     toast(err.name === 'NotAllowedError' ? t('Microphone access was blocked. Allow it in the browser to record.') : t('No microphone was found.'), { kind: 'error', timeout: 6000 });
     return;
@@ -416,12 +477,13 @@ async function stopRecording(keep) {
   const rec = timeline.rec;
   const doc = state.active;
   updateToolbar();
-  if (!keep) { recorder.cancel(); timeline.rec = null; timeline.invalidate(); return; }
+  const done = take;
+  if (!keep) { recorder.cancel(); done.end(); timeline.rec = null; timeline.invalidate(); return; }
   try {
     const res = await withBusy('Finishing recording…', () => recorder.stop(doc.sampleRate));
     timeline.rec = null;
-    if (!res) { toast(t('Nothing was recorded.'), { kind: 'warn' }); timeline.invalidate(); return; }
-    const sid = doc.addSource(res.buffer, t('Recording {time}', { time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }), { size: res.blob.size });
+    if (!res) { done.end(); toast(t('Nothing was recorded.'), { kind: 'warn' }); timeline.invalidate(); return; }
+    const sid = doc.addSource(res.buffer, t('Recording {time}', { time: clockTime() }), { size: res.blob.size });
     let clip;
     doc.change('Record', () => {
       clip = doc.newClip(rec.trackId, sid, rec.start);
@@ -431,6 +493,7 @@ async function stopRecording(keep) {
     player.seek(rec.start + clip.durationSec);
     if (timeline.fitted || doc.clips.length === 1) timeline.fit();
     toast(t('Recorded {time}.', { time: fmtTime(clip.durationSec) }), { kind: 'success' });
+    kept.now(doc).then(() => done.end());
   } catch (err) {
     console.error(err);
     timeline.rec = null;
@@ -539,13 +602,39 @@ Object.assign(actions, {
     });
   },
 
-  setSpeed(speed, clipOnly = false) {
-    const doc = docOrNull(); if (!doc) return;
+  /** Speed 0.25…4 and pitch in semitones; what is left out stays. Without keepPitch the pitch follows the speed, like a tape. */
+  async setSound({ speed = null, pitch = null, keepPitch = state.opts.speed.keepPitch } = {}) {
+    const doc = docOrNull(); if (!doc?.clips.length) return;
     const clipId = state.selection?.objId;
+    const wanted = c => {
+      const now = doc.soundOf(c), v = Math.max(0.25, Math.min(4, speed ?? now.speed)), p = Math.max(-12, Math.min(12, pitch ?? now.pitch));
+      return keepPitch ? { base: now.baseId, speed: 1, tempo: v, pitch: p } : { base: now.baseId, speed: v, tempo: 1, pitch: p };
+    };
+    const clips = tools.clipsOf(doc, clipId);
+    if (clips.every(c => { const a = wanted(c), b = doc.source(c.sourceId).base; return Math.abs(a.speed - c.speed) < 1e-6 && Math.abs(a.tempo - (b?.tempo || 1)) < 1e-6 && a.pitch === (b?.pitch || 0); })) return;
+    const made = await tools.versions(doc, clips.map(wanted));
+    if (!made) return;
     doc.change('Speed & pitch', () => {
-      const clips = clipOnly && clipId ? [doc.clip(clipId)] : doc.targetClips(clipId);
-      doc.setSpeed(clips.filter(Boolean), speed);
+      const tg = doc.target(clipId), clips = doc.targetClips(clipId);
+      doc.retime(new Map(clips.map(c => { const w = wanted(c); return [c, { ...w, sourceId: made(w) }]; })), tg.kind === 'all' ? { s: 0, e: doc.duration } : tg.kind === 'range' ? { s: tg.s, e: tg.e } : null);
+      if (tg.kind === 'range') doc.selection = null;
     });
+    if (timeline.fitted) timeline.fit(true);
+  },
+
+  setSpeed: (speed, options) => actions.setSound({ speed, ...options }),
+
+  /** Take steady background noise out of the clips the action applies to. */
+  async removeNoise(amount = state.opts.noise.amount) {
+    const doc = docOrNull(); if (!doc?.clips.length) return false;
+    const clipId = state.selection?.objId, sounds = tools.clipsOf(doc, clipId).map(c => ({ ...doc.soundOf(c), sourceId: c.sourceId }));
+    const clean = await tools.cleaned(doc, [...new Set(sounds.map(s => s.baseId))], amount);
+    if (!clean) return false;
+    const again = c => { const b = doc.source(c.sourceId).base; return { base: clean.get(b?.sourceId || c.sourceId), tempo: b?.tempo || 1, pitch: b?.pitch || 0 }; };
+    const made = await tools.versions(doc, tools.clipsOf(doc, clipId).map(again));
+    if (!made) return false;
+    doc.change('Remove noise', () => { for (const c of doc.targetClips(clipId)) c.sourceId = made(again(c)); });
+    return true;
   },
 
   addMarker(at) {
@@ -720,7 +809,7 @@ async function runTool(name) {
   if (!state.active && !['merge', 'video'].includes(name)) return;
   const map = {
     export: () => tools.exportTool(), merge: () => tools.mergeTool(), normalize: tools.normalizeTool, fade: tools.fadeTool,
-    voice: tools.voiceTool, silence: tools.removeSilenceTool, tone: tools.toneTool, insertSilence: tools.silenceTool,
+    voice: tools.voiceTool, noise: tools.noiseTool, speed: tools.speedTool, silence: tools.removeSilenceTool, tone: tools.toneTool, insertSilence: tools.silenceTool,
     properties: tools.propertiesTool, splitMarkers: tools.splitMarkersTool, reverse: actions.reverse, video: openVideo,
   };
   try { await map[name]?.(); } catch (err) {
@@ -772,6 +861,7 @@ function menus() {
       '-',
       { label: 'Save', icon: 'save', key: 'Mod+S', action: save, disabled: noDoc },
       { label: 'Save as / Convert…', key: 'Mod+Shift+S', action: saveAs, disabled: noDoc },
+      { label: 'Save as project…', action: () => saveAs('project'), disabled: noDoc },
       { label: 'Export selection…', icon: 'download', key: 'Mod+E', action: exportSelection, disabled: () => noDoc() || noSel() },
       { label: 'Split at markers…', icon: 'marker', action: () => runTool('splitMarkers'), disabled: noDoc },
       ...pdfPrintItems(),
@@ -851,9 +941,10 @@ function menus() {
       { label: 'Fade out selection', icon: 'fadeOut', action: () => actions.fade('out'), disabled: noSel },
       '-',
       { label: 'Voice cleanup…', icon: 'voice', action: () => runTool('voice'), disabled: noDoc },
+      { label: 'Remove noise…', icon: 'noise', action: () => runTool('noise'), disabled: noDoc },
       { label: 'Remove silence…', icon: 'silence', action: () => runTool('silence'), disabled: noDoc },
       { label: 'Reverse', icon: 'reverse', action: () => runTool('reverse'), disabled: noDoc },
-      { label: 'Speed & pitch', icon: 'speed', submenu: [0.5, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 2].map(v => ({ label: `${Math.round(v * 100)} %`, raw: true, action: () => actions.setSpeed(v) })), disabled: noDoc },
+      { label: 'Speed & pitch…', icon: 'speed', action: () => runTool('speed'), disabled: noDoc },
       '-',
       { label: 'Reset equalizer', icon: 'sliders', action: () => state.active.change('Reset equalizer', () => Object.assign(state.active.effects, { eqLowDb: 0, eqMidDb: 0, eqHighDb: 0 })), disabled: noDoc },
     ]],
@@ -1241,22 +1332,28 @@ function scheduleRecentThumb(doc, delay = 2500) {
   if (!doc.recentId) return;
   clearTimeout(thumbTimers.get(doc.id));
   thumbTimers.set(doc.id, setTimeout(() => {
-    const src = doc.clips[0] && doc.source(doc.clips[0].sourceId);
-    if (!src) return;
-    const c = document.createElement('canvas');
-    c.width = 240; c.height = 120;
-    const ctx = c.getContext('2d');
-    ctx.fillStyle = '#fff7ed'; ctx.fillRect(0, 0, 240, 120);
-    ctx.fillStyle = '#d97706';
-    const pk = src.peaks[0];
-    const n = pk.min2.length;
-    for (let x = 0; x < 240; x++) {
-      let lo = 0, hi = 0;
-      for (let b = Math.floor(x * n / 240); b < Math.max(Math.floor(x * n / 240) + 1, Math.floor((x + 1) * n / 240)); b++) { lo = Math.min(lo, pk.min2[b] ?? 0); hi = Math.max(hi, pk.max2[b] ?? 0); }
-      ctx.fillRect(x, 60 - hi * 54, 1, Math.max(1, (hi - lo) * 54));
-    }
-    recent.setThumb(doc.recentId, c.toDataURL('image/jpeg', 0.8), doc.duration);
+    const url = thumbnail(doc);
+    if (url) recent.setThumb(doc.recentId, url, doc.duration);
   }, delay));
+}
+
+/** The waveform of the first clip as a small picture. */
+function thumbnail(doc) {
+  const src = doc.clips[0] && doc.source(doc.clips[0].sourceId);
+  if (!src) return null;
+  const c = document.createElement('canvas');
+  c.width = 240; c.height = 120;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#fff7ed'; ctx.fillRect(0, 0, 240, 120);
+  ctx.fillStyle = '#d97706';
+  const pk = src.peaks[0];
+  const n = pk.min2.length;
+  for (let x = 0; x < 240; x++) {
+    let lo = 0, hi = 0;
+    for (let b = Math.floor(x * n / 240); b < Math.max(Math.floor(x * n / 240) + 1, Math.floor((x + 1) * n / 240)); b++) { lo = Math.min(lo, pk.min2[b] ?? 0); hi = Math.max(hi, pk.max2[b] ?? 0); }
+    ctx.fillRect(x, 60 - hi * 54, 1, Math.max(1, (hi - lo) * 54));
+  }
+  return c.toDataURL('image/jpeg', 0.8);
 }
 
 async function renderStartIfVisible() {
@@ -1269,21 +1366,37 @@ async function withFile(then) {
   if (doc) then(doc);
 }
 
+async function restoreKept(r) {
+  try {
+    const doc = await withBusy('Opening…', async p => project.restoreProject(r.data, await kept.files(r.id), p));
+    Object.assign(doc, { id: r.id, name: r.name, dirty: true });
+    addDoc(doc);
+  } catch (err) {
+    console.warn(err);
+    toast(t('"{name}" could not be restored.', { name: r.name }), { kind: 'error', timeout: 6000 });
+  }
+}
+
 async function renderStart() {
-  recentCache = await recent.list();
+  const [list, lost] = await Promise.all([recent.list(), kept.list()]);
+  recentCache = list;
   const start = $('#start');
   if (state.active) return;
   const card = (ic, title, desc, fn) => el('button.start-card', { onclick: fn },
     el('span.sc-icon', { html: icon(ic, 26) }), el('span.sc-text', el('strong', t(title)), el('span', t(desc))));
-  const recentEls = recentCache.slice(0, 12).map(r => el('button.recent', { title: r.name, onclick: () => openRecent(r) },
+  const tile = (r, meta, open, tip, drop) => el('button.recent', { title: r.name, onclick: open },
     el('div.recent-thumb', r.thumb ? el('img', { src: r.thumb, alt: '' }) : el('span', { html: icon('audioFile', 32) })),
     el('div.recent-name', r.name),
-    el('div.recent-meta', [r.pages ? fmtTime(r.pages, { ms: false }) : '', new Date(r.date).toLocaleDateString()].filter(Boolean).join(' · ')),
-    el('span.recent-x', { 'data-tip': 'Remove from list', html: icon('close', 12), onclick: async e => { e.stopPropagation(); await recent.forget(r.id); renderStart(); } })));
+    el('div.recent-meta', meta),
+    el('span.recent-x', { 'data-tip': tip, html: icon('close', 12), onclick: async e => { e.stopPropagation(); await drop(); renderStart(); } }));
+  const recentEls = recentCache.slice(0, 12).map(r => tile(r, [r.pages ? fmtTime(r.pages, { ms: false }) : '', new Date(r.date).toLocaleDateString(LANG)].filter(Boolean).join(' · '), () => openRecent(r), 'Remove from list', () => recent.forget(r.id)));
+  const lostEls = lost.map(r => tile(r, new Date(r.date).toLocaleString(LANG, { dateStyle: 'short', timeStyle: 'short' }), () => restoreKept(r), 'Discard', () => kept.discard([r])));
   start.replaceChildren(el('div.start-inner',
     el('div.start-hero',
       el('img', { src: 'icons/icon.svg', width: 54, height: 54, alt: '' }),
       el('div', el('h1', 'Audio Studio'), el('p', t('Record, cut, clean up and convert audio. Everything happens on your computer; nothing is uploaded.')))),
+    lostEls.length ? el('div.start-lost', el('div.start-h', el('span', { html: icon('undo', 16) }), el('span', t('Unsaved work from your last visit')), el('div.grow'),
+      el('button.link-btn', { onclick: async () => { if (await kept.discard(lost)) renderStart(); } }, t('Discard all'))), el('div.recent-grid', ...lostEls)) : null,
     el('div.start-drop', { id: 'startDrop' },
       el('div', { html: icon('wave', 34) }),
       el('div.sd-title', t('Drop audio or video files here')),
@@ -1293,13 +1406,17 @@ async function renderStart() {
       el('div.sd-privacy', el('span', { html: icon('shield', 14) }), t('Offline · private: your audio never leaves this device.'), checkNote())),
     el('div.start-grid',
       card('scissors', 'Trim & cut audio', 'Keep a part or remove the middle, to the millisecond', () => withFile(() => { toast(t('Drag over the waveform to select, then press Trim or Delete.'), { timeout: 6000 }); })),
-      card('download', 'Convert format', 'MP3 128, 192 or 320 kbps, or lossless WAV', () => withFile(() => saveAs())),
+      card('download', 'Convert format', 'To MP3, WAV, M4A, OGG or FLAC', () => withFile(() => saveAs())),
       card('video', 'Audio from video', 'Get the sound of an MP4, MOV or WebM as MP3 or WAV', openVideo),
       card('merge', 'Merge audio files', 'Join files one after another, with a crossfade', () => runTool('merge')),
       card('normalize', 'Normalize & boost', 'Make quiet recordings louder without clipping', () => withFile(() => runTool('normalize'))),
       card('fadeIn', 'Fade in / fade out', 'Smooth starts and endings, linear or exponential', () => withFile(() => runTool('fade'))),
       card('voice', 'Voice cleanup', 'Rumble filter and gentle compression for speech', () => withFile(() => runTool('voice'))),
-      card('mic', 'Record audio', 'Record from your microphone straight into a track', toggleRecord)),
+      card('mic', 'Record audio', 'Record from your microphone straight into a track', toggleRecord),
+      card('noise', 'Remove noise', 'Take hiss, hum and fans out of a recording', () => withFile(() => runTool('noise'))),
+      card('speed', 'Speed & pitch', 'Slower or faster in the same voice, or higher and lower', () => withFile(() => runTool('speed'))),
+      card('silence', 'Remove silence', 'Cut out pauses and dead air in one go', () => withFile(() => runTool('silence'))),
+      card('tracks', 'Mix several tracks', 'Put voice, music and sounds on tracks of their own', () => { newProject(); toast(t('Drop audio files on the tracks, or press R to record.'), { timeout: 6000 }); })),
     el('div.start-new', el('button.link-btn', { onclick: () => newProject() }, t('Start an empty project'))),
     recentEls.length ? el('div.start-recent', el('div.start-h', el('span', t('Recent files')), el('div.grow'),
       el('button.link-btn', { onclick: async () => { await recent.clear(); renderStart(); } }, t('Clear list'))), el('div.recent-grid', ...recentEls)) : null,
@@ -1468,7 +1585,7 @@ activate(null);
 emit('meter', player.meter);
 
 // Expose for debugging and tests
-window.audioStudio = { state, app, timeline, player, sidebar, inspector, actions, tools, ops, engine, openBytes, openFiles, importFiles, save, saveAs, undo, redo, analyzeMix, select, setTool, toggleRecord, stopRecording, formatBytes };
+window.audioStudio = { state, app, timeline, player, sidebar, inspector, actions, tools, ops, engine, openBytes, openFiles, importFiles, kept, project, save, saveAs, undo, redo, analyzeMix, select, setTool, toggleRecord, stopRecording, formatBytes };
 
 document.addEventListener('scroll', () => {
   for (const n of [document.documentElement, document.body]) if (n.scrollTop || n.scrollLeft) { n.scrollTop = 0; n.scrollLeft = 0; }
@@ -1556,6 +1673,8 @@ registerExport({
     return { name: doc.name, images: [{ canvas: c, width: 841.89, height: 595.28 }] };
   },
 });
+
+recoverTakes();
 
 // ─── Entry pages: ?task=<name>, with files chosen there (see shared/entry.js) ───
 registerEntry({

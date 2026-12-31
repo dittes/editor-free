@@ -48,8 +48,8 @@ export class AudioDoc extends EventTarget {
 
   // ─── Sources ───────────────────────────────────────────────────────────────
 
-  addSource(buffer, name, extra = {}) {
-    const id = uid('s');
+  /** extra: { blob } the opened file, { base } what a sound with a changed speed was made from. */
+  addSource(buffer, name, { id = uid('s'), ...extra } = {}) {
     this.sources.set(id, { id, name, buffer, peaks: computePeaks(buffer), ...extra });
     return id;
   }
@@ -269,20 +269,45 @@ export class AudioDoc extends EventTarget {
     this.fixFades(c);
   }
 
-  /** Change playback speed (and pitch) of clips; later clips on the track move with the end. */
-  setSpeed(clips, speed) {
-    speed = Math.max(0.25, Math.min(4, speed));
-    for (const c of clips) {
-      const oldEnd = this.end(c);
-      const k = c.speed / speed;
-      c.durationSec = this.q(c.durationSec * k);
-      c.fadeInSec *= k; c.fadeOutSec *= k;
-      c.speed = speed;
+  /** How fast a clip plays compared with the recording, and by how many semitones it is moved. */
+  soundOf(c) {
+    const b = this.source(c.sourceId)?.base;
+    return { speed: c.speed * (b?.tempo || 1), pitch: b?.pitch || 0, keepPitch: !!b && b.tempo !== 1, baseId: b?.sourceId || c.sourceId };
+  }
+
+  /**
+   * Give clips new speeds. set: Map(clip → { speed, sourceId, tempo }), speed as in clip.speed, tempo that of the new source.
+   * range: { s, e } if the clips are everything between two times; whatever comes later moves along.
+   */
+  retime(set, range = null) {
+    const plan = [...set].map(([c, n]) => {
+      const t0 = this.source(c.sourceId)?.base?.tempo || 1, t1 = n.tempo || 1;
+      return { c, n, k: (c.speed * t0) / (n.speed * t1), at: c.offsetSec * t0 / t1 };
+    }).sort((a, b) => a.c.startSec - b.c.startSec);
+    const swap = ({ c, n, k, at }) => {
+      Object.assign(c, { sourceId: n.sourceId || c.sourceId, speed: n.speed, offsetSec: at, durationSec: c.durationSec * k, fadeInSec: c.fadeInSec * k, fadeOutSec: c.fadeOutSec * k });
+      c.durationSec = this.q(Math.min(c.durationSec, (this.source(c.sourceId).buffer.duration - at) / c.speed));
       this.fixFades(c);
-      const delta = this.end(c) - oldEnd;
-      for (const o of this.clips) if (o !== c && o.trackId === c.trackId && o.startSec >= oldEnd - 1e-6 && !clips.includes(o)) o.startSec = this.q(o.startSec + delta);
+    };
+    if (!plan.length) return;
+    const k = plan[0].k;
+    if (range && plan.every(p => Math.abs(p.k - k) < 1e-6)) {
+      // One factor for a stretch of time: gaps, overlaps and markers in it keep their proportions
+      const { s, e } = range, map = x => (x <= s ? x : this.q(x < e ? s + (x - s) * k : x + (e - s) * (k - 1)));
+      for (const c of this.clips) c.startSec = map(c.startSec);
+      for (const m of this.markers) m.timeSec = map(m.timeSec);
+      plan.forEach(swap);
+      return;
+    }
+    for (const p of plan) {
+      const start = p.c.startSec, len = p.c.durationSec;
+      swap(p);
+      for (const o of this.clips) if (o !== p.c && o.trackId === p.c.trackId && o.startSec > start) o.startSec = this.q(Math.max(start, o.startSec + len * (p.k - 1)));
     }
   }
+
+  /** True once there is more to keep than one sound file can hold: several tracks in use. */
+  get layered() { return new Set(this.clips.map(c => c.trackId)).size > 1; }
 
   /** The clips an action applies to: the selected clip, the time selection, or everything. */
   target(selectedClipId) {

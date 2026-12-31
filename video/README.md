@@ -16,13 +16,19 @@ then open http://localhost:8000/. Any plain static server works. No build step, 
 - Live preview with play/pause (Space), frame step (← →, Shift = 10 frames), J/K/L, loop, timecode, save frame as PNG, full screen.
 - Move, scale, rotate, crop (R) and type text (T) directly on the video, with centre and edge snapping.
 - Multi-track timeline (video, audio, text, subtitles): zoomable ruler, draggable playhead, drag to move, trim handles, split at playhead (S), razor tool (B), ripple delete (Shift+Delete), snapping (Alt disables it), thumbnails and waveforms, pinch zoom on touch.
-- Inspector: In/Out/Start/Duration timecodes, speed 0.25×–4×, volume 0–200 %, mute, fades, detach audio, Fit/Fill/blurred background, scale/rotation/opacity/flip, crop with aspect presets, brightness/contrast/saturation, text font/size/colour/background/outline/position.
+- Inspector: In/Out/Start/Duration timecodes, speed 0.25×–4×, volume 0–200 %, mute, fades, detach audio, Fit/Fill/blurred background, scale/rotation/opacity/flip, crop with aspect presets, text font/size/colour/background/outline/position.
 - Sidebar: Media bin (drag to timeline), text presets, Subtitles (SRT/VTT import, cue editor, export), Export presets.
 - Undo/redo for every edit, copy/paste/duplicate clips, projects saved as `.vstudio` (zip with the media inside).
 
 **Templates**: 15 projects (intros and endings, Reels and Stories, slideshows) for 16:9, 9:16, 1:1 and 4:5, and 8 lower thirds. A template is a function in `js/templates.js` that fills an ordinary project with ordinary clips, so everything stays editable. Places for the visitor's own files are "slots" (coloured clips that a dropped file replaces).
 
 **Transitions**: 12, set on the cut buttons in the timeline or in the sidebar. A transition belongs to the incoming clip (`clip.transition = {type, dir, dur}`) and plays during its first seconds while the clip before runs on; without spare footage its last picture is held. The length of the video never changes.
+
+**Colour and green screen** (`js/effects.js`): 8 looks with strength, warmth and dark edges (`clip.fx`), and one colour made transparent (`clip.key`; its colour is read from the edges of the picture, or picked in the video). One WebGL shader draws both for the preview and every export. It also does brightness, contrast and saturation where the canvas has no filters (Safari).
+
+**Sound**: voice-overs recorded while the video plays, removing background noise (`js/sound.js`, `../shared/denoise.js`; the result is a FLAC file on an audio track), and speed changes that keep the pitch (`clip.keepPitch`; Audio Studio's worker does the export, the browser the preview).
+
+**Freeze frame** (F): splits the clip and puts the picture between the halves. **Unsaved work** is kept in the browser until it is saved or closed (`../shared/keep.js`), up to 2 GB of media.
 
 **Automatic subtitles**: Whisper base (int8, multilingual) with ONNX Runtime Web in a worker (`js/speech-worker.js`). About 92 MB are loaded from `vendor/` when the feature is first used and kept in the cache `videospeech-base-1`; `sw.js` leaves these files alone. One thread only, because GitHub Pages cannot send the headers for more. Roughly half the length of the recording on a laptop.
 
@@ -46,7 +52,8 @@ Decoding and probing use Mediabunny. Libraries load only when needed.
     js/templates.js, gallery.js   templates, lower thirds, the gallery with its form
     js/transitions.js, transition-panel.js   the effects and their sidebar tab
     js/titles.js, backdrops.js   text designs and animations, drawn backgrounds
-    js/speech*.js    automatic subtitles: dialog, model files, recogniser, worker
+    js/speech*.js    automatic subtitles: dialog, model files, recogniser, worker (shared window: ../shared/speech.js)
+    js/effects.js    looks, green screen (WebGL); js/sound.js voice-over, noise
     tests/           see below
     js/doc.js        VideoDoc: sources, settings, tracks, clips, snapshot undo/redo
     js/media.js      probing, thumbnails, waveforms
@@ -59,6 +66,9 @@ Decoding and probing use Mediabunny. Libraries load only when needed.
     vendor/          mediabunny, mp4-muxer, webm-muxer, ffmpeg.wasm, fflate, onnxruntime, whisper, fonts (Anton)
 
 Storage keys use the prefix `videostudio.`.
+
+`../shared/sound-spans.js` finds holes in the sound of browser recordings (Chrome drops sound on a busy computer) and
+puts what follows back in its place; Screen Recorder uses it too.
 
 ## Tests
 

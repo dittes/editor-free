@@ -239,7 +239,8 @@ export class Viewer {
     }
     if (sel.length > 1) {
       const b = bounds(sel);
-      ov.append(el('div.dv-group', { style: { left: `${b.x * W * z}px`, top: `${b.y * H * z}px`, width: `${b.w * W * z}px`, height: `${b.h * H * z}px` } }));
+      ov.append(el('div.dv-group', { style: { left: `${b.x * W * z}px`, top: `${b.y * H * z}px`, width: `${b.w * W * z}px`, height: `${b.h * H * z}px` } },
+        ...['nw', 'ne', 'se', 'sw'].map(k => el(`div.dv-h.h-${k}`, { dataset: { h: k } }))));
     }
     for (const g of guides) {
       ov.append(el(`div.dv-guide.${g.axis}`, { style: g.axis === 'v'
@@ -295,7 +296,7 @@ export class Viewer {
       e.preventDefault();
       const p = this.toSlide(e.clientX, e.clientY);
       const hit = this.hitTest(p);
-      if (hit && !this.doc.selection.includes(hit.id)) this.doc.select([hit.id]);
+      if (hit && !this.doc.selection.includes(hit.id)) this.doc.select(this.doc.withGroups([hit.id]));
       if (!hit) this.doc.select([]);
       emit('ctxmenu', { x: e.clientX, y: e.clientY, kind: hit ? 'object' : 'slide' });
     });
@@ -349,7 +350,7 @@ export class Viewer {
     this.scroller.focus({ preventScroll: true });
 
     if (this.tool === 'hand' || e.button === 1) return this.panDrag(e);
-    if (handle) { e.preventDefault(); return handle.dataset.end ? this.endpointDrag(e, handle.dataset.end) : handle.dataset.h === 'rot' ? this.rotateDrag(e) : this.resizeDrag(e, handle.dataset.h); }
+    if (handle) { e.preventDefault(); return handle.dataset.end ? this.endpointDrag(e, handle.dataset.end) : handle.dataset.h === 'rot' ? this.rotateDrag(e) : doc.selection.length > 1 ? this.scaleDrag(e, handle.dataset.h) : this.resizeDrag(e, handle.dataset.h); }
     if (this.tool !== 'select') { e.preventDefault(); return this.createDrag(e, p); }
 
     const hit = this.hitTest(p);
@@ -359,11 +360,12 @@ export class Viewer {
     }
     e.preventDefault();
     if (e.shiftKey || e.metaKey || e.ctrlKey) {
-      const ids = doc.selection.includes(hit.id) ? doc.selection.filter(i => i !== hit.id) : [...doc.selection, hit.id];
+      const unit = doc.withGroups([hit.id]);
+      const ids = doc.selection.includes(hit.id) ? doc.selection.filter(i => !unit.includes(i)) : [...doc.selection, ...unit];
       doc.select(ids);
       return;
     }
-    if (!doc.selection.includes(hit.id)) doc.select([hit.id]);
+    if (!doc.selection.includes(hit.id)) doc.select(doc.withGroups([hit.id]));
     this.moveDrag(e, p, hit);
   }
 
@@ -443,7 +445,7 @@ export class Viewer {
       up: (ev, started, cancelled) => {
         live.commit(started, cancelled);
         // A click (no drag) on an already selected text object starts editing
-        if (!started && !cancelled && e.detail < 2 && hit && this.wasSelected === hit.id && (hit.type === 'text' || (hit.type === 'shape' && !isLine(hit))) && e.pointerType !== 'touch') this.startEdit(hit.id, { at: { x: ev.clientX, y: ev.clientY } });
+        if (!started && !cancelled && e.detail < 2 && hit && doc.selection.length === 1 && this.wasSelected === hit.id && (hit.type === 'text' || (hit.type === 'shape' && !isLine(hit))) && e.pointerType !== 'touch') this.startEdit(hit.id, { at: { x: ev.clientX, y: ev.clientY } });
         this.wasSelected = doc.selection.length === 1 ? doc.selection[0] : null;
       },
     });
@@ -488,6 +490,32 @@ export class Viewer {
         live.update(o => Object.assign(o, nb));
         this.sizeTip = { x: (ev.clientX - this.stage.getBoundingClientRect().left) + 14, y: (ev.clientY - this.stage.getBoundingClientRect().top) + 14, text: `${Math.round(nb.w * W)} × ${Math.round(nb.h * H)}` };
         this.drawOverlay(guides);
+      },
+      up: (ev, started, cancelled) => live.commit(started, cancelled),
+    });
+  }
+
+  /** Several objects at once, or a group: they grow and shrink together, with their text. Shift stretches. */
+  scaleDrag(e, h) {
+    const doc = this.doc;
+    const [, hx, hy] = HANDLES.find(x => x[0] === h);
+    const live = this.liveEdit([...doc.selection], 'Resize');
+    const b = bounds([...live.orig.values()]);
+    const ax = hx < 0 ? b.x + b.w : b.x, ay = hy < 0 ? b.y + b.h : b.y;
+    this.drag(e, {
+      threshold: 0,
+      move: ev => {
+        const p = this.toSlide(ev.clientX, ev.clientY), q = this.toSlide(e.clientX, e.clientY);
+        let kx = b.w ? Math.max(0.05, (b.w + hx * (p.x - q.x)) / b.w) : 1, ky = b.h ? Math.max(0.05, (b.h + hy * (p.y - q.y)) / b.h) : 1;
+        const even = !ev.shiftKey;
+        if (even) kx = ky = Math.max(kx, ky);
+        const size = v => Math.max(4, Math.round(v * kx * 2) / 2);
+        live.update((o, o0) => {
+          Object.assign(o, { x: ax + (o0.x - ax) * kx, y: ay + (o0.y - ay) * ky, w: o0.w * kx, h: o0.h * ky });
+          if (!even) return;
+          if (o0.size) o.size = size(o0.size);
+          for (const pa of o.paras || []) for (const r of pa.runs) if (r.size) r.size = size(r.size);
+        });
       },
       up: (ev, started, cancelled) => live.commit(started, cancelled),
     });
@@ -553,7 +581,7 @@ export class Viewer {
         this.marquee = { x1: p0.x, y1: p0.y, x2: p.x, y2: p.y };
         const x1 = Math.min(p0.x, p.x), x2 = Math.max(p0.x, p.x), y1 = Math.min(p0.y, p.y), y2 = Math.max(p0.y, p.y);
         const ids = doc.slide.objects.filter(o => o.x < x2 && o.x + o.w > x1 && o.y < y2 && o.y + o.h > y1 && !o.locked).map(o => o.id);
-        doc.selection = [...new Set([...base, ...ids])];
+        doc.selection = [...new Set([...base, ...doc.withGroups(ids)])];
         this.drawOverlay();
       },
       up: () => { this.marquee = null; doc.select(doc.selection); },
@@ -605,6 +633,7 @@ export class Viewer {
     const p = this.toSlide(e.clientX, e.clientY);
     const hit = this.hitTest(p);
     if (!hit) return;
+    if (doc.selection.length > 1) doc.select([hit.id]); // reach into a group
     if (hit.role === 'image' || hit.type === 'image') { emit('insert', { kind: 'image', replace: hit.id }); return; }
     if (hit.type === 'video') { this.togglePreview(hit.id); return; }
     if (hit.type === 'chart') { emit('chart-edit', hit.id); return; }

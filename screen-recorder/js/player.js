@@ -14,6 +14,7 @@ export class Player {
     this.els = {};
     this.time = 0;
     this.playing = false;
+    this.whole = false;      // show the whole picture while the zoom at this moment is being placed
   }
 
   setDoc(doc) {
@@ -88,7 +89,14 @@ export class Player {
       if (Math.abs(lt - time) > 0.05) { time = lt; this.t0 = lt; this.p0 = now; }
     } else if (lead && !lead.el.ended && time < lead.duration - 0.1) { this.t0 = this.time; this.p0 = now; time = this.time; }   // still loading
     this.time = time;
-    if (time >= this.doc.trimEnd) { this.time = this.doc.trimEnd; this.pause(); this.draw(); emit('time', this.time); return; }
+    // Leap over what was cut out
+    const gap = this.doc.edit.cuts.find(c => time >= c.start && time < c.end - 0.02);
+    if (gap && gap.end < this.doc.trimEnd) {
+      this.time = this.t0 = gap.end; this.p0 = now;
+      for (const r of Object.values(this.els)) if (gap.end < r.duration) r.el.currentTime = gap.end;
+      return;
+    }
+    if (gap || time >= this.doc.trimEnd) { this.time = this.doc.trimEnd; this.pause(); this.draw(); emit('time', this.time); return; }
     for (const r of Object.values(this.els)) {
       if (r === lead || r.el.ended || time > r.duration - 0.05) continue;
       if (Math.abs(r.el.currentTime - time) > 0.15 && !r.el.seeking) r.el.currentTime = time;
@@ -102,6 +110,6 @@ export class Player {
     const doc = this.doc;
     if (!doc || doc.phase !== 'ready') return;
     const f = k => (this.els[k]?.el.readyState >= 2 ? this.els[k].el : null);
-    drawFrame(this.ctx, doc.look, doc.tracks, { screen: f('screen'), camera: f('camera') }, this.canvas.width, this.canvas.height, { wave: doc.wave && { ...doc.wave, time: this.time } });
+    drawFrame(this.ctx, doc.look, doc.tracks, { screen: f('screen'), camera: f('camera') }, this.canvas.width, this.canvas.height, { ...doc.extras(this.time), ...(this.whole && !this.playing ? { zoom: null } : {}) });
   }
 }

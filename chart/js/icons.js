@@ -66,6 +66,8 @@ const P = {
   'bar-full': '<path d="M3.5 3v18"/><path d="M6.5 6h8M6.5 12h5M6.5 18h9" stroke-width="3.4" stroke-linecap="butt"/><path d="M15.5 6H21M12.5 12H21M16.5 18H21" stroke-width="3.4" stroke-linecap="butt" opacity=".45"/>',
   line: '<path d="M3 3v16a2 2 0 002 2h16"/><path d="M6.5 15.5l4-5.5 4 3 6-8"/>',
   area: '<path d="M3 20.5h18"/><path d="M4 17l5-7 4.5 3.5L20 6v11.5H4z" fill="currentColor" fill-opacity=".3"/>',
+  combo: '<path d="M3 20.5h18"/><path d="M6 20.5V14M12 20.5V11M18 20.5v-5" stroke-width="3.4" stroke-linecap="butt"/><path d="M3.5 9.5L9 5l5 3 6.5-5"/>',
+  radar: '<path d="M12 2.8l8.8 6.4-3.4 10.3H6.6L3.2 9.2z"/><path d="M12 7l5.2 3.6-2.6 5H8.4L6.6 10.6z" fill="currentColor" fill-opacity=".25"/>',
   slope: '<path d="M6 3v18M18 3v18"/><path d="M6 17L18 7M6 8l12 7"/><circle cx="6" cy="17" r="1.5" fill="currentColor"/><circle cx="18" cy="7" r="1.5" fill="currentColor"/>',
   donut: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.3"/><path d="M12 3v4.7M16 13.7l4 2.3M8.3 14.2L5 17.6"/>',
   pie: '<circle cx="12" cy="12" r="9"/><path d="M12 3v9l7.5 5"/><path d="M12 12V3a9 9 0 017.5 14z" fill="currentColor" fill-opacity=".3" stroke="none"/>',

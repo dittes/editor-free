@@ -65,7 +65,8 @@ function nodePrims(n, ctx, { hideText } = {}) {
     const tint = mix(st.base, ctx.theme.bg, 0.72);
     if (st.shape === 'lane') out.push({ t: 'path', d: `M0 0L110 0L110 ${h}L0 ${h}Z`, x, y, fill: tint, ...line });
     else out.push({ t: 'path', d: `M0 ${HEAD}L0 8C0 3.6 3.6 0 8 0L${r(w - 8)} 0C${r(w - 3.6)} 0 ${w} 3.6 ${w} 8L${w} ${HEAD}Z`, x, y, fill: tint, ...line });
-  } else if (s.extra && st.stroke) out.push({ t: 'path', d: s.extra(w, h, n.turn), x, y, fill: null, ...line });
+  } else if (s.life) out.push({ t: 'path', d: s.extra(w, h), x, y, fill: null, stroke: ctx.theme.line, sw: 1.2, dash: [6, 5] });
+  else if (s.extra && st.stroke) out.push({ t: 'path', d: s.extra(w, h, n.turn), x, y, fill: null, ...line });
   if (s.bar && st.stroke && st.look !== 'solid') out.push({ t: 'path', d: `M0 8C0 3.6 3.6 0 8 0L8 0L5 0L5 ${h}L8 ${h}C3.6 ${h} 0 ${r(h - 3.6)} 0 ${r(h - 8)}Z`, x, y, fill: st.base });
   if (!hideText) textPrims(n.text, st, abs, out, st.shape === 'actor' ? { color: ctx.theme.ink } : {});
   return out;
@@ -138,6 +139,8 @@ export function labelBox(e, route) {
   const lay = layoutText(e.text || ' ', { size: e.size || 13, bold: e.bold, italic: e.italic }, 180);
   const [cx, cy] = along(route.pts, e.lt ?? 0.5);
   const w = lay.w + 10, h = lay.h + 4;
+  if (route.self) return { x: cx + 4, y: (route.pts[1][1] + route.pts[2][1] - h) / 2, w, h, lines: lay.lines };
+  if (e.a.at !== undefined && e.b.at !== undefined) return { x: cx - w / 2, y: cy - h - 3, w, h, lines: lay.lines }; // messages carry their text above the line
   return { x: cx - w / 2, y: cy - h / 2, w, h, lines: lay.lines };
 }
 
@@ -157,7 +160,7 @@ export function buildScene(data, { ids, editing, ctx = context(data), growthOf }
   const routes = routeAll(data, ctx);
   const items = [];
   const shown = data.nodes.filter(n => !ctx.hidden(n.id) && want(n.id));
-  const isBack = n => !!SHAPES[n.shape]?.container;
+  const isBack = n => !!SHAPES[n.shape]?.container || !!SHAPES[n.shape]?.life;
   const push = n => items.push({ id: n.id, kind: 'node', node: n, prims: nodePrims(n, ctx, { hideText: editing === n.id }) });
   shown.filter(isBack).forEach(push);
   for (const n of shown) if (n.parent && want(n.parent)) { const e = treeEdge(n, ctx); items.push({ id: `~${n.id}`, kind: 'tree', prims: [{ t: 'path', d: e.d, x: 0, y: 0, fill: null, stroke: e.stroke, sw: e.w, cap: 'round' }] }); }

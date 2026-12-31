@@ -62,6 +62,7 @@ export class Timeline {
       el('div.tb-sep'),
       this.snapBtn,
       btn('trackAdd', 'Add track', e => { const r = e.currentTarget.getBoundingClientRect(); showMenu(this.addTrackItems(), r.left, r.bottom + 4); }, null, 'addTrack'),
+      btn('mic', 'Record a voice-over', () => this.actions.recordVoice(), null, 'voice'),
       el('div.grow'),
       el('span.tl-time', { id: 'tlTime' }),
       el('div.grow'),

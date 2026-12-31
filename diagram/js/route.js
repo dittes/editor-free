@@ -2,7 +2,7 @@
 // Paths for connectors. Right-angled connectors are routed around the shapes between their ends
 // with an A* search on the grid spanned by the shapes' edges. The user can fix the bends by hand.
 
-import { ports, outlineHit, SHAPES } from './shapes.js';
+import { ports, outlineHit, SHAPES, LIFE } from './shapes.js';
 import { resolve } from './tree.js';
 
 const DIR = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] };
@@ -10,10 +10,14 @@ const OPP = { n: 's', s: 'n', e: 'w', w: 'e' };
 const STUB = 20, CLEAR = 9;
 const r = v => Math.round(v * 100) / 100;
 
+/** Height at which a message meets a lifeline, from the top of the lifeline. */
+export const lifeAt = (n, at) => Math.max(LIFE + 4, Math.min(n.h, at ?? n.h / 2));
+
 const endpoint = (end, ctx) => {
   const n = end.id && ctx.byId.get(end.id);
   if (!n) return { x: end.x || 0, y: end.y || 0, free: true };
   const st = resolve(n, ctx);
+  if (st.def.life) return { n, life: true, free: true, x: n.x + n.w / 2, y: n.y + lifeAt(n, end.at) }; // a message meets the line at a height of its own
   return { n, shape: st.shape, x: n.x, y: n.y, w: n.w, h: n.h, p: end.p && end.p !== 'auto' ? end.p : null, diamond: ['decision', 'diamond'].includes(st.shape) };
 };
 export const portAt = (e, side) => { const q = ports(e.shape, e.w, e.h)[side]; return [e.x + q[0], e.y + q[1]]; };
@@ -170,10 +174,15 @@ const bezier = (a, b, c, d) => Array.from({ length: 25 }, (_, i) => { const t = 
 export function routeAll(data, ctx) {
   const out = new Map(), use = new Map();
   const mark = (e, side, k) => { if (!e.free && side) { const id = e.n.id + side; use.set(id, { ...(use.get(id) || {}), [k]: true }); } };
-  const solid = data.nodes.filter(n => !ctx.hidden(n.id) && !SHAPES[n.shape]?.container && n.shape !== 'text');
+  const solid = data.nodes.filter(n => !ctx.hidden(n.id) && !SHAPES[n.shape]?.container && !SHAPES[n.shape]?.life && n.shape !== 'text');
   for (const e of data.edges) {
     const A = endpoint(e.a, ctx), B = endpoint(e.b, ctx);
     if ((A.n && ctx.hidden(A.n.id)) || (B.n && ctx.hidden(B.n.id))) continue;
+    if (A.life && A.n === B.n) { // a message to itself
+      const x = A.x + 40, y = Math.max(B.y, A.y + 14);
+      out.set(e.id, { pts: [[A.x, A.y], [x, A.y], [x, y], [A.x, y]], self: true });
+      continue;
+    }
     if (A.n && A.n === B.n) { // loop back to the same shape
       const p = portAt(A, 'e'), q = portAt(A, 'n'), x = A.x + A.w + 24, y = A.y - 24;
       const pts = [p, [x, p[1]], [x, y], [q[0], y], q];

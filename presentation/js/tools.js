@@ -78,7 +78,15 @@ export async function templateGallery() {
     title: 'New from template', width: 880, className: 'tp-dialog',
     body: el('div.tp-gallery', ...cards),
     buttons: [{ label: 'Blank presentation', value: 'blank' }, { spacer: true }, { label: 'Cancel', value: null }],
-    onOpen: (box, close) => box.querySelectorAll('.tp-card').forEach(c => c.addEventListener('click', () => close(c.dataset.id))),
+    onOpen: (box, close) => {
+      box.querySelectorAll('.tp-card').forEach(c => c.addEventListener('click', () => close(c.dataset.id)));
+      // The previews are as wide as their cards
+      const fit = () => box.querySelectorAll('.tp-preview').forEach(p => {
+        const k = p.clientWidth / 1280, s = p.firstElementChild;
+        s.style.height = `${720 * k}px`; s.firstElementChild.style.transform = `scale(${k})`;
+      });
+      new ResizeObserver(fit).observe(box.querySelector('.tp-gallery'));
+    },
   });
   if (res === 'blank') return newBlank();
   if (res) return newFromTemplate(res);
@@ -137,6 +145,120 @@ export function applyTheme(id) {
   doc.change('Change theme', () => { doc.theme = cloneTheme(themeById(id)); });
   emit('theme-changed');
   toast(t('Theme: {name}', { name: t(themeById(id).name) }), { timeout: 1500 });
+}
+
+// ─── Slide numbers and footer ─────────────────────────────────────────────────
+
+export async function footerDialog() {
+  const doc = D();
+  if (!doc) return;
+  const f = { num: true, text: '', skipTitle: true, ...doc.footer };
+  const text = el('input.input', { value: f.text, placeholder: t('Company, date or topic'), maxlength: 120 });
+  text.addEventListener('input', () => { f.text = text.value; });
+  const ok = await dialog({
+    title: 'Slide numbers & footer', width: 440,
+    body: el('div.stack',
+      checkboxEl('Show slide numbers', f.num, v => { f.num = v; }),
+      field('Footer text', text),
+      checkboxEl('Not on title slides', f.skipTitle, v => { f.skipTitle = v; })),
+    buttons: [{ label: 'Cancel', value: null }, { label: 'Apply', value: true, primary: true }],
+  });
+  if (!ok) return;
+  f.text = f.text.trim();
+  doc.change('Slide numbers & footer', () => { doc.footer = f.num || f.text ? f : null; });
+  emit('theme-changed');
+}
+
+// ─── Find and replace ─────────────────────────────────────────────────────────
+
+/** All places with text: paragraphs, table cells, chart titles and notes. */
+function textPlaces(doc) {
+  const out = [];
+  for (const slide of doc.slides) {
+    for (const obj of slide.objects) {
+      for (const p of obj.paras || []) out.push({ slide, obj, runs: p.runs });
+      (obj.rows || []).forEach(r => r.forEach((_, c) => out.push({ slide, obj, get: () => String(r[c] ?? ''), set: v => { r[c] = v; } })));
+      if (obj.type === 'chart') out.push({ slide, obj, get: () => obj.title || '', set: v => { obj.title = v; } });
+    }
+    out.push({ slide, get: () => slide.notes || '', set: v => { slide.notes = v; } });
+  }
+  return out;
+}
+
+export function findMatches(doc, find, matchCase = false) {
+  if (!find) return [];
+  const re = new RegExp(find.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), matchCase ? 'gu' : 'giu');
+  return textPlaces(doc).flatMap(p => {
+    const text = p.runs ? p.runs.map(r => r.t).join('') : p.get();
+    return [...text.matchAll(re)].map(m => ({ ...p, text, at: m.index, len: m[0].length }));
+  });
+}
+
+/** Replaces matches from findMatches, last first so earlier positions stay right. New text takes the format where the match starts. */
+export function replaceMatches(list, value) {
+  for (const m of [...list].reverse()) {
+    if (!m.runs) { const s = m.get(); m.set(s.slice(0, m.at) + value + s.slice(m.at + m.len)); continue; }
+    let pos = 0, put = false;
+    for (const r of m.runs) {
+      const a = Math.max(0, m.at - pos), b = Math.min(r.t.length, m.at + m.len - pos);
+      pos += r.t.length;
+      if (a >= b) continue;
+      r.t = r.t.slice(0, a) + (put ? '' : value) + r.t.slice(b);
+      put = true;
+    }
+  }
+}
+
+export async function findDialog() {
+  const doc = D();
+  if (!doc) return;
+  if (app.viewer.editing) app.viewer.endEdit();
+  const o = state.find ||= { find: '', put: '', cs: false };
+  let list = [], at = -1;
+  const find = el('input.input', { value: o.find, spellcheck: false }), put = el('input.input', { value: o.put, spellcheck: false });
+  const info = el('p.dlg-hint.fd-info', { role: 'status' }), hits = el('div.fd-hits');
+  const go = k => {
+    if (!list.length) return;
+    at = (k + list.length) % list.length;
+    const m = list[at];
+    doc.goto(m.slide.id);
+    doc.select(m.obj ? [m.obj.id] : []);
+    hits.querySelectorAll('.fd-hit').forEach((n, j) => n.classList.toggle('on', j === at));
+    hits.children[at]?.scrollIntoView({ block: 'nearest' });
+  };
+  const search = () => {
+    o.find = find.value;
+    list = findMatches(doc, o.find, o.cs);
+    at = -1;
+    info.textContent = !o.find ? '' : list.length ? t('{n} found', { n: list.length }) : t('Nothing found');
+    hits.replaceChildren(...list.slice(0, 200).map((m, k) => el('button.fd-hit', { type: 'button', onclick: () => go(k) },
+      el('b', `${t('Slide')} ${doc.slides.indexOf(m.slide) + 1}${m.obj ? '' : ` · ${t('Speaker notes')}`}`),
+      el('span', `${m.at > 24 ? '…' : ''}${m.text.slice(Math.max(0, m.at - 24), m.at)}`, el('mark', m.text.substr(m.at, m.len)), m.text.substr(m.at + m.len, 40)))));
+    one.disabled = all.disabled = !list.length;
+  };
+  const one = el('button.btn', { type: 'button', onclick: () => {
+    const k = at;
+    if (k < 0) { go(0); return; }
+    doc.change('Replace', () => replaceMatches([list[k]], put.value));
+    search();
+    go(Math.min(k, list.length - 1));
+  } }, t('Replace'));
+  const all = el('button.btn', { type: 'button', onclick: () => {
+    const n = list.length;
+    doc.change('Replace', () => replaceMatches(list, put.value));
+    search();
+    info.textContent = t('{n} replaced', { n });
+  } }, t('Replace all'));
+  find.addEventListener('input', search);
+  find.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); go(at + (e.shiftKey ? -1 : 1)); } });
+  put.addEventListener('input', () => { o.put = put.value; });
+  search();
+  await dialog({
+    title: 'Find and replace', width: 460, className: 'fd-dialog',
+    body: el('div.stack', field('Find', find), field('Replace with', put), checkboxEl('Match upper and lower case', o.cs, v => { o.cs = v; search(); }), el('div.row-btns', one, all), info, hits),
+    buttons: [{ label: 'Close', value: null }], // not primary: Enter finds the next one
+    onOpen: () => { find.focus(); find.select(); },
+  });
 }
 
 // ─── Export ───────────────────────────────────────────────────────────────────

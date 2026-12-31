@@ -140,7 +140,7 @@ export async function snippetDialog(kind0) {
   const o = state.opts.snippet ||= { kind: 'c', perLine: 16, name: 'data', upper: true };
   if (kind0) o.kind = kind0;
   let scope = doc.sel ? 'selection' : 'file';
-  const out = el('textarea.input.code-out', { readonly: true, spellcheck: false, rows: 12 });
+  const out = el('textarea.input.code-out', { readonly: true, spellcheck: false, rows: 12, 'aria-label': t('Export code snippet') });
   const note = el('p.field-hint');
   const name = el('input.input', { type: 'text', value: o.name, spellcheck: false });
   const per = el('input.input.num', { type: 'number', min: 1, max: 64, value: o.perLine });
@@ -401,6 +401,39 @@ export async function statsDialog() {
     el('div.side-sub', t('Byte histogram')), hist,
     el('div.side-sub', t('Entropy across the file (click to jump)')), ent);
   await dialog({ title: 'Statistics', body, width: 620, buttons: [{ label: 'Close', value: true, primary: true }] });
+}
+
+/** Readable text in the file, as a list to filter, jump to and save. */
+export async function stringsDialog() {
+  const doc = app.doc;
+  if (!doc) return;
+  const LIMIT = 500;
+  let min = 5, res = null, shown = [], job = null, close = null;
+  const info = el('p.field-hint', { 'aria-live': 'polite' }), list = el('div.str-list');
+  const filter = el('input.input', { type: 'search', placeholder: t('Filter'), 'aria-label': t('Filter') });
+  const draw = () => {
+    const q = filter.value.toLowerCase();
+    shown = res.found.filter(s => !q || s.text.toLowerCase().includes(q));
+    const n = shown.length.toLocaleString();
+    info.textContent = !shown.length ? t('No readable text found.') : shown.length > LIMIT ? t('{n} found, the first {m} are shown.', { n: n + (res.full && !q ? '+' : ''), m: LIMIT }) : t('{n} found', { n });
+    list.replaceChildren(...shown.slice(0, LIMIT).map(s => el('button', { type: 'button', onclick: () => { close(); app.viewer.reveal(s.at, s.at + s.n); } },
+      el('code', hexOff(s.at)), el('span', s.text), s.wide ? el('small', 'UTF-16') : null)));
+  };
+  const scan = async () => {
+    job?.cancel();
+    const mine = job = runWorker('strings', { blob: doc.toBlob(), min }, f => { if (job === mine) info.textContent = t('Searching… {p}%', { p: Math.round(f * 100) }); });
+    try { const r = await mine; if (job === mine) { res = r; job = null; draw(); } } catch (err) { if (!err.cancelled) toast(t('Search failed: {msg}', { msg: err.message }), { kind: 'error' }); }
+  };
+  filter.addEventListener('input', () => res && draw());
+  const size = selectEl([3, 4, 5, 6, 8, 12, 20].map(n => [n, String(n)]), min, v => { min = +v; scan(); });
+  scan();
+  const done = await dialog({
+    title: 'Readable text', width: 640, onOpen: () => { close = () => list.closest('.dialog').querySelector('.dlg-x').click(); },
+    body: el('div.stack', el('div.row', field('Filter', filter), field('Shortest text', size)), list, info),
+    buttons: [{ label: 'Save as text…', value: 'save' }, { spacer: true }, { label: 'Close', value: null, primary: true }],
+  });
+  job?.cancel();
+  if (done === 'save' && shown.length) await app.saveBytesAs(new TextEncoder().encode(shown.map(s => `${hexOff(s.at)}\t${s.text}\n`).join('')), `${stem(doc.name)}-text.txt`, 'text/plain');
 }
 
 export { icon };

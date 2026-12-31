@@ -27,7 +27,7 @@ export class Editor extends View {
     this.pend = null;       // formatting chosen for the next typed character
     this.image = null;
     this.waiting = null;    // typed text not yet stored: { view, label }
-    this.flow.contentEditable = 'true'; this.flow.spellcheck = true;
+    this.flow.contentEditable = 'true'; this.flow.spellcheck = true; this.flow.setAttribute('aria-label', host.getAttribute('aria-label') || 'Document');
     this.flow.setAttribute('role', 'textbox'); this.flow.setAttribute('aria-multiline', 'true');
     const s = this.stage;
     s.addEventListener('beforeinput', e => this.beforeInput(e));

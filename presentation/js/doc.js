@@ -2,9 +2,10 @@
 // DeckDoc: the presentation model. Every change goes through doc.change(label, fn),
 // which records an undo step and tells the interface what happened.
 //
-// deck = { aspect: '16:9'|'4:3', theme: {id, name, colors, headingFont, bodyFont}, slides: [slide] }
+// deck = { aspect: '16:9'|'4:3', theme: {id, name, colors, headingFont, bodyFont}, footer: null|{num, text, skipTitle}, slides: [slide] }
 // slide = { id, layout, background: null|{type:'color', color}|{type:'gradient', from, to, angle}|{type:'image', src},
 //           transition: 'none'|'fade'|'slide'|'zoom', hidden, notes, objects: [obj] }
+// Objects may carry anim (see anim.js) and group: an id shared by the objects of a group.
 // A video object holds the id of its file in media.js, never the file itself.
 // obj positions (x, y, w, h) are fractions (0–1) of the slide; font sizes are points on a
 // slide 7.5 in (540 pt) high, so they scale with the slide and map 1:1 to PowerPoint.
@@ -82,6 +83,7 @@ export class DeckDoc extends EventTarget {
     this.name = name;
     this.aspect = data.aspect || '16:9';
     this.theme = data.theme ? clone(data.theme) : cloneTheme(themeById('coral'));
+    this.footer = data.footer ? clone(data.footer) : null;
     this.slides = (data.slides?.length ? data.slides : [newSlide()]).map(s => ({ ...newSlide(), ...s, objects: (s.objects || []).map(o => ({ ...o, id: o.id || uid() })) }));
     this.slideId = this.slides[0].id;
     this.selection = [];
@@ -107,11 +109,11 @@ export class DeckDoc extends EventTarget {
   slideOf(objId) { return this.slides.find(s => s.objects.some(o => o.id === objId)); }
   get selected() { const s = this.slide; return this.selection.map(id => s.objects.find(o => o.id === id)).filter(Boolean); }
 
-  data() { return { aspect: this.aspect, theme: this.theme, slides: this.slides }; }
-  snapshot() { return JSON.stringify({ aspect: this.aspect, theme: this.theme, slides: this.slides, slideId: this.slideId, selection: this.selection }); }
+  data() { return { aspect: this.aspect, theme: this.theme, footer: this.footer, slides: this.slides }; }
+  snapshot() { return JSON.stringify({ aspect: this.aspect, theme: this.theme, footer: this.footer, slides: this.slides, slideId: this.slideId, selection: this.selection }); }
   restore(snap) {
     const d = JSON.parse(snap);
-    this.aspect = d.aspect; this.theme = d.theme; this.slides = d.slides;
+    this.aspect = d.aspect; this.theme = d.theme; this.footer = d.footer; this.slides = d.slides;
     this.slideId = this.slideById(d.slideId) ? d.slideId : this.slides[0].id;
     this.selection = d.selection.filter(id => this.slide.objects.some(o => o.id === id));
   }
@@ -189,7 +191,7 @@ export class DeckDoc extends EventTarget {
     const s = this.slideById(id);
     const copy = clone(s);
     copy.id = uid('s');
-    copy.objects.forEach(o => { o.id = uid(); });
+    copy.objects = cloneObjects(copy.objects);
     return this.insertSlide(copy, this.slides.indexOf(s) + 1);
   }
   deleteSlides(ids) {
@@ -235,33 +237,58 @@ export class DeckDoc extends EventTarget {
       slide.objects = arr;
     }
   }
+  /** These objects and everything grouped with them. */
+  withGroups(ids, slide = this.slide) {
+    const groups = new Set(slide.objects.filter(o => o.group && ids.includes(o.id)).map(o => o.group));
+    return slide.objects.filter(o => ids.includes(o.id) || groups.has(o.group)).map(o => o.id);
+  }
+  group(ids, slide = this.slide) {
+    const picked = slide.objects.filter(o => ids.includes(o.id));
+    const group = uid('g');
+    picked.forEach(o => { o.group = group; });
+    // The group's objects lie directly above each other, where the topmost one was
+    const top = slide.objects.indexOf(picked.at(-1));
+    const rest = o => !ids.includes(o.id);
+    slide.objects = [...slide.objects.slice(0, top + 1).filter(rest), ...picked, ...slide.objects.slice(top + 1).filter(rest)];
+  }
+  ungroup(ids, slide = this.slide) { for (const o of slide.objects) if (ids.includes(o.id)) delete o.group; }
+  /** Units to line up: single objects, and groups as one. */
+  units(ids, slide = this.slide) {
+    const map = new Map();
+    for (const o of slide.objects) if (ids.includes(o.id)) { const k = o.group || o.id; map.set(k, [...(map.get(k) || []), o]); }
+    return [...map.values()].map(objs => ({ objs, ...bounds(objs), to(p, v) { const d = v - this[p]; for (const o of objs) o[p] += d; } }));
+  }
   /** Align selected objects to each other, or to the slide when only one is selected. */
   align(ids, how, slide = this.slide) {
-    const objs = slide.objects.filter(o => ids.includes(o.id));
-    const box = objs.length > 1 ? bounds(objs) : { x: 0, y: 0, w: 1, h: 1 };
-    for (const o of objs) {
-      if (how === 'left') o.x = box.x;
-      if (how === 'center') o.x = box.x + (box.w - o.w) / 2;
-      if (how === 'right') o.x = box.x + box.w - o.w;
-      if (how === 'top') o.y = box.y;
-      if (how === 'middle') o.y = box.y + (box.h - o.h) / 2;
-      if (how === 'bottom') o.y = box.y + box.h - o.h;
+    const units = this.units(ids, slide);
+    const box = units.length > 1 ? bounds(units) : { x: 0, y: 0, w: 1, h: 1 };
+    for (const u of units) {
+      if (how === 'left') u.to('x', box.x);
+      if (how === 'center') u.to('x', box.x + (box.w - u.w) / 2);
+      if (how === 'right') u.to('x', box.x + box.w - u.w);
+      if (how === 'top') u.to('y', box.y);
+      if (how === 'middle') u.to('y', box.y + (box.h - u.h) / 2);
+      if (how === 'bottom') u.to('y', box.y + box.h - u.h);
     }
   }
   distribute(ids, axis, slide = this.slide) {
-    const objs = slide.objects.filter(o => ids.includes(o.id));
-    if (objs.length < 3) return;
+    const units = this.units(ids, slide);
+    if (units.length < 3) return;
     const [p, s] = axis === 'h' ? ['x', 'w'] : ['y', 'h'];
-    objs.sort((a, b) => a[p] - b[p]);
-    const first = objs[0], last = objs.at(-1);
-    const total = objs.reduce((n, o) => n + o[s], 0);
-    const gap = (last[p] + last[s] - first[p] - total) / (objs.length - 1);
+    units.sort((a, b) => a[p] - b[p]);
+    const first = units[0], last = units.at(-1);
+    const gap = (last[p] + last[s] - first[p] - units.reduce((n, u) => n + u[s], 0)) / (units.length - 1);
     let pos = first[p];
-    for (const o of objs) { o[p] = pos; pos += o[s] + gap; }
+    for (const u of units) { u.to(p, pos); pos += u[s] + gap; }
   }
 }
 
-/** Deep copy of objects with fresh ids (for paste and duplicate). */
+/** Deep copy of objects with fresh ids (for paste and duplicate); groups stay groups of their own. */
 export function cloneObjects(objs, offset = 0) {
-  return objs.map(o => ({ ...clone(o), id: uid(), x: o.x + offset, y: o.y + offset }));
+  const groups = new Map();
+  return objs.map(o => {
+    const c = { ...clone(o), id: uid(), x: o.x + offset, y: o.y + offset };
+    if (o.group) { if (!groups.has(o.group)) groups.set(o.group, uid('g')); c.group = groups.get(o.group); }
+    return c;
+  });
 }

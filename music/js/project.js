@@ -53,12 +53,16 @@ export async function songFrom(data, bytesOf) {
 let db = null;
 const open = () => (db ||= new Promise((res, rej) => { const r = indexedDB.open('musicstudio-safety', 1); r.onupgradeneeded = () => { r.result.createObjectStore('songs', { keyPath: 'id' }); r.result.createObjectStore('audio', { keyPath: 'key' }); }; r.onsuccess = () => res(r.result); r.onerror = () => { db = null; rej(r.error); }; }));
 const run = async (stores, mode, fn) => { const d = await open(); return new Promise((res, rej) => { const tx = d.transaction(stores, mode); const q = fn(...stores.map(s => tx.objectStore(s))); tx.oncomplete = () => res(q?.result); tx.onerror = tx.onabort = () => rej(tx.error); }); };
+const held = new Map();   // songs open in this window: other windows don't offer to restore them
+const lockName = id => `musicstudio:${id}`;
 export const safety = {
+  hold(id) { navigator.locks?.request(lockName(id), () => new Promise(r => held.set(id, r))).catch(() => {}); },
+  release(id) { held.get(id)?.(); held.delete(id); },
   async keep(song, thumb) {
     const have = new Set((await run(['audio'], 'readonly', a => a.getAllKeys())) || []), used = usedSources(song);
     await run(['songs', 'audio'], 'readwrite', (s, a) => { for (const x of used) { const key = `${song.id}/${x.id}`; if (!have.has(key)) a.put({ key, bytes: x.bytes }); } s.put({ id: song.id, date: Date.now(), name: song.name, end: song.end * song.spb, thumb, data: songJson(song) }); });
   },
-  async list() { try { return ((await run(['songs'], 'readonly', s => s.getAll())) || []).sort((a, b) => b.date - a.date); } catch { return []; } },
+  async list() { try { const locks = new Set(((await navigator.locks?.query())?.held || []).map(l => l.name)); return ((await run(['songs'], 'readonly', s => s.getAll())) || []).filter(x => !locks.has(lockName(x.id))).sort((a, b) => b.date - a.date); } catch { return []; } },
   async drop(id) { try { const keys = await run(['audio'], 'readonly', a => a.getAllKeys()); await run(['songs', 'audio'], 'readwrite', (s, a) => { s.delete(id); for (const k of keys) if (k.startsWith(`${id}/`)) a.delete(k); }); } catch { /* private window */ } },
   async load(rec) { const all = (await run(['audio'], 'readonly', a => a.getAll(IDBKeyRange.bound(`${rec.id}/`, `${rec.id}/\uffff`)))) || [], by = new Map(all.map(x => [x.key.split('/')[1], x.bytes])); const song = await songFrom(rec.data, s => by.get(s.id)); song.id = rec.id; song.dirty = true; return song; },
 };
@@ -103,13 +107,17 @@ export function exportMidi(song) {
 
 export const metaOf = song => ({ title: song.meta.title || song.name, artist: song.meta.artist || '', album: '', year: '', genre: '', bpm: song.bpm });
 
-/** o: { format: wav|mp3, bits, kbps, sampleRate, range: song|loop }. Returns the finished bytes. */
+/** o: { format: wav|flac|mp3|m4a, bits, kbps, sampleRate, range: song|loop }. Returns the finished bytes. */
 export async function exportAudio(song, o, onProgress) {
-  const [from, to] = o.range === 'loop' && song.loop.e > song.loop.s ? [song.loop.s, song.loop.e] : [0, song.end], len = o.format === 'mp3' ? .75 : .97;
+  const [from, to] = o.range === 'loop' && song.loop.e > song.loop.s ? [song.loop.s, song.loop.e] : [0, song.end], len = o.format === 'wav' ? .97 : .75;
   const buf = await renderSong(song, { from, to, sampleRate: o.sampleRate || 44100, tail: o.range === 'loop' ? 0 : 6, onProgress: v => onProgress?.(v * len) }), out = finish(buf, { minSec: o.range === 'loop' ? buf.duration : 0 });
   return { bytes: await pack(out, o, metaOf(song), v => onProgress?.(len + v * (1 - len))), ...out };
 }
-const pack = (out, o, meta, onProgress) => (o.format === 'mp3' ? encodeMp3(out.channels, out.sampleRate, { kbps: o.kbps || 256, meta, onProgress }) : encodeWav(out.channels, out.sampleRate, { bits: o.bits || 16, meta, dither: true }));
+const pack = async (out, o, meta, onProgress) => {
+  if (o.format === 'm4a') return (await import('../../audio/js/ops.js')).encodeCompressed(out.channels, out.sampleRate, { format: 'm4a', kbps: o.kbps || 256, meta, onProgress });
+  if (o.format === 'flac') return (await import('../../audio/js/ops.js')).process('flac', out.channels, out.sampleRate, { bits: o.bits || 24, tags: { TITLE: meta.title, ARTIST: meta.artist } }, onProgress);
+  return o.format === 'mp3' ? encodeMp3(out.channels, out.sampleRate, { kbps: o.kbps || 256, meta, onProgress }) : encodeWav(out.channels, out.sampleRate, { bits: o.bits || 16, meta, dither: true });
+};
 
 /** Every track as its own file, all the same length, in one ZIP. The finishing chain is left out. */
 export async function exportTracks(song, o, onProgress) {

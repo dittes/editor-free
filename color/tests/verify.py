@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Checks Color Studio's exports without a browser. Usage: python3 tests/verify.py [dir from tests/run.mjs]
 Reads ASE and ACO byte by byte from the published format descriptions. Needs: pip install pillow pypdf pypdfium2"""
-import json, re, struct, sys, xml.etree.ElementTree as ET
+import colorsys, json, re, struct, sys, zipfile, xml.etree.ElementTree as ET
 from pathlib import Path
 from PIL import Image
 import pypdf, pypdfium2
@@ -27,6 +27,10 @@ for _ in range(n):
         cols.append(hx((r * 255, g * 255, bl * 255)))
     else: other += 1
 check("ASE", sig == b"ASEF" and (major, minor) == (1, 0) and p == len(b) and cols == WANT and names[:2] == NAMES, (cols, names))
+
+z = zipfile.ZipFile(f("swatches")); sw = json.loads(z.read("Swatches.json"))[0]["swatches"]
+got = [hx(c * 255 for c in colorsys.hsv_to_rgb(s["hue"], s["saturation"], s["brightness"])) for s in sw]
+check("Procreate", z.testzip() is None and z.namelist() == ["Swatches.json"] and got == WANT, got)
 
 b = f("aco").read_bytes(); v, n = struct.unpack(">HH", b[:4])
 one = [struct.unpack(">5H", b[4 + i * 10:14 + i * 10]) for i in range(n)]; p = 4 + n * 10

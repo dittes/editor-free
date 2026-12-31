@@ -45,7 +45,7 @@ function preview(id, design) {
 }
 export function newTool({ template = 'blank' } = {}) {
   let cur = template, design = '';
-  const grid = el('div.tpl-grid', { role: 'listbox' });
+  const grid = el('div.tpl-grid', { role: 'group', 'aria-label': t('New document') });
   const draw = () => grid.replaceChildren(...TEMPLATES.map(([id, label]) => el('button.tpl', { type: 'button', dataset: { template: id }, 'aria-pressed': String(id === cur), onclick: e => { cur = id; grid.querySelectorAll('.tpl').forEach(b => b.setAttribute('aria-pressed', String(b === e.currentTarget))); }, ondblclick: e => e.currentTarget.closest('.dialog').querySelector('.dlg-footer .primary').click() }, preview(id, design || undefined), el('span', t(label)))));
   draw();
   const look = selectEl([['', 'As in the template'], ...Object.entries(DESIGNS).map(([id, d]) => [id, d.label])], '', v => { design = v; draw(); });

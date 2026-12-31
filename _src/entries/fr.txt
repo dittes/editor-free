@@ -235,6 +235,27 @@ A: Aucune. Les deux extensions désignent le même format.
 Q: Un JPG se dégrade-t-il à chaque enregistrement ?
 A: Un peu, car le JPG perd de fins détails à chaque fois. Faites tous les changements en une fois et gardez l'original, ou enregistrez en PNG entre-temps.
 
+== remove-background | supprimer-arriere-plan | Supprimer l'arrière-plan
+T: Supprimer l'arrière-plan d'une image gratuitement
+D: Détourez personnes, animaux et produits et enregistrez un PNG transparent en taille réelle. Gratuit, sans compte ni filigrane, sans envoi.
+H: Supprimer l'arrière-plan d'une image
+L: Détourez une personne, un animal ou un produit, gardez le fond transparent ou placez-en un nouveau derrière.
+S: Choisissez une image. La première fois, confirmez le téléchargement du modèle d'IA.
+S: L'arrière-plan disparaît. S'il manque quelque chose ou s'il en reste, corrigez les bords au pinceau.
+S: Enregistrez en PNG ou WebP transparent, ou choisissez d'abord un nouveau fond.
+F: Le modèle d'IA fonctionne sur votre appareil. Il est téléchargé une seule fois (environ 60 à 75 Mo) et marche ensuite aussi hors ligne.
+F: L'image garde toute sa taille en pixels.
+F: Nouveau fond : une couleur, un dégradé, l'original flouté ou une image à vous, avec une ombre si vous le souhaitez.
+F: La photo d'origine n'est pas modifiée et vous pouvez rétablir l'arrière-plan à tout moment.
+Q: Ma photo est-elle envoyée ?
+A: Non. Seul le modèle d'IA est téléchargé sur votre appareil. La photo est détourée dans votre navigateur et n'est envoyée nulle part.
+Q: Combien de temps cela prend-il ?
+A: En général de quelques secondes à une demi-minute, selon votre appareil. La première fois, le téléchargement s'y ajoute.
+Q: Pourquoi le fond est-il blanc après l'enregistrement ?
+A: Un fichier JPG ne peut pas être transparent. Enregistrez en PNG ou WebP pour garder le fond transparent.
+Q: Puis-je détourer plusieurs images à la fois ?
+A: Non, une seule image à la fois. Vous pouvez ainsi vérifier et corriger les bords de chacune.
+
 == compress-video | compresser-video | Compresser une vidéo
 T: Compresser une vidéo gratuitement – 8, 25 ou 50 Mo
 D: Réduisez des vidéos MP4, MOV et WebM pour l'e-mail, Discord et WhatsApp, par taille ou qualité. Gratuit, sans filigrane, sans envoi.
@@ -319,6 +340,26 @@ Q: Puis-je ouvrir d'autres formats que le MP3 ?
 A: Oui : WAV, FLAC, OGG et M4A, ainsi que le son des vidéos.
 Q: La qualité baisse-t-elle si j'enregistre de nouveau un MP3 ?
 A: Un peu, car le MP3 est compressé à chaque fois. Prenez 320 kbit/s, ou WAV si vous voulez continuer plus tard.
+
+== song-generator | generateur-de-musique | Générateur de musique
+T: Générateur de musique gratuit – morceaux modifiables
+D: Choisissez un style, une ambiance et une durée et obtenez un morceau instrumental complet, modifiable, en MP3, WAV ou MIDI. Gratuit.
+H: Générateur de musique
+L: Choisissez un style et une ambiance et obtenez un morceau complet avec batterie, basse, accords et mélodie, à modifier comme vous voulez.
+S: Choisissez l'un des 10 styles, une ambiance, l'énergie et une durée de 30 secondes à 3 minutes.
+S: Écoutez le morceau. S'il ne convient pas, appuyez sur « Un autre » ou modifiez certaines parties.
+S: Exportez-le en MP3, WAV ou MIDI.
+F: Styles : lo-fi, house, trap, pop, rock, synthwave, funk, drum and bass, reggae et ambient.
+F: Chaque note, chaque instrument et chaque accord est modifiable, et chaque piste a sa place dans le mixeur.
+F: Vous pouvez enregistrer votre voix ou un instrument par-dessus.
+F: Autant de morceaux que vous voulez, et rien n'est envoyé.
+Q: Est-ce une IA qui écrit les morceaux ?
+A: Non. Les morceaux sont composés selon des règles musicales et une part de hasard, directement dans votre navigateur. Vous obtenez donc de vraies notes sur des pistes séparées et non un enregistrement figé.
+Q: Le morceau a-t-il du chant ou des paroles ?
+A: Non, les morceaux sont instrumentaux. Vous pouvez enregistrer votre propre chant dans la même fenêtre et en corriger la justesse.
+Q: Puis-je utiliser les morceaux dans des vidéos ou à des fins commerciales ?
+A: Oui. Les morceaux créés avec les sons intégrés peuvent aussi être utilisés commercialement.
+B: Créer un morceau
 
 == json-formatter | formater-json | Formater du JSON
 T: Formater et valider du JSON gratuitement – en ligne
@@ -537,9 +578,41 @@ F: Ouvre aussi TAR, TAR.GZ et GZ, et les fichiers dont vous connaissez le mot de
 F: Chrome et Edge écrivent dans un dossier de votre choix. Firefox et Safari téléchargent les fichiers.
 F: Vous pouvez aussi renommer, supprimer ou ajouter des fichiers sans décompresser le ZIP.
 Q: Peut-il ouvrir RAR ou 7z ?
-A: Non. Il ouvre ZIP, TAR, TAR.GZ et GZ, et les formats qui sont en fait des ZIP, comme EPUB ou DOCX.
+A: Oui. Il ouvre aussi RAR, 7z, TAR, ISO, CAB et bien d'autres, et les formats qui sont en fait des ZIP, comme EPUB ou DOCX.
 Q: Mon ZIP est abîmé. Puis-je quand même l'ouvrir ?
 A: Souvent, oui. Les fichiers encore repérables sont récupérés dans la mesure du possible.
+
+== open-rar | ouvrir-rar | Ouvrir un RAR
+T: Ouvrir un fichier RAR en ligne – extraire sans WinRAR
+D: Ouvrez un fichier RAR dans votre navigateur, regardez dedans et extrayez tout ou partie, même avec mot de passe. Gratuit, sans installation ni envoi.
+H: Ouvrir un fichier RAR
+L: Voyez ce que contient un fichier RAR et prenez ce qu'il vous faut, sans installer de programme.
+S: Choisissez le fichier RAR. S'il est en plusieurs parties, choisissez-les toutes ensemble.
+S: Parcourez les dossiers. Images, vidéos, sons et textes s'ouvrent en aperçu.
+S: Extrayez tout, ou seulement les fichiers sélectionnés.
+F: Ouvre les anciens et les nouveaux RAR (RAR4 et RAR5), même avec un mot de passe que vous connaissez.
+F: Réunit les archives fractionnées comme .part1.rar, .part2.rar et .r00.
+F: Vous pouvez enregistrer le contenu en ZIP ou 7z, pour que tout le monde puisse l'ouvrir.
+Q: Puis-je modifier un fichier RAR ?
+A: Oui, mais le résultat est enregistré en ZIP. Seuls les créateurs de WinRAR ont le droit d'écrire des fichiers RAR.
+Q: Peut-il ouvrir un RAR dont j'ai oublié le mot de passe ?
+A: Non. Il ne devine pas et ne force pas les mots de passe.
+
+== open-7z | ouvrir-7z | Ouvrir un 7z
+T: Ouvrir un fichier 7z en ligne – extraire et créer des 7z
+D: Ouvrez, extrayez ou modifiez des fichiers 7z dans votre navigateur et créez-en avec mot de passe. Gratuit, sans installation ni envoi.
+H: Ouvrir un fichier 7z
+L: Voyez ce que contient un fichier 7z, prenez ce qu'il vous faut ou modifiez-le, sans installer de programme.
+S: Choisissez le fichier 7z. S'il est en plusieurs parties, choisissez-les toutes ensemble.
+S: Parcourez les dossiers. Images, vidéos, sons et textes s'ouvrent en aperçu.
+S: Extrayez tout ou partie des fichiers, ou modifiez l'archive et enregistrez-la.
+F: Fonctionne avec un mot de passe que vous connaissez, même si les noms des fichiers sont masqués.
+F: Enregistre toute archive en 7z, avec mot de passe et noms masqués si vous voulez.
+F: Vous pouvez enregistrer le contenu en ZIP, qui s'ouvre sans programme supplémentaire.
+Q: Le 7z est-il meilleur que le ZIP ?
+A: Les 7z sont souvent plus petits. Un ZIP s'ouvre partout, même sur d'anciens ordinateurs. Pour envoyer des fichiers, le ZIP est le choix le plus sûr.
+Q: Quelle taille les fichiers peuvent-ils avoir ?
+A: Les archives de quelques centaines de mégaoctets s'ouvrent bien. Créer un grand 7z prend beaucoup plus de temps que créer un ZIP.
 
 == create-zip | creer-zip | Créer un ZIP
 T: Créer un fichier ZIP gratuitement, sans envoi ni compte

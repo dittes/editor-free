@@ -9,6 +9,7 @@ import { t } from './i18n.js';
 import { describe, TYPE_ICONS, box, unionBounds, moveBy, scaleAbout, refit, normAngle } from './objects.js';
 import { FONTS, FAMILIES, fontDef, familyFonts, fontFor, cssFamily, ensureFont, fitText, fitCurved } from './text.js';
 import { docColors } from './ops.js';
+import { recolor } from './recolor.js';
 
 export const LOGO_PALETTE = ['#18181b', '#ffffff', '#64748b', '#e11d48', '#f97316', '#facc15', '#16a34a', '#0d9488', '#2563eb', '#7c3aed', '#db2777'];
 
@@ -46,6 +47,7 @@ export class Inspector {
     on('selection', () => this.render());
     on('tool', () => this.render());
     on('editing', () => this.render());
+    on('nodes', () => this.render());
     on('objchange', () => this.updateGeometry?.());
     on('fonts', () => this.render());
   }
@@ -99,10 +101,60 @@ export class Inspector {
     this.updateGeometry = null;
     if (this.pending) this.flush();
     if (!this.doc) { root.replaceChildren(); return; }
+    if (this.viewer.nodes) return this.renderNodes(this.viewer.nodes);
     const sel = this.sel();
     if (sel.length) return this.renderSelection(sel);
     if (!['select', 'hand'].includes(state.tool)) return this.renderTool(state.tool);
     this.renderArtboard();
+  }
+
+  renderNodes(n) {
+    const some = n.selected(), closed = (some[0]?.c || n.cs[0])?.closed;
+    const b = (ic, label, fn, off, key) => el('button.quick-btn', { onclick: fn, disabled: off, 'data-tip': key ? label : null, 'data-key': key || null }, el('span', { html: icon(ic, 16) }), el('span', t(label)));
+    this.root.replaceChildren(
+      this.title('nodes', t('Edit points'), el('button.btn.primary.sm', { onclick: () => this.viewer.endNodes() }, t('Done'))),
+      el('p.insp-help', t('Drag points and handles to change the shape. Double-click the outline to add a point, double-click a point to switch between corner and curve.')),
+      this.section(some.length === 1 ? '1 point selected' : some.length ? t('{n} points selected', { n: some.length }) : 'Points', el('div.quick',
+        b('line', 'Corner', () => n.corner(), !some.length),
+        b('ellipse', 'Curve', () => n.smooth(), !some.length),
+        b('plus', 'Add point', () => n.add(), !some.length),
+        b('trash', 'Delete point', () => n.remove(), !some.length, 'Delete'),
+        b('toPath', closed ? 'Open the outline' : 'Close the outline', () => n.toggleClosed()),
+        b('selectAll', 'Select all points', () => n.selectAll(), false, 'Mod+A'))),
+      el('p.insp-help', t('Hold Shift to select several points, Alt to move one handle on its own.')));
+  }
+
+  combineSection() {
+    const b = (ic, label, op) => el('button.quick-btn', { onclick: () => this.actions.combine(op) }, el('span', { html: icon(ic, 16) }), el('span', t(label)));
+    return this.section('Combine shapes', el('div.quick', b('unite', 'Join', 'unite'), b('subtract', 'Cut out', 'subtract'), b('intersect', 'Keep the overlap', 'intersect'), b('exclude', 'Remove the overlap', 'exclude')),
+      el('p.field-hint', t('Cut out removes the shapes on top from the lowest one.')));
+  }
+
+  /** The colours in use; picking a new one changes it everywhere. */
+  colorsSection(colors) {
+    const row = el('div.doc-colors', ...colors.map(c => {
+      const input = el('input.sw-any', { type: 'color', value: c, style: { '--c': c }, 'data-tip': c, 'aria-label': c });
+      // Every step starts from the logo as it was, so passing another colour on the way does not pick that one up too
+      let from = c, before = null;
+      const set = fin => {
+        const to = input.value;
+        input.style.setProperty('--c', to);
+        this.edit('Change colour', () => {
+          before ||= structuredClone({ objects: this.doc.objects, bg: this.doc.artboard.bgColors });
+          const base = structuredClone(before);
+          this.doc.objects = base.objects;
+          if (base.bg) this.doc.artboard.bgColors = base.bg;
+          recolor(this.doc, { [from]: to });
+        }, fin);
+        if (fin) { from = to; before = null; }
+      };
+      input.addEventListener('input', () => set(false));
+      input.addEventListener('change', () => set(true));
+      return input;
+    }));
+    return this.section('Document colours', row, el('p.field-hint', t('Click a colour to change it everywhere in the logo.')),
+      el('div.row.wrap', el('button.btn.sm', { onclick: () => this.actions.recolor() }, el('span', { html: icon('recolor', 15) }), t('Recolour logo…')),
+        el('button.btn.sm', { onclick: () => { navigator.clipboard?.writeText(docColors(this.doc).join(' ')).catch(() => {}); this.actions.status(t('Copied {c}', { c: docColors(this.doc).join(' ') })); } }, el('span', { html: icon('copy', 15) }), t('Copy colours'))));
   }
 
   title(ic, text, extra) {
@@ -167,7 +219,7 @@ export class Inspector {
       this.section('Size', sizeSel, el('div.geo', geoField('W', wIn, 'px'), geoField('H', hIn, 'px')),
         el('p.field-hint', t('Everything scales with the artboard, so you can export at any size later.'))),
       this.section('Background', bg),
-      colors.length ? this.section('Document colours', el('div.doc-colors', ...colors.map(c => el('button.sw', { style: { '--c': c }, 'data-tip': c, 'aria-label': c, onclick: () => { navigator.clipboard?.writeText(c).catch(() => {}); this.actions.status(t('Copied {c}', { c })); } })))) : null,
+      colors.length ? this.colorsSection(colors) : null,
       this.section('Quick export', el('div.quick',
         quick('png', 'Transparent PNG', () => this.actions.run('exportPng')),
         quick('favicon', 'Favicon pack', () => this.actions.run('favicon')),
@@ -211,6 +263,7 @@ export class Inspector {
     if (single?.locked) parts.push(el('p.insp-help', t('This layer is locked. Unlock it in the Layers panel to move it.')));
     parts.push(this.geometrySection(sel));
     parts.push(this.alignSection(sel));
+    if (sel.length > 1) parts.push(this.combineSection());
     if (single && (single.type === 'text' || single.type === 'curvedText')) parts.push(this.typeSection(single));
     if (single && ['rect', 'polygon', 'star'].includes(single.type)) parts.push(this.shapeSection(single));
     const leaves = [];
@@ -343,6 +396,7 @@ export class Inspector {
         this.prop('Ends', segmented([['butt', 'Flat'], ['round', 'Round'], ['square', 'Square']], o.cap || 'butt', v => this.edit('Line ends', () => this.eachLeaf(x => { x.cap = v; }))),),
         this.prop('Dashes', segmented([['solid', 'Solid'], ['dash', 'Dashed'], ['dot', 'Dotted']], o.dash || 'solid', v => this.edit('Dashes', () => this.eachLeaf(x => { if (v === 'solid') delete x.dash; else x.dash = v; }))))));
       parts.push(this.prop('Corners', segmented([['miter', 'Sharp'], ['round', 'Round'], ['bevel', 'Bevel']], o.join || 'miter', v => this.edit('Corners', () => this.eachLeaf(x => { x.join = v; })))));
+      parts.push(el('button.btn.sm', { onclick: () => this.actions.strokeToShape() }, el('span', { html: icon('strokeShape', 15) }), t('Outline stroke')));
     }
     return this.section('Stroke', ...parts);
   }
@@ -360,6 +414,8 @@ export class Inspector {
         b('flipV', 'Flip vertically', () => this.actions.flip('y'), 'Shift+V'),
         sel.length > 1 ? b('group', 'Group', () => this.actions.group(), 'Mod+G') : null,
         single?.type === 'group' ? b('ungroup', 'Ungroup', () => this.actions.ungroup(), 'Mod+Shift+G') : null,
+        single && !['group', 'text', 'curvedText'].includes(single.type) && !single.locked ? b('nodes', 'Edit points', () => this.actions.editPoints()) : null,
+        single?.type === 'path' ? b('split', 'Split into parts', () => this.actions.splitParts()) : null,
         single && single.type !== 'group' && single.type !== 'path' ? b('toPath', 'Convert to path', () => this.actions.toPath()) : null,
       ));
   }

@@ -79,10 +79,16 @@ async function drag(page, a, b, steps = 12) {
   await page.waitForTimeout(80);
 }
 
+const TYPE = { wav: 'WAV', mp3: 'MP3', m4a: 'M4A', ogg: 'OGG', fla: 'FLAC', pro: 'Project' };
+async function chooseFormat(page, id) {
+  await page.click(`.dialog .fmt-types button:has-text("${TYPE[id.slice(0, 3)]}")`);
+  await page.check(`input[name="fmt"][value="${id}"]`);
+}
+
 async function exportVia(page, formatId, name) {
   await page.keyboard.press('Control+Shift+S');
   await page.waitForSelector('.dialog');
-  await page.check(`input[name="fmt"][value="${formatId}"]`);
+  await chooseFormat(page, formatId);
   const nameInput = page.locator('.dialog .field input.input').last();
   await nameInput.fill(name);
   const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 60000 }), page.click('.dialog .btn.primary')]);
@@ -97,9 +103,9 @@ const doc = page => page.evaluate(() => {
 });
 
 fs.mkdirSync(OUT, { recursive: true });
-// SECTIONS=desktop,dark,phone,lang runs only those parts (default: all).
+// SECTIONS=desktop,dark,work,phone,lang runs only those parts (default: all).
 const run = s => !process.env.SECTIONS || process.env.SECTIONS.split(',').includes(s);
-for (const f of fs.readdirSync(OUT)) if (/^(out-|shot-)/.test(f)) fs.rmSync(path.join(OUT, f));
+for (const f of fs.readdirSync(OUT)) if (/^(out-|shot-)/.test(f)) fs.rmSync(path.join(OUT, f), { force: true });
 
 // ─── Desktop: core editing flow and exports ───────────────────────────────────
 
@@ -107,9 +113,9 @@ let page;
 if (run('desktop')) {
 page = await newPage();
 
-await step('start screen: 8 task cards, privacy line and badge, no errors', async () => {
+await step('start screen: 12 task cards, privacy line and badge, no errors', async () => {
   const cards = await page.locator('.start-card').count();
-  assert(cards === 8, `${cards} cards`);
+  assert(cards === 12, `${cards} cards`);
   assert(await page.locator('.sb-privacy').isVisible(), 'no privacy badge');
   assert((await page.textContent('.sd-privacy')).includes('Offline'), 'no privacy line');
   await page.screenshot({ path: path.join(OUT, 'shot-start-light.png') });
@@ -323,8 +329,8 @@ await step('extract audio from an MP4 and save it as WAV (1 kHz, 3 s, 48 kHz)', 
   await page.click('.menubar-item:has-text("File")');
   const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click('.menu-item:has-text("Extract audio from video")')]);
   await chooser.setFiles(path.join(OUT, 'clip.mp4'));
-  await page.waitForSelector('.dialog input[name="fmt"]', { timeout: 15000 });
-  await page.check('input[name="fmt"][value="wav16"]');
+  await page.waitForSelector('.dialog .fmt-types', { timeout: 15000 });
+  await chooseFormat(page, 'wav16');
   await page.locator('.dialog .field input.input').last().fill('out-video');
   const [dl] = await Promise.all([page.waitForEvent('download'), page.click('.dialog .btn.primary')]);
   const file = path.join(OUT, await dl.suggestedFilename());
@@ -338,11 +344,111 @@ await step('export dialog shows live size estimates for every format', async () 
   await page.keyboard.press('Control+Shift+S');
   const sizes = await page.locator('.dialog .choice-size b').allTextContents();
   await page.keyboard.press('Escape');
-  assert(sizes.length === 5 && sizes.every(s => /\d/.test(s)), sizes.join(', '));
+  assert(sizes.length >= 11 && sizes.every(s => /\d/.test(s)), sizes.join(', '));
   return sizes.join(' | ');
 });
 
 await step('no console errors (dark theme flows)', async () => { assert(!page.errors.length, page.errors.join('\n')); });
+await page.context().close();
+}
+
+// ─── Projects, unsaved work, noise, speed and pitch, more formats ─────────────
+
+if (run('work')) {
+page = await newPage();
+const mix = () => page.evaluate(async () => { const a = window.audioStudio, b = await a.engine.renderMix(a.state.active), x = b.getChannelData(0); let h = 0; for (let i = 0; i < x.length; i++) h = (h * 31 + Math.round(x[i] * 1e6)) | 0; return [b.length, h]; });
+const same = (a, b) => assert(JSON.stringify(a) === JSON.stringify(b), `${JSON.stringify(a)} ≠ ${JSON.stringify(b)}`);
+
+await step('several tracks: Save suggests a project, which opens again exactly as it was', async () => {
+  await openFile(page, 'sine.wav');
+  await page.evaluate(async () => {
+    const a = window.audioStudio, d = a.state.active, f = await (await fetch('tests/out/voice.wav')).blob();
+    await a.importFiles([new File([f], 'voice.wav')], { at: 1 });
+    d.change('x', () => { d.tracks[1].gain = -6; d.splitAt(2); d.clips[0].fadeInSec = 0.4; d.markers.push({ id: 'm1', timeSec: 2, label: 'Here' }); });
+  });
+  const before = await mix();
+  await page.keyboard.press('Control+s');
+  await page.waitForSelector('.dialog .fmt-types');
+  assert(await page.locator('.dialog input[value="project"]').isChecked(), 'project not suggested');
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('.dialog .btn.primary')]);
+  const file = path.join(OUT, 'out-mix.audioproj');
+  await dl.saveAs(file);
+  assert(dl.suggestedFilename() === 'sine.audioproj', dl.suggestedFilename());
+  assert(!(await page.evaluate(() => window.audioStudio.state.active.dirty)), 'still unsaved');
+  await page.evaluate(() => window.audioStudio.state.active.dispatchEvent(new CustomEvent('saved')));
+  await openFile(page, 'out-mix.audioproj');
+  same(before, await mix());
+  const d = await page.evaluate(() => { const x = window.audioStudio.state.active; return [x.tracks.length, x.clips.length, x.markers[0].label, x.name]; });
+  same(d, [2, await page.evaluate(() => window.audioStudio.state.docs[0].clips.length), 'Here', 'out-mix.audioproj']);
+  // An MP3 made from it is a copy; the project stays a project
+  await exportVia(page, 'mp3-128', 'out-copy');
+  assert(await page.evaluate(() => window.audioStudio.state.active.format) === 'audioproj', 'became an MP3');
+});
+
+await step('unsaved work comes back after the window was closed, and only then', async () => {
+  await page.evaluate(async () => { const a = window.audioStudio, d = a.state.active; d.change('x', () => { d.clips[0].gain = -3; }); await a.kept.now(d); });
+  const before = await mix();
+  const other = await page.context().newPage();
+  await other.goto(URL_); await other.waitForSelector('.start-card');
+  assert(await other.locator('.start-lost').count() === 0, 'offered while it is still open');
+  await other.close();
+  page.on('dialog', d => d.accept());
+  await page.reload(); await page.waitForSelector('.start-lost .recent');
+  await page.click('.start-lost .recent');
+  await page.waitForFunction(() => window.audioStudio.state.active?.dirty);
+  same(before, await mix());
+  await page.evaluate(() => window.audioStudio.state.active.markSaved());
+  await page.waitForTimeout(300);
+  await page.reload(); await page.waitForSelector('.start-card');
+  await page.waitForTimeout(200);
+  assert(await page.locator('.start-lost').count() === 0, 'offered after it was saved');
+});
+
+await step('remove noise: the pauses get quiet, the tone stays (numpy)', async () => {
+  await openFile(page, 'sine.wav');
+  // A tone that comes and goes, in noise
+  await page.evaluate(() => {
+    const a = window.audioStudio, sr = 44100, b = a.ops.makeBuffer(1, sr * 6, sr), x = b.getChannelData(0); let seed = 1;
+    for (let i = 0; i < x.length; i++) { seed = (seed * 16807) % 2147483647; x[i] = (seed / 1073741823.5 - 1) * 0.02 + (i / sr % 2 < 1 ? 0.3 * Math.sin(i / sr * 2 * Math.PI * 440) : 0); }
+    a.state.active.change('x', () => { const d = a.state.active; d.clips = []; d.newClip(d.tracks[0].id, d.addSource(b, 'noisy'), 0); });
+  });
+  await page.click('.inspector button:has-text("Remove noise")');
+  await page.click('.dialog button:has-text("After")');
+  await page.waitForSelector('.dialog .btn[aria-pressed="true"]:has-text("After")');
+  await page.click('.dialog .btn.primary');
+  await page.waitForFunction(() => window.audioStudio.state.active.undoStack.at(-1).label === 'Remove noise');
+  const r = await page.evaluate(() => { const d = window.audioStudio.state.active, x = d.source(d.clips[0].sourceId).buffer.getChannelData(0), rms = (a, b) => { let s = 0; for (let i = a * 44100 | 0; i < b * 44100; i++) s += x[i] ** 2; return 10 * Math.log10(s / ((b - a) * 44100)); }; return { tone: rms(2.2, 2.8), pause: rms(3.2, 3.8) }; });
+  assert(Math.abs(r.tone - -13.5) < 1, `tone ${r.tone}`); assert(r.pause < -50, `pause ${r.pause}`);
+  return r;
+});
+
+await step('slower with the same pitch, then three semitones up; clips, gaps and markers move along', async () => {
+  await openFile(page, 'sine.wav');
+  await page.evaluate(() => { const d = window.audioStudio.state.active; d.change('x', () => { d.splitAt(2); d.markers.push({ id: 'a', timeSec: 3, label: '' }); }); });
+  await page.locator('.inspector input[data-key="speed"]').fill('80');
+  await page.click('.insp-sec:has(input[data-key="speed"]) .btn.block');
+  await page.waitForFunction(() => window.audioStudio.state.active.duration > 7);
+  const d = await page.evaluate(() => { const x = window.audioStudio.state.active; return { dur: x.duration, second: x.clips[1].startSec, mark: x.markers[0].timeSec }; });
+  assert(Math.abs(d.dur - 7.5) < 0.01 && Math.abs(d.second - 2.5) < 0.001 && Math.abs(d.mark - 3.75) < 0.001, JSON.stringify(d));
+  const slow = verify('wav-freq', await exportVia(page, 'wav16', 'out-slow'), 440, 7.5, 44100, 2).dominant_hz;
+  await page.evaluate(() => window.audioStudio.actions.setSound({ pitch: 3 }));
+  const high = verify('wav-freq', await exportVia(page, 'wav16', 'out-high'), 440 * 2 ** 0.25, 7.5, 44100, 2).dominant_hz;
+  return { slow, high };
+});
+
+await step('M4A, OGG and FLAC files (ffprobe), FLAC exact to the last bit', async () => {
+  await openFile(page, 'sine.wav');
+  const out = {};
+  for (const [id, codec, rate] of [['m4a-192', 'aac', 44100], ['ogg-128', 'opus', 48000], ['flac16', 'flac', 44100], ['flac24', 'flac', 44100]]) {
+    const r = verify('codec', await exportVia(page, id, `out-${id}`), codec, rate, 6);
+    out[id] = r.duration;
+  }
+  const wav = await exportVia(page, 'wav16', 'out-same');
+  verify('same-pcm', wav, path.join(OUT, 'out-flac16.flac'));
+  return out;
+});
+
+await step('no console errors (projects and new tools)', async () => { assert(!page.errors.length, page.errors.join('\n')); });
 await page.context().close();
 }
 
@@ -422,7 +528,7 @@ async function exerciseUi(page) {
     await page.keyboard.press('Escape');
     await page.mouse.click(5, 300);
   }
-  const dialogs = ['export', 'merge-skip', 'normalize', 'fade', 'voice', 'silence', 'tone', 'insertSilence', 'properties', 'splitMarkers'];
+  const dialogs = ['export', 'merge-skip', 'normalize', 'fade', 'voice', 'noise', 'speed', 'silence', 'tone', 'insertSilence', 'properties', 'splitMarkers'];
   for (const d of dialogs) {
     if (d === 'merge-skip') continue;
     await page.evaluate(n => { window.audioStudio.actions.run(n); }, d);

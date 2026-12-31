@@ -11,8 +11,9 @@ No build step. Serve the repository root (`python3 -m http.server 8765`) and ope
 - **Connectors** (`js/route.js`): `{ a: { id, p } | { x, y }, b, route, pts? }`. Right-angled ones are routed around shapes with A*; `pts` holds bends set by hand.
 - **Drawing** (`js/scene.js`): `buildScene()` turns the data into a flat list of primitives. The canvas, SVG, PNG and PDF all draw that same list.
 - **Shapes** (`js/shapes.js`): each shape draws itself for any width and height. The floor plan shapes can be turned by quarters (`turn` 0 to 3); `pen()` writes their paths turned.
-- **Templates** (`js/templates.js`): 15 starter diagrams; their texts go through `t()`.
-- **Formats** (`js/formats.js`): the native file is the exported SVG with the data in `<metadata id="diagramstudio">`. Also draw.io, Mermaid, CSV and outlines. `sanitize()` is the gate for everything that comes from a file: add new fields there.
+- **Templates** (`js/templates.js`): 17 starter diagrams; their texts go through `t()`.
+- **Formats** (`js/formats.js`): the native file is the exported SVG with the data in `<metadata id="diagramstudio">`. Also draw.io, Mermaid, CSV and outlines. `js/mermaid-more.js` reads sequence, class, state and entity relationship diagrams and writes sequence diagrams.
+- **Lifelines**: a shape with `life: true`. A connector end on it has `at`, the height in px from the top of the lifeline, instead of a side; the message can be dragged up and down. `sanitize()` is the gate for everything that comes from a file: add new fields there.
 - **Editor**: `viewer.js` (canvas and pointer), `sidebar.js`, `inspector.js`, `tools.js` (dialogs, export), `app.js` (menus, actions, keyboard, files).
 
 `vendor/symbols/phosphor.js` holds 338 Phosphor icons (fill weight, MIT), `vendor/fonts` the Inter font (OFL).

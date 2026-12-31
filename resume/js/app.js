@@ -20,6 +20,7 @@ import { sampleData } from './samples.js';
 import { newResumeDialog, exportPdfDialog } from './tools.js';
 import { buildPdf, toJsonResume, toPlainText, shrinkPhoto, stats } from './ops.js';
 import * as recent from './recent.js';
+import { onLeave, stored, notKept, isFull, askDiscard, NOT_SAVED, RETRY } from '../../shared/safety.js';
 
 // ─── Boot ─────────────────────────────────────────────────────────────────────
 
@@ -96,7 +97,7 @@ function addDoc(doc) {
     // Unsaved documents are named after the person until they are saved under a file name
     if (doc.autoName && !doc.fileHandle) doc.name = defaultName(doc.data);
     if (doc === state.active) renderChrome();
-    if (!e.detail?.live) scheduleAutosave(doc);
+    scheduleAutosave(doc);
   });
   doc.addEventListener('saved', () => { renderChrome(); scheduleAutosave(doc, 50); });
   activate(doc);
@@ -118,6 +119,8 @@ async function closeDoc(doc, { force = false } = {}) {
   }
   const i = state.docs.indexOf(doc);
   state.docs.splice(i, 1);
+  waiting.delete(doc);
+  if (doc.dirty && doc.recentId) recent.letGo(doc.recentId);
   if (state.active === doc) activate(state.docs[Math.min(i, state.docs.length - 1)] || null);
   else renderChrome();
   return true;
@@ -130,20 +133,36 @@ async function closeDoc(doc, { force = false } = {}) {
 const autosaveTimers = new Map();
 function scheduleAutosave(doc, delay = 1500) {
   clearTimeout(autosaveTimers.get(doc.id));
-  autosaveTimers.set(doc.id, setTimeout(async () => {
-    if (!state.docs.includes(doc)) return;
-    const bytes = new TextEncoder().encode(JSON.stringify(doc.data));
-    doc.recentId = await recent.remember({ id: doc.recentId || doc.id, name: doc.name, size: bytes.length, handle: null, bytes });
-    try {
-      const res = await prepareLayout(doc.data, { mode: 'print', maxPages: 1 });
-      const svg = pageSvg(res.pages[0], { thumb: true });
-      svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-      const thumb = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg.outerHTML)}`;
-      await recent.setThumb(doc.recentId, thumb, viewer.doc === doc ? viewer.pageCount : null);
-    } catch { /* ignore */ }
-    recentCache = await recent.list();
-  }, delay));
+  // Typing without a pause must not put the copy off forever
+  if (!waiting.has(doc)) waiting.set(doc, Date.now());
+  autosaveTimers.set(doc.id, setTimeout(() => autosave(doc), Math.max(50, Math.min(delay, waiting.get(doc) + 15000 - Date.now()), full + RETRY - Date.now())));
 }
+const waiting = new Map(); // document → since when it has changes that are not stored yet
+let full = 0;              // when the storage was found full
+async function autosave(doc) {
+  clearTimeout(autosaveTimers.get(doc.id));
+  waiting.delete(doc);
+  if (!state.docs.includes(doc)) return;
+  const bytes = new TextEncoder().encode(JSON.stringify(doc.data));
+  doc.recentId ||= doc.id;
+  try {
+    await recent.remember({ id: doc.recentId, name: doc.name, size: bytes.length, handle: null, bytes, unsaved: doc.dirty });
+    full = 0;
+    stored();
+  } catch (err) {
+    if (isFull(err)) { full = Date.now(); notKept(doc.name); scheduleAutosave(doc); }
+    return;
+  }
+  try {
+    const res = await prepareLayout(doc.data, { mode: 'print', maxPages: 1 });
+    const svg = pageSvg(res.pages[0], { thumb: true });
+    svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    const thumb = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg.outerHTML)}`;
+    await recent.setThumb(doc.recentId, thumb, viewer.doc === doc ? viewer.pageCount : null);
+  } catch { /* ignore */ }
+  recentCache = await recent.list();
+}
+onLeave(() => { for (const doc of [...waiting.keys()]) autosave(doc); });
 
 // ─── Opening files ────────────────────────────────────────────────────────────
 
@@ -171,6 +190,16 @@ async function openBytes(bytes, name, { handle = null, recentId = null } = {}) {
       }
       return addDoc(doc);
     }
+    if (bytes[0] === 0x50 && bytes[1] === 0x4b) {
+      const { fromDocx } = await import('./importers.js');
+      let data;
+      try { data = await fromDocx(bytes); } catch (err) { if (/^(zip|docx)$/.test(err.message)) throw new Error(t('This is not a Word document (.docx).')); throw err; }
+      const doc = new ResumeDoc(data, { name: name.replace(/\.docx$/i, '') });
+      doc.recentId = recentId; doc.savedSnap = ''; doc.dirty = true;
+      toast(t('Imported "{name}". Check the sections: automatic import is never perfect.', { name }), { kind: 'warn', timeout: 7000 });
+      return addDoc(doc);
+    }
+    if (/\.(doc|rtf|odt)$/i.test(name)) throw new Error(t('Save it as .docx or PDF first.'));
     const text = new TextDecoder().decode(bytes);
     const { fromJsonText } = await import('./importers.js');
     const data = fromJsonText(text);
@@ -197,12 +226,12 @@ async function openFiles(files, handles = []) {
 async function openDialog() {
   if (window.showOpenFilePicker) {
     try {
-      const handles = await showOpenFilePicker({ multiple: true, types: [{ description: t('Resume (PDF or JSON)'), accept: { 'application/pdf': ['.pdf'], 'application/json': ['.json'] } }] });
+      const handles = await showOpenFilePicker({ multiple: true, types: [{ description: t('Resume (PDF, Word or JSON)'), accept: { 'application/pdf': ['.pdf'], 'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['.docx'], 'application/json': ['.json'] } }] });
       const files = await Promise.all(handles.map(h => h.getFile()));
       return openFiles(files, handles);
     } catch (err) { if (err.name === 'AbortError') return; }
   }
-  const files = await pickFiles({ accept: '.pdf,.json,application/pdf,application/json', multiple: true });
+  const files = await pickFiles({ accept: '.pdf,.docx,.json,application/pdf,application/json', multiple: true });
   return openFiles(files);
 }
 
@@ -278,6 +307,7 @@ async function saveAs() {
 
 const TYPES = {
   pdf: { description: 'PDF', accept: { 'application/pdf': ['.pdf'] }, mime: 'application/pdf' },
+  docx: { description: 'Word', accept: { 'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['.docx'] }, mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' },
   json: { description: 'JSON', accept: { 'application/json': ['.json'] }, mime: 'application/json' },
   txt: { description: 'Text', accept: { 'text/plain': ['.txt'] }, mime: 'text/plain' },
 };
@@ -316,6 +346,14 @@ async function exportJson() {
   viewer.finishEditing();
   const json = JSON.stringify(toJsonResume(doc.data), null, 2);
   await saveBytesAs(new TextEncoder().encode(json), `${doc.name}.json`, 'json');
+}
+
+async function exportWord() {
+  const doc = state.active;
+  if (!doc) return;
+  viewer.finishEditing();
+  const { toDocx } = await import('./docx.js');
+  await saveBytesAs(await toDocx(doc.data, { title: doc.name }), `${doc.name}.docx`, 'docx');
 }
 
 async function exportText() {
@@ -558,7 +596,7 @@ function menus() {
       { label: 'Open…', icon: 'open', key: 'Mod+O', action: openDialog },
       { label: 'Open recent', submenu: recentMenuItems(), disabled: !recentCache.length },
       { label: 'Import', icon: 'importFile', submenu: [
-        { label: 'Existing PDF resume…', icon: 'importFile', action: importPdf },
+        { label: 'Existing resume (PDF or Word)…', icon: 'importFile', action: importPdf },
         { label: 'JSON Resume (.json)…', icon: 'code', action: importJson },
       ] },
       '-',
@@ -921,7 +959,11 @@ async function openRecent(r) {
   const open = state.docs.find(d => d.recentId === r.id || d.id === r.id);
   if (open) { activate(open); return; }
   try {
-    if (r.bytes) return openBytes(r.bytes, r.name, { recentId: r.id });
+    if (r.bytes) {
+      const doc = await openBytes(r.bytes, r.name, { recentId: r.id });
+      if (doc && r.unsaved) { doc.savedSnap = ''; doc.dirty = true; renderChrome(); }
+      return doc;
+    }
     toast(t('This file is no longer available. Open it again from your computer.'), { kind: 'warn' });
   } catch (err) {
     console.warn(err);
@@ -930,7 +972,7 @@ async function openRecent(r) {
 }
 
 async function importPdf() {
-  const [f] = await pickFiles({ accept: '.pdf,application/pdf' });
+  const [f] = await pickFiles({ accept: '.pdf,.docx,application/pdf' });
   if (f) await openBytes(new Uint8Array(await f.arrayBuffer()), f.name);
 }
 async function importJson() {
@@ -938,30 +980,33 @@ async function importJson() {
   if (f) await openBytes(new Uint8Array(await f.arrayBuffer()), f.name);
 }
 
+/** The list also holds work that was never saved as a file: ask before that goes. */
+const mayClear = async list => { const own = list.filter(r => r.unsaved); return !own.length || askDiscard(own.map(r => r.name)); };
+
 async function renderStart() {
   recentCache = await recent.list();
   const start = $('#start');
   if (state.active) return;
   const card = (ic, title, desc, fn, primary) => el(`button.start-card${primary ? '.primary' : ''}`, { onclick: fn },
     el('span.sc-icon', { html: icon(ic, 26) }), el('span.sc-text', el('strong', t(title)), el('span', t(desc))));
-  const recentEls = recentCache.slice(0, 12).map(r => el('button.recent', { title: r.name, onclick: () => openRecent(r) },
+  const recentEls = recentCache.filter((r, i) => i < 12 || r.unsaved).map(r => el('button.recent', { title: r.name, onclick: () => openRecent(r) },
     el('div.recent-thumb', r.thumb ? el('img', { src: r.thumb, alt: '' }) : el('span', { html: icon('fileText', 32) })),
     el('div.recent-name', r.name),
-    el('div.recent-meta', [r.pages ? t('{n} pages', { n: r.pages }) : '', new Date(r.date).toLocaleDateString()].filter(Boolean).join(' · ')),
-    el('span.recent-x', { 'data-tip': 'Remove from list', html: icon('close', 12), onclick: async e => { e.stopPropagation(); await recent.forget(r.id); renderStart(); } })));
+    el('div.recent-meta', [r.pages ? t('{n} pages', { n: r.pages }) : '', new Date(r.date).toLocaleDateString(), r.unsaved ? NOT_SAVED : ''].filter(Boolean).join(' · ')),
+    el('span.recent-x', { 'data-tip': 'Remove from list', html: icon('close', 12), onclick: async e => { e.stopPropagation(); if (r.unsaved && !(await askDiscard([r.name]))) return; await recent.forget(r.id); renderStart(); } })));
   start.replaceChildren(el('div.start-inner',
     el('div.start-hero',
       el('img', { src: 'icons/icon.svg', width: 54, height: 54, alt: '' }),
       el('div', el('h1', 'Resume Studio'), el('p', t('Write a resume that applicant tracking systems can read, with a matching cover letter. Everything happens on your computer; nothing is uploaded.')))),
     el('div.start-drop', { id: 'startDrop' },
       el('div', { html: icon('open', 34) }),
-      el('div.sd-title', t('Drop a resume here (PDF or JSON)')),
+      el('div.sd-title', t('Drop a resume here (PDF, Word or JSON)')),
       el('div.sd-sub', t('or')),
       el('div.row.sd-btns', el('button.btn.primary.lg', { onclick: newResume }, t('New resume…')), el('button.btn.lg', { onclick: openDialog }, t('Open a file…'))),
       el('div.sd-keys', keyLabel('Mod+O'))),
     el('div.start-grid',
       card('filePlus', 'New ATS resume', 'Pick one of 10 templates and start typing', newResume, true),
-      card('importFile', 'Import existing PDF', 'Turn your current resume into editable sections', importPdf),
+      card('importFile', 'Import PDF or Word', 'Turn your current resume into editable sections', importPdf),
       card('code', 'Import / export JSON Resume', 'Portable backup in the open jsonresume.org format', async () => { if (state.active) exportJson(); else importJson(); }),
       card('template', 'Switch template', 'Restyle instantly; your content stays as it is', async () => { if (state.active) actions.showTemplates(); else newResume(); }),
       card('target', 'Tailor to a job ad', 'See which keywords of the job description you are missing', tailor),
@@ -970,7 +1015,7 @@ async function renderStart() {
       card('download', 'Export PDF', 'Clean PDF with real text, no watermark', async () => { if (await needDoc()) exportPdf(); })),
     el('p.start-privacy', el('span', { html: icon('shield', 14) }), t('Offline · private: your resume never leaves this computer. No account, no upload.'), checkNote()),
     recentEls.length ? el('div.start-recent', el('div.start-h', el('span', t('Recent documents')), el('div.grow'),
-      el('button.link-btn', { onclick: async () => { await recent.clear(); renderStart(); } }, t('Clear list'))), el('div.recent-grid', ...recentEls)) : null,
+      el('button.link-btn', { onclick: async () => { if (await mayClear(await recent.list())) { await recent.clear(); renderStart(); } } }, t('Clear list'))), el('div.recent-grid', ...recentEls)) : null,
   ));
 }
 
@@ -980,7 +1025,7 @@ async function renderStart() {
   let depth = 0;
   const hint = $('#dropHint');
   const hasFiles = e => [...(e.dataTransfer?.types || [])].includes('Files');
-  addEventListener('dragenter', e => { if (!hasFiles(e)) return; depth++; document.body.classList.add('dragging-files'); hint.firstChild.textContent = state.active ? t('Drop a PDF or JSON to open it in a new tab, or a picture to use as your photo.') : t('Drop to open'); });
+  addEventListener('dragenter', e => { if (!hasFiles(e)) return; depth++; document.body.classList.add('dragging-files'); hint.firstChild.textContent = state.active ? t('Drop a PDF, Word or JSON file to open it in a new tab, or a picture to use as your photo.') : t('Drop to open'); });
   addEventListener('dragleave', e => { if (!hasFiles(e)) return; depth = Math.max(0, depth - 1); if (!depth) document.body.classList.remove('dragging-files'); });
   addEventListener('dragover', e => { if (hasFiles(e)) e.preventDefault(); });
   addEventListener('drop', async e => {
@@ -1094,6 +1139,7 @@ document.addEventListener('scroll', () => {
 function exportItems() {
   return [
         { label: 'PDF…', icon: 'fileText', key: 'Mod+E', action: exportPdf },
+        { label: 'Word (.docx)', icon: 'fileText', action: exportWord },
         { label: 'JSON Resume (.json)', icon: 'code', action: exportJson },
         { label: 'Plain text (.txt)', icon: 'text', action: exportText },];
 }
@@ -1101,6 +1147,7 @@ registerExport({
   // "Open in…": how the file for another editor is made (shared/open-in.js)
   openIn: {
     pdf: async () => { const doc = state.active; return { bytes: await buildOutput(doc), name: `${doc.name}.pdf` }; },
+    docx: async () => { viewer.finishEditing(); const { toDocx } = await import('./docx.js'); return { data: await toDocx(state.active.data, { title: state.active.name }), name: `${state.active.name}.docx` }; },
     txt: () => { viewer.finishEditing(); return { data: toPlainText(state.active.data), name: `${state.active.name}.txt` }; },
   },
   enabled: () => !!state.active,

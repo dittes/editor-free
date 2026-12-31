@@ -525,3 +525,33 @@ Zoom out	Verkleinern	Zoom arrière	Alejar	Oddálit	Pomniejsz
 {n} steps recorded. The video is made on this device and takes as long as it plays.	{n} Schritte aufgezeichnet. Das Video entsteht auf diesem Gerät und braucht so lange, wie es dauert.	{n} étapes enregistrées. La vidéo est créée sur cet appareil, en temps réel.	{n} pasos grabados. El vídeo se crea en este dispositivo y tarda lo que dura.	Zaznamenáno kroků: {n}. Video vzniká v tomto zařízení a trvá stejně dlouho jako jeho přehrání.	Zapisano kroków: {n}. Film powstaje na tym urządzeniu i trwa to tyle, ile jego odtworzenie.
 The layer below is hidden. Show it first.	Die Ebene darunter ist ausgeblendet. Blende sie zuerst ein.	Le calque du dessous est masqué. Affichez-le d'abord.	La capa inferior está oculta. Muéstrala primero.	Vrstva níže je skrytá. Nejprve ji zobrazte.	Warstwa poniżej jest ukryta. Najpierw ją pokaż.
 The layer below is clipped. Merge it down first.	Die Ebene darunter ist beschnitten. Verschmelze sie zuerst nach unten.	Le calque du dessous est écrêté. Fusionnez-le d'abord vers le bas.	La capa inferior está recortada. Combínala primero hacia abajo.	Vrstva níže je oříznutá. Nejprve ji slučte dolů.	Warstwa poniżej jest przycięta. Najpierw scal ją w dół.
+Levels and curves…	Tonwerte und Kurven…	Niveaux et courbes…	Niveles y curvas…	Úrovně a křivky…	Poziomy i krzywe…
+Levels and curves	Tonwerte und Kurven	Niveaux et courbes	Niveles y curvas	Úrovně a křivky	Poziomy i krzywe
+Sharpen…	Schärfen…	Accentuer la netteté…	Enfocar…	Doostřit…	Wyostrz…
+Sharpen	Schärfen	Accentuer la netteté	Enfocar	Doostřit	Wyostrz
+Black point	Schwarzpunkt	Point noir	Punto negro	Černý bod	Punkt czerni
+Midtones	Mitteltöne	Tons moyens	Medios tonos	Střední tóny	Półcienie
+White point	Weißpunkt	Point blanc	Punto blanco	Bílý bod	Punkt bieli
+Change selection	Auswahl ändern	Modifier la sélection	Modificar la selección	Změnit výběr	Zmień zaznaczenie
+Change	Ändern	Modifier	Modificar	Změnit	Zmień
+Grow, shrink or soften…	Vergrößern, verkleinern, weichzeichnen…	Agrandir, réduire ou adoucir…	Ampliar, reducir o suavizar…	Zvětšit, zmenšit nebo změkčit…	Powiększ, zmniejsz lub zmiękcz…
+Grow	Vergrößern	Agrandir	Ampliar	Zvětšit	Powiększ
+Shrink	Verkleinern	Réduire	Reducir	Zmenšit	Zmniejsz
+Soften edge	Weiche Kante	Adoucir le bord	Suavizar el borde	Změkčit okraj	Zmiękcz krawędź
+Border	Rand	Bordure	Borde	Okraj	Obwódka
+Width	Breite	Largeur	Ancho	Šířka	Szerokość
+Select an area first.	Wähle zuerst einen Bereich aus.	Sélectionnez d'abord une zone.	Selecciona primero una zona.	Nejdřív vyber oblast.	Najpierw zaznacz obszar.
+Nothing is left of the selection.	Von der Auswahl bleibt nichts übrig.	Il ne reste rien de la sélection.	No queda nada de la selección.	Z výběru nic nezbylo.	Z zaznaczenia nic nie zostało.
+Tone curve	Gradationskurve	Courbe des tons	Curva de tonos	Tónová křivka	Krzywa tonalna
+Click the curve to add a point and drag it. Double-click a point to remove it.	Klicke auf die Kurve, um einen Punkt zu setzen, und ziehe ihn. Ein Doppelklick auf einen Punkt entfernt ihn.	Cliquez sur la courbe pour ajouter un point et faites-le glisser. Un double-clic sur un point le supprime.	Haz clic en la curva para añadir un punto y arrástralo. Haz doble clic en un punto para quitarlo.	Kliknutím na křivku přidáš bod, který můžeš táhnout. Dvojklikem bod odstraníš.	Kliknij krzywą, aby dodać punkt, i przeciągnij go. Dwukrotne kliknięcie usuwa punkt.
+Point {n}: {x} to {y}	Punkt {n}: {x} zu {y}	Point {n} : {x} vers {y}	Punto {n}: {x} a {y}	Bod {n}: {x} na {y}	Punkt {n}: {x} na {y}
+All	Alle	Tout	Todo	Vše	Wszystko
+Red	Rot	Rouge	Rojo	Červená	Czerwony
+Green	Grün	Vert	Verde	Zelená	Zielony
+Blue	Blau	Bleu	Azul	Modrá	Niebieski
+Straight	Gerade	Droite	Recta	Rovná	Prosta
+More contrast	Mehr Kontrast	Plus de contraste	Más contraste	Více kontrastu	Więcej kontrastu
+Less contrast	Weniger Kontrast	Moins de contraste	Menos contraste	Méně kontrastu	Mniej kontrastu
+Faded	Verblasst	Délavée	Desvaída	Vybledlá	Wyblakła
+Lighter	Heller	Plus clair	Más claro	Světlejší	Jaśniej
+Darker	Dunkler	Plus sombre	Más oscuro	Tmavší	Ciemniej

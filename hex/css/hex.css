@@ -240,3 +240,11 @@
 }
 .sb-privacy { white-space: nowrap; }
 .mobile .statusbar .sb-group .icon-btn.sm { display: none; }
+
+/* Readable text */
+.str-list { height: 46vh; overflow: auto; border: 1px solid var(--border-soft); border-radius: 8px; }
+.str-list button { display: flex; gap: 12px; align-items: baseline; width: 100%; padding: 4px 10px; border: 0; background: none; color: inherit; font: inherit; font-size: 12.5px; text-align: start; cursor: pointer; content-visibility: auto; contain-intrinsic-height: 26px; }
+.str-list button:hover { background: var(--hover); }
+.str-list code { flex: none; min-width: 76px; color: var(--text-2); font-family: var(--mono, monospace); font-size: 11.5px; }
+.str-list span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.str-list small { color: var(--text-2); }

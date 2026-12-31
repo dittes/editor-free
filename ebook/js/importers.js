@@ -17,8 +17,13 @@ const onOff = n => !!n && !/^(0|false|off|none)$/.test(val(n) || '1');
 // ─── Word ────────────────────────────────────────────────────────────────────
 
 export async function readDocx(bytes) {
-  const { unzipSync } = await fflate();
-  const files = unzipSync(bytes);
+  const { unzipSync, zipSync } = await fflate();
+  let files = unzipSync(bytes);
+  if (files['content.xml']) {   // OpenDocument, from LibreOffice and others
+    const { isOdt, isLocked, odtToDocx } = await import('../../shared/odt.js');
+    if (!isOdt(files) || isLocked(files)) throw new Error('not a text document');
+    files = unzipSync(odtToDocx(files, zipSync));
+  }
   const main = files['word/document.xml'];
   if (!main) throw new Error('not a Word document');
   const xml = p => { try { return files[p] ? parseXml(dec(files[p])) : null; } catch { return null; } };

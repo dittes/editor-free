@@ -3,7 +3,6 @@ export default {
   "New document": "Nový dokument",
   "{n} pictures could not be found. Open the file together with its pictures to include them.": "Počet nenalezených obrázků: {n}. Otevřete soubor spolu s obrázky, aby se vložily.",
   "\"{name}\" is an old .doc file or protected with a password. Save it as .docx without a password in Word or LibreOffice first.": "„{name}“ je starý soubor .doc nebo je chráněný heslem. Nejprve ho ve Wordu nebo LibreOffice uložte jako .docx bez hesla.",
-  "\"{name}\" is an OpenDocument file. Save it as .docx in LibreOffice first.": "„{name}“ je soubor OpenDocument. Nejprve ho v LibreOffice uložte jako .docx.",
   "\"{name}\" is not a Word document.": "„{name}“ není dokument Wordu.",
   "PDF files open in PDF Studio, which you find in the menu at the top left.": "Soubory PDF se otevírají v PDF Studiu, které najdete v nabídce vlevo nahoře.",
   "\"{name}\" is not a text document.": "„{name}“ není textový dokument.",
@@ -600,4 +599,5 @@ export default {
   "First name Last name": "Jméno Příjmení",
   "has successfully completed the course “(title)” from (date) to (date).": "úspěšně absolvoval(a) kurz „(název)“ od (datum) do (datum).",
   "Congratulations on this achievement!": "Gratulujeme k tomuto úspěchu!",
+  "Custom colour": "Vlastní barva",
 };

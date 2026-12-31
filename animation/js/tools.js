@@ -182,6 +182,7 @@ export async function exportTool(start = null) {
   const big = Math.max(s.w, s.h);
   if (big > 800) o.gifScale = 640 / big;
   if (start === 'sticker') { o.target = 'whatsapp'; if (!webpOk) o.target = 'discord'; o.format = 'sticker'; } else if (start) o.format = start;
+  if (o.format === 'webp' && !webpOk) o.format = 'gif';   // Safari cannot write WebP
   const scaleOf = () => (['gif', 'webp', 'apng', 'sheet'].includes(o.format) ? o.pick ?? o.gifScale ?? 1 : o.pick ?? 1);
   let run = null, result = null, url = null, timer = 0, alive = true, stopped = false;
 

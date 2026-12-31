@@ -149,10 +149,28 @@ async function frameProvider(doc, times, W, H) {
   };
 }
 
+/** The sound of clip c at its speed with the pitch it was recorded in (by Audio Studio's calculation, in a worker). */
+const stretchCache = new WeakMap();
+async function stretched(src, buf, c, end) {
+  let cache = stretchCache.get(src.file);
+  if (!cache) stretchCache.set(src.file, cache = new Map());
+  const rate = buf.sampleRate, a = Math.max(0, Math.round(c.inSec * rate)), b = Math.min(buf.length, Math.round((c.inSec + (end - c.timelineStart) * c.speed) * rate));
+  const key = [rate, a, b, c.speed].join();
+  if (!cache.has(key)) {
+    if (cache.size > 6) cache.delete(cache.keys().next().value);
+    const { process, channelData } = await import('../../audio/js/ops.js');
+    const chs = await process('change', channelData(buf).map(d => d.slice(a, b)), rate, { ratio: 1 / c.speed, pitch: 0 });
+    const out = new AudioBuffer({ length: Math.max(1, chs[0].length), numberOfChannels: chs.length, sampleRate: rate });
+    chs.forEach((d, i) => out.copyToChannel(d, i));
+    cache.set(key, out);
+  }
+  return cache.get(key);
+}
+
 // ─── Audio mix ──────────────────────────────────────────────────────────────
 
 /** Mix all audible clips between start and end into one AudioBuffer. */
-export async function mixAudio(doc, { start = 0, end = doc.duration, sampleRate = 48000, channels = 2 } = {}) {
+export async function mixAudio(doc, { start = 0, end = doc.duration, sampleRate = 48000, channels = 2, signal } = {}) {
   const len = Math.max(1, Math.ceil((end - start) * sampleRate));
   const ctx = new OfflineAudioContext(channels, len, sampleRate);
   const mutedTracks = new Set(doc.tracks.filter(tr => tr.muted).map(tr => tr.id));
@@ -168,13 +186,15 @@ export async function mixAudio(doc, { start = 0, end = doc.duration, sampleRate 
     if (!buf) continue;
     any = true;
     const node = ctx.createBufferSource();
-    node.buffer = buf;
-    node.playbackRate.value = c.speed || 1;
+    const kept = c.keepPitch && (c.speed || 1) !== 1 ? await stretched(src, buf, c, ce) : null;   // the clip's own part, already at its speed
+    check(signal);
+    node.buffer = kept || buf;
+    node.playbackRate.value = kept ? 1 : c.speed || 1;
     const gain = ctx.createGain();
     node.connect(gain).connect(ctx.destination);
     const from = Math.max(cs, start), to = Math.min(ce, end);
     const when = from - start;
-    const offset = c.inSec + (from - cs) * (c.speed || 1);
+    const offset = kept ? from - cs : c.inSec + (from - cs) * (c.speed || 1);
     // Volume envelope with fades, sampled 60 times a second
     const n = Math.max(2, Math.ceil((to - from) * 60) + 1);
     const curve = new Float32Array(n);
@@ -183,7 +203,7 @@ export async function mixAudio(doc, { start = 0, end = doc.duration, sampleRate 
       curve[i] = doc.soundLevel(c, Math.min(tt, ce - 1e-6)) * c.volume;
     }
     gain.gain.setValueCurveAtTime(curve, when, Math.max(0.001, to - from));
-    node.start(when, Math.max(0, offset), (to - from) * (c.speed || 1));
+    node.start(when, Math.max(0, offset), (to - from) * (kept ? 1 : c.speed || 1));
     node.stop(when + (to - from));
   }
   const out = await ctx.startRendering();
@@ -231,7 +251,7 @@ export async function encodeMp3(buf, bitrate = 192000, onProgress) {
 /** Timeline → audio file (wav or mp3). */
 export async function renderAudio(doc, { format = 'mp3', start = 0, end = doc.duration, bitrate = 192000 } = {}, onProgress = () => {}, signal) {
   onProgress(0.05);
-  const buf = await mixAudio(doc, { start, end, sampleRate: 44100 });
+  const buf = await mixAudio(doc, { start, end, sampleRate: 44100, signal });
   check(signal);
   onProgress(0.4);
   if (format === 'wav') { onProgress(1); return encodeWav(buf); }
@@ -306,7 +326,7 @@ async function encodeVideo(doc, opts, onProgress, signal) {
   if (!vcfg) throw Object.assign(new Error('This browser cannot encode this video format.'), { code: 'no-webcodecs' });
   let audioBuf = null, acfg = null, aac = null;
   if (opts.audio !== false) {
-    audioBuf = await mixAudio(doc, { start, end, sampleRate: 48000 });
+    audioBuf = await mixAudio(doc, { start, end, sampleRate: 48000, signal });
     if (audioBuf.silent && !doc.clips.some(c => c.kind === 'audio' || doc.source(c.sourceId)?.hasAudio)) audioBuf = null;
     if (audioBuf) acfg = await pickAudioConfig(format, 48000, 2, opts.audioBitrate || AUDIO_BITRATE);
     // MP4 should carry AAC so it plays everywhere (QuickTime, iOS); use the WASM encoder when needed

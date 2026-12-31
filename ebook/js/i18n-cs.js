@@ -32,6 +32,8 @@ export default {
   "Right": "Vpravo",
   "Justify": "Do bloku",
   "Markdown": "Markdown",
+  "Word document (DOCX)": "Dokument Word (DOCX)",
+  "To print, to share or for editors and proofreaders": "K tisku, sdílení nebo pro redaktory a korektory",
   "Table…": "Tabulka…",
   "File": "Soubor",
   "Open…": "Otevřít…",

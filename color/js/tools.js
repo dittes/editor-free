@@ -14,6 +14,7 @@ export function initTools(a) { app = a; }
 const BIN = {
   ase: { label: 'Adobe Swatch Exchange (.ase)', note: 'For Photoshop, Illustrator, InDesign and Affinity.', mime: 'application/octet-stream', make: d => f.toASE(d) },
   aco: { label: 'Photoshop swatches (.aco)', note: 'For the Swatches panel of Photoshop.', mime: 'application/octet-stream', make: d => f.toACO(d) },
+  swatches: { label: 'Procreate palette (.swatches)', note: 'For Procreate on the iPad. It holds up to 30 colours.', mime: 'application/octet-stream', make: d => f.toSwatches(d) },
   png: { label: 'Picture (PNG)', note: 'A clean sheet with all colours and their codes, to share or paste into a document.', mime: 'image/png', shades: true, make: (d, o) => f.sheetPNG(d, o) },
   svg: { label: 'Swatch sheet (SVG)', note: 'Vector sheet for Figma, Illustrator or Inkscape.', mime: 'image/svg+xml', shades: true, make: (d, o) => f.sheetSVG(d, o) },
   pdf: { label: 'Swatch sheet (PDF)', note: 'A4 page to print or send.', mime: 'application/pdf', shades: true, make: (d, o) => f.sheetPDF(d, o) },

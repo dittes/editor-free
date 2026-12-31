@@ -11,7 +11,7 @@ export const DEFAULTS = {
   quantize: { grid: '1/16', strength: 100, ends: false, swing: 0 },
   humanize: { timing: 12, velocity: 10, length: 0 },
   transpose: { semis: 0 },
-  wav: { sampleRate: 44100, tail: 2, range: 'song' },
+  audio: { format: 'mp3', kbps: 192, sampleRate: 44100, tail: 2, range: 'song' },
   newNote: { velocity: 96, length: 0 },
   scale: { root: 0, name: 'off' },
   keyboard: { octave: 4, velocity: 100 },

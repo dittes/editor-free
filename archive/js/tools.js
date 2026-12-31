@@ -20,7 +20,8 @@ export function explain(err) {
   const name = err.path ? baseOf(err.path) : '';
   const text = {
     password: 'The password is wrong.', crc: 'The file is damaged: its checksum does not match.', data: 'The file is damaged or incomplete.',
-    method: 'This file uses a compression or encryption this app cannot read.', read: 'The file on your computer was changed, moved or deleted. Open it again.', worker: 'This browser could not start the unpacker.',
+    method: 'This file uses a compression or encryption this app cannot read.', read: 'The file on your computer was changed, moved or deleted. Open it again.', worker: 'This browser could not start the unpacker.', memory: 'This archive needs more memory than the browser allows.',
+    split: 'A part of the archive is missing. Open all its parts together.',
   }[err.code];
   const msg = text ? t(text) : err.message || String(err);
   return name ? `${name}: ${msg}` : msg;
@@ -89,16 +90,17 @@ const TYPES = [['aes', 'AES-256: strong, for 7-Zip, WinZip, WinRAR and Keka'], [
 const randomPassword = () => { const set = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789', out = []; while (out.length < 20) for (const b of crypto.getRandomValues(new Uint8Array(32))) if (b < 224 && out.length < 20) out.push(set[b % 56]); return out.join('').replace(/(.{5})(?=.)/g, '$1-'); };
 
 /** Password fields shared by "Set password" and the export dialog. */
-function passwordForm({ optional = false } = {}) {
+function passwordForm({ optional = false, seven = false, hide = false } = {}) {
   const a = passwordInput({ fresh: true }), b = passwordInput({ fresh: true, name: 'repeat', label: 'Repeat password' }), again = field('Repeat password', b.input), error = el('p.error-text', { role: 'alert' });
   a.input.addEventListener('peek', () => { again.hidden = a.input.type === 'text'; });
-  const type = selectEl(TYPES, prefs('lockType') || 'aes'), more = el('div.stack', again, field('Encryption', type), error);
+  const type = selectEl(TYPES, prefs('lockType') || 'aes'), names = checkboxEl('Hide the file names as well', hide), more = el('div.stack', again, seven ? names : field('Encryption', type), error);
   const suggest = el('button.link-btn', { type: 'button' }, t('Suggest a password'));
   suggest.addEventListener('click', () => { a.input.value = b.input.value = randomPassword(); if (a.input.type === 'password') a.node.querySelector('button').click(); a.input.dispatchEvent(new Event('input')); a.input.select(); });
   if (optional) { more.hidden = true; a.input.addEventListener('input', () => { more.hidden = !a.input.value; }); }
   return {
     node: el('div.stack', el('div', field(optional ? 'Password (optional)' : 'Password', a.node), suggest), more),
-    get lock() { return a.input.value ? makeLock(type.value, a.input.value) : null; },
+    get lock() { return a.input.value ? makeLock(seven ? 'aes' : type.value, a.input.value) : null; },
+    get hideNames() { return names.input.checked; },
     valid() {
       error.textContent = '';
       if (!a.input.value) { if (!optional) a.input.focus(); return optional; }
@@ -108,19 +110,20 @@ function passwordForm({ optional = false } = {}) {
     },
   };
 }
-const zipOnly = doc => { if (doc.isZip) return true; toast(t('TAR archives cannot have a password. Save the archive as ZIP first.'), { kind: 'warn', timeout: 5000 }); return false; };
+const canLock = doc => { if (doc.canLock) return true; toast(t('TAR archives cannot have a password. Save the archive as ZIP first.'), { kind: 'warn', timeout: 5000 }); return false; };
 
 export async function setPassword(doc) {
-  if (!zipOnly(doc) || !(await unlock(doc))) return;
-  const form = passwordForm(), has = doc.entries.some(e => e.lock);
+  if (!canLock(doc) || !(await unlock(doc))) return;
+  const seven = doc.format === '7z', form = passwordForm({ seven, hide: doc.hideNames }), has = doc.entries.some(e => e.lock);
   const ok = await dialog({
     title: has ? 'Change password' : 'Protect with a password', width: 480,
-    body: el('div.stack', form.node, el('p.dlg-hint', t('The names of the files stay visible without the password. A lost password cannot be recovered.'))),
+    body: el('div.stack', form.node, el('p.dlg-hint', t(seven ? 'A lost password cannot be recovered.' : 'The names of the files stay visible without the password. A lost password cannot be recovered.'))),
     buttons: [...(has ? [{ label: 'Remove password', value: 'off' }, { spacer: true }] : []), { label: 'Cancel', value: null }, { label: 'Protect', value: true, primary: true }],
     validate: v => v === 'off' || form.valid(),
   });
   if (!ok) return;
   if (ok === 'off') { removePassword(doc); return; }
+  doc.hideNames = seven && form.hideNames;
   relock(doc, form.lock, has ? 'Change password' : 'Set password');
   toast(t('The password applies when you save.'), { kind: 'success', action: { label: t('Save'), run: () => app.save() }, timeout: 6000 });
 }
@@ -200,18 +203,19 @@ async function extractByDownload(files, from) {
 
 const LEVELS = [['keep', 'Keep as it is'], ['1', 'Fast'], ['6', 'Normal'], ['9', 'Smallest file'], ['0', 'No compression']];
 
-export async function exportZip(doc) {
-  const form = passwordForm({ optional: true }), level = selectEl(LEVELS, 'keep'), junkCount = doc.entries.filter(ops.isJunk).length, junk = checkboxEl(t('Leave out hidden system files (macOS, Windows): {n}', { n: num(junkCount) }), true), locked = doc.entries.some(e => e.lock);
+/** format: 'zip' or '7z' */
+export async function exportZip(doc, format = 'zip') {
+  const seven = format === '7z', form = passwordForm({ optional: true, seven }), level = selectEl(seven ? LEVELS.slice(1) : LEVELS, seven ? '6' : 'keep'), junkCount = doc.entries.filter(ops.isJunk).length, junk = checkboxEl(t('Leave out hidden system files (macOS, Windows): {n}', { n: num(junkCount) }), true), locked = doc.entries.some(e => e.lock);
   const ok = await dialog({
-    title: 'Export as ZIP', width: 480,
-    body: el('div.stack', field('Compression', level, 'Pictures, music and videos are packed already and are only stored.'), junkCount ? junk : null, form.node, locked ? el('p.dlg-hint', t('Without a new password here, the copy keeps the current one.')) : null),
+    title: seven ? 'Export as 7z' : 'Export as ZIP', width: 480,
+    body: el('div.stack', field('Compression', level, seven ? 'Usually smaller than a ZIP, but opening it needs a program such as 7-Zip, WinRAR or Keka, or a recent Windows or macOS.' : 'Pictures, music and videos are packed already and are only stored.'), junkCount ? junk : null, form.node, locked ? el('p.dlg-hint', t('Without a new password here, the copy keeps the current one.')) : null),
     buttons: [{ label: 'Cancel', value: null }, { label: 'Export', value: true, primary: true }], validate: () => form.valid(),
   });
   if (!ok) return;
   const entries = junkCount && junk.input.checked ? doc.entries.filter(e => !ops.isJunk(e)) : doc.entries, keep = level.value === 'keep';
   try {
-    const r = await busy('Packing…', o => ops.pack(entries, { lock: form.lock || undefined, level: keep ? 6 : +level.value, recompress: !keep, comment: doc.comment, ...o }));
-    await app.saveFile(r.blob, ops.archiveName(doc.name, 'zip'), 'application/zip');
+    const r = await busy('Packing…', o => ops.pack(entries, { format, lock: form.lock || undefined, hideNames: form.hideNames, level: keep ? 6 : +level.value, recompress: !keep, comment: doc.comment, ...o }));
+    await app.saveFile(r.blob, ops.archiveName(doc.name, format), seven ? 'application/x-7z-compressed' : 'application/zip');
   } catch (err) { fail(err); }
 }
 export async function exportAs(doc, format, { lock } = {}) {

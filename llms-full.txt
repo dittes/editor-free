@@ -63,15 +63,20 @@ A free online video editor for Windows, Mac and Linux, with no watermark and no 
 - Automatic subtitles: the speech is recognised on the visitor's own device (Whisper base, about 90 MB, downloaded once from editor-free.com when the feature is first used); the video is not uploaded. The spoken language is detected or chosen from a list; whole sentences or a few words at a time for Reels. Names and dialects may need correcting.
 - 12 transitions: crossfade, dip to black or white, push, slide over, wipe, zoom through, blur, circle, blinds, spin and glitch. The sound crosses over too.
 - 15 templates in 16:9, 9:16, 1:1 and 4:5: intros and endings (among them a countdown and a logo intro), Reels and Stories (quick cuts, before and after, tips, offer, quote) and slideshows with music; 8 animated lower thirds; 12 text designs and animated backgrounds. Everything in a template can be edited afterwards.
+- Looks (ready-made colour styles with warmth and vignette), green screen (any background colour can be made transparent), freeze frame, and speed changes that keep the pitch of voices.
+- Voice-over recorded while the video plays, and background noise removal for speech.
+- Unsaved work is kept in the browser and offered again after a crash.
 - Save as PDF and Print produce a storyboard of 12 frames with timecodes.
 
 ### [Screen Recorder: free online screen recorder with webcam and voice](https://editor-free.com/screen-recorder/)
 A free online screen recorder for tutorials, demos and video messages, with no watermark, no account, no time limit and no upload.
 - Record a browser tab, a window or the whole screen, the camera and the microphone, together or on their own; pause and resume; countdown.
 - Arrange it afterwards: camera in a corner (circle, square or wide), side by side, screen only or camera only; move and resize the camera; backgrounds, margin, round corners and shadow; 16:9, 9:16, 1:1 or 4:5.
+- Automatic subtitles: recognised on the visitor's own device (the same speech model as in Video Studio, about 90 MB, downloaded once); edit them, burn them in or save them as SRT or VTT.
+- Cut out any part, remove pauses automatically, and zoom in on a place in the picture.
 - Trim start and end, set the volume of the voice and of the computer's sound separately.
 - Export MP4 (H.264/AAC), WebM, MP3 or WAV, or the original screen, camera and voice files; save a frame as PNG.
-- Continue in Video Studio: the recording opens there as a project with screen, camera and sound on separate tracks.
+- Continue in Video Studio: the recording opens there as a project with screen, camera and sound on separate tracks, with cuts and subtitles.
 - Floating controls with speaker notes stay on top while recording in Chrome and Edge. Recording the computer's sound works in Chrome and Edge, depending on the operating system.
 - Recordings are kept in the browser on the device, and a recording interrupted by a closed tab is recovered at the next start.
 - Phones and tablets can record camera and voice; browsers there do not let web pages record the screen.
@@ -93,8 +98,9 @@ A free online editor for animated GIFs, stickers and short motion graphics, with
 A free online audio editor for cutting, converting, cleaning up and exporting MP3, WAV, music and voice recordings, with no uploads.
 - Open MP3, WAV, FLAC, OGG and M4A, or drop an MP4/MOV/WebM video to use its sound; record from the microphone.
 - Waveform editing: multitrack timeline with millisecond-exact selection, cut, split, trim, markers and draggable fade handles (linear, exponential, S-curve).
-- Enhance: volume, normalize, speed (pitch changes with it), 3-band EQ, remove silence and one-click voice cleanup (rumble filter, compression, normalize).
-- Export: WAV (16 or 24-bit) and MP3 (128, 192 or 320 kbps) with live size estimates and ID3 tags; merge files with crossfades; split at markers into a ZIP.
+- Enhance: volume, normalize, speed with or without changing the pitch, 3-band EQ, background noise removal (hiss, hum, fans), remove silence and one-click voice cleanup (rumble filter, compression, normalize).
+- Export: WAV (16 or 24-bit), MP3 (128, 192 or 320 kbps), M4A (AAC), OGG (Opus) and FLAC with live size estimates and ID3 tags; merge files with crossfades; split at markers into a ZIP.
+- Projects with all tracks are saved as .audioproj files. Unsaved work is kept in the browser and offered again after a crash.
 - Save as PDF and Print produce a waveform sheet of every track with a time ruler and markers.
 
 ### [MIDI Studio: free online MIDI editor with piano roll](https://editor-free.com/midi/)
@@ -104,7 +110,7 @@ A free online MIDI editor for writing, fixing, playing and converting MIDI songs
 - Transport with loop, metronome, tempo and time signature; record from a MIDI keyboard (Web MIDI in Chrome and Edge) or with the computer keys.
 - Quantize to 1/4 to 1/32 and triplets with strength and swing, humanize timing and velocity, transpose by semitones or octaves, change tempo, snap notes into a scale, split a track by key or drums by sound, merge tracks.
 - 14 starter songs (piano ballad, lo-fi, synthwave, rock, ambient, classical, pop, house, trap, bossa nova, blues, funk, reggae, waltz), 12 drum patterns, a chord and progression inserter and a searchable event list.
-- Sound comes from a built-in Web Audio synthesizer with a preset per General MIDI instrument family and a synthesized drum kit; export a WAV (16-bit stereo, 44.1 or 48 kHz) that sounds exactly like playback, or each track as its own MIDI file in a ZIP.
+- Sound comes from the studio instruments and drum kits of Music Studio, or from a simple Web Audio synthesizer with a preset per General MIDI instrument family; export a WAV (16-bit stereo, 44.1 or 48 kHz) or MP3 that sounds exactly like playback, or each track as its own MIDI file in a ZIP.
 - Save as PDF and Print produce piano-roll pages of the song.
 
 ### [Music Studio: free online music maker and song generator](https://editor-free.com/music/)
@@ -112,9 +118,9 @@ A free online studio for making whole songs: generate, arrange, record and mix i
 - "Make me a song": choose one of 10 styles (lo-fi, house, trap, pop, rock, synthwave, funk, drum and bass, reggae, ambient), a mood, the energy and the length and get a complete song with sections, drums, bass, chords and melody. It is composed by rules on the user's device, not by an AI model or server, and every note, track and sound can be changed. "Another one" makes new music with the same settings, "New idea" does so for a single part.
 - 96 loops (drums, bass, chords, melody) that follow the key, chords and tempo of the song; change the chords and all loops play them.
 - 40 built-in instruments (pianos, guitars, basses, strings, winds, brass, mallets, synthesizers, pads) and 7 drum kits, all calculated for this app as one matching set, with no recordings or outside collections; own recordings as an instrument or drum pad; piano roll and drum grid with quantize, humanize and move into key.
-- Record voice or instruments with count-in, metronome and latency compensation, or notes from the screen keys, computer keyboard or a MIDI keyboard. Recordings can follow the song's tempo without changing pitch, be shifted or corrected in pitch, reversed and faded.
+- Record voice or instruments with count-in, metronome and latency compensation, or notes from the screen keys, computer keyboard or a MIDI keyboard. Recordings can follow the song's tempo without changing pitch, be cleaned of background noise, shifted or corrected in pitch, reversed and faded.
 - Mixer with a simple view (drums, bass, chords, melody, voice) and one with all tracks; "Mix it for me" measures every track and balances the levels; equalizer, compressor, distortion, tape, chorus, echo, reverb and ducking per track; automation of volume, pan and filter; finishing styles with a limiter for the whole song.
-- Opens MP3, WAV, M4A, FLAC, OGG and MIDI files and finds the tempo of a recording. Exports MP3 (128 to 320 kbps), WAV (16 or 24-bit, 44.1 or 48 kHz), every track as its own WAV in a ZIP, and MIDI; projects are saved with all recordings as .musicproj. 10 ready-made songs to start from.
+- Opens MP3, WAV, M4A, FLAC, OGG and MIDI files and finds the tempo of a recording. Exports MP3 (128 to 320 kbps), M4A (AAC), FLAC, WAV (16 or 24-bit, 44.1 or 48 kHz), every track as its own WAV in a ZIP, and MIDI; projects are saved with all recordings as .musicproj. 10 ready-made songs to start from.
 - Songs made with the built-in sounds may be used commercially. Save as PDF and Print produce an overview of the song with sections, chords and tracks.
 - Not included: live collaboration, separating the voice from a finished song, third-party plug-ins (VST).
 
@@ -124,17 +130,18 @@ A free online studio for making whole songs: generate, arrange, record and mix i
 
 ### [PDF Studio: free online PDF editor, no sign-up](https://editor-free.com/pdf/)
 A free online PDF editor with no sign-up, no payment and no file limits, running privately in the browser on Windows, Mac and Linux.
-- Edit on the page: change existing text (the old text is really removed, not covered), move, resize or delete images, add text.
+- Edit on the page: change existing text (the old text is really removed, not covered) in the font, colours and spacing the page already uses, find and replace words in the whole document, move, resize or delete images, add text.
 - Annotate and sign: highlight, underline, strike-through, pen, shapes, arrows, notes, stamps, images, whiteout; draw, type or upload a signature.
-- Forms: fill form fields and flatten them, or create text fields, checkboxes and signature fields.
+- Forms: fill form fields and flatten them, or create text fields, checkboxes, drop-down lists, option buttons and signature fields.
 - Templates: 14 pages in A4 or US Letter: registration, feedback and order forms to fill in, weekly and monthly planners, checklists, lined, squared, dotted and music paper.
 - Organise: reorder, rotate, delete, duplicate, insert and extract pages; merge, split and crop; page organiser.
 - Tools: compress, watermark, page numbers, header and footer, redaction that really removes content, password protection (AES-256), remove a known password, repair, optimise for the web, compare two PDFs, greyscale, several pages per sheet, page size.
+- Unsaved work is kept in the browser and offered again after a crash or a closed tab.
 - Convert and OCR: OCR for scans (English, German, French, Spanish, Czech and Polish, Tesseract, on the device); export to Word (.docx), Excel (.xlsx), PowerPoint (.pptx), images and text; create a PDF from images or camera scans.
 
 ### [Document Studio: free online Word document editor](https://editor-free.com/document/)
 A free word processor for DOCX files that shows the document in real pages, without an account or an upload.
-- Edit Word files: open .docx and .dotx, change text, styles, lists, tables, pictures, links, headers, footers and page settings, and save as .docx. Charts, formulas and other parts that cannot be edited here are kept and saved unchanged. Old .doc files and password-protected files cannot be opened.
+- Edit Word files: open .docx and .dotx, or OpenDocument .odt and .ott from LibreOffice, change text, styles, lists, tables, pictures, links, headers, footers and page settings, and save as .docx. Charts, formulas and other parts that cannot be edited here are kept and saved unchanged. Old .doc files and password-protected files cannot be opened.
 - Review: comments with replies, resolve and reopen; track changes and accept or reject them one by one or all at once.
 - Long documents: table of contents with page numbers, footnotes and endnotes, sections, columns, page numbers, different first page, outline of headings, find and replace.
 - Tables: merge and split cells, borders, colours, repeated header row. Pictures: crop, rotate, text flowing around them, descriptions for screen readers.
@@ -148,7 +155,7 @@ A free resume editor with free templates, no paywall and no watermark.
 - 10 single- and two-column templates; switch at any time without losing content. Fonts, accent colours, A4 or US Letter, fit to one page, photo.
 - ATS check: contact details, reading order, length, weak verbs, measurable results, and keyword match against a pasted job description.
 - Matching cover letter in the same design.
-- Import an existing PDF resume (best effort) or a JSON Resume file; export PDF, JSON Resume, plain text, or print.
+- Import an existing PDF or Word resume (best effort) or a JSON Resume file; export PDF, an editable Word file (.docx), JSON Resume, plain text, or print.
 
 ### [Invoice Studio: free invoice generator with ZUGFeRD and XRechnung](https://editor-free.com/invoice/)
 A free invoice generator for freelancers and small businesses, without an account, a watermark or an upload.
@@ -159,6 +166,8 @@ A free invoice generator for freelancers and small businesses, without an accoun
 - A check lists missing details before the document goes out, separately for every invoice, for e-invoices and for XRechnung. It is no tax advice.
 - VAT rates per item, small-business exemption (§ 19 UStG), reverse charge, supplies within the EU, exports; one tax treatment per document and prices without VAT. Discounts, shipping, early payment discount and part payments.
 - Payment QR code (EPC / GiroCode) for banking apps on euro invoices.
+- Overview of your own invoices: unpaid, overdue, paid, quotes, with sums per currency and year, part payments and credit notes taken into account, and a CSV table for the tax adviser. Entries are made when a document is saved, exported or printed.
+- Payment reminders in three levels from an unpaid invoice, with a new deadline, an optional fee, bank details and QR code.
 - Customers, products and company details are kept in the browser and can be saved as a backup file. Documents can be written in English, German, French, Spanish, Czech or Polish.
 
 ### [Spreadsheet Studio: free online Excel, ODS and CSV editor](https://editor-free.com/spreadsheet/)
@@ -269,22 +278,22 @@ A free, static QR code generator: the content is stored in the code itself, so c
 ### [E-book Studio: free EPUB editor and e-book maker](https://editor-free.com/ebook/)
 A free editor for writing, editing and publishing EPUB e-books, without an account or an upload.
 - Edit existing books: open EPUB 2 and EPUB 3 files, change text, pictures, chapters, details and design, and save as EPUB 3 with an additional NCX table of contents for older e-readers. Books with their own styles keep them. DRM-protected books are refused, and Kindle files cannot be opened.
-- Manuscript to EPUB: import Word (.docx) with headings, lists, tables, pictures and footnotes, Markdown, HTML or plain text; chapters are split at headings or page breaks.
+- Manuscript to EPUB: import Word (.docx) or OpenDocument (.odt) with headings, lists, tables, pictures and footnotes, Markdown, HTML or plain text; chapters are split at headings or page breaks.
 - Write from a template (novel, non-fiction, poetry) with title page, copyright page, dedication, parts and chapters; footnotes, scene breaks, tables, links and pictures; a code view with live XHTML check.
 - Table of contents: built automatically from the headings or edited by hand, optionally shown as a page in the book.
 - Cover designer: 8 layouts with own picture, fonts and colours, 1600 × 2560 pixels.
 - Six book designs, own fonts and CSS; reading preview for e-reader, phone and tablet in white, sepia and dark.
 - Book check: broken links, missing pictures, missing picture descriptions, ISBN check digit and invalid markup; accessibility metadata is written into the file.
-- Export EPUB, PDF in book format through the browser's print dialog, a single HTML file, Markdown, plain text and the cover as JPG.
+- Export EPUB, an editable Word file (.docx) with styles, contents, footnotes and pictures, PDF in book format through the browser's print dialog, a single HTML file, Markdown, plain text and the cover as JPG.
 
-### [Archive Studio: free online ZIP opener and editor](https://editor-free.com/archive/)
-A free tool for opening, extracting, changing and creating ZIP files, without an account or an upload.
-- Open ZIP (also ZIP64 with files over 4 GB), TAR, TAR.GZ and GZ, and formats that are ZIP files inside, such as EPUB, DOCX, XLSX, JAR and CBZ. RAR and 7z files cannot be opened.
+### [Archive Studio: free online ZIP, RAR and 7z opener](https://editor-free.com/archive/)
+A free tool for opening, extracting, changing and creating ZIP and other archives, without an account or an upload.
+- Open ZIP (also ZIP64 with files over 4 GB), RAR (all versions), 7z, TAR, TAR.GZ, GZ, XZ, BZ2, Zstandard, ISO, CAB, LZH, CPIO, DEB, RPM and more, archives split into parts (.part1.rar, .7z.001), and formats that are ZIP files inside, such as EPUB, DOCX, XLSX, JAR and CBZ. Changes to a RAR or ISO are saved as a new ZIP; RAR files cannot be written.
 - Look at pictures, sound, video and text without extracting; extract everything or only selected files. Chrome and Edge write straight into a folder; Firefox and Safari download the files.
 - Change an archive directly: add files and folders, rename, move, replace, delete, edit text files, open an archive inside the archive. Files that were not touched are copied without recompressing them.
-- Passwords: opens AES-128, AES-192, AES-256 and ZipCrypto archives, protects with AES-256 or ZipCrypto, and removes a password that the user knows. It does not crack passwords.
+- Passwords: opens AES-128, AES-192, AES-256 and ZipCrypto archives and protected RAR and 7z files, protects with AES-256 or ZipCrypto (in a 7z the file names can be hidden too), and removes a password that the user knows. It does not crack passwords.
 - Check: tests the checksum of every file and points out paths that lead outside the archive, names Windows does not allow, duplicates, programs and hidden system files such as __MACOSX and .DS_Store. Archives with a damaged or missing directory are recovered as far as possible.
-- Split one archive into several smaller ZIPs that each open on their own, choose the compression level, convert between ZIP, TAR and TAR.GZ, repair file names in old encodings, and export the file list as CSV or PDF.
+- Split one archive into several smaller ZIPs that each open on their own, choose the compression level, convert between ZIP, 7z, TAR and TAR.GZ, repair file names in old encodings, and export the file list as CSV or PDF.
 
 ---
 
@@ -305,11 +314,13 @@ Most pages take a file and open the right editor and tool with it; the others op
 - [Resize image](https://editor-free.com/resize-image/): Change the size of a photo in pixels or percent, or pick a size for Instagram, YouTube and more. Free, no watermark, nothing uploaded.
 - [HEIC to JPG](https://editor-free.com/heic-to-jpg/): Convert iPhone HEIC photos to JPG, PNG or WebP in any browser, one or many at once. Free, nothing uploaded, location data removed.
 - [JPG editor](https://editor-free.com/jpg/): Open a JPG and crop, brighten, retouch, add text, blur faces, compress or convert it. Free, no sign-up, no watermark, nothing uploaded.
+- [Remove background](https://editor-free.com/remove-background/): Cut out people, animals and products and save a transparent PNG in full size. Free, no account, no watermark, the photo stays on your device.
 - [Compress video](https://editor-free.com/compress-video/): Make MP4, MOV and WebM videos smaller for e-mail, Discord and WhatsApp. Pick a size or quality. Free, no watermark, no upload.
 - [Trim video](https://editor-free.com/trim-video/): Cut the beginning, end or a middle part out of a video, frame by frame or without re-encoding. Free, no watermark, no upload.
 - [MP4 to GIF](https://editor-free.com/mp4-to-gif/): Turn MP4, MOV or WebM clips into animated GIFs. Set width and frames per second. Free, no watermark, no upload.
 - [MP4 to MP3](https://editor-free.com/mp4-to-mp3/): Save the sound of an MP4, MOV or WebM video as MP3 or WAV. Choose 128, 192 or 320 kbps. Free, in your browser, no upload.
 - [MP3 editor](https://editor-free.com/mp3/): Cut MP3 files, fade in and out, make them louder, join them and save as MP3 or WAV. Free, in your browser, no upload, no sign-up.
+- [Song generator](https://editor-free.com/song-generator/): Pick a style, mood and length and get a complete instrumental song. Change every note and export MP3, WAV or MIDI. Free, no account.
 - [JSON formatter](https://editor-free.com/json-formatter/): Format, validate and minify JSON, find errors by line and column, sort keys or convert to YAML. Free, nothing uploaded.
 - [XML editor](https://editor-free.com/xml/): Open, edit and format XML files with highlighting, and find errors by line and column. Free, in your browser, nothing uploaded.
 - [SQL editor](https://editor-free.com/sql/): Open and edit .sql files with syntax highlighting, outline, regex search and file comparison. Free, in your browser, nothing uploaded.
@@ -323,6 +334,8 @@ Most pages take a file and open the right editor and tool with it; the others op
 - [Record screen](https://editor-free.com/record-screen/): Record your screen in the browser, with camera and microphone. No time limit, no watermark, no account, nothing uploaded.
 - [Record webcam](https://editor-free.com/record-webcam/): Record a video with your webcam and microphone, trim it and save it as MP4 or WebM. Free, no watermark, no account, no upload.
 - [Open ZIP](https://editor-free.com/open-zip/): Open ZIP, TAR and GZ files, look inside and extract all or single files. Free, no installation, and nothing is uploaded.
+- [Open RAR](https://editor-free.com/open-rar/): Open RAR files in your browser, look inside and extract all or single files, also with a password. Free, no installation, and nothing is uploaded.
+- [Open 7z](https://editor-free.com/open-7z/): Open 7z files in your browser, extract or change them, and create new ones with a password. Free, no installation, and nothing is uploaded.
 - [Create ZIP](https://editor-free.com/create-zip/): Pack several files into one ZIP in your browser, with or without a password. Free, no installation, and nothing is uploaded.
 - [ZIP password](https://editor-free.com/password-protect-zip/): Create a ZIP with a password or protect an existing one with AES-256. Free, in your browser, and your files are never uploaded.
 - [Create invoice](https://editor-free.com/create-invoice/): Write an invoice with your logo in the browser and save it as PDF, ZUGFeRD or XRechnung. Free, no account, no watermark, no upload.

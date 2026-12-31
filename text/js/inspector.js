@@ -82,14 +82,22 @@ export class Inspector {
     const fmtLang = ['json', 'xml', 'css', 'yaml', 'html', 'markdown'].includes(lang) ? lang : null;
     this.validEl = el('div');
     const formatButtons = [];
-    if (lang === 'json') formatButtons.push(this.btn('pretty', 'Pretty-print JSON', () => a.format('pretty')), this.btn('minify', 'Minify JSON', () => a.format('minify')), this.btn('sort', 'Sort keys', () => a.format('sortKeys')), this.btn('swap', 'JSON → YAML', () => a.convert('json2yaml')));
+    if (lang === 'json') formatButtons.push(this.btn('pretty', 'Pretty-print JSON', () => a.format('pretty')), this.btn('minify', 'Minify JSON', () => a.format('minify')), this.btn('grid', 'JSON → CSV', () => a.table('csv')), this.btn('sort', 'Sort keys', () => a.format('sortKeys')), this.btn('swap', 'JSON → YAML', () => a.convert('json2yaml')));
     else if (lang === 'xml' || lang === 'html' && false) formatButtons.push(this.btn('pretty', 'Pretty-print XML', () => a.format('pretty')), this.btn('minify', 'Minify XML', () => a.format('minify')));
     else if (lang === 'css') formatButtons.push(this.btn('pretty', 'Pretty-print CSS', () => a.format('pretty')), this.btn('minify', 'Minify CSS', () => a.format('minify')));
     else if (lang === 'yaml') formatButtons.push(this.btn('swap', 'YAML → JSON', () => a.convert('yaml2json')), this.btn('pretty', 'Normalize YAML', () => a.format('pretty')));
     else formatButtons.push(this.btn('braces', 'Format JSON / XML…', () => a.run('format'), { cls: 'wide' }));
-    this.root.replaceChildren(
+    this.root.replaceChildren(...[
       el('div.insp-title', el('span', { html: icon('wand', 18) }), el('span', t('Tools'))),
       this.scopeEl,
+      lang !== 'markdown' ? null : el('div.insp-sec', el('h3', t('Markdown')),
+        el('div.tgrid', ...[['bold', 'Bold', 'bold'], ['italic', 'Italic', 'italic'], ['typography', 'Heading 1', 'h1'], ['typography', 'Heading 2', 'h2'], ['typography', 'Heading 3', 'h3'], ['strike', 'Strikethrough', 'strike'],
+          ['lines', 'Bulleted list', 'list'], ['numbers', 'Numbered list', 'numbered'], ['check', 'Task list', 'tasks'], ['comment', 'Quote', 'quote'],
+          ['link', 'Link', 'link'], ['code', 'Code', 'code'], ['grid', 'Table', 'table'], ['line', 'Divider', 'rule']].map(([ic, label, kind]) => this.btn(ic, label, () => a.markdown(kind))))),
+      lang !== 'csv' ? null : el('div.insp-sec', el('h3', t('Table')),
+        el('div.tgrid', this.btn('braces', 'CSV → JSON', () => a.table('json')), this.btn('markdown', 'CSV → Markdown', () => a.table('markdown'))),
+        el('div.prop', el('span.prop-label', t('Change separator')),
+          el('div.tgrid', ...[[',', 'Comma'], [';', 'Semicolon'], ['\t', 'Tab']].map(([sep, label]) => el(`button.btn.sm${doc.csvDelim === sep ? '.primary' : ''}`, { type: 'button', onclick: () => a.separator(sep) }, t(label)))))),
       el('div.insp-sec', el('h3', t('Case')),
         el('div.tgrid',
           this.btn('caseIcon', 'UPPERCASE', T('UPPERCASE', ops.CASES.upper), { cls: 'case', raw: true }),
@@ -128,7 +136,7 @@ export class Inspector {
           this.btn('code', 'Escape HTML', T('Escape HTML', s => ops.htmlEncode(s))),
           this.btn('code', 'Unescape HTML', T('Unescape HTML', s => ops.htmlDecode(s))),
           this.btn('hash', 'Encode, decode & hash…', () => a.run('encode'), { cls: 'wide' }))),
-    );
+    ].filter(Boolean));
     void fmtLang;
     this.updateScope();
     this.renderValidation();

@@ -117,7 +117,7 @@ export class Viewer {
     this.crumbs.scrollLeft = 1e6;
     this.up.disabled = !doc.cwd && !state.query;
     for (const b of this.head.children) { const on_ = b.dataset.col === this.sort.by; b.classList.toggle('on', on_); b.setAttribute('aria-sort', on_ ? (this.sort.down ? 'descending' : 'ascending') : 'none'); b.lastChild.innerHTML = on_ ? icon(this.sort.down ? 'chevronDown' : 'chevronUp', 12) : ''; }
-    this.head.parentElement.classList.toggle('no-packed', !doc.isZip);
+    this.head.parentElement.classList.toggle('no-packed', doc.solid || !doc.canLock);
   }
   renderEmpty() {
     const found = !!state.query;
@@ -146,7 +146,7 @@ export class Viewer {
         el('span.fl-name', el('bdi', { title: n.path }, n.name), where ? el('small', where) : null, el('small.m-meta', n.dir ? files(n.count) : `${formatSize(n.size)} · ${formatDate(n.mtime)}`)),
         n.locked && !n.dir ? el('span.fl-lock', { title: t('Password-protected'), html: icon('lock', 13) }) : null),
       el('span.c-size', { role: 'gridcell' }, n.dir ? files(n.count) : formatSize(n.size)),
-      el('span.c-csize', { role: 'gridcell' }, n.dir ? '' : e.content.packed ? `${formatSize(n.csize)}${n.size ? ` · ${Math.min(999, Math.round(100 * n.csize / n.size))} %` : ''}` : t('new')),
+      el('span.c-csize', { role: 'gridcell' }, n.dir ? '' : e.content.packed ? `${formatSize(n.csize)}${n.size ? ` · ${Math.min(999, Math.round(100 * n.csize / n.size))} %` : ''}` : e.content.packed === false && (this.doc.origin || isLink(e)) ? '' : t('new')),
       el('span.c-type', { role: 'gridcell' }, n.dir ? t('Folder') : e && isLink(e) ? t('Link') : t(typeLabel(n.path))),
       el('span.c-mtime', { role: 'gridcell' }, formatDate(n.mtime)),
       el('button.icon-btn.fl-more', { type: 'button', tabindex: -1, 'aria-label': t('More'), html: icon('more', 18) }));

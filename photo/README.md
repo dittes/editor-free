@@ -13,12 +13,13 @@ ES modules need an http server, so opening `index.html` directly from disk does 
 
 ## What it does
 
-- **Open:** JPG, PNG, WebP, AVIF, GIF, BMP, SVG and HEIC/HEIF (HEIC through libheif, loaded on first use).
+- **Open:** JPG, PNG, WebP, AVIF, GIF, BMP, SVG, TIFF, HEIC/HEIF (HEIC through libheif, loaded on first use)
+  and camera RAW files (the full-size preview that the camera stores inside).
   You can also paste from the clipboard, drop files on the window, or take a photo on a phone.
 - **Crop & rotate:** free or fixed aspect ratios (1:1, 4:5, 3:2, 4:3, 16:9, 9:16, original), rule-of-thirds grid,
-  rotate in 90° steps and flip. Nothing is cut until you save, so a crop can be changed later.
-- **Adjust & filters:** exposure, contrast, saturation, temperature, sharpness and vignette, plus Auto-enhance
-  and the presets B&W, Warm, Cool, Vivid, Fade, Noir, Sepia and Vintage. Drag the split line to compare
+  straighten by any angle, rotate in 90° steps and flip. Nothing is cut until you save, so a crop can be changed later.
+- **Adjust & filters:** light, colour and detail sliders, a tone curve with histogram (`shared/curves.js`),
+  Auto-enhance, and 14 filters with adjustable strength. Drag the split line to compare
   before and after (`\`).
 - **Annotate & redact:** text, arrows, rectangles, ellipses, freehand drawing, blur and pixelate boxes. Each one
   is a layer that can be moved, restyled, hidden, reordered or deleted.
@@ -34,6 +35,8 @@ ES modules need an http server, so opening `index.html` directly from disk does 
   under a target size in KB.
 - **Convert / Save as:** JPG, PNG, WebP, AVIF (where the browser can encode it) and ICO (16–256 px), with live
   file sizes.
+- **Project files:** `.photo` keeps the original picture and every edit. Unsaved work is offered again on the next visit
+  (`shared/unsaved.js`).
 - **Metadata:** the EXIF panel shows camera, lens, exposure and location. By default saving keeps camera details
   and removes the GPS location; "Strip all metadata" removes everything.
 - **Batch convert:** many photos in one go to JPG/PNG/WebP, optional resize and metadata removal, downloaded as a ZIP.

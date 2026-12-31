@@ -5,6 +5,7 @@
 // rasteriser, which needs a canvas.
 
 import * as lib from './lib.js';
+import { formatPayment, validatePayment, parsePayment } from './payment.js';
 
 // ─── Payloads ────────────────────────────────────────────────────────────────
 
@@ -32,6 +33,9 @@ export function normalizeUrl(u) {
   if (/^[a-z][a-z0-9+.-]*:/i.test(s)) return s;
   return `https://${s}`;
 }
+
+/** wa.me wants the number with country code, digits only: no plus, no 00. */
+const waNumber = s => clean(s).replace(/\(0\)/, '').replace(/\D/g, '').replace(/^00/, '');
 
 /** The text a QR code encodes for a payload type and its fields. Empty string when there is nothing to encode. */
 export function formatPayload(type, f = {}) {
@@ -71,6 +75,12 @@ export function formatPayload(type, f = {}) {
       if (!p && !clean(f.message)) return '';
       return `SMSTO:${p}:${String(f.message || '').trim()}`;
     }
+    case 'whatsapp': {
+      const p = waNumber(f.phone);
+      if (!p && !clean(f.message)) return '';
+      return `https://wa.me/${p}${clean(f.message) ? `?text=${encodeURIComponent(String(f.message).trim())}` : ''}`;
+    }
+    case 'pay': return formatPayment(f);
     case 'phone': {
       const p = clean(f.phone).replace(/[^\d+*#]/g, '');
       return p ? `tel:${p}` : '';
@@ -111,6 +121,8 @@ export function validate(type, f = {}) {
     if (String(f.lat).trim() && !(Math.abs(lat) <= 90)) out.push({ field: 'lat', msg: 'Latitude is between -90 and 90.' });
     if (String(f.lng).trim() && !(Math.abs(lng) <= 180)) out.push({ field: 'lng', msg: 'Longitude is between -180 and 180.' });
   }
+  if (type === 'whatsapp' && clean(f.phone) && (/^0[^0]/.test(clean(f.phone).replace(/\D/g, '')) || waNumber(f.phone).length < 7)) out.push({ field: 'phone', msg: 'Start with the country code, for example +49 or +1.' });
+  if (type === 'pay') out.push(...validatePayment(f));
   if (type === 'event' && f.start && f.end && f.end < f.start) out.push({ field: 'end', msg: 'The end is before the start.' });
   return out;
 }
@@ -129,6 +141,10 @@ function splitEsc(s, sep) {
 /** Recognises the payload type of decoded QR text and fills the fields, so a scanned code can be edited. */
 export function parsePayload(text) {
   const s = String(text ?? '');
+  const pay = parsePayment(s);
+  if (pay) return { type: 'pay', fields: pay };
+  const wa = s.trim().match(/^https?:\/\/(?:wa\.me\/|api\.whatsapp\.com\/send\/?\?phone=)(\d*)\/?(?:[?&](.*))?$/i);
+  if (wa) return { type: 'whatsapp', fields: { phone: wa[1] ? `+${wa[1]}` : '', message: new URLSearchParams(wa[2] || '').get('text') || '' } };
   if (/^WIFI:/i.test(s)) {
     const f = { ssid: '', password: '', encryption: 'WPA', hidden: false };
     for (const part of splitEsc(s.slice(5), ';')) {
@@ -587,8 +603,50 @@ export async function sceneToPDF(sc, { widthMm = 50, a4 = false, title = 'QR cod
   const dw = sc.W * pt, dh = sc.H * pt;
   const [pw, ph] = a4 ? [595.28, 841.89] : [dw, dh];
   const page = pdf.addPage([pw, ph]);
-  const x0 = (pw - dw) / 2, top = ph - (ph - dh) / 2;
-  let font = null;
+  await drawScene(pdf, page, sc, (pw - dw) / 2, ph - (ph - dh) / 2, pt, {});
+  return pdf.save();
+}
+
+/** A page (or several) of labels. plan: { lay, items: [{ sc, text }], skip, cut }, measured in mm. */
+export async function sheetPDF({ lay, items, skip, cut }, place) {
+  const PDFLib = await lib.pdfLib();
+  const pdf = await PDFLib.PDFDocument.create();
+  pdf.setTitle('QR codes'); pdf.setCreator('QR Studio · editor-free.com'); pdf.setProducer('QR Studio');
+  const mm = 72 / 25.4, per = lay.cells.length, ph = lay.ph * mm, shared = {};
+  let page = null, at = -1;
+  for (let i = 0; i < items.length; i++) {
+    const k = i + skip, c = lay.cells[k % per], { sc, text } = items[i];
+    if (Math.floor(k / per) !== at) {
+      at = Math.floor(k / per);
+      page = pdf.addPage([lay.pw * mm, ph]);
+      if (cut) {
+        const line = (x1, y1, x2, y2) => page.drawLine({ start: { x: x1 * mm, y: ph - y1 * mm }, end: { x: x2 * mm, y: ph - y2 * mm }, thickness: 0.4, color: PDFLib.rgb(0.6, 0.64, 0.7), dashArray: [4, 3] });
+        const right = lay.left + lay.cols * lay.dx, bottom = lay.top + lay.rows * lay.dy;
+        for (let q = 0; q <= lay.cols; q++) line(lay.left + q * lay.dx, lay.top, lay.left + q * lay.dx, bottom);
+        for (let q = 0; q <= lay.rows; q++) line(lay.left, lay.top + q * lay.dy, right, lay.top + q * lay.dy);
+      }
+    }
+    const p = place(c, sc, text);
+    await drawScene(pdf, page, sc, p.x * mm, ph - p.y * mm, p.w * mm / sc.W, shared);
+    if (text && p.text) {
+      shared.font ||= await boldFont(pdf);
+      let size = p.text.size * mm, s = text;
+      const w = v => shared.font.widthOfTextAtSize(v, size), max = p.text.max * mm;
+      if (w(s) > max) size = Math.max(size * 0.7, size * max / w(s));
+      while (s.length > 1 && w(s.length < text.length ? `${s}…` : s) > max) s = s.slice(0, -1);
+      if (s.length < text.length) s += '…';
+      page.drawText(s, { x: p.text.x * mm - (p.text.left ? 0 : w(s) / 2), y: ph - p.text.y * mm - size * 0.35, size, font: shared.font, color: PDFLib.rgb(0.07, 0.07, 0.07) });
+    }
+    if (i % 12 === 11) await new Promise(r => setTimeout(r));
+  }
+  return pdf.save();
+}
+
+const boldFont = async pdf => { pdf.registerFontkit(await fontkit()); return pdf.embedFont(await interBold(), { subset: true }); };
+
+/** Draws a scene with its top left corner at (x0, top). shared keeps the font and logos of the file. */
+async function drawScene(pdf, page, sc, x0, top, pt, shared) {
+  const PDFLib = await lib.pdfLib();
   const draw = (d, color, rule) => page.drawSvgPath(d, { x: x0, y: top, scale: pt, color, borderWidth: 0, ...(rule === 'evenodd' ? {} : {}) });
   for (const it of sc.items) {
     if (it.kind === 'path') {
@@ -604,17 +662,17 @@ export async function sceneToPDF(sc, { widthMm = 50, a4 = false, title = 'QR cod
       else draw(it.d, color);
     } else if (it.kind === 'text') {
       if (!it.text) continue;
-      if (!font) { pdf.registerFontkit(await fontkit()); font = await pdf.embedFont(await interBold(), { subset: true }); }
+      const font = shared.font ||= await boldFont(pdf);
       const size = it.size * pt;
       const w = font.widthOfTextAtSize(it.text, size);
       const capH = font.heightAtSize(size, { descender: false }) * 0.72;
       page.drawText(it.text, { x: x0 + it.x * pt - w / 2, y: top - it.y * pt - capH / 2, size, font, color: hexRgb(PDFLib, it.fill) });
     } else if (it.kind === 'logo') {
-      const png = await pdf.embedPng(await logoPng(it, 1024));
+      const png = (shared.logos ||= new Map()).get(it.href) || await pdf.embedPng(await logoPng(it, 1024));
+      shared.logos.set(it.href, png);
       page.drawImage(png, { x: x0 + it.x * pt, y: top - (it.y + it.h) * pt, width: it.w * pt, height: it.h * pt });
     }
   }
-  return pdf.save();
 }
 
 // pdf-lib fills paths with the non-zero rule. For eyes and frames (shape minus hole) split the path into
@@ -762,6 +820,9 @@ function splitCsv(line) {
   return out;
 }
 
+/** Web addresses in a list may come without https://. */
+export const batchText = s => (/^www\.|^[a-z0-9-]+\.[a-z]{2,}(\/|$)/i.test(s) ? normalizeUrl(s) : s);
+
 /** A safe, unique file name stem for a batch row. */
 export function batchName(row, i, used) {
   let base = (row.name || row.content.replace(/^[a-z]+:\/\/(www\.)?/i, '').replace(/^(WIFI|MATMSG|SMSTO|BEGIN):/i, '')).normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
@@ -781,7 +842,7 @@ export async function batchZip({ rows, look, formats, sizePx, onProgress }) {
   const report = ['row,file,content'];
   for (let i = 0; i < rows.length; i++) {
     const row = rows[i];
-    const text = /^www\.|^[a-z0-9-]+\.[a-z]{2,}(\/|$)/i.test(row.content) ? normalizeUrl(row.content) : row.content;
+    const text = batchText(row.content);
     const name = batchName(row, i, used);
     let sc;
     try { sc = buildScene({ text, ...look }); } catch { report.push(`${i + 1},,"${row.content.replace(/"/g, '""')} (too long)"`); continue; }

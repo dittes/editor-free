@@ -560,4 +560,6 @@ export default {
   "{n} frames, {s} s": "{n} snímků, {s} s",
   "{n} frames, {s} seconds": "{n} snímků, {s} sekund",
   "{n} layers": "Vrstvy: {n}",
+  "No colour": "Bez barvy",
+  "Custom colour": "Vlastní barva",
 };
