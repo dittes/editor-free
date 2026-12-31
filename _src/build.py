@@ -18,7 +18,8 @@ SRC = Path(__file__).resolve().parent
 ROOT = SRC.parent
 sys.path.insert(0, str(SRC))
 from content import SITE, LANGS, LANG_NAMES, OG_LOCALE, APPS, T, IMPRINT  # noqa: E402
-from entry_pages import Entries  # noqa: E402
+from entry_pages import BY_ID, Entries  # noqa: E402
+from home import GROUPS, H, MAX_FILES, MIN_FILES, NO_ZIP, TASKS_FOR, WORDS, check as check_home  # noqa: E402
 
 TODAY = date.today().isoformat()
 e = lambda s: html.escape(str(s), quote=True)
@@ -50,6 +51,9 @@ ICONS = {
     "sun": '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
     "moon": '<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/>',
     "globe": '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9S14.5 18.5 12 21c-2.5-2.5-3.5-5.5-3.5-9S9.5 5.5 12 3z"/>',
+    "search": '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
+    "close": '<path d="M6 6l12 12M18 6L6 18"/>',
+    "file": '<path d="M13.5 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5z"/><path d="M13.5 3v5.5H19M12 18v-6M9.5 14.5L12 12l2.5 2.5"/>',
     "arrow": '<path d="M5 12h14M13 6l6 6-6 6"/>',
 }
 
@@ -146,34 +150,47 @@ def shell(lang, lang_menu, home=""):
     return top, foot
 
 
+def home_data(lang):
+    """What home.js needs, as JSON on the page."""
+    t, u, h = T[lang], ENTRY.ui[lang], H[lang]
+    used = sorted({x for ids in TASKS_FOR.values() for x in ids} | {"jpg-to-pdf", "palette-from-image"})
+    data = {
+        "apps": {a["id"]: {"name": a["name"], "tag": t["apps"][a["id"]]["tag"], "color": a["color"]} for a in APPS},
+        "tasks": {i: {"name": ENTRY.t[lang][i]["name"], "app": BY_ID[i]["app"], "task": BY_ID[i]["task"], "multiple": bool(BY_ID[i].get("multiple"))} for i in used},
+        "tasksFor": TASKS_FOR, "noZip": NO_ZIP, "min": MIN_FILES, "max": MAX_FILES, "words": WORDS,
+        "text": {k: h[k] for k in ("one", "many", "best", "tasks", "other", "invoice", "resume", "qr", "website", "diagram", "raw", "inside", "unknown", "mixed", "folder", "none", "hits")} | {"busy": u["busy"]},
+    }
+    return json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+
+
 def landing(lang):
-    t = T[lang]
+    t, h, u = T[lang], H[lang], ENTRY.ui[lang]
     url = SITE + lang_path(lang)
-    cards = []
-    sections = []
-    for a in APPS:
-        at = t["apps"][a["id"]]
-        href = f"/{a['id']}/"
-        cards.append(f"""
-      <a class="app-card" href="{href}" style="--c:{a['color']}">
-        <img src="/{a['id']}/icons/icon.svg" alt="" width="44" height="44">
-        <span class="app-card-text"><strong>{e(a['name'])}</strong><span>{e(at['tag'])}</span></span>
-      </a>""")
-        feats = "".join(f"<li>{icon('check', 16)}<span>{e(f)}</span></li>" for f in at["feats"])
-        sections.append(f"""
-    <section class="app-sec" id="{a['id']}" style="--c:{a['color']}">
-      <div class="app-sec-head">
-        <img src="/{a['id']}/icons/icon.svg" alt="{e(a['name'])}" width="64" height="64" loading="lazy">
-        <div>
-          <p class="eyebrow">{e(a['name'])}</p>
-          <h2>{e(at['h'])}</h2>
+    by_id = {a["id"]: a for a in APPS}
+    groups, sections, n = [], [], 0
+    for key, ids in GROUPS:
+        cards = []
+        for i in ids:
+            a, at, n = by_id[i], t["apps"][i], n + 1
+            cards.append(f"""
+        <a class="shot-card" href="/{i}/" style="--c:{a['color']}">
+          <img class="shot" src="/assets/shots/{i}.webp" alt="" width="800" height="500" loading="{'eager' if n <= 4 else 'lazy'}" decoding="async">
+          <span class="shot-text"><img src="/{i}/icons/icon.svg" alt="" width="32" height="32" loading="lazy"><span><strong>{e(a['name'])}</strong><span>{e(at['tag'])}</span></span></span>
+        </a>""")
+            feats = "".join(f"<li>{icon('check', 16)}<span>{e(f)}</span></li>" for f in at["feats"])
+            sections.append(f"""
+      <details class="app-sec" id="{i}" style="--c:{a['color']}">
+        <summary><img src="/{i}/icons/icon.svg" alt="" width="36" height="36" loading="lazy"><span><strong>{e(a['name'])}</strong><span>{e(at['h'])}</span></span></summary>
+        <p class="app-desc">{e(at['desc'])}</p>
+        <ul class="feats" aria-label="{e(t['learn'])}">{feats}</ul>
+        <a class="btn primary" href="/{i}/">{e(t['open'].format(name=a['name']))} {icon('arrow', 16)}</a>
+      </details>""")
+        groups.append(f"""
+      <section class="group">
+        <h3>{e(h[key])}</h3>
+        <div class="shot-grid">{''.join(cards)}
         </div>
-      </div>
-      <p class="app-desc">{e(at['desc'])}</p>
-      <ul class="feats" aria-label="{e(t['learn'])}">{feats}</ul>
-      <a class="btn primary" href="{href}">{e(t['open'].format(name=a['name']))} {icon('arrow', 16)}</a>
-    </section>""")
-    soon_card = f'        <div class="app-card soon-card"><span>{e(t["soon"])}</span></div>' if t["soon"] else ""
+      </section>""")
     why_icons = ["lock", "gift", "window", "offline"]
     why = "".join(f'<div class="why-item">{icon(why_icons[i], 22)}<h3>{e(h)}</h3><p>{e(p)}</p></div>'
                   for i, (h, p) in enumerate(t["why"]))
@@ -221,16 +238,40 @@ def landing(lang):
   <main>
     <section class="hero">
       <h1>{e(t['h1'])}</h1>
-      <p class="lead">{e(t['lead'])}</p>
+      <p class="lead">{e(h['lead'])}</p>
+      <div class="drop home" id="drop">
+        <div class="ask" id="ask">
+          {icon('file', 40)}
+          <a class="btn primary lg" id="choose" href="#apps">{e(u['chooseN'])}</a>
+          <input type="file" id="file" multiple hidden>
+          <span class="drop-hint">{e(h['drop'])}</span>
+        </div>
+        <div class="result" id="result" hidden></div>
+        <span class="drop-private">{icon('lock', 15)}{e(u['private'])}</span>
+      </div>
       <ul class="chips">{chips}</ul>
-      <div class="app-grid" id="apps" aria-label="{e(t['apps_h'])}">{''.join(cards)}
-{soon_card}
+    </section>
+
+    <section class="apps" id="apps">
+      <div class="apps-head">
+        <h2>{e(h['all'].format(n=len(APPS)))}</h2>
+        <div class="search" id="searchBox" role="search" hidden>
+          {icon('search', 18)}<input type="search" id="search" aria-label="{e(h['search'])}" placeholder="{e(h['ph'])}" autocomplete="off" spellcheck="false" enterkeyhint="search">
+          <button type="button" id="searchClear" aria-label="{e(h['clear'])}" hidden>{icon('close', 16)}</button>
+        </div>
+        <p class="sr" id="hitCount" role="status"></p>
+      </div>
+      <div id="hits" hidden></div>
+      <div id="groups">{''.join(groups)}
+      </div>
+    </section>
+{ENTRY.links(lang)}
+    <section class="details" id="features">
+      <h2>{e(h['details'])}</h2>
+      <div class="sections">{''.join(sections)}
       </div>
     </section>
 
-    <div class="sections">{''.join(sections)}
-    </div>
-{ENTRY.links(lang)}
     <section class="why" id="why">
       <h2>{e(t['why_h'])}</h2>
       <div class="why-grid">{why}</div>
@@ -243,7 +284,9 @@ def landing(lang):
   </main>
 
   {foot}
+  <script type="application/json" id="homeData">{home_data(lang)}</script>
   <script src="/assets/site.js" defer></script>
+  <script type="module" src="/assets/home.js"></script>
   <script type="module">import {{ pageview }} from '/shared/stats.js'; pageview();</script>
 </body>
 </html>
@@ -436,7 +479,7 @@ def statics(app_ids):
 <title>Page not found · editor-free.com</title><meta name="robots" content="noindex">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/site.css"></head>
 <body><main class="notfound"><img src="/favicon.svg" alt="" width="56" height="56"><h1>Page not found</h1>
-<p>{e(t['lead'])}</p><ul>{links}</ul><p><a class="btn primary" href="/">editor-free.com</a></p><p><a href="/privacy/">Privacy</a> · <a href="/imprint/">Imprint</a></p></main></body></html>
+<p>{e(t['footer'])}</p><ul>{links}</ul><p><a class="btn primary" href="/">editor-free.com</a></p><p><a href="/privacy/">Privacy</a> · <a href="/imprint/">Imprint</a></p></main></body></html>
 """)
 
 
@@ -509,7 +552,7 @@ def privacy():
     <h2>5. Reichweitenmessung mit GoatCounter</h2>
     <p>Wir zählen Seitenaufrufe und die Nutzung einzelner Werkzeuge mit GoatCounter (Martin Tournoij, Irland; Server bei Hetzner in Deutschland und Finnland), um zu sehen, welche Editoren genutzt werden. Übermittelt werden die aufgerufene Seite oder der Name des Werkzeugs, die verweisende Seite, die Bildschirmbreite sowie technisch bedingt Ihre IP-Adresse und Browserangaben. GoatCounter setzt keine Cookies, speichert keine Kennungen auf Ihrem Gerät und erstellt keine Profile; die IP-Adresse wird nur kurzzeitig im Arbeitsspeicher genutzt, um das Land abzuleiten und wiederholte Aufrufe innerhalb weniger Stunden nicht doppelt zu zählen, und nicht gespeichert. Dateinamen oder Inhalte Ihrer Dateien werden nie übermittelt. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO; unser berechtigtes Interesse ist die Verbesserung des Angebots. Sie können die Zählung abschalten, indem Sie in der Browserkonsole <code>localStorage.setItem('editorfree.nostats', '1')</code> ausführen. Weitere Informationen: <a href="https://www.goatcounter.com/help/privacy">Datenschutz bei GoatCounter</a>.</p>
     <h2>6. Speicherung in Ihrem Browser</h2>
-    <p>Die Editoren speichern Einstellungen (zum Beispiel Sprache und Farbschema) im lokalen Speicher Ihres Browsers und zuletzt geöffnete Dateien sowie Ihre Aufnahmen aus Screen Recorder in der IndexedDB Ihres Browsers, damit Sie sie schnell wieder öffnen können. Wählen Sie eine Datei auf einer unserer Seiten für einzelne Aufgaben (zum Beispiel „PDF zusammenfügen“), wird sie dort ebenfalls kurz abgelegt, bis der Editor sie öffnet, und danach gelöscht, spätestens bei einem späteren Besuch. Außerdem werden die Programmdateien für die Offline-Nutzung zwischengespeichert. Diese Daten verlassen Ihr Gerät nicht. Sie können sie jederzeit in den Einstellungen Ihres Browsers löschen. Rechtsgrundlage ist § 25 Abs. 2 Nr. 2 TDDDG, da die Speicherung für die von Ihnen gewünschte Funktion erforderlich ist.</p>
+    <p>Die Editoren speichern Einstellungen (zum Beispiel Sprache und Farbschema) im lokalen Speicher Ihres Browsers und zuletzt geöffnete Dateien sowie Ihre Aufnahmen aus Screen Recorder in der IndexedDB Ihres Browsers, damit Sie sie schnell wieder öffnen können. Wählen Sie eine Datei auf der Startseite oder auf einer unserer Seiten für einzelne Aufgaben (zum Beispiel „PDF zusammenfügen“) und öffnen Sie sie in einem Editor, wird sie dort ebenfalls kurz abgelegt, bis der Editor sie öffnet, und danach gelöscht, spätestens bei einem späteren Besuch. Außerdem werden die Programmdateien für die Offline-Nutzung zwischengespeichert. Diese Daten verlassen Ihr Gerät nicht. Sie können sie jederzeit in den Einstellungen Ihres Browsers löschen. Rechtsgrundlage ist § 25 Abs. 2 Nr. 2 TDDDG, da die Speicherung für die von Ihnen gewünschte Funktion erforderlich ist.</p>
     <h2>7. Kontakt per E-Mail</h2>
     <p>Wenn Sie uns per E-Mail schreiben, verarbeiten wir Ihre Angaben, um Ihre Anfrage zu beantworten (Art. 6 Abs. 1 lit. b oder f DSGVO), und löschen sie, wenn sie nicht mehr benötigt werden.</p>
     <h2>8. Ihre Rechte</h2>
@@ -527,7 +570,7 @@ def privacy():
     <h2>5. Usage statistics with GoatCounter</h2>
     <p>We count page views and the use of individual tools with GoatCounter (Martin Tournoij, Ireland; servers at Hetzner in Germany and Finland) to see which editors are used. The page or tool name, the referring page, the screen width and, for technical reasons, your IP address and browser details are sent. GoatCounter sets no cookies, stores no identifiers on your device and builds no profiles; the IP address is only held briefly in memory to derive the country and to avoid counting repeat visits within a few hours twice, and is not stored. File names or file contents are never sent. The legal basis is Art. 6(1)(f) GDPR; our legitimate interest is improving the service. You can switch counting off by running <code>localStorage.setItem('editorfree.nostats', '1')</code> in your browser console. More information: <a href="https://www.goatcounter.com/help/privacy">GoatCounter privacy</a>.</p>
     <h2>6. Storage in your browser</h2>
-    <p>The editors keep settings (such as language and theme) in your browser's local storage and recently opened files and your Screen Recorder recordings in your browser's IndexedDB so you can reopen them quickly. If you choose a file on one of our pages for single tasks (such as “Merge PDF”), it is also kept there briefly until the editor opens it and then deleted, at the latest on a later visit. The program files are also cached for offline use. This data never leaves your device, and you can delete it at any time in your browser settings. The legal basis is § 25(2) no. 2 TDDDG, because the storage is needed for the function you asked for.</p>
+    <p>The editors keep settings (such as language and theme) in your browser's local storage and recently opened files and your Screen Recorder recordings in your browser's IndexedDB so you can reopen them quickly. If you choose a file on the main page or on one of our pages for single tasks (such as “Merge PDF”) and open it in an editor, it is also kept there briefly until the editor opens it and then deleted, at the latest on a later visit. The program files are also cached for offline use. This data never leaves your device, and you can delete it at any time in your browser settings. The legal basis is § 25(2) no. 2 TDDDG, because the storage is needed for the function you asked for.</p>
     <h2>7. Contact by email</h2>
     <p>If you email us, we process your details to answer your request (Art. 6(1)(b) or (f) GDPR) and delete them when they are no longer needed.</p>
     <h2>8. Your rights</h2>
@@ -564,6 +607,7 @@ def privacy():
 
 def main():
     check_content()
+    check_home(LANGS, [a["id"] for a in APPS], list(BY_ID))
     live = [a for a in APPS if (ROOT / a["id"] / "index.html").exists()]
     missing = [a["id"] for a in APPS if a not in live]
     if missing:
@@ -572,6 +616,10 @@ def main():
     shutil.copy(SRC / "site.css", ROOT / "assets" / "site.css")
     shutil.copy(SRC / "site.js", ROOT / "assets" / "site.js")
     shutil.copy(SRC / "entry.js", ROOT / "assets" / "entry.js")
+    shutil.copy(SRC / "home.js", ROOT / "assets" / "home.js")
+    no_shot = [a["id"] for a in live if not (ROOT / "assets" / "shots" / f"{a['id']}.webp").exists()]
+    if no_shot:
+        sys.exit(f"No picture for the main page: node _src/shots.mjs {' '.join(no_shot)}")
     for lang in LANGS:
         out = ROOT / lang_path(lang).strip("/") / "index.html" if lang != "en" else ROOT / "index.html"
         out.parent.mkdir(parents=True, exist_ok=True)
