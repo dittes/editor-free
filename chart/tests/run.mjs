@@ -389,12 +389,12 @@ jobs.push(async () => {
   check('combo: suggested for two different measures', (await spec(page)).type === 'combo' && (await spec(page)).line.join() === '2');
   const axis = () => page.evaluate(() => { const l = [...document.querySelectorAll('.stage svg text')].map(n => n.textContent); return [l.some(t => /mm$/.test(t)), l.some(t => /°C$/.test(t))].join(); });
   check('combo: one axis each', await axis() === 'true,true');
+  await page.locator('[data-sec="show"] summary').click();
   await page.locator('[data-f="sw-right"]').click(); await settle(page);
   check('combo: second axis off', await axis() === 'true,false', await axis());
   await page.keyboard.press('Escape'); await page.locator('[data-f="as-1"]').click(); await settle(page);
   check('combo: a column becomes a line', (await spec(page)).line.join() === '2,1');
   await page.evaluate(() => chartStudio.undo());
-  await page.locator('[data-sec="show"] summary').click();
   await page.locator('[data-f="num-target"]').fill('60'); await page.keyboard.press('Tab'); await settle(page);
   await page.locator('[data-f="text-targetName"]').fill('Wet month'); await settle(page);
   check('target line with its name', (await stage(page)).includes('Wet month: 60'), await stage(page));
