@@ -16,7 +16,10 @@ function opusLength(data) {
 export async function soundTimes(mb, track) {
   const sink = new mb.EncodedPacketSink(track), times = [], first = await sink.getFirstPacket();
   if (first) for await (const p of sink.packets(undefined, undefined, { metadataOnly: true })) times.push(p.timestamp);
-  return { times, step: first ? opusLength(first.data) : 0.02 };
+  const step = first ? opusLength(first.data) : 0.02;
+  // Small differences are rounding: evened out here, once, so that every place in the file agrees
+  for (let i = 1; i < times.length; i++) { const due = times[i - 1] + step; if (times[i] < due + SLACK) times[i] = due; }
+  return { times, step };
 }
 
 /** The unbroken stretches: [{ start, length }] in seconds; "start" is the time in the file, "length" how much sound there is. */
@@ -24,7 +27,7 @@ export function soundSpans({ times, step }) {
   const spans = [];
   let from = 0;
   for (let i = 1; i <= times.length; i++) {
-    if (i < times.length && Math.abs(times[i] - times[from] - (i - from) * step) <= SLACK) continue;
+    if (i < times.length && times[i] - times[i - 1] < step + SLACK / 2) continue;
     spans.push({ start: times[from], length: (i - from) * step });
     from = i;
   }

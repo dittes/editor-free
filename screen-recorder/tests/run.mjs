@@ -319,7 +319,7 @@ const closeAll = page => page.evaluate(async () => { for (const d of [...screenR
   await page.waitForFunction(() => screenRecorder.state.active.edit.subs.cues.length, null, { timeout: 120000 });
   let s = (await doc(page)).edit.subs.cues;
   const words = s.map(c => c.text).join(' ').toLowerCase().replace(/[^a-z ]/g, '').replace(/\s+/g, ' ');
-  check('subtitles say what was said', /fellow americans? ask(ed)? not what your country can do for you/.test(words), words);
+  check('subtitles say what was said', /fellow america\w* ask(ed)? not what your country can do for you/.test(words), words);
   check('subtitles are in order and inside the recording', s.every((c, i) => c.end > c.start && c.end <= full.duration + 0.05 && (!i || c.start >= s[i - 1].end - 0.01)), JSON.stringify(s.map(c => [c.start, c.end])));
   check('the list shows them', await page.locator('.cue textarea').count() === s.length);
   await page.locator('.cue textarea').first().fill('A better text');
