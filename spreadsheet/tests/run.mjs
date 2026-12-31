@@ -55,6 +55,8 @@ async function newPage({ lang = 'en', theme = 'light', mobile = false } = {}) {
   const ctx = await browser.newContext(mobile ? { ...devices['Pixel 7'], acceptDownloads: true } : { viewport: { width: 1440, height: 900 }, acceptDownloads: true });
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => {});
   const page = await ctx.newPage();
+  // Playwright starts to catch file dialogs with the first listener. Added only at the click, it can come too late.
+  page.on('filechooser', () => {});
   page.setDefaultTimeout(10000);
   const errors = [];
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });

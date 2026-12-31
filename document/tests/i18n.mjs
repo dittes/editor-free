@@ -14,6 +14,8 @@ async function check(lang) {
   const out = [], ctx = await browser.newContext({ viewport: { width: 1280, height: 860 } });
   await ctx.addInitScript(l => { localStorage.setItem('editorfree.lang', l); delete window.showSaveFilePicker; delete window.showOpenFilePicker; }, lang);
   const page = await ctx.newPage(), errors = [];
+  // Playwright starts to catch file dialogs with the first listener. Added only at the click, it can come too late.
+  page.on('filechooser', () => {});
   page.setDefaultTimeout(15000);
   page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') errors.push(`${m.type()}: ${m.text()}`); });
   page.on('pageerror', e => errors.push('pageerror: ' + e.message));

@@ -19,6 +19,8 @@ async function session(opts, theme, lang = 'en') {
     delete window.showSaveFilePicker; delete window.showOpenFilePicker;
   }, [lang, theme]);
   const page = await ctx.newPage();
+  // Playwright starts to catch file dialogs with the first listener. Added only at the click, it can come too late.
+  page.on('filechooser', () => {});
   page.setDefaultTimeout(8000);
   const errors = [];
   page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') errors.push(`${m.type()}: ${m.text()}`); });
