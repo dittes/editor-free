@@ -31,7 +31,7 @@ async def main():
 
         # sliders and curves on a grey ramp and a dull colour
         r = await pg.evaluate("""async () => {
-          const { applyAdjustments, curveTable } = await import('./js/pixels.js'), { ADJUST_DEFAULTS } = await import('./js/doc.js');
+          const { applyAdjustments } = await import('./js/pixels.js'), { curveTable } = await import('../shared/curves.js'), { ADJUST_DEFAULTS } = await import('./js/doc.js');
           const run = (adj, col) => { const i = new ImageData(new Uint8ClampedArray([...col, 255, ...col, 255, ...col, 255, ...col, 255]), 2, 2); applyAdjustments(i, { ...ADJUST_DEFAULTS, ...adj }); return [...i.data.slice(0, 3)]; };
           const g = v => [v, v, v];
           const t = curveTable([[0, 0], [0.3, 0.05], [0.4, 0.9], [1, 1]]);
