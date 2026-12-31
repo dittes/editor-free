@@ -50,17 +50,24 @@ export function keepDrafts({ docs, toDraft, open, changed = () => {}, isDirty = 
   const lockName = s => `${APP_ID}-draft-${s}`;
   navigator.locks?.request(lockName(session), () => new Promise(() => {}));   // held as long as this window lives
   const timers = new Map(), stored = new Map();   // doc → timer; doc → { key: Blob } already kept
+  const older = new Map();                        // restored doc → id of the draft it came from, until its own is stored
   let chain = Promise.resolve();                  // one write after the other, so a dropped draft never comes back
   const idOf = doc => `${session}-${doc.id}`;
   const next = fn => (chain = chain.then(fn, fn));
 
+  async function eraseOlder(doc) {
+    const id = older.get(doc);
+    if (!id) return;
+    older.delete(doc);
+    await erase(id);
+  }
   function write(doc) {
     clearTimeout(timers.get(doc));
     timers.delete(doc);
     return next(async () => {
       if (!isDirty(doc) || !docs().includes(doc)) return;
       const made = toDraft(doc);
-      if (!made) return erase(idOf(doc));
+      if (!made) { stored.delete(doc); return erase(idOf(doc)); }
       const { data, blobs = {} } = made, old = stored.get(doc) || {}, id = idOf(doc);
       try {
         await tx('readwrite', (d, b) => {
@@ -69,6 +76,7 @@ export function keepDrafts({ docs, toDraft, open, changed = () => {}, isDirty = 
           d.put({ id, session, date: Date.now(), name: doc.name, handle: doc.fileHandle || null, recentId: doc.recentId || null, data });
         });
         stored.set(doc, { ...blobs });
+        await eraseOlder(doc);
       } catch (err) { console.warn('draft', err); }
     });
   }
@@ -76,10 +84,10 @@ export function keepDrafts({ docs, toDraft, open, changed = () => {}, isDirty = 
     clearTimeout(timers.get(doc));
     timers.delete(doc);
     stored.delete(doc);
-    return next(() => erase(idOf(doc)));
+    return next(async () => { await erase(idOf(doc)); await eraseOlder(doc); });
   }
   function soon(doc) {
-    if (!isDirty(doc)) { if (stored.has(doc) || timers.has(doc)) drop(doc); return; }
+    if (!isDirty(doc)) { if (stored.has(doc) || timers.has(doc) || older.has(doc)) drop(doc); return; }
     if (!timers.has(doc)) timers.set(doc, setTimeout(() => write(doc), DELAY));
   }
   const flush = () => { for (const doc of [...timers.keys()]) write(doc); };
@@ -99,8 +107,8 @@ export function keepDrafts({ docs, toDraft, open, changed = () => {}, isDirty = 
       const blobs = {};
       await tx('readonly', (_, b) => { b.openCursor(blobRange(d.id)).onsuccess = e => { const c = e.target.result; if (c) { blobs[c.key[1]] = c.value; c.continue(); } }; });
       const doc = await open({ ...d, blobs });
+      older.set(doc, d.id);
       await write(doc);
-      await erase(d.id);
       return doc;
     } catch (err) { console.error(err); toast(T.gone, { kind: 'error' }); return null; }
   }

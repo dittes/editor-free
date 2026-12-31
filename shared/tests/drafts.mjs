@@ -76,6 +76,46 @@ await Promise.all(Object.entries(APPS).map(async ([app, a]) => {
   } catch (err) { ok(`${app}: ran to the end`, false, `${err.message}`.slice(0, 400)); }
   await ctx.close();
 }));
+
+// The module on its own, with a made-up document: work that is too large for a while, and storage that is full.
+{
+  const ctx = await browser.newContext(), page = await ctx.newPage();
+  await page.goto(`${ORIGIN}/text/`);
+  await page.waitForFunction(() => document.querySelector('.start-grid'));
+  const got = await page.evaluate(async () => {
+    const { keepDrafts } = await import('/shared/drafts.js');
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+    const rows = store => new Promise((res, rej) => { const o = indexedDB.open('textstudio-drafts'); o.onerror = () => rej(o.error); o.onsuccess = () => { const q = o.result.transaction(store).objectStore(store).getAll(); q.onsuccess = () => { o.result.close(); res(q.result.length); }; }; });
+    const out = {}, blob = new Blob(['original']), docs = [];
+    const make = id => { const d = Object.assign(new EventTarget(), { id, name: id, dirty: true }); docs.push(d); return d; };
+    let large = false;
+    const drafts = keepDrafts({ docs: () => docs, toDraft: () => (large ? null : { data: 1, blobs: { original: blob } }), open: () => make('restored') });
+    const doc = make('a'), save = async () => { drafts.soon(doc); drafts.flush(); await wait(300); };
+    await save(); large = true; await save();
+    out.tooLarge = [await rows('drafts'), await rows('blobs')];
+    large = false; await save();
+    out.fitsAgain = [await rows('drafts'), await rows('blobs')];
+    // the same draft, as if its window were gone, restored while nothing more can be stored
+    const id = await new Promise(r => { const o = indexedDB.open('textstudio-drafts'); o.onsuccess = () => { const q = o.result.transaction('drafts').objectStore('drafts').getAll(); q.onsuccess = () => { o.result.close(); r(q.result[0].id); }; }; });
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = () => { throw new DOMException('full', 'QuotaExceededError'); };
+    const back = await drafts.restore({ id, name: 'a' });
+    out.full = [!!back, await rows('drafts'), await rows('blobs')];
+    IDBObjectStore.prototype.put = put;
+    drafts.soon(back); drafts.flush(); await wait(300);
+    out.roomAgain = [await rows('drafts'), await rows('blobs')];
+    IDBObjectStore.prototype.put = () => { throw new DOMException('full', 'QuotaExceededError'); };
+    const again = await drafts.restore({ id: (await new Promise(r => { const o = indexedDB.open('textstudio-drafts'); o.onsuccess = () => { const q = o.result.transaction('drafts').objectStore('drafts').getAll(); q.onsuccess = () => { o.result.close(); r(q.result[0].id); }; }; })), name: 'a' });
+    IDBObjectStore.prototype.put = put;
+    again.dirty = false; drafts.soon(again); await wait(300);
+    out.saved = [await rows('drafts'), await rows('blobs')];
+    return out;
+  });
+  const want = { tooLarge: [0, 0], fitsAgain: [1, 1], full: [true, 1, 1], roomAgain: [1, 1], saved: [0, 0] };
+  for (const [k, name] of Object.entries({ tooLarge: 'work that is too large is not kept', fitsAgain: 'its original is stored again once it fits', full: 'a draft stays when its replacement cannot be stored', roomAgain: 'and is replaced once there is room', saved: 'and goes away when the restored work is saved' }))
+    ok(`module: ${name}`, JSON.stringify(got[k]) === JSON.stringify(want[k]), got[k]);
+  await ctx.close();
+}
 await browser.close();
 if (failed) { console.log(`${failed} failed`); process.exit(1); }
 console.log('All fine.');
