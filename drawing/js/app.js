@@ -7,6 +7,7 @@ import { $, el, showMenu, closeMenus, toast, dialog, progress, download, pickFil
 import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
 import { registerExport, pdfPrintItems } from '../../shared/export.js';
+import { checkLink, checkNote } from '../../shared/suite.js';
 import { getTheme, setTheme, onThemeChange } from '../../shared/theme.js';
 import { registerEntry } from '../../shared/entry.js';
 import { uid, maxLayers } from './doc.js';
@@ -761,7 +762,7 @@ function buildStatus() {
     el('div.sb-group.sb-info', { id: 'sbInfo' }),
     el('div.sb-msg', { id: 'statusMsg' }),
     el('div.grow'),
-    el('div.sb-privacy', { 'data-tip': 'Your files are processed on this computer and are never uploaded.' }, el('span', { html: icon('shield', 14) }), t('Offline · private')),
+    el('a.sb-privacy', { ...checkLink(), 'data-tip': 'Your files are processed on this computer and are never uploaded.' }, el('span', { html: icon('shield', 14) }), t('Offline · private')),
     el('div.sb-group',
       el('button.icon-btn.sm', { 'data-tip': 'Zoom out', 'data-key': 'Mod+-', 'aria-label': t('Zoom out'), html: icon('zoomOut', 16), onclick: () => viewer.zoomStep(-1) }),
       zoomSel,
@@ -988,7 +989,7 @@ async function renderStart() {
       card('persp', 'Draw in perspective', 'Guide lines that your strokes snap to', () => { const d = newSketch({ name: t('Perspective') }); Object.assign(d.guides, { grid: 'persp2', assist: true, vp: [{ x: -d.w * 0.15, y: d.h * 0.42 }, { x: d.w * 1.15, y: d.h * 0.42 }] }); sidebar.renderGuides(); emit('guides'); viewer.drawOver(); }, 'perspective'),
       card('pixels', 'Make pixel art', 'Hard pixels on a small canvas with a grid', () => { const d = newSketch({ name: t('Pixel art'), w: 64, h: 64, dpi: 72, bg: null }); Object.assign(d.guides, { grid: 'square', size: 8 }); pickBrush('brush', 'pixel'); pickBrush('eraser', 'e-pixel'); setTool('brush'); sidebar.renderGuides(); emit('guides'); viewer.drawOver(); }, 'pixel'),
       card('layers', 'Edit a PSD file', 'Open Photoshop layers and save them again', async () => { const f = await pick({ accept: '.psd,.ora', multiple: true }); if (f.length) openFiles(f); }, 'psd')),
-    el('p.start-privacy', el('span', { html: icon('shield', 15) }), el('strong', t('Offline · private')), el('span.sep', '·'), t('Your drawings never leave this device: no upload, no account, works offline.')),
+    el('p.start-privacy', el('span', { html: icon('shield', 15) }), el('strong', t('Offline · private')), el('span.sep', '·'), t('Your drawings never leave this device: no upload, no account, works offline.'), checkNote()),
     recentCache.length ? el('div.start-recent', el('div.start-h', el('span', t('Recent drawings')), el('div.grow'),
       el('button.link-btn', { onclick: async () => { await recent.clear(); renderStart(); } }, t('Clear list'))), el('div.recent-grid', ...recentCache.slice(0, 12).map(r => tile(r, () => openRecent(r), () => recent.forget(r.id))))) : null,
   ].filter(Boolean)));

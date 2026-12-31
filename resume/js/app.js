@@ -7,6 +7,7 @@ import { $, el, showMenu, closeMenus, toast, dialog, progress, download, pickFil
 import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
 import { registerExport, pdfPrintItems } from '../../shared/export.js';
+import { checkLink, checkNote } from '../../shared/suite.js';
 import { getTheme, setTheme, onThemeChange } from '../../shared/theme.js';
 import { registerEntry } from '../../shared/entry.js';
 import { ResumeDoc, blankData, newSection, newItem, SECTION_TYPES, HAS_BULLETS, uid, defaultName } from './doc.js';
@@ -764,7 +765,7 @@ function buildStatus() {
     el('div.sb-words', { id: 'wordInfo' }),
     el('div.sb-msg', { id: 'statusMsg' }),
     el('div.grow'),
-    el('div.sb-privacy', { 'data-tip': 'Your files are processed on this computer and are never uploaded.' }, el('span', { html: icon('shield', 14) }), t('Offline · private')),
+    el('a.sb-privacy', { ...checkLink(), 'data-tip': 'Your files are processed on this computer and are never uploaded.' }, el('span', { html: icon('shield', 14) }), t('Offline · private')),
     el('div.sb-group',
       el('button.icon-btn.sm', { 'data-tip': 'Zoom out', 'data-key': 'Mod+-', 'aria-label': t('Zoom out'), html: icon('zoomOut', 16), onclick: () => viewer.zoomStep(-1) }),
       zoomSel,
@@ -967,7 +968,7 @@ async function renderStart() {
       card('ats', 'ATS compatibility check', 'Offline audit of contact details, layout, length and wording', showAts),
       card('letter', 'Matching cover letter', 'Same name, contacts and design as your resume', newCoverLetter),
       card('download', 'Export PDF', 'Clean PDF with real text, no watermark', async () => { if (await needDoc()) exportPdf(); })),
-    el('p.start-privacy', el('span', { html: icon('shield', 14) }), t('Offline · private: your resume never leaves this computer. No account, no upload, no tracking.')),
+    el('p.start-privacy', el('span', { html: icon('shield', 14) }), t('Offline · private: your resume never leaves this computer. No account, no upload.'), checkNote()),
     recentEls.length ? el('div.start-recent', el('div.start-h', el('span', t('Recent documents')), el('div.grow'),
       el('button.link-btn', { onclick: async () => { await recent.clear(); renderStart(); } }, t('Clear list'))), el('div.recent-grid', ...recentEls)) : null,
   ));

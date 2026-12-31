@@ -234,7 +234,7 @@ export default {
   "Ocean": "Océano",
   "Offline audit of contact details, layout, length and wording": "Revisión sin conexión de contacto, diseño, extensión y redacción",
   "Offline · private": "Sin conexión · privado",
-  "Offline · private: your resume never leaves this computer. No account, no upload, no tracking.": "Sin conexión · privado: tu currículum nunca sale de este ordenador. Sin cuenta, sin subidas, sin rastreo.",
+  "Offline · private: your resume never leaves this computer. No account, no upload.": "Sin conexión · privado: tu currículum nunca sale de este ordenador. Sin cuenta, sin subidas.",
   "One column": "Una columna",
   "Only add keywords that are true for you. Weave the rest into your bullet points.": "Añade solo palabras clave que sean ciertas para ti. Integra el resto en tus viñetas.",
   "Only {words} words. Describe your experience in more detail.": "Solo {words} palabras. Describe tu experiencia con más detalle.",

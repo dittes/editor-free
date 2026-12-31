@@ -325,3 +325,38 @@ button.link:hover { text-decoration: underline; }
   .shot-text strong { font-size: 14px; }
   .shot-text span span { font-size: 12px; }
 }
+
+/* Files stay private: how to check (private_page.py) */
+.check { white-space: nowrap; }
+.proof { max-width: 860px; }
+.proof .lead { text-wrap: pretty; }
+.proof-box { margin: 24px 0 0; padding: 28px 30px; background: var(--surface); border: 1px solid var(--border-soft); border-radius: 12px; }
+.proof-box h2 { margin: 0 0 10px; font-size: 23px; display: flex; align-items: center; gap: 9px; }
+.proof-box h3 { margin: 26px 0 8px; font-size: 16px; }
+.proof-box p { margin: 0 0 12px; color: var(--text-2); }
+.proof-box > :last-child, .steps li > p:last-child { margin-bottom: 0; }
+.proof-box .steps { margin-top: 20px; gap: 20px; }
+.steps li > p { margin: 6px 0 0; }
+.proof-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.proof-row select { height: 38px; min-width: 190px; padding: 0 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); font: inherit; font-size: 16px; }
+.proof-row .btn { --c: var(--accent); }
+.proof .state { display: flex; gap: 9px; align-items: baseline; font-size: 14px; }
+.proof .state::before { content: ""; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--text-3); }
+.proof .state.good { color: var(--success); font-weight: 600; }
+.proof .state.good::before { background: var(--success); }
+.proof table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.proof th, .proof td { padding: 10px 14px 10px 0; border-top: 1px solid var(--border-soft); text-align: left; vertical-align: top; }
+.proof td { color: var(--text-2); }
+.proof code { font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.steps code { padding: 2px 6px; border-radius: 4px; background: var(--surface-2); border: 1px solid var(--border-soft); white-space: nowrap; }
+.why-grid.two { grid-template-columns: repeat(2, 1fr); }
+.why-grid.two h3 { margin-top: 0; }
+.count { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; margin: 20px 0 0; font-size: 14px; color: var(--text-2); }
+.count[hidden] { display: none; }
+.proof .faq { margin-top: 48px; max-width: none; }
+@media (max-width: 640px) {
+  .why-grid.two { grid-template-columns: 1fr; }
+  .proof-box { padding: 22px 18px; }
+  .proof th, .proof td { display: block; padding-right: 0; }
+  .proof td { border-top: 0; padding-top: 0; }
+}

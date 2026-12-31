@@ -7,6 +7,7 @@ import { $, el, showMenu, closeMenus, toast, dialog, progress, promptDialog, dow
 import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
 import { registerExport, refresh as refreshExport, pdfPrintItems, openInItem } from '../../shared/export.js';
+import { checkLink, checkNote } from '../../shared/suite.js';
 import { registerEntry } from '../../shared/entry.js';
 import { getTheme, setTheme, onThemeChange } from '../../shared/theme.js';
 import { ArchiveDoc, Content, makeEntry, uid, baseOf, dirOf, joinPath } from './doc.js';
@@ -665,7 +666,7 @@ on('listed', renderStatus);
 function buildStatus() {
   $('#statusbar').replaceChildren(
     el('div.sb-group.sb-info', { id: 'sbInfo' }), el('div.sb-msg', { id: 'statusMsg', role: 'status' }), el('div.grow'),
-    el('div.sb-privacy', { 'data-tip': 'Your files are processed on this computer and are never uploaded.' }, el('span', { html: icon('shield', 14) }), t('Offline · private')));
+    el('a.sb-privacy', { ...checkLink(), 'data-tip': 'Your files are processed on this computer and are never uploaded.' }, el('span', { html: icon('shield', 14) }), t('Offline · private')));
 }
 function renderStatus() {
   const d = state.active, info = $('#sbInfo');
@@ -798,7 +799,7 @@ async function renderStart() {
       card('unlock', 'Remove a password', 'If you know the current one', withArchive(d => (d.entries.some(e => e.lock) ? tools.removePassword(d) : toast(t('This archive has no password.')))), 'unlock'),
       card('broom', 'Clean up a ZIP', 'Remove __MACOSX and .DS_Store', withArchive(() => cleanJunk()), 'clean'),
       card('split', 'Split a ZIP', 'Several smaller ones, e.g. for email', withArchive(d => tools.splitTool(d)), 'split')),
-    el('p.start-privacy', el('span', { html: icon('shield', 15) }), el('strong', t('Offline · private')), el('span.sep', '·'), t('Your files never leave this device: no upload, no account, works offline.')),
+    el('p.start-privacy', el('span', { html: icon('shield', 15) }), el('strong', t('Offline · private')), el('span.sep', '·'), t('Your files never leave this device: no upload, no account, works offline.'), checkNote()),
     recentEls.length ? el('div.start-recent', el('div.start-h', el('span', t('Recent archives')), el('div.grow'), el('button.link-btn', { onclick: async () => { await recent.clear(); renderStart(); } }, t('Clear list'))), el('div.recent-grid', ...recentEls)) : null,
   ));
 }

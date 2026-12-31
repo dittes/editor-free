@@ -7,6 +7,7 @@ import { $, el, showMenu, closeMenus, toast, dialog, progress, download, pickFil
 import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
 import { registerExport, pdfPrintItems } from '../../shared/export.js';
+import { checkLink, checkNote } from '../../shared/suite.js';
 import { getTheme, setTheme, onThemeChange } from '../../shared/theme.js';
 import { registerEntry } from '../../shared/entry.js';
 import { AudioDoc, uid, fmtTime } from './doc.js';
@@ -1041,7 +1042,7 @@ function buildStatus() {
     el('div.sb-msg', { id: 'statusMsg' }),
     el('div.grow'),
     el('div.sb-rate', { id: 'sbRate' }),
-    el('div.sb-privacy', { 'data-tip': 'Your files are processed on this computer and are never uploaded.' }, el('span', { html: icon('shield', 14) }), t('Offline · private')),
+    el('a.sb-privacy', { ...checkLink(), 'data-tip': 'Your files are processed on this computer and are never uploaded.' }, el('span', { html: icon('shield', 14) }), t('Offline · private')),
     el('div.sb-group',
       el('button.icon-btn.sm', { 'data-tip': 'Zoom out', 'data-key': 'Mod+-', html: icon('zoomOut', 16), onclick: () => timeline.zoomStep(-1) }),
       zoomVal,
@@ -1289,7 +1290,7 @@ async function renderStart() {
       el('div.sd-sub', t('or')),
       el('div.row', el('button.btn.primary.lg', { onclick: openDialog }, t('Open a file…')), el('button.btn.lg', { onclick: toggleRecord }, el('span.rec-dot'), t('Record'))),
       el('div.sd-keys', `${keyLabel('Mod+O')} · ${t('MP3, WAV, FLAC, OGG, M4A, MP4, MOV, WebM')}`),
-      el('div.sd-privacy', el('span', { html: icon('shield', 14) }), t('Offline · private: your audio never leaves this device.'))),
+      el('div.sd-privacy', el('span', { html: icon('shield', 14) }), t('Offline · private: your audio never leaves this device.'), checkNote())),
     el('div.start-grid',
       card('scissors', 'Trim & cut audio', 'Keep a part or remove the middle, to the millisecond', () => withFile(() => { toast(t('Drag over the waveform to select, then press Trim or Delete.'), { timeout: 6000 }); })),
       card('download', 'Convert format', 'MP3 128, 192 or 320 kbps, or lossless WAV', () => withFile(() => saveAs())),

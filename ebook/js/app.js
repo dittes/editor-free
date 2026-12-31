@@ -7,6 +7,7 @@ import { $, el, showMenu, closeMenus, toast, dialog, confirmDialog, progress, do
 import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
 import { registerExport, pdfPrintItems } from '../../shared/export.js';
+import { checkLink, checkNote } from '../../shared/suite.js';
 import { getTheme, setTheme, onThemeChange } from '../../shared/theme.js';
 import { registerEntry } from '../../shared/entry.js';
 import { BookDoc } from './doc.js';
@@ -828,7 +829,7 @@ function buildStatus() {
     el('div.sb-group.sb-info', { id: 'sbInfo' }),
     el('div.sb-msg', { id: 'statusMsg' }),
     el('div.grow'),
-    el('div.sb-privacy', { 'data-tip': 'Your files are processed on this computer and are never uploaded.' }, el('span', { html: icon('shield', 14) }), t('Offline · private')),
+    el('a.sb-privacy', { ...checkLink(), 'data-tip': 'Your files are processed on this computer and are never uploaded.' }, el('span', { html: icon('shield', 14) }), t('Offline · private')),
     el('div.sb-group', { id: 'sbZoom' },
       el('button.icon-btn.sm', { 'data-tip': 'Zoom out', 'data-key': 'Mod+-', html: icon('zoomOut', 16), onclick: () => viewer.zoomStep(-1) }),
       zoomSel,
@@ -1003,7 +1004,7 @@ async function renderStart() {
       card('print', 'EPUB to PDF', 'In book format with page numbers', () => openThen(() => tools.printTool()), 'pdf'),
       card('info', 'Edit title, author and cover', 'Fix the details your e-reader shows', () => openThen(() => actions.inspector('book')), 'details'),
       card('verified', 'Check an EPUB', 'Find broken links, missing pictures and descriptions', () => openThen(() => tools.checkTool()), 'check')),
-    el('p.start-privacy', el('span', { html: icon('shield', 15) }), el('strong', t('Offline · private')), el('span.sep', '·'), t('Your books never leave this device: no upload, no account, works offline.')),
+    el('p.start-privacy', el('span', { html: icon('shield', 15) }), el('strong', t('Offline · private')), el('span.sep', '·'), t('Your books never leave this device: no upload, no account, works offline.'), checkNote()),
     list.length ? el('div.start-recent', el('div.start-h', el('span', t('Recent books')), el('div.grow'),
       el('button.link-btn', { onclick: async () => { await recent.clear(); renderStart(); } }, t('Clear list'))),
     el('div.recent-grid', ...list.slice(0, 12).map(r => tile(r, { name: r.name, meta: new Date(r.date).toLocaleDateString(), thumb: r.thumb, tip: 'Remove from list', open: () => openRecent(r), remove: () => recent.forget(r.id) })))) : null,

@@ -20,6 +20,11 @@ const TEXT = {
   cs: { all: 'Všechny editory', home: 'Všechny editory na editor-free.com', tip: 'Přepnout editor', lang: 'Jazyk' },
   pl: { all: 'Wszystkie edytory', home: 'Wszystkie edytory na editor-free.com', tip: 'Zmień edytor', lang: 'Język' },
 };
+// The page that shows how to check that files stay on the device (_src/private_page.py): address and words of the link
+const CHECK = {
+  en: ['private-files/', 'How to check this'], de: ['de/dateien-bleiben-privat/', 'So prüfst du das'], fr: ['fr/fichiers-prives/', 'Comment le vérifier'],
+  es: ['es/archivos-privados/', 'Cómo comprobarlo'], cs: ['cs/soukrome-soubory/', 'Jak si to ověřit'], pl: ['pl/prywatne-pliki/', 'Jak to sprawdzić'],
+};
 const LANG_PATH = { en: '', de: 'de/', fr: 'fr/', es: 'es/', cs: 'cs/', pl: 'pl/' };
 
 // The app's folder, e.g. "photo"; links are relative to the suite root so local copies work too.
@@ -31,6 +36,15 @@ const APP_ID = document.querySelector('meta[name="app-id"]')?.content || 'editor
 const GLOBE = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 3 2.5 15 0 18M12 3c-2.5 3-2.5 15 0 18"/></svg>';
 const CARET = '<svg class="suite-caret" width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
 const HOME = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7M6 9.5V20h12V9.5"/></svg>';
+
+/** Attributes of a link to that page, for el('a…', { ...checkLink() }). */
+export const checkLink = () => ({ href: new URL((CHECK[document.documentElement.lang.slice(0, 2)] || CHECK.en)[0], base).href, target: '_blank', rel: 'noopener' });
+/** The link itself, for the line about privacy on an editor's start page. */
+export function checkNote() {
+  const a = Object.assign(document.createElement('a'), checkLink(), { className: 'check-note' });
+  a.textContent = (CHECK[document.documentElement.lang.slice(0, 2)] || CHECK.en)[1];
+  return a;
+}
 
 function popup(id, trigger, html, place) {
   const pop = document.createElement('div');
@@ -124,3 +138,47 @@ new MutationObserver(() => {
   build();
 }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
 pageview();
+
+// ── Without a connection ──
+// The service worker keeps the editor itself, but library files only once they were used. So that a file can also be
+// saved when the connection is gone right after the first visit, the ones needed for that are fetched when all is quiet.
+// Once they are there, the page that shows how to check this (/private-files/) can tell the visitor to go offline.
+const PDF = ['../shared/vendor/pdf-lib/pdf-lib.esm.min.js'];
+const PDF_TEXT = [...PDF, '../shared/vendor/pdf-lib/fontkit.umd.min.js?v=2', '../shared/vendor/fonts/DejaVuSansMono.ttf'];
+const own = (...files) => files.map(f => `vendor/${f}`);
+const styles = (...families) => own(...families.flatMap(f => ['Regular', 'Bold', 'Italic', 'BoldItalic'].map(s => `fonts/${f}-${s}.ttf`)));
+const LATER = {
+  photo: PDF, drawing: PDF, meme: PDF, video: PDF, animation: PDF, audio: PDF, midi: PDF, music: PDF, logo: PDF, font: PDF,
+  archive: PDF_TEXT, color: PDF_TEXT, text: PDF_TEXT, hex: PDF_TEXT,
+  chart: [...PDF, PDF_TEXT[1], ...own('fonts/Inter-Regular.ttf', 'fonts/Inter-Bold.ttf')],
+  spreadsheet: own('pdf-lib/pdf-lib.esm.min.js', 'pdf-lib/fontkit.umd.min.js?v=2', 'fonts/Inter-Regular.ttf', 'fonts/Inter-Bold.ttf'),
+  presentation: own('pdf-lib/pdf-lib.esm.min.js', 'pdf-lib/fontkit.umd.min.js?v=2', 'fonts/Inter-Regular.ttf', 'fonts/Inter-Bold.ttf', 'fonts/PlusJakartaSans-Regular.ttf', 'fonts/PlusJakartaSans-Bold.ttf'),
+  invoice: styles('Inter', 'SourceSerif4', 'IBMPlexSans'), resume: styles('Inter', 'SourceSerif4', 'IBMPlexSans'),
+  ebook: own('fonts/SourceSerif4-Regular.ttf', 'fonts/SourceSerif4-Bold.ttf', 'fonts/SourceSerif4-Italic.ttf'),
+};
+const idle = () => new Promise(r => (window.requestIdleCallback ? requestIdleCallback(r, { timeout: 10000 }) : setTimeout(r, 1500)));
+// Each editor's service worker only looks into its own cache, so a copy in another editor's doesn't count.
+async function ownCache() {
+  for (const name of await caches.keys()) {
+    const c = await caches.open(name);
+    if (await c.match(new URL('js/app.js', document.baseURI).href)) return c;
+  }
+  return null;
+}
+async function keepForLater() {
+  const sw = navigator.serviceWorker, asked = new URLSearchParams(location.search).has('keep');   // opened from that page
+  if (!sw || (navigator.connection?.saveData && !asked)) return;
+  await sw.ready;
+  if (!sw.controller) await new Promise(r => sw.addEventListener('controllerchange', r, { once: true }));
+  const cache = await ownCache();
+  for (const f of LATER[here] || []) {
+    await idle();
+    const url = new URL(f, document.baseURI).href;
+    if (await cache?.match(url)) continue;
+    const res = await fetch(url, { priority: 'low' });   // goes through the service worker, which keeps it
+    if (!res.ok) return;
+    await res.arrayBuffer();
+  }
+  localStorage.setItem(`editorfree.offline.${here}`, '1');
+}
+addEventListener('load', () => setTimeout(() => keepForLater().catch(() => {}), 3000));

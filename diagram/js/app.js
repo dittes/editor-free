@@ -7,6 +7,7 @@ import { $, el, showMenu, closeMenus, toast, dialog, progress, download, pickFil
 import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
 import { registerExport, pdfPrintItems } from '../../shared/export.js';
+import { checkLink, checkNote } from '../../shared/suite.js';
 import { getTheme, setTheme, onThemeChange } from '../../shared/theme.js';
 import { registerEntry } from '../../shared/entry.js';
 import { DiagramDoc, uid, emptyData } from './doc.js';
@@ -875,7 +876,7 @@ function buildStatus() {
   });
   $('#statusbar').replaceChildren(
     el('div.sb-group.sb-info', { id: 'sbInfo' }), el('div.sb-msg', { id: 'statusMsg' }), el('div.grow'),
-    el('div.sb-privacy', { 'data-tip': 'Your files are processed on this computer and are never uploaded.' }, el('span', { html: icon('shield', 14) }), t('Offline · private')),
+    el('a.sb-privacy', { ...checkLink(), 'data-tip': 'Your files are processed on this computer and are never uploaded.' }, el('span', { html: icon('shield', 14) }), t('Offline · private')),
     el('div.sb-group',
       el('button.icon-btn.sm', { id: 'gridBtn', 'data-tip': 'Show grid', 'data-key': "Mod+'", html: icon('grid', 15), onclick: () => { viewer.toggleGrid(); emit('view'); } }),
       el('button.icon-btn.sm', { id: 'snapBtn', 'data-tip': 'Snap to grid and shapes', html: icon('magnet', 15), onclick: () => { viewer.toggleSnap(); emit('view'); } }),
@@ -1080,7 +1081,7 @@ async function renderStart() {
       card('fileText', 'CSV to org chart', 'Paste name, job title and manager from Excel', () => runTool('textTo', { kind: 'org' }), 'csv'),
       card('merge', 'Mermaid to flowchart', 'Edit Mermaid code as a drawing', () => runTool('textTo', { kind: 'mermaid' }), 'mermaid'),
       card('open', 'Open draw.io files', 'Edit .drawio files and save them again', openDialog, 'drawio')),
-    el('p.start-privacy', el('span', { html: icon('shield', 15) }), el('strong', t('Offline · private')), el('span.sep', '·'), t('Your diagrams never leave this device: no upload, no account, works offline.')),
+    el('p.start-privacy', el('span', { html: icon('shield', 15) }), el('strong', t('Offline · private')), el('span.sep', '·'), t('Your diagrams never leave this device: no upload, no account, works offline.'), checkNote()),
     recentEls.length ? el('div.start-recent', el('div.start-h', el('span', t('Recent diagrams')), el('div.grow'), el('button.link-btn', { onclick: async () => { await recent.clear(); renderStart(); } }, t('Clear list'))), el('div.recent-grid', ...recentEls)) : null));
 }
 

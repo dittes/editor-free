@@ -7,6 +7,7 @@ import { $, el, showMenu, closeMenus, toast, dialog, progress, download, pickFil
 import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
 import { registerExport, pdfPrintItems } from '../../shared/export.js';
+import { checkLink, checkNote } from '../../shared/suite.js';
 import { getTheme, setTheme, onThemeChange } from '../../shared/theme.js';
 import { registerEntry } from '../../shared/entry.js';
 import { MidiDoc, uid, fmtTime } from './doc.js';
@@ -1111,7 +1112,7 @@ function buildStatus() {
     el('div.sb-msg', { id: 'statusMsg' }),
     el('div.grow'),
     el('div.sb-rate', { id: 'sbInput' }),
-    el('div.sb-privacy', { 'data-tip': 'Your files are processed on this computer and are never uploaded.' }, el('span', { html: icon('shield', 14) }), t('Offline · private')),
+    el('a.sb-privacy', { ...checkLink(), 'data-tip': 'Your files are processed on this computer and are never uploaded.' }, el('span', { html: icon('shield', 14) }), t('Offline · private')),
     el('div.sb-group',
       el('span.sb-label', { html: icon('grid', 14) }), gridBtn,
       el('div.tb-sep'),
@@ -1341,7 +1342,7 @@ async function renderStart() {
       el('div.sd-sub', t('or')),
       el('div.row', el('button.btn.primary.lg', { onclick: openDialog }, t('Open a file…')), el('button.btn.lg', { onclick: () => runTool('new') }, el('span', { html: icon('plus', 16) }), t('New project'))),
       el('div.sd-keys', `${keyLabel('Mod+O')} · ${t('MID, MIDI, KAR · Type 0 and Type 1')}`),
-      el('div.sd-privacy', el('span', { html: icon('shield', 14) }), t('Offline · private: your music never leaves this device.'))),
+      el('div.sd-privacy', el('span', { html: icon('shield', 14) }), t('Offline · private: your music never leaves this device.'), checkNote())),
     el('div.start-grid',
       card('filePlus', 'New MIDI project', 'Blank piano roll or one of 14 starter songs', () => runTool('new')),
       card('midiFile', 'Open & edit a .mid file', 'Type 0 and Type 1 MIDI files, every track and channel', openDialog),

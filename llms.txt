@@ -37,6 +37,7 @@ Every editor has desktop-style menus, keyboard shortcuts, tabs for several files
 
 Most pages take a file and open the right editor and tool with it; the others open the tool directly. Files stay on the device. The pages exist in all six languages.
 
+- [Check that your files stay private](https://editor-free.com/private-files/): Two tests anyone can do (switch off the internet, or watch the connections in the browser), and the complete list of what does go over the network.
 - [Merge PDF](https://editor-free.com/merge-pdf/): Combine PDF files and pictures into one PDF in your browser. Reorder pages before saving. Free, no watermark, nothing uploaded.
 - [Compress PDF](https://editor-free.com/compress-pdf/): Make a PDF smaller for e-mail or upload limits. Four levels with the real file size shown first. Free, in your browser, nothing uploaded.
 - [Sign PDF](https://editor-free.com/sign-pdf/): Add your signature to a PDF in your browser: draw it, type it or use a picture. Free, no account, the document is never uploaded.

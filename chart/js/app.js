@@ -7,6 +7,7 @@ import { $, el, showMenu, closeMenus, toast, dialog, progress, download, pickFil
 import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
 import { registerExport, pdfPrintItems } from '../../shared/export.js';
+import { checkLink, checkNote } from '../../shared/suite.js';
 import { registerEntry } from '../../shared/entry.js';
 import { getTheme, setTheme, onThemeChange } from '../../shared/theme.js';
 import { ChartDoc, TYPES, kindOf, uid } from './doc.js';
@@ -477,7 +478,7 @@ function buildStatus() {
     el('div.sb-group.sb-info', { id: 'sbInfo' }),
     el('div.sb-msg', { id: 'statusMsg' }),
     el('div.grow'),
-    el('div.sb-privacy', { 'data-tip': 'Your files are processed on this computer and are never uploaded.' }, el('span', { html: icon('shield', 14) }), t('Offline · private')));
+    el('a.sb-privacy', { ...checkLink(), 'data-tip': 'Your files are processed on this computer and are never uploaded.' }, el('span', { html: icon('shield', 14) }), t('Offline · private')));
 }
 
 function renderStatus() {
@@ -656,7 +657,7 @@ async function renderStart() {
       el('div.start-pics', ...pics.map(([s, box]) => el('button.sample-card', { type: 'button', dataset: { sample: s.id }, onclick: () => openSample(s.id) }, box, el('span', t(s.name)))))),
     recentEls.length ? el('div.start-recent', el('div.start-h', el('span', t('Recent tables')), el('div.grow'),
       el('button.link-btn', { onclick: async () => { await recent.clear(); renderStart(); } }, t('Clear list'))), el('div.recent-grid', ...recentEls)) : null,
-    el('p.start-privacy', el('span', { html: icon('shield', 15) }), el('strong', t('Offline · private')), el('span.sep', '·'), t('Your tables never leave this device: no upload, no account, works offline.')),
+    el('p.start-privacy', el('span', { html: icon('shield', 15) }), el('strong', t('Offline · private')), el('span.sep', '·'), t('Your tables never leave this device: no upload, no account, works offline.'), checkNote()),
   ));
   await fontsReady().catch(() => {});
   for (const [s, box] of pics) { if (state.active) return; await samplePicture(s, box); await new Promise(r => setTimeout(r)); }

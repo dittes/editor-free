@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' blob: data: 'unsafe-inline' 'unsafe-eval'; connect-src 'self' blob: data:; img-src 'self' blob: data: https://editor-free.goatcounter.com; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Abrir archivos ZIP gratis – descomprimir en el navegador</title>
   <meta name="description" content="Abre archivos ZIP, TAR y GZ, mira qué contienen y extrae todo o solo una parte. Gratis, sin instalar ni subir nada.">
@@ -63,7 +64,7 @@
         <a class="btn primary lg" id="choose" href="/archive/">Elegir archivos</a>
         <input type="file" id="file" accept=".zip,.tar,.tgz,.gz,.epub,.docx,.xlsx,.pptx,.jar,.cbz,application/zip" multiple hidden>
         <span class="drop-hint">o suéltalos aquí</span>
-        <span class="drop-private"><svg class="ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Tus archivos se quedan en este dispositivo. No se sube nada.</span>
+        <span class="drop-private"><svg class="ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Tus archivos se quedan en este dispositivo. No se sube nada. <a class="check" href="/es/archivos-privados/">Cómo comprobarlo</a></span></span>
       </div>
       <p class="opens"><img src="/archive/icons/icon.svg" alt="" width="20" height="20">Se abre en Archive Studio</p>
     </section>
@@ -94,7 +95,7 @@
       <nav aria-label="Editores"><h3>Editores</h3><ul><li><a href="/pdf/">PDF Studio · Editor de PDF online gratis</a></li><li><a href="/document/">Document Studio · Editor de documentos Word online gratis</a></li><li><a href="/photo/">Photo Studio · Editor de fotos online gratis</a></li><li><a href="/drawing/">Drawing Studio · Aplicación de dibujo online gratis</a></li><li><a href="/meme/">Meme Studio · Generador de memes gratis</a></li><li><a href="/video/">Video Studio · Editor de vídeo online gratis</a></li><li><a href="/screen-recorder/">Screen Recorder · Grabador de pantalla online gratis</a></li><li><a href="/animation/">Animation Studio · Creador de GIF y editor de animaciones online gratis</a></li><li><a href="/resume/">Resume Studio · Creador de currículum gratis</a></li><li><a href="/invoice/">Invoice Studio · Generador de facturas gratis con factura electrónica</a></li><li><a href="/spreadsheet/">Spreadsheet Studio · Hoja de cálculo online gratis</a></li><li><a href="/chart/">Chart Studio · Creador de gráficos gratis</a></li><li><a href="/presentation/">Presentation Studio · Editor de presentaciones online gratis</a></li><li><a href="/audio/">Audio Studio · Editor de audio online gratis</a></li><li><a href="/midi/">MIDI Studio · Editor MIDI online gratis</a></li><li><a href="/music/">Music Studio · Creador de música online gratis</a></li><li><a href="/logo/">Logo Studio · Creador de logos gratis</a></li><li><a href="/color/">Color Studio · Generador de paletas de colores gratis</a></li><li><a href="/font/">Font Studio · Editor de fuentes online gratis</a></li><li><a href="/website/">Website Studio · Creador de sitios web gratis</a></li><li><a href="/text/">Text Studio · Editor de texto online gratis</a></li><li><a href="/hex/">Hex Studio · Editor hexadecimal online gratis</a></li><li><a href="/diagram/">Diagram Studio · Editor de diagramas gratis</a></li><li><a href="/qr-code/">QR Studio · Generador de códigos QR gratis</a></li><li><a href="/ebook/">E-book Studio · Editor de EPUB gratis</a></li><li><a href="/archive/">Archive Studio · Abrir y editar archivos ZIP online gratis</a></li></ul></nav>
       <nav aria-label="Idiomas"><h3>Idiomas</h3><ul><li><a href="/" hreflang="en" lang="en">English</a></li><li><a href="/de/" hreflang="de" lang="de">Deutsch</a></li><li><a href="/fr/" hreflang="fr" lang="fr">Français</a></li><li><a href="/es/" hreflang="es" lang="es">Español</a></li><li><a href="/cs/" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/pl/" hreflang="pl" lang="pl">Polski</a></li></ul></nav>
     </div>
-    <p class="copy">© 2026 editor-free.com · <a href="/privacy/">Privacidad</a> · <a href="/imprint/">Aviso legal</a></p>
+    <p class="copy">© 2026 editor-free.com · <a href="/es/archivos-privados/">Comprobar que tus archivos siguen siendo privados</a> · <a href="/privacy/">Privacidad</a> · <a href="/imprint/">Aviso legal</a></p>
   </footer>
   <script src="/assets/site.js" defer></script>
   <script src="/assets/entry.js" type="module"></script>

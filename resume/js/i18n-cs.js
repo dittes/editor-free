@@ -234,7 +234,7 @@ export default {
   "Ocean": "Oceán",
   "Offline audit of contact details, layout, length and wording": "Offline kontrola kontaktů, rozvržení, délky a formulací",
   "Offline · private": "Offline · soukromé",
-  "Offline · private: your resume never leaves this computer. No account, no upload, no tracking.": "Offline · soukromé: váš životopis nikdy neopustí tento počítač. Žádný účet, žádné nahrávání, žádné sledování.",
+  "Offline · private: your resume never leaves this computer. No account, no upload.": "Offline · soukromé: váš životopis nikdy neopustí tento počítač. Žádný účet, žádné nahrávání.",
   "One column": "Jeden sloupec",
   "Only add keywords that are true for you. Weave the rest into your bullet points.": "Přidávejte jen klíčová slova, která pro vás platí. Zbytek zapracujte do odrážek.",
   "Only {words} words. Describe your experience in more detail.": "Jen {words} slov. Popište svou praxi podrobněji.",

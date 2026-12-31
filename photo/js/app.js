@@ -20,6 +20,7 @@ import { autoEnhanceParams } from './pixels.js';
 import * as recent from './recent.js';
 import { fflate } from './lib.js';
 import { registerExport, pdfPrintItems } from '../../shared/export.js';
+import { checkLink, checkNote } from '../../shared/suite.js';
 import { getTheme, setTheme, onThemeChange } from '../../shared/theme.js';
 import { registerEntry } from '../../shared/entry.js';
 
@@ -985,7 +986,7 @@ function buildStatus() {
     el('div.sb-group.sb-info', el('span', { id: 'sbSize' }), el('span.sb-dim', { id: 'sbFile' })),
     el('div.sb-msg', { id: 'statusMsg' }),
     el('div.grow'),
-    el('div.sb-privacy', { 'data-tip': 'Your photos are processed on this device and are never uploaded.' }, el('span', { html: icon('shield', 14) }), t('Offline · private')),
+    el('a.sb-privacy', { ...checkLink(), 'data-tip': 'Your photos are processed on this device and are never uploaded.' }, el('span', { html: icon('shield', 14) }), t('Offline · private')),
     el('div.sb-group',
       el('button.icon-btn.sm', { 'data-tip': 'Zoom out', 'data-key': 'Mod+-', html: icon('zoomOut', 16), onclick: () => viewer.zoomStep(-1) }),
       zoomSel,
@@ -1218,7 +1219,7 @@ async function renderStart() {
       card('pixelate', 'Annotate & redact', 'Blur faces, add arrows and text', () => withPhoto(() => chooseTool('pixelate'))),
       card('watermark', 'Watermark', 'Text or logo, in a corner or tiled', () => withPhoto(() => runTool('watermark'))),
       card('shield', 'Strip EXIF & batch', 'Remove GPS, convert many photos to ZIP', () => runTool('batch'))),
-    el('p.start-privacy', el('span', { html: icon('shield', 15) }), t('Private by design: your photos never leave this device. Works offline.')),
+    el('p.start-privacy', el('span', { html: icon('shield', 15) }), t('Private by design: your photos never leave this device. Works offline.'), checkNote()),
     recentEls.length ? el('div.start-recent', el('div.start-h', el('span', t('Recent files')), el('div.grow'),
       el('button.link-btn', { onclick: async () => { await recent.clear(); renderStart(); } }, t('Clear list'))), el('div.recent-grid', ...recentEls)) : null,
   ));

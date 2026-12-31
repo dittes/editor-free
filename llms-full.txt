@@ -4,7 +4,7 @@ editor-free.com is a 100% free suite of online editors and installable desktop-c
 
 ## Why editor-free.com
 
-- 100% client-side and private: no file uploads and no cloud storage. Processing runs in the browser with JavaScript, WebAssembly, WebCodecs, Web Audio and Canvas/SVG. All libraries and fonts are self-hosted; the site makes no requests to third-party servers apart from a cookieless page-view counter (GoatCounter) that never receives file data.
+- 100% client-side and private: no file uploads and no cloud storage. Processing runs in the browser with JavaScript, WebAssembly, WebCodecs, Web Audio and Canvas/SVG. All libraries and fonts are self-hosted; the site makes no requests to third-party servers apart from a cookieless page-view counter (GoatCounter) that never receives file data. Each editor page has a Content-Security-Policy that allows connections only to editor-free.com and that counter. How visitors can check this themselves: https://editor-free.com/private-files/
 - No watermark, no sign-up, unlimited: every export is clean and needs no account or credit card.
 - Desktop-app experience in any browser: menus, keyboard shortcuts, tabs for several files, drag and drop, light and dark themes, undo and redo.
 - Consistent across editors: the app icon in the top-left corner opens a list of all editors and the main page; a language button switches the interface language for the whole suite; a highlighted Export button in the title bar offers the editor's own formats plus "Save as PDF" and "Print".
