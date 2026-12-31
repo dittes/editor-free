@@ -158,18 +158,30 @@ async function desktop(theme) {
   if (theme === 'light') {
     // Exports, checked again by verify.py
     await page.evaluate(() => { colorStudio.newPalette({ name: 'Test Größe', data: { colors: [{ hex: '#9AE92B', name: 'Gelbgrün' }, { hex: '#2B9AE9', name: 'Žlutá Ł' }, '#E92B9A', '#000000', '#FFFFFF'] }, view: 'wheel' }); });
-    for (const id of ['css', 'scss', 'tailwind', 'json', 'tokens', 'text', 'gpl', 'ase', 'aco', 'png', 'svg', 'pdf']) {
+    for (const id of ['css', 'scss', 'tailwind', 'json', 'tokens', 'text', 'gpl', 'ase', 'aco', 'swatches', 'png', 'svg', 'pdf']) {
       await page.keyboard.press('Control+e'); await page.click(`[data-exp=${id}]`);
       const f = await saveDownload(page, () => page.locator('.dlg-footer .primary').click(), `export-${id}.${id === 'text' ? 'txt' : id === 'tokens' ? 'tokens.json' : id === 'tailwind' ? 'tw.css' : id}`);
       check(`export ${id}`, fs.statSync(f).size > 30, fs.statSync(f).size);
       await page.waitForTimeout(250);
-      if (['css', 'gpl', 'ase', 'aco', 'json', 'svg'].includes(id)) {
+      if (['css', 'gpl', 'ase', 'aco', 'swatches', 'json', 'svg'].includes(id)) {
         const got = await page.evaluate(async ([b64, name]) => { const d = await colorStudio.openFile(new File([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], name)); const r = [d.hexes, d.colors.map(c => c.name)]; d.dirty = false; await new Promise(r2 => setTimeout(r2, 50)); document.querySelector('.tab.on .tab-close').click(); return r; }, [fs.readFileSync(f).toString('base64'), path.basename(f)]);
         const want = ['#9AE92B', '#2B9AE9', '#E92B9A', '#000000', '#FFFFFF'];
         check(`${id} opens again`, want.every(x => got[0].includes(x)), got[0]);
         if (id === 'svg') check('svg sheet gives only its palette', got[0].length === 5 && got[1][1] === 'Žlutá Ł', got[0]);
         if (id === 'ase' || id === 'aco') check(`${id} keeps names`, got[1][0] === 'Gelbgrün' && got[1][1] === 'Žlutá Ł', got[1]);
       }
+    }
+    // Unsaved work comes back after the window was closed; an untouched new palette is not kept
+    {
+      const c2 = await browser.newContext(), a = await c2.newPage();
+      await a.goto(page.url().split(/[?#]/)[0]); await a.waitForSelector('.start-card');
+      await a.evaluate(() => { colorStudio.newPalette(); const d = colorStudio.newPalette({ name: 'Rescue', data: { colors: ['#123456', '#abcdef'] } }); d.change('Add colour', x => x.add('#ff8800')); });
+      await a.waitForTimeout(4200); const at = a.url().split(/[?#]/)[0]; await a.close();
+      const b2 = await c2.newPage(); await b2.goto(at); await b2.waitForSelector('.start-unsaved');
+      check('one unsaved palette is offered', await b2.locator('.start-unsaved .recent').count() === 1);
+      await b2.click('.start-unsaved .recent'); await b2.waitForFunction(() => colorStudio.state.active?.dirty);
+      check('unsaved palette is back', await b2.evaluate(() => { const d = colorStudio.state.active; return d.name === 'Rescue' && d.dirty && d.hexes.join() === '#123456,#ABCDEF,#FF8800'; }));
+      await c2.close();
     }
     // Names, notations and pictures that could go wrong
     const names = await page.evaluate(() => { const d = colorStudio.newPalette({ data: { colors: [{ hex: '#112233', name: 'brand' }, { hex: '#445566', name: 'brand-50' }, { hex: '#778899', name: 'brand' }] } }); return colorStudio.formats.CODE.css.make(d, { shades: true, fmt: 'hex' }).match(/--[\w-]+(?=:)/g); });

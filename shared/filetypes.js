@@ -47,7 +47,7 @@ const KINDS = {
   archive: ['tar tgz gz jar apk cbz kmz 3mf xpi ipa war vsix whl nupkg', 'archive'],
   diagram: ['drawio dio mmd mermaid', 'diagram text'],
   style: ['css scss', 'text color'],
-  swatches: ['ase aco gpl palette', 'color'],
+  swatches: ['ase aco swatches gpl palette', 'color'],
   typescript: ['ts mts', 'text video'], // also the ending of camera and TV recordings
   code: ['jsonc geojson webmanifest har ipynb xhtml vue svelte less sass js mjs cjs jsx tsx cts py pyw pyi sql psql mysql xsd xsl xslt plist rss atom '
     + 'csproj xaml kml gpx resx yaml yml sh bash zsh ksh fish env c h cpp cc cxx hpp hh hxx ino cs csx java go rs php phtml rb kt kts swift lua r rmd '
