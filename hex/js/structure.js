@@ -17,11 +17,23 @@ const MAGIC = [
   ['Gzip archive', [0x1F, 0x8B], 'gzip'],
   ['7-Zip archive', [0x37, 0x7A, 0xBC, 0xAF, 0x27, 0x1C], null],
   ['RAR archive', [0x52, 0x61, 0x72, 0x21, 0x1A, 0x07], null],
-  ['SQLite database', [0x53, 0x51, 0x4C, 0x69, 0x74, 0x65, 0x20, 0x66], null],
+  ['XZ archive', [0xFD, 0x37, 0x7A, 0x58, 0x5A, 0x00], null],
+  ['Bzip2 archive', [0x42, 0x5A, 0x68], null],
+  ['Zstandard archive', [0x28, 0xB5, 0x2F, 0xFD], null],
+  ['SQLite database', [0x53, 0x51, 0x4C, 0x69, 0x74, 0x65, 0x20, 0x66], 'sqlite'],
+  ['MIDI file', [0x4D, 0x54, 0x68, 0x64], 'midi'],
+  ['Matroska / WebM video', [0x1A, 0x45, 0xDF, 0xA3], null],
+  ['Older Office document', [0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1], null],
+  ['Photoshop image', [0x38, 0x42, 0x50, 0x53], null],
+  ['Icon', [0x00, 0x00, 0x01, 0x00], 'ico'],
+  ['TrueType font', [0x00, 0x01, 0x00, 0x00, 0x00], 'sfnt'],
+  ['OpenType font', [0x4F, 0x54, 0x54, 0x4F], 'sfnt'],
+  ['WOFF font', [0x77, 0x4F, 0x46, 0x46], null],
+  ['WOFF2 font', [0x77, 0x4F, 0x46, 0x32], null],
   ['Ogg media', [0x4F, 0x67, 0x67, 0x53], null],
-  ['FLAC audio', [0x66, 0x4C, 0x61, 0x43], null],
+  ['FLAC audio', [0x66, 0x4C, 0x61, 0x43], 'flac'],
   ['MP3 audio (ID3)', [0x49, 0x44, 0x33], null],
-  ['WebAssembly module', [0x00, 0x61, 0x73, 0x6D], null],
+  ['WebAssembly module', [0x00, 0x61, 0x73, 0x6D], 'wasm'],
   ['Java class file', [0xCA, 0xFE, 0xBA, 0xBE], null],
   ['Mach-O executable', [0xCF, 0xFA, 0xED, 0xFE], null],
   ['TIFF image', [0x49, 0x49, 0x2A, 0x00], null],
@@ -30,7 +42,7 @@ const MAGIC = [
 ];
 
 /** Generic part names shown translated in the sidebar. */
-export const LABELS = ['Signature', 'Length', 'Type', 'Data', 'CRC', 'Image data', 'Logical screen', 'File header', 'Info header', 'Pixel data', 'Header', 'Local header', 'File name', 'Compressed data', 'Central directory', 'End of central directory', 'ELF header', 'Program headers', 'Sections', 'DOS header', 'DOS stub', 'PE header', 'Optional header', 'Section table', 'RIFF header', 'Trailer (CRC-32, size)'];
+export const LABELS = ['Signature', 'Length', 'Type', 'Data', 'CRC', 'Image data', 'Logical screen', 'File header', 'Info header', 'Pixel data', 'Header', 'Local header', 'File name', 'Compressed data', 'Central directory', 'End of central directory', 'ELF header', 'Program headers', 'Sections', 'DOS header', 'DOS stub', 'PE header', 'Optional header', 'Section table', 'RIFF header', 'Trailer (CRC-32, size)', 'Page size', 'Pages', 'Tables', 'Table directory', 'Audio data', 'Image directory'];
 
 export const FORMAT_NAMES = [...new Set(MAGIC.map(m => m[0])), 'MP4 / QuickTime video', 'WAV audio', 'WebP image', 'AVI video', 'Unknown format'];
 
@@ -270,6 +282,73 @@ const PARSERS = {
     if (flags & 8) { const s = await R.str(o, 256); const z = s.indexOf('\0'); out.push(node('File name', o, z + 1, s.slice(0, z))); o += z + 1; }
     out.push(node('Compressed data', o, size - 8 - o));
     out.push(node('Trailer (CRC-32, size)', size - 8, 8, `${await R.u32(size - 4, true)} B`));
+    return out;
+  },
+
+  async sqlite(R, size) {
+    const raw = await R.u16(16, false), page = raw === 1 ? 65536 : raw;
+    const out = [node('Header', 0, 100, 'SQLite 3', [node('Signature', 0, 16), node('Page size', 16, 2, `${page} B`), node('Pages', 28, 4, String(await R.u32(28, false)))])];
+    if (page < 512) return out;
+    const kinds = { 2: 'index interior', 5: 'table interior', 10: 'index leaf', 13: 'table leaf' }, pages = [];
+    for (let i = 0; i * page < size && pages.length < 500; i++) pages.push(node(`#${i + 1}`, i * page, Math.min(page, size - i * page), kinds[await R.u8(i * page + (i ? 0 : 100))] || ''));
+    out.push(node('Pages', 0, size, String(Math.ceil(size / page)), pages));
+    return out;
+  },
+
+  async midi(R, size) {
+    const out = [];
+    for (let o = 0; o + 8 <= size && out.length < MAX_ITEMS;) {
+      const type = await R.str(o, 4), len = await R.u32(o + 4, false);
+      if (!/^MT(hd|rk)$/.test(type)) break;
+      out.push(node(type, o, Math.min(len + 8, size - o), type === 'MThd' ? `${await R.u16(o + 10, false)} × MTrk` : `${len} B`));
+      o += len + 8;
+    }
+    return out;
+  },
+
+  async flac(R, size) {
+    const names = ['STREAMINFO', 'PADDING', 'APPLICATION', 'SEEKTABLE', 'VORBIS_COMMENT', 'CUESHEET', 'PICTURE'];
+    const out = [node('Signature', 0, 4)];
+    let o = 4;
+    while (o + 4 <= size && out.length < MAX_ITEMS) {
+      const h = await R.u32(o, false), len = h & 0xFFFFFF, type = (h >>> 24) & 0x7F;
+      out.push(node(names[type] || `#${type}`, o, Math.min(len + 4, size - o), type === 0 ? `${(await R.u32(o + 14, false)) >>> 12} Hz` : `${len} B`));
+      o += len + 4;
+      if (h >>> 31) break;
+    }
+    if (o < size) out.push(node('Audio data', o, size - o));
+    return out;
+  },
+
+  async wasm(R, size) {
+    const names = ['custom', 'type', 'import', 'function', 'table', 'memory', 'global', 'export', 'start', 'element', 'code', 'data', 'data count', 'tag'];
+    const out = [node('Header', 0, 8, `v${await R.u32(4, true)}`)];
+    const leb = async o => { let v = 0, n = 0, b; do { b = await R.u8(o + n); v += (b & 0x7F) * 2 ** (7 * n); n++; } while (b & 0x80 && n < 5); return [v, n]; };
+    for (let o = 8; o < size && out.length < MAX_ITEMS;) {
+      const id = await R.u8(o), [len, n] = await leb(o + 1), at = o + 1 + n;
+      let value = `${len} B`;
+      if (id === 0) { const [l, k] = await leb(at); value = `${await R.str(at + k, Math.min(l, 64))} · ${value}`; }
+      out.push(node(names[id] || `#${id}`, o, Math.min(at + len, size) - o, value));
+      o = at + len;
+    }
+    return out;
+  },
+
+  async sfnt(R, size) {
+    const n = Math.min(await R.u16(4, false), 200), tables = [];
+    for (let i = 0; i < n; i++) {
+      const o = 12 + i * 16, off = await R.u32(o + 8, false), len = await R.u32(o + 12, false);
+      if (off < size) tables.push(node(await R.str(o, 4), off, Math.min(len, size - off), `${len} B`));
+    }
+    return [node('Header', 0, 12), node('Table directory', 12, n * 16), node('Tables', 12 + n * 16, size - 12 - n * 16, String(tables.length), tables)];
+  },
+
+  async ico(R, size) {
+    const n = Math.min(await R.u16(4, true), 200), out = [node('Header', 0, 6), node('Image directory', 6, n * 16)];
+    for (let i = 0; i < n; i++) {
+      const o = 6 + i * 16, w = await R.u8(o), h = await R.u8(o + 1), len = await R.u32(o + 8, true), off = await R.u32(o + 12, true);
+      if (off < size) out.push(node(`${w || 256} × ${h || 256}`, off, Math.min(len, size - off), `${len} B`));
+    }
     return out;
   },
 };

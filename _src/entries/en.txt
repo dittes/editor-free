@@ -582,9 +582,41 @@ F: Also opens TAR, TAR.GZ and GZ, and files with a password you know.
 F: Chrome and Edge write into a folder you choose. Firefox and Safari download the files.
 F: You can also rename, delete or add files without unpacking the ZIP.
 Q: Can it open RAR or 7z?
-A: No. It opens ZIP, TAR, TAR.GZ and GZ, and formats that are ZIP files inside, such as EPUB or DOCX.
+A: Yes. It also opens RAR, 7z, TAR, ISO, CAB and many more, and formats that are ZIP files inside, such as EPUB or DOCX.
 Q: My ZIP is damaged. Can I still open it?
 A: Often. Files that can still be found are recovered as far as possible.
+
+== open-rar | open-rar | Open RAR
+T: Open RAR Files Online Free – Extract Without WinRAR
+D: Open RAR files in your browser, look inside and extract all or single files, also with a password. Free, no installation, and nothing is uploaded.
+H: Open a RAR file
+L: See what is in a RAR file and take out what you need, without installing a program.
+S: Choose the RAR file. If it is split into parts, choose all of them together.
+S: Look through the folders. Pictures, videos, sound and text open in a preview.
+S: Extract everything, or only the files you selected.
+F: Opens old and new RAR files (RAR4 and RAR5), also with a password you know.
+F: Joins split archives such as .part1.rar, .part2.rar and .r00.
+F: You can save the content as ZIP or 7z, so that everyone can open it.
+Q: Can I change a RAR file?
+A: Yes, but the result is saved as a ZIP. Only the makers of WinRAR may write RAR files.
+Q: Can it open a RAR if I forgot the password?
+A: No. It does not guess or crack passwords.
+
+== open-7z | open-7z | Open 7z
+T: Open 7z Files Online Free – Extract and Create 7z
+D: Open 7z files in your browser, extract or change them, and create new ones with a password. Free, no installation, and nothing is uploaded.
+H: Open a 7z file
+L: See what is in a 7z file, take out what you need or change it, without installing a program.
+S: Choose the 7z file. If it is split into parts, choose all of them together.
+S: Look through the folders. Pictures, videos, sound and text open in a preview.
+S: Extract everything or only some files, or change the archive and save it.
+F: Works with a password you know, also when the file names are hidden.
+F: Can save any archive as 7z, with a password and hidden file names if you like.
+F: You can save the content as a ZIP, which opens without an extra program.
+Q: Is 7z better than ZIP?
+A: 7z files are usually smaller. A ZIP opens everywhere, also on older computers. For sending files to others, ZIP is the safer choice.
+Q: How large can the files be?
+A: Archives of a few hundred megabytes open well. Creating a large 7z takes much longer than creating a ZIP.
 
 == create-zip | create-zip | Create ZIP
 T: Create ZIP File Online Free – No Upload, No Sign-Up

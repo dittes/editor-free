@@ -7,7 +7,7 @@ import path from 'node:path';
 
 const url = process.argv[2] || 'http://localhost:8790/';
 const out = process.argv[3] || '/tmp/website-out';
-const SECTIONS = (process.env.SECTIONS || 'desktop,import,email,sites,dark,safety,phone').split(',');
+const SECTIONS = (process.env.SECTIONS || 'desktop,check,import,email,sites,dark,safety,phone').split(',');
 fs.mkdirSync(out, { recursive: true });
 const here = path.dirname(new URL(import.meta.url).pathname);
 const fixture = name => path.join(here, 'fixtures', name);
@@ -388,6 +388,59 @@ if (SECTIONS.includes('phone')) {
     }
     await finish(tag, s);
   }
+}
+
+// ─── Find and replace, website check, sample texts ────────────────────────────
+if (SECTIONS.includes('check')) {
+  const s = await session({ viewport: { width: 1440, height: 900 } }, 'light', 'de');
+  const { page } = s;
+  const r = await W(page, async () => {
+    const C = await import(new URL('js/check.js', location.href)), B = await import(new URL('js/blocks.js', location.href));
+    const rep = (h, a, b, o) => C.replaceInHtml(h, a, b, o);
+    const bad = {};
+    for (const x of B.TEMPLATES) { const d = B.buildTemplate(x.id, { name: 'Muster & Co' }); bad[x.id] = C.findProblems({ ...d, kind: 'site' }).filter(p => p.level === 'bad' && !/form does not/.test(p.text)).map(p => `${p.text} ${JSON.stringify(p.params)}`); }
+    const saas = B.buildTemplate('saas', { name: 'Muster & Co' });
+    return {
+      bad, lang: saas.lang, html: saas.pages[0].bodyHtml,
+      plain: rep('<p class="old">Old &amp; old</p><style>.old{}</style><!-- old -->', 'old', 'new <1>'),
+      cased: rep('<p>Old old</p>', 'old', 'x', { matchCase: true }),
+      spaces: rep('<p>two\n   words</p>', 'two words', 'one'),
+      amp: rep('<p>A &amp; B</p>', 'A & B', 'C & D'),
+      attrs: rep('<img alt="An old cat" src="old.png"><a href="mailto:old@x.de">x</a>', 'old', 'new'),
+      links: rep('<a href="mailto:old@x.de" title="a > b old">x</a>', 'old', 'new', { links: true }),
+      dollar: rep('<p>5</p>', '5', '$&'),
+    };
+  });
+  for (const [id, list] of Object.entries(r.bad)) check(`check: ${id} has no dead links or missing files`, !list.length, list.join(' | '));
+  check('samples: German page is marked as German', r.lang === 'de');
+  check('samples: German texts and euro', /Funktionen/.test(r.html) && /19(\s|&nbsp;)€/.test(r.html) && !/Get started|\$19/.test(r.html));
+  check('replace: only visible text', r.plain.count === 2 && r.plain.html === '<p class="old">new &lt;1&gt; &amp; new &lt;1&gt;</p><style>.old{}</style><!-- old -->', r.plain.html);
+  check('replace: match case', r.cased.html === '<p>Old x</p>');
+  check('replace: across a line break', r.spaces.html === '<p>one</p>', r.spaces.html);
+  check('replace: special characters', r.amp.html === '<p>C &amp; D</p>' && r.dollar.html === '<p>$&amp;</p>', r.dollar.html);
+  check('replace: descriptions, not addresses', r.attrs.html === '<img alt="An new cat" src="old.png"><a href="mailto:old@x.de">x</a>', r.attrs.html);
+  check('replace: addresses when asked', r.links.html === '<a href="mailto:new@x.de" title="a > b new">x</a>', r.links.html);
+  // In the window: two pages, one broken link
+  await W(page, () => window.websiteStudio.newDoc({ pages: [{ title: 'Eins', bodyHtml: '<h1>Muster GmbH</h1><p>Muster</p>' }, { filename: 'zwei.html', title: 'Muster', bodyHtml: '<p>a</p><p><a href="weg.html">Muster</a></p><img src="assets/x.png" alt="">' }] }, 'Probe'));
+  await page.waitForTimeout(500);
+  await page.keyboard.press('Control+f');
+  await page.locator('.dialog input.input').nth(0).fill('Muster');
+  await page.locator('.dialog input.input').nth(1).fill('Beispiel');
+  check('replace: counts over all pages', /4-mal auf 2 Seiten/.test(await page.locator('.dialog').innerText()), await page.locator('.dialog .field-hint').innerText());
+  await primary(page).click();
+  await page.waitForTimeout(500);
+  check('replace: all pages changed', await W(page, () => { const p = window.websiteStudio.state.active.pages; return p[0].bodyHtml === '<h1>Beispiel GmbH</h1><p>Beispiel</p>' && p[1].title === 'Beispiel' && p[1].bodyHtml.includes('>Beispiel</a>'); }));
+  check('replace: the preview shows it', /Beispiel GmbH/.test(await frame(page).locator('body').innerText()));
+  await W(page, () => window.websiteStudio.undo());
+  check('replace: one undo step', await W(page, () => window.websiteStudio.state.active.pages.every(p => /Muster/.test(p.bodyHtml))));
+  await W(page, () => { window.websiteStudio.actions.run('check'); });
+  await page.waitForSelector('.check-list');
+  check('check: lists the dead link and the missing picture', await page.locator('.check-list li').count() === 2, await page.locator('.check-list').innerText());
+  await shot(page, 'check-de');
+  await page.locator('.check-list button').first().click();
+  await page.waitForFunction(() => window.websiteStudio.state.selection?.localName === 'a');
+  check('check: a click goes to the element on its page', await W(page, () => window.websiteStudio.state.active.page.filename === 'zwei.html'));
+  await finish('check', s);
 }
 
 await browser.close();

@@ -17,6 +17,8 @@ import { Inspector } from './inspector.js';
 import * as tools from './tools.js';
 import * as ops from './ops.js';
 import * as recent from './recent.js';
+import * as writing from './writing.js';
+import { keepDrafts } from '../../shared/drafts.js';
 import { yaml as loadYaml } from './lib.js';
 
 // ─── Boot ─────────────────────────────────────────────────────────────────────
@@ -128,9 +130,30 @@ function addDoc(doc) {
   });
   doc.addEventListener('view', () => { if (doc === state.active) renderChrome(); });
   doc.addEventListener('saved', () => renderChrome());
+  drafts.track(doc);
   activate(doc);
   emit('docs');
 }
+
+// Unsaved work survives a crash
+const DRAFT_KEYS = ['text', 'diffRightText', 'eol', 'encoding', 'indent', 'language', 'wordWrap', 'viewMode', 'untitled', 'diffOptions'];
+const drafts = keepDrafts({
+  docs: () => state.docs,
+  toDraft: doc => {
+    if (!doc.text && !doc.diffRightText) return null;
+    const data = Object.fromEntries(DRAFT_KEYS.map(k => [k, doc[k]]));
+    if (doc.text.length < 1e7) return { data };
+    return { data: { ...data, text: '' }, blobs: { text: new Blob([doc.text]) } };      // too large for a plain record
+  },
+  open: async ({ data, blobs, name, handle, recentId }) => {
+    if (blobs.text) data.text = await blobs.text.text();
+    const doc = new TextDoc({ ...data, name });
+    Object.assign(doc, { diffRightText: data.diffRightText, diffOptions: data.diffOptions, untitled: data.untitled, fileHandle: handle, recentId, savedVersion: -1 });
+    addDoc(doc);
+    return doc;
+  },
+  changed: () => renderStartIfVisible(),
+});
 
 async function closeDoc(doc, { force = false } = {}) {
   if (doc.dirty && !force && (doc.text || doc.diffRightText)) {
@@ -148,6 +171,7 @@ async function closeDoc(doc, { force = false } = {}) {
   state.docs.splice(i, 1);
   if (state.active === doc) activate(state.docs[Math.min(i, state.docs.length - 1)] || null);
   else renderChrome();
+  drafts.drop(doc);
   doc.destroy();
   emit('docs');
   return true;
@@ -338,6 +362,55 @@ Object.assign(actions, {
     const field = e.field;
     doc.change(label, d => { d[field] = d[field].slice(0, from) + after + d[field].slice(to); }, { selection: whole ? { start: Math.min(start, from + after.length), end: Math.min(start, from + after.length) } : { start: from, end: from + after.length } });
     toastStatus(t(label));
+    closeSheets();
+  },
+
+  /** Markdown marks: bold, italic, …, h1–h3, list, numbered, tasks, quote, link, table, rule. */
+  markdown(kind) {
+    const doc = state.active, e = ed();
+    if (!doc || !e.doc) return;
+    const { start, end } = e.getSelection(), text = e.text;
+    const [label, make] = {
+      bold: ['Bold'], italic: ['Italic'], strike: ['Strikethrough'], code: ['Code'],
+      h1: ['Heading 1'], h2: ['Heading 2'], h3: ['Heading 3'], list: ['Bulleted list'], numbered: ['Numbered list'], tasks: ['Task list'], quote: ['Quote'],
+      link: ['Link', () => writing.mdLink(text, start, end)],
+      rule: ['Divider', () => writing.mdBlock('---', text, end)],
+      table: ['Table', () => writing.mdBlock(`| ${t('Column')} 1 | ${t('Column')} 2 |\n| --- | --- |\n|  |  |\n|  |  |`, text, end)],
+    }[kind];
+    const r = make ? make() : (['bold', 'italic', 'strike', 'code'].includes(kind) ? writing.mdWrap : writing.mdLines)(kind, text, start, end);
+    const field = e.field;
+    doc.change(label, d => { d[field] = text.slice(0, r.from) + r.insert + text.slice(r.to); }, { selection: { start: r.start, end: r.end } });
+    closeSheets();
+    e.focus();
+  },
+
+  /** CSV and JSON as another kind of table, in a new tab; the original stays as it is. */
+  table(kind) {
+    const doc = state.active;
+    if (!doc) return;
+    try {
+      const sep = doc.csvDelim, stem = tools.stem(doc.name);
+      const [out, language, ext] = {
+        json: () => [writing.csvToJson(doc.text, sep), 'json', '.json'],
+        markdown: () => [writing.csvToMarkdown(doc.text, sep), 'markdown', '.md'],
+        csv: () => [writing.jsonToCsv(doc.text, LANG === 'en' ? ',' : ';'), 'csv', '.csv'],
+      }[kind]();
+      if (!out) { toast(t('There is no table in this file. It needs a list of entries.'), { kind: 'warn', timeout: 5000 }); return; }
+      const made = newDoc({ name: stem + ext, text: '', language, wordWrap: false });
+      made.change('Convert', d => { d.text = out; }, { selection: { start: 0, end: 0 } });
+      toast(t('Opened in a new tab.'), { timeout: 2500 });
+    } catch (err) { toast(t('This is not valid JSON.'), { kind: 'error', timeout: 6000 }); console.warn(err.message); }
+  },
+  separator(sep) {
+    const doc = state.active;
+    if (!doc) return;
+    if (doc.csvDelim === sep) { toastStatus(t('Nothing to change')); return; }
+    const rows = writing.parseCsv(doc.text, doc.csvDelim);
+    doc.change('Change separator', d => { d.text = writing.writeCsv(rows, sep); }, { selection: { start: 0, end: 0 } });
+    // the ending of .tsv and .psv files says which separator they use
+    if (doc.csvDelim !== sep) doc.setView({ name: tools.withExt(doc.name, sep === '\t' ? 'tsv' : 'csv'), fileHandle: null });
+    inspector.render();
+    toastStatus(t('Change separator'));
     closeSheets();
   },
 
@@ -1011,7 +1084,7 @@ $('#themeBtn').addEventListener('click', () => applyTheme(document.documentEleme
 
 function showShortcuts() {
   const groups = [
-    ['Editing', [['Mod+Z', 'Undo'], [isMac ? 'Mod+Shift+Z' : 'Mod+Y', 'Redo'], ['Tab', 'Indent'], ['Shift+Tab', 'Outdent'], ['Mod+/', 'Toggle comment'], ['Alt+↑↓', 'Move lines up or down'], ['Shift+Alt+↓', 'Duplicate line'], ['Mod+Shift+K', 'Delete line'], ['Mod+A', 'Select all'], ['Shift+Alt+F', 'Format document']]],
+    ['Editing', [['Mod+Z', 'Undo'], [isMac ? 'Mod+Shift+Z' : 'Mod+Y', 'Redo'], ['Tab', 'Indent'], ['Shift+Tab', 'Outdent'], ['Mod+/', 'Toggle comment'], ['Alt+↑↓', 'Move lines up or down'], ['Shift+Alt+↓', 'Duplicate line'], ['Mod+Shift+K', 'Delete line'], ['Mod+A', 'Select all'], ['Shift+Alt+F', 'Format document'], ['Mod+B', 'Bold (Markdown)'], ['Mod+I', 'Italic (Markdown)'], ['Mod+K', 'Link (Markdown)']]],
     ['Find', [['Mod+F', 'Find'], [isMac ? 'Mod+Alt+F' : 'Mod+H', 'Replace'], ['Enter', 'Next match'], ['Shift+Enter', 'Previous match'], ['Alt+C', 'Match case'], ['Alt+W', 'Whole word'], ['Alt+R', 'Regular expression'], ['Mod+Shift+H', 'Regex find & replace'], ['Mod+Shift+F', 'Find in all open files'], [isMac ? 'Mod+L' : 'Mod+G', 'Go to line']]],
     ['Files and views', [['Mod+Alt+N', 'New file'], ['Mod+O', 'Open'], ['Mod+S', 'Save'], ['Mod+Shift+S', 'Save as'], ['Mod+E', 'Export'], ['Mod+Shift+V', 'Markdown preview'], ['Mod+Shift+D', 'Compare (diff)'], ['F7', 'Next change'], ['Alt+Z', 'Word wrap'], ['Mod+=', 'Bigger text'], ['Mod+-', 'Smaller text'], ['F4', 'Sidebar'], ['F6', 'Tools panel']]],
   ];
@@ -1088,7 +1161,8 @@ async function renderStartIfVisible() {
 }
 
 async function renderStart() {
-  recentCache = await recent.list();
+  const [list, lost] = await Promise.all([recent.list(), drafts.section()]);
+  recentCache = list;
   const start = $('#start');
   if (state.active) return;
   const card = (ic, title, desc, fn, id) => el('button.start-card', { onclick: fn, dataset: { task: id } },
@@ -1110,6 +1184,7 @@ async function renderStart() {
       el('div.sd-btns', el('button.btn.primary.lg', { onclick: openDialog }, t('Open a file…')), el('button.btn.lg', { onclick: () => newDoc() }, t('New text file'))),
       el('div.sd-keys', `${keyLabel('Mod+O')} · ${t('TXT, MD, JSON, CSV, HTML, CSS, JS, PY, SQL, XML, YAML and more')}`),
       el('div.sd-privacy', el('span', { html: icon('shield', 14) }), t('Offline · private: your text never leaves this device.'))),
+    lost,
     el('div.start-grid',
       card('codeFile', 'New text or code file', 'Plain text or one of 28 languages with highlighting', () => runTool('newFile'), 'new'),
       card('compare', 'Compare two texts', 'Side by side or inline, down to the character', () => newComparison(), 'diff'),
@@ -1185,6 +1260,8 @@ document.addEventListener('keydown', e => {
       if ((k === 'w' && !isMac) || ((k === 'f' || k === 'h' || k === 'g' || k === 'e') && !state.active)) { /* nothing */ }
       else { e.preventDefault(); handled(); return; }
     }
+    const mark = !e.shiftKey && inEditor && state.active?.language === 'markdown' && { b: 'bold', i: 'italic', k: 'link' }[k];
+    if (mark) { e.preventDefault(); actions.markdown(mark); return; }
     if (k === 'z' || k === 'y') {
       if (typing && !inEditor) return;
       e.preventDefault();

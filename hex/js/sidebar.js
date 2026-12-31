@@ -123,7 +123,7 @@ export class Sidebar {
     v.replaceChildren(...[
       el('div.fmt-card', el('span.fmt-icon', { html: icon(id.kind ? 'fileBin' : 'file', 20) }), el('div', el('strong', t(id.name)), el('span', `${doc.size.toLocaleString()} ${t('bytes')}`))),
       nodes.length ? el('div.side-sub', t('Structure')) : null,
-      nodes.length ? tree(nodes) : el('p.empty-note.small', t(id.kind ? 'No structure could be read from this file.' : 'Hex Studio shows the structure of PNG, JPEG, GIF, BMP, PDF, ZIP, ELF, EXE, MP4, WAV/AVI/WebP and Gzip files.')),
+      nodes.length ? tree(nodes) : el('p.empty-note.small', t(id.kind ? 'No structure could be read from this file.' : 'Hex Studio shows the structure of PNG, JPEG, GIF, BMP, ICO, PDF, ZIP, ELF, EXE, WebAssembly, SQLite, fonts, MP4, MIDI, FLAC, WAV/AVI/WebP and Gzip files.')),
       el('div.side-sub', el('span', t('Bookmarks')), el('div.grow'), el('button.link-btn', { onclick: () => this.addBookmark() }, t('Add'))),
       this.bmList,
     ].filter(Boolean));

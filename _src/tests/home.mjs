@@ -19,7 +19,9 @@ put('song.mid', Buffer.from('4d546864000000060000000100604d54726b0000001400903c4
 put('flow.mmd', 'flowchart TD\n  A[Start] --> B[End]\n');
 put('data.bin', Buffer.from([0, 1, 2, 3, 250, 251]));
 put('notes', 'Just some words without an ending.\n');
-put('old.rar', Buffer.from('526172211a0701000102', 'hex'));
+put('old.qqq', Buffer.from('0102030405ff00fe0102', 'hex'));
+put('photos.rar', Buffer.from('526172211a0701000102', 'hex'));
+put('photos.7z', Buffer.from('377abcaf271c0004', 'hex'));
 
 const browser = await chromium.launch();
 let bad = 0;
@@ -73,11 +75,15 @@ test('files that fit no editor together, and unknown files', async page => {
   await page.goto(base);
   await choose(page, ['s.mp3', 'a.pdf']);
   is([await offered(page), await quick(page), (await page.textContent('.no-fit')).includes('ZIP')], [[], ['Create ZIP'], true]);
-  await choose(page, ['old.rar']);
-  await page.waitForFunction(() => document.querySelector('.file-row h2').textContent.includes('old.rar'));
+  await choose(page, ['old.qqq']);
+  await page.waitForFunction(() => document.querySelector('.file-row h2').textContent.includes('old.qqq'));
   is([await offered(page), (await page.textContent('.no-fit')).startsWith('There is no editor')], [[], true]);
   await page.click('.general button');
-  await page.waitForFunction(() => { try { return window.hexStudio.state.active.name === 'old.rar'; } catch { return false; } });
+  await page.waitForFunction(() => { try { return window.hexStudio.state.active.name === 'old.qqq'; } catch { return false; } });
+});
+test('RAR and 7z go to Archive Studio', async page => {
+  await page.goto(base);
+  for (const name of ['photos.rar', 'photos.7z']) { await choose(page, [name]); await page.waitForFunction(n => document.querySelector('.file-row h2').textContent.includes(n), name); is(await offered(page), ['archive']); }
 });
 test('a new ZIP keeps the names of files without an ending', async page => {
   await page.goto(base);

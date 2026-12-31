@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Checks the archives run.mjs wrote with other tools:  python3 -I tests/verify.py <workDir>
 Uses Python's zipfile and tarfile, pyzipper (AES) and Info-ZIP's unzip."""
-import struct, subprocess, sys, tarfile, zipfile
+import shutil, struct, subprocess, sys, tarfile, zipfile
 from pathlib import Path
 import pyzipper
 
@@ -54,4 +54,15 @@ for f, top in (("t.tar", "prog"), ("t.tar.gz", "app")):
         ok(f"{f}: modes, links, dates", m[f"{top}/run.sh"].mode == 0o755 and m[f"{top}/link"].linkname == "run.sh" and m[f"{top}/run.sh"].mtime == 1700000000, m.keys())
 r = subprocess.run(["tar", "tzf", str(out / "exported.tar.gz")], capture_output=True, text=True); ok("GNU tar lists the export", r.returncode == 0 and "Trip/a.txt" in r.stdout, r.stderr)
 with zipfile.ZipFile(out / "fromtar.zip") as z: i = z.getinfo("app/link"); ok("link in ZIP", (i.external_attr >> 28) == 0xA and z.read(i) == b"run.sh")
+# 7-Zip itself checks the 7z files, where it is installed
+seven = shutil.which("7z") or shutil.which("7zz")
+if seven:
+    for f, pw, name in (("changed.7z", "geheim", "added.txt"), ("plain.7z", "", "readme.txt"), ("exported.7z", "export me", "docs/manual.md")):
+        r = subprocess.run([seven, "t", f"-p{pw}", str(out / f)], capture_output=True, text=True); ok(f"{f}: 7-Zip finds no error", r.returncode == 0, r.stdout + r.stderr)
+        r = subprocess.run([seven, "l", "-slt", f"-p{pw}", str(out / f)], capture_output=True, text=True); ok(f"{f}: lists its files", f"Path = {name}" in r.stdout, r.stdout[-500:])
+        if pw: r = subprocess.run([seven, "l", "-pwrong", str(out / f)], capture_output=True, text=True); ok(f"{f}: names are hidden", r.returncode != 0 and name not in r.stdout)
+infozip("from-rar.zip")
+with zipfile.ZipFile(out / "from-rar.zip") as z: ok("RAR to ZIP", z.testzip() is None and len(z.read("readme.txt")) == 9000 and z.comment.decode() == "Ein Kommentar\nzweite Zeile")
+with AES(out / "from-locked-rar.zip") as z: z.setpassword(b"geheim"); ok("a protected RAR stays protected as a ZIP", len(z.read("readme.txt")) == 9000 and z.getinfo("readme.txt").flag_bits & 1 == 1)
+with tarfile.open(out / "from-7z.tar") as t: ok("7z to TAR keeps links", t.getmember("link").linkname == "readme.txt")
 print(f"{n - bad} of {n} passed"); sys.exit(bad > 0)

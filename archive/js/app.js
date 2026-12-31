@@ -20,8 +20,8 @@ import * as ops from './ops.js';
 import * as recent from './recent.js';
 
 const APP = 'Archive Studio';
-const ACCEPT = '.zip,.tar,.tgz,.gz,.jar,.apk,.epub,.docx,.xlsx,.pptx,.odt,.ods,.odp,.cbz,.kmz,.3mf,.xpi,.ipa,.war,.vsix,.whl,.nupkg,application/zip';
-const MIME = { zip: 'application/zip', tar: 'application/x-tar', tgz: 'application/gzip' };
+const ACCEPT = '.zip,.rar,.7z,.tar,.tgz,.gz,.xz,.txz,.bz2,.tbz2,.zst,.iso,.cab,.lzh,.lha,.arj,.cpio,.deb,.rpm,.dmg,.wim,.pkg,.msi,.cbr,.cb7,.001,.r00,.z01,.jar,.apk,.epub,.docx,.xlsx,.pptx,.odt,.ods,.odp,.cbz,.kmz,.3mf,.xpi,.ipa,.war,.vsix,.whl,.nupkg,application/zip';
+const MIME = { zip: 'application/zip', tar: 'application/x-tar', tgz: 'application/gzip', '7z': 'application/x-7z-compressed' };
 const num = n => n.toLocaleString(LANG);
 
 // ─── Boot ─────────────────────────────────────────────────────────────────────
@@ -132,40 +132,44 @@ function newArchive(name = t('New archive')) {
 
 // ─── Opening files ────────────────────────────────────────────────────────────
 
-const isArchive = f => ['archive', 'foreign'].includes(kindOf(f.name)) || f.type === 'application/zip';
+const isArchive = f => kindOf(f.name) === 'archive' || /\.(\d{3}|[rz]\d\d)$/i.test(f.name) || f.type === 'application/zip';
 
-async function openFile(file, { handle = null, recentId = null, parent = null } = {}) {
-  const p = progress('Opening…');
+/** Opens files; the parts of a cut archive become one document. handles: Map from file to handle. */
+async function openFiles(files, handles = new Map()) {
+  const docs = [];
+  for (const parts of ops.groupVolumes(files)) docs.push(await openFile(parts[0], { handle: parts.length === 1 ? handles.get(parts[0]) : null, parts }));
+  return docs.filter(Boolean);
+}
+async function openFile(file, { handle = null, recentId = null, parent = null, parts = [file] } = {}) {
   try {
-    const doc = await ops.openArchive(file, f => p.set(f));
-    doc.fileHandle = doc.fromGzip ? null : handle; doc.source = file; doc.fileSize = file.size; doc.parent = parent;
+    const doc = await tools.busy('Opening…', o => ops.openArchive(file, o.onProgress, { parts, group: o.group }));
+    doc.fileHandle = doc.origin ? null : handle; doc.source = file; doc.fileSize = file.size; doc.parent = parent;
     addDoc(doc);
     if (doc.recovered) toast(t('The archive was damaged. Recovered: {what}. Save it to get a working copy.', { what: fileCount(doc.root.count) }), { kind: 'warn', timeout: 9000 });
     if (doc.recovered) { doc.saved = -1; renderChrome(); }
-    if (!parent) recent.remember({ id: recentId || uid('r'), name: file.name, size: file.size, handle, bytes: handle || file.size > 12e6 ? null : new Uint8Array(await file.arrayBuffer()) }).then(id => { doc.recentId = id; });
+    if (!parent && parts.length === 1) recent.remember({ id: recentId || uid('r'), name: file.name, size: file.size, handle, bytes: handle || file.size > 12e6 ? null : new Uint8Array(await file.arrayBuffer()) }).then(id => { doc.recentId = id; });
     return doc;
   } catch (err) {
-    const name = file.name, msg = err.code === 'foreign' ? t('“{name}” is a {kind} archive. This app opens ZIP, TAR, TAR.GZ and GZ.', { name, kind: err.kind })
-      : err.code === 'split' ? t('“{name}” is one part of a split archive. Join the parts first.', { name })
-      : err.code === 'format' ? t('“{name}” is not an archive this app can read. It opens ZIP, TAR, TAR.GZ and GZ.', { name }) : t('"{name}" could not be opened. The file may be damaged.', { name });
+    if (err.code === 'cancelled') return null;
+    const name = file.name, msg = err.code === 'split' ? t('“{name}” is one part of a split archive. Select all its parts and open them together.', { name })
+      : ['worker', 'memory'].includes(err.code) ? tools.explain(err)
+      : err.code === 'format' ? t('“{name}” is not an archive this app can read. It opens ZIP, RAR, 7z, TAR, ISO and many more.', { name }) : t('"{name}" could not be opened. The file may be damaged.', { name });
     if (!err.code) console.warn(err);
     toast(msg, { kind: 'error', timeout: 7000 });
     return null;
-  } finally { p.done(); }
+  }
 }
 
 async function openDialog() {
   if (window.showOpenFilePicker) {
     try {
       const handles = await showOpenFilePicker({ multiple: true });
-      const docs = [];
-      for (const h of handles) docs.push(await openFile(await h.getFile(), { handle: h }));
-      return docs.filter(Boolean);
+      const files = new Map();
+      for (const h of handles) files.set(await h.getFile(), h);
+      return await openFiles([...files.keys()], files);
     } catch (err) { if (err.name === 'AbortError') return []; }
   }
-  const docs = [];
-  for (const f of await tools.pick({ accept: isMac ? '' : ACCEPT, multiple: true })) docs.push(await openFile(f));
-  return docs.filter(Boolean);
+  return openFiles(await tools.pick({ accept: isMac ? '' : ACCEPT, multiple: true }));
 }
 
 /** An archive inside the archive opens in its own tab and saves back into this one. */
@@ -180,7 +184,7 @@ async function openNested(doc, entry) {
 
 // ─── Saving ───────────────────────────────────────────────────────────────────
 
-const packDoc = (doc, o) => ops.pack(doc.entries, { format: doc.format, level: doc.level, comment: doc.comment, name: doc.name, ...o });
+const packDoc = (doc, o) => ops.pack(doc.entries, { format: doc.format, level: doc.level, comment: doc.comment, name: doc.name, hideNames: doc.hideNames, ...o });
 const saveName = doc => ops.archiveName(doc.name, doc.format);
 const parentEntry = doc => (doc.parent && state.docs.includes(doc.parent.doc) ? doc.parent.doc.byId(doc.parent.id) : null);
 
@@ -191,8 +195,10 @@ async function save() {
   if (inside) {
     try {
       const r = await tools.busy('Saving…', o => packDoc(doc, o));
-      doc.parent.doc.change('Update archive', d => d.replace(inside, { content: Content.plain(r.blob), mtime: Date.now() }));
-      ops.adopt(r, doc.format, null); doc.markSaved();
+      // A RAR inside becomes a ZIP, so its ending changes with it.
+      const up = doc.parent.doc, name = saveName(doc), path = name === baseOf(inside.path) || !doc.origin ? inside.path : up.freePath(joinPath(dirOf(inside.path), name));
+      up.change('Update archive', d => d.replace(inside, { path, rawName: null, content: Content.plain(r.blob), mtime: Date.now() }));
+      await ops.adopt(r, doc.format, null); settle(doc, name); doc.markSaved();
       toast(t('Saved into “{name}”. Save that archive as well.', { name: doc.parent.doc.name }), { kind: 'success' });
       return true;
     } catch (err) { tools.fail(err); return false; }
@@ -213,7 +219,7 @@ async function saveAs() {
   try {
     const r = await tools.busy('Saving…', o => packDoc(doc, o));
     download(r.blob, name);
-    ops.adopt(r, doc.format, null);
+    await ops.adopt(r, doc.format, null);
     done(doc, name, r.blob.size, null, r.blob);
     return true;
   } catch (err) { tools.fail(err); return false; }
@@ -228,15 +234,16 @@ async function saveTo(doc, handle) {
       try { await w.write(r.blob); await w.close(); } catch (err) { await w.abort?.().catch(() => {}); throw err; }
       return { r, file: await handle.getFile() };
     });
-    ops.adopt(r, doc.format, file);
+    await ops.adopt(r, doc.format, file);
     doc.fileHandle = handle; doc.source = file; doc.parent = null;
     done(doc, handle.name, file.size, handle);
     toast(t('Saved'), { kind: 'success', timeout: 1600 });
     return true;
   } catch (err) { tools.fail(err); return false; }
 }
+const settle = (doc, name) => { doc.name = name; doc.origin = null; doc.solid = false; };
 function done(doc, name, size, handle, blob) {
-  doc.name = name; doc.fileSize = size; doc.recovered = false; doc.markSaved();
+  settle(doc, name); doc.fileSize = size; doc.recovered = false; doc.markSaved();
   if (doc === state.active) { viewer.refresh(); sidebar.render(); }
   if (handle || size <= 12e6) (async () => recent.remember({ id: doc.recentId || uid('r'), name, size, handle, bytes: handle ? null : new Uint8Array(await blob.arrayBuffer()) }))().then(id => { doc.recentId = id; });
 }
@@ -504,6 +511,7 @@ function exportItems() {
     { label: 'Extract all…', icon: 'download', action: () => actions.extractAll(), disabled: noDoc },
     '-',
     { label: 'ZIP with options…', icon: 'zip', action: () => tools.exportZip(d), disabled: noDoc },
+    { label: '7z with options…', icon: 'compress', action: () => tools.exportZip(d, '7z'), disabled: noDoc },
     { label: 'TAR.GZ', raw: true, icon: 'convert', action: () => tools.exportAs(d, 'tgz'), disabled: noDoc },
     { label: 'TAR', raw: true, action: () => tools.exportAs(d, 'tar'), disabled: noDoc },
     { label: 'Several smaller ZIPs…', icon: 'split', action: () => tools.splitTool(d), disabled: noDoc },
@@ -743,7 +751,7 @@ function showAbout() {
     title: 'About Archive Studio', width: 460, buttons: [{ label: 'Close', value: true, primary: true }],
     body: el('div.about', el('img', { src: 'icons/icon.svg', width: 56, height: 56, alt: '' }), el('h2', APP),
       el('p', t('Open, change and create ZIP archives entirely in your browser. Your files stay on this computer and are never uploaded.')),
-      el('p.muted', t('Built with fflate. Works offline once loaded.'))),
+      el('p.muted', t('Built with fflate and 7-Zip. Works offline once loaded.'))),
   });
 }
 
@@ -784,9 +792,9 @@ async function renderStart() {
     el('div.recent-thumb', el('span', { html: icon('zip', 40) })), el('div.recent-name', r.name), el('div.recent-meta', `${formatSize(r.size)} · ${new Date(r.date).toLocaleDateString(LANG)}`),
     el('span.recent-x', { 'data-tip': 'Remove from list', html: icon('close', 12), onclick: async e => { e.stopPropagation(); await recent.forget(r.id); renderStart(); } })));
   $('#start').replaceChildren(el('div.start-inner',
-    el('div.start-hero', el('img', { src: 'icons/icon.svg', width: 54, height: 54, alt: '' }), el('div', el('h1', APP), el('p', t('Open, change and create ZIP archives. Everything happens on your computer; nothing is uploaded.')))),
+    el('div.start-hero', el('img', { src: 'icons/icon.svg', width: 54, height: 54, alt: '' }), el('div', el('h1', APP), el('p', t('Open ZIP, RAR and 7z. Change and create archives. Everything happens on your computer; nothing is uploaded.')))),
     el('div.start-drop', { id: 'startDrop' },
-      el('div', { html: icon('zip', 34) }), el('div.sd-title', t('Drop an archive to open it, or files to pack them')), el('div.sd-sub', t('ZIP, TAR, TAR.GZ and GZ, also with a password')),
+      el('div', { html: icon('zip', 34) }), el('div.sd-title', t('Drop an archive to open it, or files to pack them')), el('div.sd-sub', t('ZIP, RAR, 7z, TAR, ISO and many more, also with a password')),
       el('div.row.center', el('button.btn.primary.lg', { onclick: openDialog }, t('Open…')), el('button.btn.lg', { onclick: () => newArchive() }, t('New archive'))),
       el('div.sd-keys', `${keyLabel('Mod+O')} · ${keyLabel('Mod+Alt+N')}`)),
     el('div.start-grid',
@@ -824,7 +832,7 @@ async function renderStart() {
 })();
 async function dropFiles(files, handles, tree, folder) {
   const only = files.length > 0 && files.every(isArchive) && !tree.some(x => x.dir);
-  const open = async () => { for (let i = 0; i < files.length; i++) await openFile(files[i], { handle: handles[i]?.kind === 'file' ? handles[i] : null }); };
+  const open = () => openFiles(files, new Map(files.map((f, i) => [f, handles[i]?.kind === 'file' ? handles[i] : null])));
   if (only && !state.active) { await open(); return; }
   const before = state.active, ok = await addItems(tree.length ? tree : ops.fromFileList(files), folder === undefined ? {} : { folder });
   if (ok && only && before) toast(t('Added to this archive.'), { timeout: 6000, action: { label: t('Open instead'), run: async () => { if (state.active === before) undo(); await open(); } } });
@@ -870,7 +878,7 @@ addEventListener('beforeunload', e => { if (state.docs.some(d => d.dirty)) { e.p
 
 // ─── Installed app: open files from the OS ────────────────────────────────────
 
-if ('launchQueue' in window) window.launchQueue.setConsumer(async params => { for (const handle of params.files || []) await openFile(await handle.getFile(), { handle }); });
+if ('launchQueue' in window) window.launchQueue.setConsumer(async params => { const files = new Map(); for (const h of params.files || []) files.set(await h.getFile(), h); await openFiles([...files.keys()], files); });
 if ('serviceWorker' in navigator && location.protocol !== 'file:' && !navigator.webdriver) navigator.serviceWorker.register('sw.js').catch(() => {});
 
 // ─── Start ────────────────────────────────────────────────────────────────────
@@ -902,14 +910,14 @@ if (new URLSearchParams(location.search).get('task') === 'new') newArchive();
 registerEntry({
   active: () => state.active,
   tasks: {
-    open: async files => { for (const f of files) await openFile(f); },
+    open: files => openFiles(files),
     zip: files => (files.length ? addItems(ops.fromFileList(files)) : null),
     password: files => (files.length ? protectFiles(files) : actions.password()),
   },
 });
 
 // Expose for debugging and tests
-window.archiveStudio = { state, app, viewer, sidebar, inspector, actions, tools, ops, openFile, openNested, addItems, addDoc, newArchive, save, saveAs, saveTo, closeDoc, undo, redo, copy, paste, activate, dropFiles, cleanJunk };
+window.archiveStudio = { state, app, viewer, sidebar, inspector, actions, tools, ops, openFile, openFiles, openNested, addItems, addDoc, newArchive, save, saveAs, saveTo, closeDoc, undo, redo, copy, paste, activate, dropFiles, cleanJunk };
 
 // The window itself never scrolls
 document.addEventListener('scroll', () => { for (const n of [document.documentElement, document.body]) if (n.scrollTop || n.scrollLeft) { n.scrollTop = 0; n.scrollLeft = 0; } }, true);

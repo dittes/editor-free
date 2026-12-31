@@ -55,7 +55,7 @@ WORDS = {
     "website": "wordpress wix html landing page homepage webseite site web página stránka strona newsletter e-mail css",
     "text": "notepad vscode code editor json xml yaml markdown diff compare vergleichen regex programmieren",
     "hex": "binary binär byte bytes checksum prüfsumme md5 sha",
-    "archive": "zip unzip entpacken extract winzip 7zip décompresser descomprimir rozbalit rozpakować password passwort",
+    "archive": "zip unzip entpacken extract winzip 7zip 7z rar iso tar décompresser descomprimir rozbalit rozpakować password passwort",
 }
 
 H = {}

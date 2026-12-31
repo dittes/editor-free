@@ -578,9 +578,41 @@ F: Otwiera też TAR, TAR.GZ i GZ oraz pliki z hasłem, które znasz.
 F: Chrome i Edge zapisują do wybranego folderu. Firefox i Safari pobierają pliki.
 F: Możesz też zmieniać nazwy, usuwać i dodawać pliki bez rozpakowywania ZIP-a.
 Q: Czy otwiera RAR lub 7z?
-A: Nie. Otwiera ZIP, TAR, TAR.GZ i GZ oraz formaty, które w środku są ZIP-em, na przykład EPUB lub DOCX.
+A: Tak. Otwiera też RAR, 7z, TAR, ISO, CAB i wiele innych oraz formaty, które w środku są ZIP-em, na przykład EPUB lub DOCX.
 Q: Mój ZIP jest uszkodzony. Czy da się go otworzyć?
 A: Często tak. Pliki, które da się jeszcze znaleźć, są odzyskiwane w miarę możliwości.
+
+== open-rar | otworz-rar | Otwórz RAR
+T: Otwórz pliki RAR online za darmo – wypakuj bez WinRAR
+D: Otwieraj pliki RAR w przeglądarce, zajrzyj do środka i wypakuj wszystko lub wybrane pliki, także z hasłem. Za darmo, bez instalacji i bez wysyłania.
+H: Otwórz plik RAR
+L: Zobacz, co jest w pliku RAR, i wyjmij to, czego potrzebujesz, bez instalowania programu.
+S: Wybierz plik RAR. Jeśli jest podzielony na części, wybierz wszystkie razem.
+S: Przejrzyj foldery. Obrazy, filmy, dźwięk i tekst otwierają się w podglądzie.
+S: Wypakuj wszystko albo tylko zaznaczone pliki.
+F: Otwiera stare i nowe pliki RAR (RAR4 i RAR5), także z hasłem, które znasz.
+F: Łączy podzielone archiwa, takie jak .part1.rar, .part2.rar i .r00.
+F: Zawartość możesz zapisać jako ZIP lub 7z, aby każdy mógł ją otworzyć.
+Q: Czy mogę zmienić plik RAR?
+A: Tak, ale wynik zostanie zapisany jako ZIP. Pliki RAR mogą zapisywać tylko twórcy WinRAR.
+Q: Czy otworzy RAR, jeśli nie pamiętam hasła?
+A: Nie. Nie zgaduje ani nie łamie haseł.
+
+== open-7z | otworz-7z | Otwórz 7z
+T: Otwórz pliki 7z online za darmo – wypakuj i twórz 7z
+D: Otwieraj, wypakowuj lub zmieniaj pliki 7z w przeglądarce i twórz nowe z hasłem. Za darmo, bez instalacji i bez wysyłania.
+H: Otwórz plik 7z
+L: Zobacz, co jest w pliku 7z, wyjmij to, czego potrzebujesz, albo go zmień, bez instalowania programu.
+S: Wybierz plik 7z. Jeśli jest podzielony na części, wybierz wszystkie razem.
+S: Przejrzyj foldery. Obrazy, filmy, dźwięk i tekst otwierają się w podglądzie.
+S: Wypakuj wszystko lub tylko niektóre pliki albo zmień archiwum i zapisz je.
+F: Działa z hasłem, które znasz, także gdy nazwy plików są ukryte.
+F: Każde archiwum zapisze jako 7z, na życzenie z hasłem i ukrytymi nazwami plików.
+F: Zawartość możesz zapisać jako ZIP, który otwiera się bez dodatkowego programu.
+Q: Czy 7z jest lepsze niż ZIP?
+A: Pliki 7z są zwykle mniejsze. ZIP otwiera się wszędzie, także na starszych komputerach. Do wysyłania plików ZIP to pewniejszy wybór.
+Q: Jak duże mogą być pliki?
+A: Archiwa o rozmiarze kilkuset megabajtów otwierają się dobrze. Utworzenie dużego 7z trwa znacznie dłużej niż utworzenie ZIP-a.
 
 == create-zip | utworz-zip | Utwórz ZIP
 T: Utwórz plik ZIP za darmo, bez wysyłania i rejestracji

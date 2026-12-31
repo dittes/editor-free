@@ -19,7 +19,8 @@ To put it on a website, upload the whole folder to any static host as `/hex/`. N
 - **Editing:** a virtualised grid with offset, hex and text columns. Type hex digits nibble by nibble or text in the text column, insert or overwrite mode (Ins), select with mouse, keyboard or touch, cut/copy/paste as raw bytes or as hex text, undo and redo for every change, bookmarks with colours, and Go to offset (Ctrl/Cmd+G) with hex, decimal and relative offsets.
 - **View:** 8, 16, 24 or 32 bytes per row, byte grouping, hex or decimal offsets, text as ASCII, UTF-8, ISO-8859-1, UTF-16 LE or BE, zoom, dark mode, tabs for several files, and recent files with a small byte map.
 - **Data inspector:** binary, Int8 to Int64 (signed and unsigned), Float32, Float64, UTF-8 and UTF-16 characters and Unix time at the cursor, in little or big endian. Every value can be edited and is written back into the file.
-- **Structure:** recognises PNG, JPEG, GIF, BMP, PDF, ZIP, ELF, EXE (PE), MP4, WAV/AVI/WebP and Gzip, and shows their parts as a clickable tree.
+- **Structure:** recognises PNG, JPEG, GIF, BMP, ICO, PDF, ZIP, ELF, EXE (PE), WebAssembly, SQLite, fonts, MP4, MIDI, FLAC, WAV/AVI/WebP and Gzip, and shows their parts as a clickable tree.
+- **Readable text:** lists ASCII, UTF-8 and UTF-16 text in the file; filter it, jump to it or save it.
 - **Tools:**
   - Find and replace hex patterns with `??` wildcards, or text in any encoding; Replace all runs in a background worker and is one undo step.
   - Compare two files side by side with synchronised scrolling, jump between differences, and save a `cmp -l` style report.
@@ -29,6 +30,7 @@ To put it on a website, upload the whole folder to any static host as `/hex/`. N
   - Import and export Intel HEX and Motorola S-Record, statistics with a byte histogram and an entropy chart, and new files from hex or Base64 text.
 - **Phones and tablets:** below 760 px wide the menus move into a menu button, the sidebar becomes a drawer and the inspector a bottom sheet with a hex keypad. Pinch to zoom, long-press to select.
 - **Languages:** English, German, French, Spanish, Czech and Polish, chosen from the browser language or in the menu under Edit → Language.
+- **Unsaved work** comes back after a crash or a closed tab (`shared/drafts.js`).
 
 ## Folder layout
 

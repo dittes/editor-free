@@ -294,3 +294,12 @@
   .vw-sb-btn { width: 34px; height: 34px; }
 }
 #sidePanel .side-view { overflow-x: hidden; }
+
+/* Check website */
+.check-list { list-style: none; margin: 0; padding: 0; max-height: 46vh; overflow: auto; font-size: 12.5px; }
+.check-list button { display: flex; gap: 8px; width: 100%; padding: 7px 8px; border: 0; border-radius: 7px; background: none; color: inherit; font: inherit; line-height: 1.4; text-align: start; cursor: pointer; overflow-wrap: anywhere; }
+.check-list button:hover { background: var(--hover); }
+.check-list small { color: var(--text-2); }
+.check-list .ck-icon { flex: none; margin-top: 1px; }
+.check-list .bad .ck-icon { color: var(--danger); }
+.check-list .warn .ck-icon { color: var(--warn); }

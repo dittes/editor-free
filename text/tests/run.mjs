@@ -316,6 +316,44 @@ if (SECTIONS.includes('desktop')) {
     assert(pos.includes('7'), 'caret on line 7: ' + pos);
   });
 
+  await step('Markdown: shortcuts and buttons', async () => {
+    await ts(page, () => window.textStudio.newDoc({ name: 'note.md', language: 'markdown', text: '' }));
+    await page.waitForTimeout(200);
+    const text = () => ts(page, () => window.textStudio.state.active.text);
+    await page.keyboard.type('one two');
+    await page.keyboard.press('Control+b');
+    eq(await text(), 'one **two**', 'bold word');
+    assert(!/null|undefined/.test(await page.locator('#inspector').innerText()), 'stray text in the tools panel');
+    await page.keyboard.press('Control+b');
+    eq(await text(), 'one two', 'bold off again');
+    await page.keyboard.press('Control+a');
+    await page.keyboard.press('Control+k');
+    await page.keyboard.type('https://a.example');
+    eq(await text(), '[one two](https://a.example)', 'link, address selected');
+    await page.keyboard.press('End'); await page.keyboard.press('Enter');
+    await page.keyboard.type('buy milk');
+    await page.locator('#inspector').getByRole('button', { name: 'Task list' }).click();
+    eq(await text(), '[one two](https://a.example)\n- [ ] buy milk', 'task list');
+    await page.keyboard.press('Control+z');
+    eq(await text(), '[one two](https://a.example)\nbuy milk', 'one undo step');
+  });
+  await step('CSV: JSON, Markdown and another separator', async () => {
+    await ts(page, () => window.textStudio.newDoc({ name: 'c.csv', language: 'csv', text: 'Name;Plz;Sum\n"A; B";01067;12\nZoë;50667;7\n' }));
+    const insp = page.locator('#inspector'), active = () => ts(page, () => { const d = window.textStudio.state.active; return { name: d.name, text: d.text }; });
+    await insp.getByRole('button', { name: 'CSV → JSON' }).click();
+    const j = await active();
+    eq(j.name, 'c.json', 'name');
+    eq(JSON.stringify(JSON.parse(j.text)), '[{"Name":"A; B","Plz":"01067","Sum":12},{"Name":"Zoë","Plz":50667,"Sum":7}]', 'json');
+    await insp.getByRole('button', { name: 'JSON → CSV' }).click();
+    eq((await active()).text, 'Name,Plz,Sum\nA; B,01067,12\nZoë,50667,7\n', 'back to csv');
+    await insp.getByRole('button', { name: 'Tab', exact: true }).click();
+    eq((await active()).name, 'c.csv', 'the name stays');
+    eq((await active()).text, 'Name\tPlz\tSum\nA; B\t01067\t12\nZoë\t50667\t7\n', 'tabs');
+    await insp.getByRole('button', { name: 'Semicolon' }).click();
+    eq((await active()).text, 'Name;Plz;Sum\n"A; B";01067;12\nZoë;50667;7\n', 'semicolons, quoted where needed');
+    await insp.getByRole('button', { name: 'CSV → Markdown' }).click();
+    assert((await active()).text.startsWith('| Name | Plz   | Sum |'), (await active()).text);
+  });
   await step('desktop: zero console errors', async () => { assert(!page.errors.length, page.errors.join('\n')); });
   await page.context().close();
 }
