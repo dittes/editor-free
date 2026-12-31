@@ -105,7 +105,7 @@ async function openUnsaved(r) {
   if (!d) return;
   d.format = r.extra?.format || d.format; d.saved = {};
   d.emitChange();
-  await keeper.drop(r.id);
+  keeper.replaces(d, r.id);
 }
 
 function addDoc(doc) {

@@ -15,7 +15,7 @@ import { Timeline } from './timeline.js';
 import { Dock } from './dock.js';
 import { Sidebar } from './sidebar.js';
 import { Inspector } from './inspector.js';
-import { Recorder, Keys, placeNotes } from './recorder.js';
+import { Recorder, Keys, placeNotes, takes, rebuild } from './recorder.js';
 import { STYLES, TEMPLATES, LOOPS, loopById, loopNotes, buildTemplate, newIdea } from './loops.js';
 import { generate, randomSeed } from './generator.js';
 import { balance, applyBalance, roleOf, loudness } from './automix.js';
@@ -27,6 +27,7 @@ import * as project from './project.js';
 import * as dialogs from './dialogs.js';
 import * as noise from './noise.js';
 import * as recent from './recent.js';
+import { onLeave, stored, notKept, isFull, askDiscard, RETRY } from '../../shared/safety.js';
 import { songSheets } from './sheet.js';
 
 const { stem, safeName, EXT, safety } = project;
@@ -76,7 +77,7 @@ function renderTabs() {
 let readyFor = ''; function readySound(s) { const tr = s.track, id = tr ? `${tr.inst || tr.kit}:${tr.sound?.octave || 0}` : ''; if (tr && id !== readyFor) { readyFor = id; prepareTrack(tr); } }
 let editTimer = 0; const safeTimers = new Map();
 function addSong(s, { play = false } = {}) {
-  state.songs.push(s);
+  state.songs.push(s); safety.hold(s.id);
   s.addEventListener('change', e => {
     const why = e.detail.reason; if (why === 'edit' || why === 'saved') keepSafe(s); if (s !== state.active) return;
     readySound(s); timeline.update(); dock.update(why); inspector.update(); if (why !== 'live') sidebar.update();
@@ -87,14 +88,35 @@ function addSong(s, { play = false } = {}) {
   activate(s); if (play) player.play(0); return s;
 }
 /** A copy in the browser after each change, so a crash or a closed window loses nothing. */
-function keepSafe(s, wait = 1500) { clearTimeout(safeTimers.get(s.id)); if (!s.dirty) { safety.drop(s.id); return; } safeTimers.set(s.id, setTimeout(() => { if (state.songs.includes(s) && s.dirty) safety.keep(s, s === state.active ? timeline.thumb() : null).catch(err => console.warn(err)); }, wait)); }
+function keepSafe(s, wait = 1500) {
+  clearTimeout(safeTimers.get(s.id)); if (!s.dirty) { waiting.delete(s); safety.drop(s.id); return; }
+  // Working without a pause must not put the copy off forever
+  if (!waiting.has(s)) waiting.set(s, Date.now());
+  safeTimers.set(s.id, setTimeout(() => storeSafe(s), Math.max(0, Math.min(wait, waiting.get(s) + 15000 - Date.now()), full + RETRY - Date.now())));
+}
+const waiting = new Map(); let full = 0;   // song → since when it has changes that are not stored; when the storage was found full
+async function storeSafe(s) {
+  clearTimeout(safeTimers.get(s.id)); waiting.delete(s); if (!state.songs.includes(s) || !s.dirty) return;
+  try { await safety.keep(s, s === state.active ? timeline.thumb() : null); full = 0; stored(); if (!state.songs.includes(s) || !s.dirty) safety.drop(s.id); } catch (err) { console.warn(err); if (isFull(err)) { full = Date.now(); notKept(s.name); keepSafe(s); } }
+}
+onLeave(() => { for (const s of [...waiting.keys()]) storeSafe(s); });
+/** Recordings that a crash or a closed window cut off become unsaved songs on the start screen. */
+async function recoverTakes() {
+  let n = 0;
+  for (const x of await takes.lost()) try {
+    const src = rebuild(x);
+    if (src) { const s = new Song(src.name), tr = s.addTrack({ kind: 'audio', name: src.name }); s.sources.set(src.id, src); s.addAudioClip(tr.id, 0, src, { name: src.name, fadeIn: .005, fadeOut: .02 }); await safety.keep(s, null); n++; }
+    await x.forget();
+  } catch (err) { console.warn('take', err); }
+  if (n && !song()) renderStart();
+}
 
 async function closeSong(s, { force = false } = {}) {
   if (s.dirty && !force) {
     activate(s); const res = await dialog({ title: 'Save changes?', body: el('p.dlg-text', t('Do you want to save the changes to "{name}" before closing?', { name: s.name })), buttons: [{ label: "Don't save", value: 'discard' }, { spacer: true }, { label: 'Cancel', value: null }, { label: 'Save', value: 'save', primary: true }] });
     if (!res || (res === 'save' && !(await save()))) return false;
   }
-  clearTimeout(safeTimers.get(s.id)); await safety.drop(s.id); const i = state.songs.indexOf(s); state.songs.splice(i, 1); if (state.active === s) activate(state.songs[Math.min(i, state.songs.length - 1)] || null); else renderChrome(); return true;
+  clearTimeout(safeTimers.get(s.id)); waiting.delete(s); const i = state.songs.indexOf(s); state.songs.splice(i, 1); await safety.drop(s.id); safety.release(s.id); if (state.active === s) activate(state.songs[Math.min(i, state.songs.length - 1)] || null); else renderChrome(); return true;
 }
 
 const named = base => { const names = state.songs.map(s => s.name); let n = base, i = 2; while (names.includes(n)) n = `${base} ${i++}`; return n; };
@@ -195,10 +217,10 @@ async function record(trackId) {
   const show = () => { if (!recorder.counting()) { counter?.remove(); counter = null; return; } const left = Math.ceil((recorder.t0 - player.ctx.currentTime) / (4 / s.sig[1] * s.spb) - 1e-3), n = s.sig[0] - mod(left - 1, s.sig[0]); counter ||= document.body.appendChild(el('div.count', { 'aria-hidden': 'true' })); counter.textContent = n; requestAnimationFrame(show); }; show();
 }
 async function stopRecording() {
-  if (!state.recording) return; const s = song(), tr = recorder.track; document.body.classList.remove('recording'); counter?.remove(); counter = null; const r = await recorder.stop(); timeline.live = null; updateToolbar();
-  if (!r) { timeline.draw(); toast(t('Nothing was recorded.'), { kind: 'warn' }); return; } if (r.silent) { timeline.draw(); toast(t('Only silence arrived. Check the microphone and its volume.'), { kind: 'warn', timeout: 7000 }); return; }
+  if (!state.recording) return; const s = song(), tr = recorder.track; document.body.classList.remove('recording'); counter?.remove(); counter = null; const r = await recorder.stop(); timeline.live = null; updateToolbar(); const take = recorder.take; recorder.take = null;
+  if (!r || r.silent) take?.end(); if (!r) { timeline.draw(); toast(t('Nothing was recorded.'), { kind: 'warn' }); return; } if (r.silent) { timeline.draw(); toast(t('Only silence arrived. Check the microphone and its volume.'), { kind: 'warn', timeout: 7000 }); return; }
   if (r.source) { s.change('Record', () => { s.sources.set(r.source.id, r.source); const n = s.clips.filter(c => c.trackId === tr.id).length + 1, c = s.addAudioClip(tr.id, r.start, r.source, { name: t('Take {n}', { n }), fadeIn: .005, fadeOut: .02 }); s.makeRoom([c.id]); s.sel = [c.id]; }); if (r.peak > .985) toast(t('The recording was too loud in places. Turn the microphone down a little.'), { kind: 'warn', timeout: 7000 }); } else s.change('Record', () => { const c = placeNotes(s, s.trackById(tr.id), r, { snap: prefs('recSnap') === false ? 0 : .25 }); s.sel = [c.id]; });
-  player.seek(r.start); timeline.show(r.start, tr.id);
+  player.seek(r.start); timeline.show(r.start, tr.id); if (take) storeSafe(s).then(() => take.end());
 }
 
 // ─── Actions ──────────────────────────────────────────────────────────────────
@@ -430,7 +452,7 @@ async function renderStart() {
   const card = (ic, title, desc, fn) => el('button.start-card', { onclick: fn }, el('span.sc-icon', { html: icon(ic, 26) }), el('span.sc-text', el('strong', t(title)), el('span', t(desc))));
   const tile = (x, open, drop) => el('button.recent', { title: x.name, onclick: open }, el('div.recent-thumb', x.thumb ? el('img', { src: x.thumb, alt: '' }) : el('span', { html: icon('chord', 32) })), el('div.recent-name', stem(x.name)), el('div.recent-meta', [x.pages || x.end ? dialogs.time(x.pages || x.end) : '', new Date(x.date).toLocaleDateString(LANG)].filter(Boolean).join(' · ')), el('span.recent-x', { 'data-tip': 'Remove from list', html: icon('close', 12), onclick: async e => { e.stopPropagation(); await drop(); renderStart(); } }));
   $('#start').replaceChildren(el('div.start-inner', el('div.start-hero', el('img', { src: 'icons/icon.svg', width: 54, height: 54, alt: '' }), el('div', el('h1', 'Music Studio'), el('p', t('Make whole songs: generate, arrange, record and mix. Everything happens on your computer; nothing is uploaded.')))),
-    lost.length ? el('div.start-recent', { style: { margin: '0 0 24px' } }, el('div.start-h', el('span', t('Not saved yet'))), el('div.recent-grid', lost.slice(0, 6).map(x => tile(x, async () => addSong(await busy('Opening the song…', () => safety.load(x))), () => safety.drop(x.id))))) : null,
+    lost.length ? el('div.start-recent', { style: { margin: '0 0 24px' } }, el('div.start-h', el('span', t('Not saved yet'))), el('div.recent-grid', lost.map(x => tile(x, async () => addSong(await busy('Opening the song…', () => safety.load(x))), async () => { if (await askDiscard([stem(x.name)])) await safety.drop(x.id); })))) : null,
     el('div.start-make', el('div.start-hero-card', el('h2', t('Make me a song')), el('p', t('Choose a style and a mood. You get a complete song with drums, bass, chords and melody, and can change every note.')), el('button.btn.lg', { id: 'startMake', onclick: () => actions.makeSong() }, el('span', { html: icon('dice', 18) }), t('Make a song…'))),
       el('div.start-drop', { id: 'startDrop' }, el('div', { html: icon('audioFile', 30) }), el('div.sd-title', t('Drop songs, audio or MIDI here')), el('div.row.wrap', { style: { justifyContent: 'center' } }, el('button.btn', { onclick: openDialog }, t('Open a file…')), el('button.btn', { onclick: () => blankSong() }, t('Empty song'))), el('div.sd-keys', `${keyLabel('Mod+O')} · MP3, WAV, M4A, FLAC, MIDI`))),
     el('div.start-grid', card('mic', 'Record a voice or guitar', 'With count-in, metronome and effects', () => { blankSong(); const tr = actions.addTrack('audio'); song().dirty = false; renderChrome(); song().selectTrack(tr.id); if (isMobile() || document.body.classList.contains('insp-collapsed')) toggleInspector(); }), card('drum', 'Make a beat', 'Drum grid with 7 kits', beatMaker), card('loop', 'Build with loops', '96 loops that always fit together', () => { blankSong(); openSide('loops'); }), card('audioFile', 'Remix a song file', 'Finds the tempo and adds drums and more', async () => { const f = await pickFiles({ accept: AUDIO_ACCEPT }); if (f.length) importAudio(f, { own: true, beat: 0 }); })),
@@ -467,7 +489,6 @@ document.addEventListener('keydown', e => {
 });
 document.addEventListener('keyup', e => { keys.keyup(e); }); addEventListener('blur', () => keys.release());
 addEventListener('beforeunload', e => { if (state.songs.some(s => s.dirty)) { e.preventDefault(); e.returnValue = ''; } });
-document.addEventListener('visibilitychange', () => { if (document.hidden) for (const s of state.songs) if (s.dirty) keepSafe(s, 0); });
 $('#mBackdrop').addEventListener('click', closeSheets);
 document.addEventListener('scroll', () => { for (const n of [document.documentElement, document.body]) if (n.scrollTop || n.scrollLeft) { n.scrollTop = 0; n.scrollLeft = 0; } }, true);
 if ('launchQueue' in window) window.launchQueue.setConsumer(async p => { const hs = p.files || []; if (hs.length) openFiles(await Promise.all(hs.map(h => h.getFile())), { handles: hs }); });
@@ -486,6 +507,7 @@ registerExport({
     mid: () => { const bytes = project.exportMidi(song()); return bytes && { bytes, name: `${safeName(song().name)}.mid` }; },
   },
   enabled: () => !!song(), items: exportItems, pages: () => ({ images: songSheets(song()), name: song().name }) });
+recoverTakes();
 const start = new URLSearchParams(location.search).get('new'); if (start === 'make') actions.makeSong(); else if (start === 'beat') beatMaker(); else if (start === 'blank') blankSong(); else if (start) fromTemplate(start);
 
 // ─── Entry pages, main page and "Open in…": ?task=<name>, with files (see shared/entry.js) ───

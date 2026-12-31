@@ -13,15 +13,16 @@
 //   drafts.track(doc) for each new document, await drafts.drop(doc) when one is closed.
 
 import { LANG, APP_ID } from './i18n.js';
-import { el, dialog, toast } from './ui.js';
+import { el, toast } from './ui.js';
+import { onLeave, stored as keepStorage, notKept, isFull, askDiscard, RETRY } from './safety.js';
 
 const TEXT = {
-  en: { title: 'Not saved yet', hint: 'This was open when the window closed. Nothing is lost.', open: 'Restore', drop: 'Discard', ask: 'Discard the unsaved work on “{name}”? This cannot be undone.', cancel: 'Cancel', gone: 'This draft can no longer be read.' },
-  de: { title: 'Noch nicht gespeichert', hint: 'Das war offen, als das Fenster geschlossen wurde. Es ist nichts verloren.', open: 'Wiederherstellen', drop: 'Verwerfen', ask: 'Die ungespeicherte Arbeit an „{name}“ verwerfen? Das lässt sich nicht rückgängig machen.', cancel: 'Abbrechen', gone: 'Dieser Entwurf lässt sich nicht mehr lesen.' },
-  fr: { title: 'Pas encore enregistré', hint: 'C’était ouvert quand la fenêtre s’est fermée. Rien n’est perdu.', open: 'Restaurer', drop: 'Abandonner', ask: 'Abandonner le travail non enregistré sur « {name} » ? Cette action est définitive.', cancel: 'Annuler', gone: 'Ce brouillon n’est plus lisible.' },
-  es: { title: 'Aún sin guardar', hint: 'Estaba abierto cuando se cerró la ventana. No se ha perdido nada.', open: 'Restaurar', drop: 'Descartar', ask: '¿Descartar el trabajo sin guardar en «{name}»? No se puede deshacer.', cancel: 'Cancelar', gone: 'Este borrador ya no se puede leer.' },
-  cs: { title: 'Zatím neuloženo', hint: 'Tohle bylo otevřené, když se okno zavřelo. Nic se neztratilo.', open: 'Obnovit', drop: 'Zahodit', ask: 'Zahodit neuloženou práci na „{name}“? Tuto akci nelze vrátit zpět.', cancel: 'Zrušit', gone: 'Tento koncept už nelze přečíst.' },
-  pl: { title: 'Jeszcze niezapisane', hint: 'To było otwarte w chwili zamknięcia okna. Nic nie przepadło.', open: 'Przywróć', drop: 'Odrzuć', ask: 'Odrzucić niezapisaną pracę nad „{name}”? Tej operacji nie można cofnąć.', cancel: 'Anuluj', gone: 'Tego szkicu nie można już odczytać.' },
+  en: { title: 'Not saved yet', hint: 'This was open when the window closed. Nothing is lost.', open: 'Restore', drop: 'Discard', gone: 'This draft can no longer be read.' },
+  de: { title: 'Noch nicht gespeichert', hint: 'Das war offen, als das Fenster geschlossen wurde. Es ist nichts verloren.', open: 'Wiederherstellen', drop: 'Verwerfen', gone: 'Dieser Entwurf lässt sich nicht mehr lesen.' },
+  fr: { title: 'Pas encore enregistré', hint: 'C’était ouvert quand la fenêtre s’est fermée. Rien n’est perdu.', open: 'Restaurer', drop: 'Abandonner', gone: 'Ce brouillon n’est plus lisible.' },
+  es: { title: 'Aún sin guardar', hint: 'Estaba abierto cuando se cerró la ventana. No se ha perdido nada.', open: 'Restaurar', drop: 'Descartar', gone: 'Este borrador ya no se puede leer.' },
+  cs: { title: 'Zatím neuloženo', hint: 'Tohle bylo otevřené, když se okno zavřelo. Nic se neztratilo.', open: 'Obnovit', drop: 'Zahodit', gone: 'Tento koncept už nelze přečíst.' },
+  pl: { title: 'Jeszcze niezapisane', hint: 'To było otwarte w chwili zamknięcia okna. Nic nie przepadło.', open: 'Przywróć', drop: 'Odrzuć', gone: 'Tego szkicu nie można już odczytać.' },
 };
 const T = TEXT[LANG] || TEXT.en;
 const DELAY = 2500;
@@ -51,6 +52,7 @@ export function keepDrafts({ docs, toDraft, open, changed = () => {}, isDirty = 
   navigator.locks?.request(lockName(session), () => new Promise(() => {}));   // held as long as this window lives
   const timers = new Map(), stored = new Map();   // doc → timer; doc → { key: Blob } already kept
   const older = new Map();                        // restored doc → id of the draft it came from, until its own is stored
+  let full = 0;                                   // when the storage was found full
   let chain = Promise.resolve();                  // one write after the other, so a dropped draft never comes back
   const idOf = doc => `${session}-${doc.id}`;
   const next = fn => (chain = chain.then(fn, fn));
@@ -73,11 +75,20 @@ export function keepDrafts({ docs, toDraft, open, changed = () => {}, isDirty = 
         await tx('readwrite', (d, b) => {
           for (const k of Object.keys(old)) if (!(k in blobs)) b.delete([id, k]);
           for (const [k, blob] of Object.entries(blobs)) if (old[k] !== blob) b.put(blob, [id, k]);
+          if (older.has(doc)) { d.delete(older.get(doc)); b.delete(blobRange(older.get(doc))); }
           d.put({ id, session, date: Date.now(), name: doc.name, handle: doc.fileHandle || null, recentId: doc.recentId || null, data });
         });
         stored.set(doc, { ...blobs });
+        full = 0;
+        keepStorage();
         await eraseOlder(doc);
-      } catch (err) { console.warn('draft', err); }
+      } catch (err) {
+        console.warn('draft', err);
+        if (!isFull(err)) return;
+        full = Date.now();
+        notKept(doc.name);
+        soon(doc);
+      }
     });
   }
   function drop(doc) {
@@ -88,11 +99,10 @@ export function keepDrafts({ docs, toDraft, open, changed = () => {}, isDirty = 
   }
   function soon(doc) {
     if (!isDirty(doc)) { if (stored.has(doc) || timers.has(doc) || older.has(doc)) drop(doc); return; }
-    if (!timers.has(doc)) timers.set(doc, setTimeout(() => write(doc), DELAY));
+    if (!timers.has(doc)) timers.set(doc, setTimeout(() => write(doc), Math.max(DELAY, full + RETRY - Date.now())));
   }
   const flush = () => { for (const doc of [...timers.keys()]) write(doc); };
-  document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
-  addEventListener('pagehide', flush);
+  onLeave(flush);
 
   async function lost() {
     try {
@@ -121,8 +131,7 @@ export function keepDrafts({ docs, toDraft, open, changed = () => {}, isDirty = 
       el('span.lost-name', { title: d.name }, d.name),
       el('span.lost-date', new Date(d.date).toLocaleString(LANG, { dateStyle: 'medium', timeStyle: 'short' })),
       el('button.btn', { type: 'button', onclick: async () => {
-        const yes = await dialog({ title: T.drop, width: 420, body: el('p.dlg-text', T.ask.replace('{name}', d.name)), buttons: [{ label: T.cancel, value: null }, { label: T.drop, value: true, danger: true }] });
-        if (yes) { await erase(d.id); changed(); }
+        if (await askDiscard([d.name])) { await erase(d.id); changed(); }
       } }, T.drop),
       el('button.btn.primary', { type: 'button', onclick: () => restore(d) }, T.open))));
   }

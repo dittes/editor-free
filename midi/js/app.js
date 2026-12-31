@@ -1370,13 +1370,13 @@ async function renderStart() {
     el('div.recent-meta', meta),
     el('span.recent-x', { 'data-tip': tip, html: icon('close', 12), onclick: async e => { e.stopPropagation(); await drop(); renderStart(); } }));
   const recentEls = recentCache.slice(0, 12).map(r => tile(r, [r.pages ? fmtTime(r.pages, { ms: false }) : '', new Date(r.date).toLocaleDateString(LANG)].filter(Boolean).join(' · '), () => openRecent(r), 'Remove from list', () => recent.forget(r.id)));
-  const lostEls = lost.map(r => tile(r, new Date(r.date).toLocaleString(LANG, { dateStyle: 'short', timeStyle: 'short' }), () => restoreKept(r), 'Discard', () => kept.drop(r.id)));
+  const lostEls = lost.map(r => tile(r, new Date(r.date).toLocaleString(LANG, { dateStyle: 'short', timeStyle: 'short' }), () => restoreKept(r), 'Discard', () => kept.discard([r])));
   start.replaceChildren(el('div.start-inner',
     el('div.start-hero',
       el('img', { src: 'icons/icon.svg', width: 54, height: 54, alt: '' }),
       el('div', el('h1', 'MIDI Studio'), el('p', t('Write, edit, play and convert MIDI files in a piano roll. Everything happens on your computer; nothing is uploaded.')))),
     lostEls.length ? el('div.start-lost', el('div.start-h', el('span', { html: icon('undo', 16) }), el('span', t('Unsaved work from your last visit')), el('div.grow'),
-      el('button.link-btn', { onclick: async () => { for (const r of lost) await kept.drop(r.id); renderStart(); } }, t('Discard all'))), el('div.recent-grid', ...lostEls)) : null,
+      el('button.link-btn', { onclick: async () => { if (await kept.discard(lost)) renderStart(); } }, t('Discard all'))), el('div.recent-grid', ...lostEls)) : null,
     el('div.start-drop', { id: 'startDrop' },
       el('div', { html: icon('piano', 34) }),
       el('div.sd-title', t('Drop MIDI files here')),

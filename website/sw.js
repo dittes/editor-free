@@ -2,9 +2,9 @@
 // show up at once) and fall back to the cache when offline. Libraries are
 // cached the first time they are used. Only this app's own caches are touched.
 
-const CACHE = 'websitestudio-v11';
+const CACHE = 'websitestudio-v12';
 const CORE = [
-  '../shared/app.css', '../shared/ui.js', '../shared/names.js', '../shared/i18n.js', '../shared/theme.js', '../shared/recent.js', '../shared/suite.js', '../shared/suite.css', '../shared/export.js', '../shared/open-in.js', '../shared/filetypes.js', '../shared/stats.js', '../shared/entry.js', '../shared/drafts.js',
+  '../shared/app.css', '../shared/ui.js', '../shared/names.js', '../shared/i18n.js', '../shared/theme.js', '../shared/safety.js', '../shared/recent.js', '../shared/suite.js', '../shared/suite.css', '../shared/export.js', '../shared/open-in.js', '../shared/filetypes.js', '../shared/stats.js', '../shared/entry.js', '../shared/drafts.js',
   './', 'index.html', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
   'css/app.css', 'css/website.css',
   'js/app.js', 'js/doc.js', 'js/viewer.js', 'js/code.js', 'js/sidebar.js', 'js/inspector.js', 'js/blocks.js', 'js/samples.js', 'js/check.js', 'js/site-templates.js', 'js/site-art.js',

@@ -26,6 +26,7 @@ import * as T from './tables.js';
 import * as tools from './tools.js';
 import * as recent from './recent.js';
 import * as drafts from './drafts.js';
+import { onLeave, stored, notKept, isFull, RETRY } from '../../shared/safety.js';
 
 const APP = 'Document Studio';
 
@@ -144,12 +145,26 @@ const draftTimers = new Map();
 function scheduleDraft(doc) {
   if (draftTimers.has(doc.id)) return;
   const size = [...doc.media.values()].reduce((s, m) => s + m.data.length, 0);
-  draftTimers.set(doc.id, setTimeout(() => {
-    draftTimers.delete(doc.id);
-    if (!doc.dirty || !state.docs.includes(doc)) return;
-    drafts.put({ id: doc.id, session: SESSION, name: doc.name, recentId: doc.recentId, data: doc.toDraft() });
-  }, size > 4e7 ? 30000 : 3000));
+  draftTimers.set(doc.id, setTimeout(() => writeDraft(doc), Math.max(size > 4e7 ? 30000 : 3000, full + RETRY - Date.now())));
 }
+let full = 0; // when the storage was found full
+async function writeDraft(doc) {
+  clearTimeout(draftTimers.get(doc.id));
+  draftTimers.delete(doc.id);
+  if (!doc.dirty || !state.docs.includes(doc)) return;
+  try {
+    await drafts.put({ id: doc.id, session: SESSION, name: doc.name, recentId: doc.recentId, data: doc.toDraft() });
+    full = 0;
+    stored();
+  } catch (err) {
+    console.warn('draft', err);
+    if (!isFull(err)) return;
+    full = Date.now();
+    notKept(doc.name);
+    scheduleDraft(doc);
+  }
+}
+onLeave(() => { for (const doc of state.docs) if (draftTimers.has(doc.id)) writeDraft(doc); });
 function dropDraft(doc) {
   clearTimeout(draftTimers.get(doc.id));
   draftTimers.delete(doc.id);
@@ -167,9 +182,9 @@ async function recoverDraft(d) {
   doc.recentId = d.recentId || null;
   doc.saved = { ...doc.saved, body: [] }; // counts as changed until it is saved
   doc.dirty = true;
+  doc.id = d.id; // the draft stays until the next one replaces it
   addDoc(doc);
-  await drafts.remove(d.id);
-  scheduleDraft(doc);
+  await writeDraft(doc);
 }
 
 // ─── Opening files ────────────────────────────────────────────────────────────

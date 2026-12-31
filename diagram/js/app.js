@@ -100,14 +100,15 @@ function renderTabs() {
 
 // A copy of unsaved work stays in this browser until it is saved or closed
 const keeper = unsaved('diagramstudio', {
-  write: async doc => (doc.undoStack.length || doc.restored ? structuredClone({ ...doc.data, assets: doc.assets }) : null),
+  typing: () => !!viewer.editing, active: () => state.active,
+  write: async (doc, live) => (doc.undoStack.length || doc.restored || live ? structuredClone({ ...doc.data, assets: doc.assets }) : null),
 });
 async function openUnsaved(r) {
   try {
     const doc = new DiagramDoc(r.name, r.bytes);
     doc.saved = '';
     doc.restored = true;
-    await keeper.drop(r.id);
+    keeper.replaces(doc, r.id);
     addDoc(doc);
   } catch (err) { console.warn(err); toast(t('"{name}" could not be opened. The file may be damaged.', { name: r.name }), { kind: 'error' }); }
 }

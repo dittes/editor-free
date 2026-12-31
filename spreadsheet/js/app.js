@@ -120,7 +120,7 @@ async function openUnsaved(r) {
     doc.format = r.extra?.format || 'xlsx'; doc.csv = r.extra?.csv || null;
     doc.dirty = true;
     doc.restored = true;
-    await keeper.drop(r.id);
+    keeper.replaces(doc, r.id);
     addDoc(doc);
   } catch (err) { console.warn(err); toast(t('"{name}" could not be opened. The file may be damaged.', { name: r.name }), { kind: 'error' }); }
 }

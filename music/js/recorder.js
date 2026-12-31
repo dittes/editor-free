@@ -9,10 +9,29 @@ import { toBuffer, nearestPad } from './kits.js';
 import { encodeWav } from './files.js';
 import { uid } from './doc.js';
 import { clamp, mod } from './theory.js';
+import { takeStore } from '../../shared/takes.js';
 
 // ─── Microphone ───────────────────────────────────────────────────────────────
 
 let loaded = null;
+/** A running recording is written to this browser every second, see shared/takes.js. */
+export const takes = takeStore('musicstudio');
+
+/** Puts the pieces from the worklet together: n samples from the time `from` on, null when there is only silence. */
+function assemble(chunks, from, n, sr) {
+  const count = Math.max(...chunks.map(c => c.chs.length)), chs = Array.from({ length: count }, () => new Float32Array(n));
+  for (const { at, chs: x } of chunks) { const o = Math.round((at - from) * sr); for (let c = 0; c < count; c++) { const y = x[c] || x[0], a = Math.max(0, -o), z = Math.min(y.length, n - o); if (z > a) chs[c].set(y.subarray(a, z), o + a); } }
+  // A microphone on one side of a stereo input, or the same signal twice, becomes mono
+  const pk = chs.map(x => { let v = 0; for (let i = 0; i < x.length; i += 3) v = Math.max(v, Math.abs(x[i])); return v; }); let out = chs;
+  if (count === 2) { if (pk[1] < pk[0] * .01) out = [chs[0]]; else if (pk[0] < pk[1] * .01) out = [chs[1]]; else { let d = 0; for (let i = 0; i < n; i += 7) d = Math.max(d, Math.abs(chs[0][i] - chs[1][i])); if (d < 1e-4) out = [chs[0]]; } }
+  return Math.max(...pk) < 1e-5 ? null : { chs: out, peak: Math.max(...pk) };
+}
+const sourceOf = (name, chs, sr) => ({ id: uid('a'), name, buffer: toBuffer(chs, sr), bytes: encodeWav(chs, sr, { bits: 24 }), ext: 'wav', bpm: 0 });
+/** The sound of a recording that a crash or a closed window cut off, or null. */
+export function rebuild({ info, chunks }) {
+  const last = chunks.at(-1), n = Math.round((last.at - info.from) * info.rate) + last.chs[0].length; if (n < info.rate * .15) return null;
+  const r = assemble(chunks, info.from, n, info.rate); return r && sourceOf(info.name, r.chs, info.rate);
+}
 export class Recorder {
   constructor(player) { this.player = player; this.stream = null; this.node = null; this.chunks = []; this.level = 0; this.notes = new Map(); this.taken = []; }
   static get supported() { return !!navigator.mediaDevices?.getUserMedia && 'AudioWorkletNode' in window; }
@@ -27,7 +46,7 @@ export class Recorder {
     await (loaded ||= ctx.audioWorklet.addModule(new URL('./record-worklet.js', import.meta.url)));
     this.src = ctx.createMediaStreamSource(this.stream); this.node = new AudioWorkletNode(ctx, 'capture', { numberOfOutputs: 1 });
     const mute = ctx.createGain(); mute.gain.value = 0; this.src.connect(this.node); this.node.connect(mute); mute.connect(ctx.destination); this.mute = mute;
-    this.node.port.onmessage = e => { let p = 0; for (const x of e.data.chs) for (let i = 0; i < x.length; i += 4) p = Math.max(p, Math.abs(x[i])); this.level = p; if (this.taking) { this.chunks.push(e.data); const sr = ctx.sampleRate; for (let i = 0; i < e.data.chs[0].length; i += 512) { let v = 0; for (let k = i; k < i + 512 && k < e.data.chs[0].length; k += 4) v = Math.max(v, Math.abs(e.data.chs[0][k])); this.onpeak?.(e.data.at + i / sr, v); } } emit('inputlevel', p); };
+    this.node.port.onmessage = e => { let p = 0; for (const x of e.data.chs) for (let i = 0; i < x.length; i += 4) p = Math.max(p, Math.abs(x[i])); this.level = p; if (this.taking) { this.chunks.push(e.data); this.take?.add(e.data); const sr = ctx.sampleRate; for (let i = 0; i < e.data.chs[0].length; i += 512) { let v = 0; for (let k = i; k < i + 512 && k < e.data.chs[0].length; k += 4) v = Math.max(v, Math.abs(e.data.chs[0][k])); this.onpeak?.(e.data.at + i / sr, v); } } emit('inputlevel', p); };
     return this.stream;
   }
   close() { this.src?.disconnect(); if (this.node) { this.node.port.postMessage('stop'); this.node.disconnect(); this.mute.disconnect(); } this.stream?.getTracks().forEach(x => x.stop()); this.stream = this.node = this.src = null; this.level = 0; emit('inputlevel', null); }
@@ -44,6 +63,7 @@ export class Recorder {
     const lead = state.countIn * s.beatsPerBar * s.spb; p.recording = true; state.recording = true; this.taking = audio;
     await p.play(this.beatStart, { lead }); this.t0 = p.segs[0].t; this.spb = s.spb; this.offsetLat = audio ? this.latency : 0;
     const unit = 4 / s.sig[1]; for (let k = 0; k < Math.round(lead / (unit * s.spb)); k++) click(ctx, p.clicks, this.t0 - lead + k * unit * s.spb, k % s.sig[0] === 0);
+    this.take = audio ? takes.start({ name: track.name, from: this.t0 + this.offsetLat, rate: ctx.sampleRate }) : null;
     this.lead = lead; emit('recording');
   }
   beatAt(t) { return this.beatStart + (t - this.t0) / this.spb; }
@@ -56,14 +76,8 @@ export class Recorder {
     p.recording = false; state.recording = false; const end = this.beatAt(now); p.stop(); emit('recording');
     if (this.track.kind !== 'audio') return this.taken.length ? { notes: this.taken, start: this.beatStart, end } : null;
     const sr = ctx.sampleRate, from = this.t0 + this.offsetLat, n = Math.round((now - this.t0) * sr); if (n < sr * .15 || !this.chunks.length) return null;
-    const count = Math.max(...this.chunks.map(c => c.chs.length)), chs = Array.from({ length: count }, () => new Float32Array(n));
-    for (const { at, chs: x } of this.chunks) { const o = Math.round((at - from) * sr); for (let c = 0; c < count; c++) { const y = x[c] || x[0], a = Math.max(0, -o), z = Math.min(y.length, n - o); if (z > a) chs[c].set(y.subarray(a, z), o + a); } }
-    this.chunks = [];
-    // A microphone on one side of a stereo input, or the same signal twice, becomes mono
-    const pk = chs.map(x => { let v = 0; for (let i = 0; i < x.length; i += 3) v = Math.max(v, Math.abs(x[i])); return v; }); let out = chs;
-    if (count === 2) { if (pk[1] < pk[0] * .01) out = [chs[0]]; else if (pk[0] < pk[1] * .01) out = [chs[1]]; else { let d = 0; for (let i = 0; i < n; i += 7) d = Math.max(d, Math.abs(chs[0][i] - chs[1][i])); if (d < 1e-4) out = [chs[0]]; } }
-    if (Math.max(...pk) < 1e-5) return { silent: true };
-    const buffer = toBuffer(out, sr); return { source: { id: uid('a'), name: this.track.name, buffer, bytes: encodeWav(out, sr, { bits: 24 }), ext: 'wav', bpm: 0 }, start: this.beatStart, peak: Math.max(...pk) };
+    const r = assemble(this.chunks, from, n, sr); this.chunks = []; if (!r) return { silent: true };
+    return { source: sourceOf(this.track.name, r.chs, sr), start: this.beatStart, peak: r.peak };
   }
 
   /** Notes played while recording. t: context time. */

@@ -329,4 +329,5 @@ export default {
   "7z with options…": "7z avec options…",
   "Usually smaller than a ZIP, but opening it needs a program such as 7-Zip, WinRAR or Keka, or a recent Windows or macOS.": "Souvent plus petit qu’un ZIP, mais il faut un programme comme 7-Zip, WinRAR ou Keka, ou un Windows ou macOS récent, pour l’ouvrir.",
   "Opened from a {kind} file, which stays as it is. Changes are saved as “{name}”.": "Ouvert depuis un fichier {kind}, qui reste inchangé. Les modifications sont enregistrées dans « {name} ».",
+  "For your safety the new password was not kept. Set it again before you save.": "Par sécurité, le nouveau mot de passe n’a pas été conservé. Définissez-le à nouveau avant d’enregistrer.",
 };

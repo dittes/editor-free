@@ -17,6 +17,7 @@ import { Inspector } from './inspector.js';
 import { Floating } from './floating.js';
 import { finalize, filmstrip, peaks } from './media.js';
 import * as library from './library.js';
+import { askRaw, onLeave } from '../../shared/safety.js';
 import * as tools from './tools.js';
 import * as ops from './ops.js';
 import { frameSize, subtitleChars } from './compose.js';
@@ -567,6 +568,7 @@ async function decorate(doc) {
 }
 
 const saveTimers = new Map();
+onLeave(() => { for (const doc of [...saveTimers.keys()]) flushSave(doc); });
 function scheduleSave(doc) {
   if (!doc.stored) return;
   clearTimeout(saveTimers.get(doc));
@@ -586,7 +588,13 @@ async function recover() {
   for (const { meta, blobs } of lost) {
     const doc = new RecDoc({ id: meta.id, name: meta.name, look: meta.edit?.look });
     doc.date = meta.date;
-    try { await finishTake(doc, blobs); doc.destroy(); n++; } catch (err) { console.warn('recover', err); await library.remove(meta.id); }
+    try { await finishTake(doc, blobs); if (doc.stored) n++; doc.destroy(); } catch (err) {
+      // Never throw a recording away unasked, even when this browser can't read it
+      console.warn('recover', err);
+      const answer = await askRaw(meta.name);
+      if (answer === 'save') for (const [kind, blob] of Object.entries(blobs)) download(blob, `${meta.name} (${kind}).${/mp4/.test(blob.type) ? 'mp4' : 'webm'}`);
+      if (answer) await library.remove(meta.id);
+    }
   }
   if (!n) return;
   toast(t(n === 1 ? 'An interrupted recording was recovered. You find it in your recordings.' : '{n} interrupted recordings were recovered. You find them in your recordings.', { n }), { kind: 'success', timeout: 8000 });

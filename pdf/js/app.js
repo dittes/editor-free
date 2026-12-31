@@ -20,6 +20,7 @@ import { templateDialog } from './template-dialog.js';
 import { TEMPLATES, makeTemplate } from './templates.js';
 import * as ops from './ops.js';
 import * as drafts from './drafts.js';
+import { onLeave, stored, notKept, isFull, RETRY } from '../../shared/safety.js';
 import { replaceRange, matchesIn, ownPage } from './rich.js';
 import { missingLetters, ensureFaces } from './faces.js';
 import { bounds, move, measureText, fitText, describe } from './objects.js';
@@ -147,13 +148,27 @@ const draftTimers = new Map();
 function scheduleDraft(doc) {
   if (draftTimers.has(doc.id)) return;
   const size = [...doc.sources.values()].reduce((a, s) => a + (s.formDirty ? s.bytes.length : 0), 0);
-  draftTimers.set(doc.id, setTimeout(async () => {
-    draftTimers.delete(doc.id);
-    if (!doc.dirty || !state.docs.includes(doc)) return;
-    await drafts.put(doc, SESSION);
-    if (!doc.dirty || !state.docs.includes(doc)) drafts.remove(doc.id);
-  }, size > 2e7 ? 30000 : 3000));
+  draftTimers.set(doc.id, setTimeout(() => writeDraft(doc), Math.max(size > 2e7 ? 30000 : 3000, full + RETRY - Date.now())));
 }
+let full = 0; // when the storage was found full
+/** true when the draft is stored. */
+async function writeDraft(doc) {
+  clearTimeout(draftTimers.get(doc.id));
+  draftTimers.delete(doc.id);
+  if (!doc.dirty || !state.docs.includes(doc)) return false;
+  try {
+    if (!(await drafts.put(doc, SESSION))) { notKept(doc.name, 'locked'); return false; }
+    full = 0;
+    stored();
+  } catch (err) {
+    console.warn('draft', err);
+    if (isFull(err)) { full = Date.now(); notKept(doc.name); scheduleDraft(doc); }
+    return false;
+  }
+  if (!doc.dirty || !state.docs.includes(doc)) drafts.remove(doc.id);
+  return true;
+}
+onLeave(() => { for (const doc of state.docs) if (draftTimers.has(doc.id)) writeDraft(doc); });
 function dropDraft(doc) {
   clearTimeout(draftTimers.get(doc.id));
   draftTimers.delete(doc.id);
@@ -179,8 +194,7 @@ async function recoverDraft(d) {
     doc.pages = d.pages; doc.meta = d.meta; doc.recentId = d.recentId || uid('r'); doc.dirty = true;
     await ensureFaces(doc);
     addDoc(doc);
-    await drafts.put(doc, SESSION);
-    await drafts.remove(d.id);
+    if (await writeDraft(doc)) await drafts.remove(d.id);
     return doc;
   } catch (err) {
     console.error(err);

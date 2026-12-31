@@ -1,9 +1,9 @@
 // sw.js — offline support. App files are served network-first (so updates
 // show up at once) and fall back to the cache when offline.
 
-const CACHE = 'sheetstudio-v13';
+const CACHE = 'sheetstudio-v14';
 const CORE = [
-  '../shared/app.css', '../shared/ui.js', '../shared/names.js', '../shared/i18n.js', '../shared/theme.js', '../shared/recent.js', '../shared/suite.js', '../shared/suite.css', '../shared/export.js', '../shared/open-in.js', '../shared/filetypes.js', '../shared/stats.js', '../shared/entry.js', '../shared/unsaved.js',
+  '../shared/app.css', '../shared/ui.js', '../shared/names.js', '../shared/i18n.js', '../shared/theme.js', '../shared/safety.js', '../shared/recent.js', '../shared/suite.js', '../shared/suite.css', '../shared/export.js', '../shared/open-in.js', '../shared/filetypes.js', '../shared/stats.js', '../shared/entry.js', '../shared/unsaved.js',
   './', 'index.html', 'manifest.webmanifest', 'icons/icon.svg',
   'css/app.css', 'css/sheet.css',
   'js/app.js', 'js/doc.js', 'js/formula.js', 'js/locale.js', 'js/function-names.js', 'js/notes.js', 'js/format.js', 'js/viewer.js', 'js/sidebar.js', 'js/inspector.js', 'js/tools.js',

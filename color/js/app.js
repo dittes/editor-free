@@ -102,7 +102,7 @@ async function openUnsaved(r) {
   const doc = await openFile(new File([r.bytes], `${r.name}.palette`), { rescued: true });
   if (!doc) return;
   doc.name = r.name; doc.rescued = true; doc.dirty = true; doc.savedSnap = null;
-  await keeper.drop(r.id);
+  keeper.replaces(doc, r.id);
   doc.touch();
 }
 

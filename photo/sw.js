@@ -3,9 +3,9 @@
 // (HEIC decoder) are cached the first time they are used. The AI models are kept by
 // js/ai.js in a cache of their own, so a new version of the app does not load them again.
 
-const CACHE = 'photostudio-v11';
+const CACHE = 'photostudio-v12';
 const CORE = [
-  '../shared/app.css', '../shared/ui.js', '../shared/names.js', '../shared/i18n.js', '../shared/theme.js', '../shared/recent.js', '../shared/suite.js', '../shared/suite.css', '../shared/export.js', '../shared/open-in.js', '../shared/filetypes.js', '../shared/stats.js', '../shared/entry.js', '../shared/curves.js', '../shared/unsaved.js',
+  '../shared/app.css', '../shared/ui.js', '../shared/names.js', '../shared/i18n.js', '../shared/theme.js', '../shared/safety.js', '../shared/recent.js', '../shared/suite.js', '../shared/suite.css', '../shared/export.js', '../shared/open-in.js', '../shared/filetypes.js', '../shared/stats.js', '../shared/entry.js', '../shared/curves.js', '../shared/unsaved.js',
   './', 'index.html', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png',
   'css/app.css', 'css/photo.css',
   'js/app.js', 'js/doc.js', 'js/viewer.js', 'js/sidebar.js', 'js/inspector.js', 'js/objects.js', 'js/pixels.js',

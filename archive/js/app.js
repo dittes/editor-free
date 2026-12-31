@@ -18,6 +18,9 @@ import { kindOf, mimeOf } from './types.js';
 import * as tools from './tools.js';
 import * as ops from './ops.js';
 import * as recent from './recent.js';
+import { keepDrafts } from '../../shared/drafts.js';
+import { notKept } from '../../shared/safety.js';
+import { packDraft, unpackDraft } from './draft.js';
 
 const APP = 'Archive Studio';
 const ACCEPT = '.zip,.rar,.7z,.tar,.tgz,.gz,.xz,.txz,.bz2,.tbz2,.zst,.iso,.cab,.lzh,.lha,.arj,.cpio,.deb,.rpm,.dmg,.wim,.pkg,.msi,.cbr,.cb7,.001,.r00,.z01,.jar,.apk,.epub,.docx,.xlsx,.pptx,.odt,.ods,.odp,.cbz,.kmz,.3mf,.xpi,.ipa,.war,.vsix,.whl,.nupkg,application/zip';
@@ -100,9 +103,24 @@ function addDoc(doc) {
   state.docs.push(doc);
   doc.addEventListener('change', () => { if (doc === state.active) renderChrome(); });
   doc.addEventListener('saved', () => renderChrome());
+  drafts.track(doc);
   activate(doc);
   return doc;
 }
+
+// Unsaved work survives a crash
+const drafts = keepDrafts({
+  docs: () => state.docs,
+  toDraft: doc => { const d = packDraft(doc); if (!d) notKept(doc.name, 'large'); return d; },
+  open: d => {
+    const doc = unpackDraft(d);
+    Object.assign(doc, { fileHandle: d.handle, recentId: d.recentId });
+    addDoc(doc);
+    if (d.data.reset) toast(t('For your safety the new password was not kept. Set it again before you save.'), { kind: 'warn', timeout: 9000 });
+    return doc;
+  },
+  changed: () => { if (!state.active) renderStart(); },
+});
 
 async function closeDoc(doc, { force = false } = {}) {
   if (doc.dirty && !force) {
@@ -118,6 +136,7 @@ async function closeDoc(doc, { force = false } = {}) {
   const i = state.docs.indexOf(doc);
   if (i < 0) return true;
   state.docs.splice(i, 1);
+  drafts.drop(doc);
   if (state.active === doc) activate(state.docs[Math.min(i, state.docs.length - 1)] || null);
   else renderChrome();
   return true;
@@ -146,7 +165,7 @@ async function openFile(file, { handle = null, recentId = null, parent = null, p
     doc.fileHandle = doc.origin ? null : handle; doc.source = file; doc.fileSize = file.size; doc.parent = parent;
     addDoc(doc);
     if (doc.recovered) toast(t('The archive was damaged. Recovered: {what}. Save it to get a working copy.', { what: fileCount(doc.root.count) }), { kind: 'warn', timeout: 9000 });
-    if (doc.recovered) { doc.saved = -1; renderChrome(); }
+    if (doc.recovered) { doc.saved = -1; drafts.soon(doc); renderChrome(); }
     if (!parent && parts.length === 1) recent.remember({ id: recentId || uid('r'), name: file.name, size: file.size, handle, bytes: handle || file.size > 12e6 ? null : new Uint8Array(await file.arrayBuffer()) }).then(id => { doc.recentId = id; });
     return doc;
   } catch (err) {
@@ -785,7 +804,8 @@ async function protectFiles(chosen) {
 }
 
 async function renderStart() {
-  recentCache = await recent.list();
+  const [list, lost] = await Promise.all([recent.list(), drafts.section()]);
+  recentCache = list;
   if (state.active) return;
   const card = (ic, title, desc, fn, id) => el('button.start-card', { onclick: fn, dataset: { task: id } }, el('span.sc-icon', { html: icon(ic, 26) }), el('span.sc-text', el('strong', t(title)), el('span', t(desc))));
   const recentEls = recentCache.slice(0, 12).map(r => el('button.recent', { title: r.name, onclick: () => openRecent(r) },
@@ -793,6 +813,7 @@ async function renderStart() {
     el('span.recent-x', { 'data-tip': 'Remove from list', html: icon('close', 12), onclick: async e => { e.stopPropagation(); await recent.forget(r.id); renderStart(); } })));
   $('#start').replaceChildren(el('div.start-inner',
     el('div.start-hero', el('img', { src: 'icons/icon.svg', width: 54, height: 54, alt: '' }), el('div', el('h1', APP), el('p', t('Open ZIP, RAR and 7z. Change and create archives. Everything happens on your computer; nothing is uploaded.')))),
+    lost,
     el('div.start-drop', { id: 'startDrop' },
       el('div', { html: icon('zip', 34) }), el('div.sd-title', t('Drop an archive to open it, or files to pack them')), el('div.sd-sub', t('ZIP, RAR, 7z, TAR, ISO and many more, also with a password')),
       el('div.row.center', el('button.btn.primary.lg', { onclick: openDialog }, t('Open…')), el('button.btn.lg', { onclick: () => newArchive() }, t('New archive'))),

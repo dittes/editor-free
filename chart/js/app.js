@@ -110,7 +110,7 @@ async function openUnsaved(r) {
     await doc.ready();
     doc.dirty = true;
     doc.restored = true;
-    await keeper.drop(r.id);
+    keeper.replaces(doc, r.id);
     addDoc(doc, 'chart');
   } catch (err) { console.warn(err); toast(t('"{name}" could not be opened. The file may be damaged.', { name: r.name }), { kind: 'error' }); }
 }

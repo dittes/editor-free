@@ -22,6 +22,7 @@ import * as formats from './formats.js';
 import * as autosave from './autosave.js';
 import { capture } from './timelapse.js';
 import * as recent from './recent.js';
+import { askDiscard } from '../../shared/safety.js';
 
 const APP = 'Drawing Studio';
 await initBrushes();
@@ -110,7 +111,7 @@ function addDoc(doc) {
     if (!e.detail?.guides) capture(doc);
     if (doc === state.active) { if (doc.dirty !== was) renderChrome(); else { frame ||= requestAnimationFrame(() => { frame = 0; updateToolbar(); renderStatus(); }); } }
     was = doc.dirty;
-    autosave.schedule(doc, () => viewer.busy);
+    if (doc.dirty) autosave.schedule(doc, () => viewer.busy); else autosave.drop(doc.id);      // everything was undone
     scheduleRecentThumb(doc);
   });
   doc.addEventListener('saved', () => { was = doc.dirty; renderChrome(); if (doc.dirty) autosave.schedule(doc, () => viewer.busy); else autosave.drop(doc.id); });   // strokes made during the save are still at risk
@@ -952,7 +953,7 @@ async function restore(r) {
   try {
     const d = await formats.readOra(new Uint8Array(r.bytes), r.name);
     d.savedStep = null;           // still unsaved
-    await autosave.drop(r.id);
+    d.id = r.id;                  // the copy stays until a new one replaces it
     addDoc(d);
     autosave.schedule(d, () => viewer.busy, 500);
   } catch (err) { console.info(err); toast(t('"{name}" could not be opened: {msg}', { name: r.name, msg: err.message }), { kind: 'error' }); } finally { p.done(); }
@@ -974,7 +975,7 @@ async function renderStart() {
     el('div.start-hero',
       el('img', { src: 'icons/icon.svg', width: 54, height: 54, alt: '' }),
       el('div', el('h1', APP), el('p', t('Sketch, ink and paint with layers and pen pressure. Nothing is uploaded.')))),
-    lost.length ? el('div.start-lost', el('div.start-h', el('span', { html: icon('undo', 16) }), el('span', t('Unsaved drawings from your last visit')), el('div.grow'), el('button.link-btn', { onclick: async () => { for (const r of lost) await autosave.drop(r.id); renderStart(); } }, t('Discard all'))), el('div.recent-grid', ...lost.map(r => tile(r, () => restore(r), () => autosave.drop(r.id))))) : null,
+    lost.length ? el('div.start-lost', el('div.start-h', el('span', { html: icon('undo', 16) }), el('span', t('Unsaved drawings from your last visit')), el('div.grow'), el('button.link-btn', { onclick: async () => { if (await askDiscard(lost.map(r => r.name))) { for (const r of lost) await autosave.drop(r.id); renderStart(); } } }, t('Discard all'))), el('div.recent-grid', ...lost.map(r => tile(r, () => restore(r), async () => { if (await askDiscard([r.name])) await autosave.drop(r.id); })))) : null,
     el('div.start-drop', { id: 'startDrop' },
       el('div', { html: icon('brush', 34) }),
       el('div.sd-title', t('Start with an empty page or drop a file here')),

@@ -10,13 +10,15 @@ function tx(mode, fn) {
     req.onupgradeneeded = () => req.result.createObjectStore(STORE, { keyPath: 'id' });
     req.onerror = () => reject(req.error);
     req.onsuccess = () => {
-      const db = req.result, x = db.transaction(STORE, mode), out = fn(x.objectStore(STORE));
+      const db = req.result, x = db.transaction(STORE, mode);
+      let out;
+      try { out = fn(x.objectStore(STORE)); } catch (err) { x.abort(); db.close(); reject(err); return; }
       x.oncomplete = () => { db.close(); resolve(out?.result); };
-      x.onerror = () => { db.close(); reject(x.error); };
+      x.onerror = x.onabort = () => { db.close(); reject(x.error); };
     };
   });
 }
 
 export const list = async () => { try { return ((await tx('readonly', s => s.getAll())) || []).sort((a, b) => b.date - a.date); } catch { return []; } };
-export const put = draft => tx('readwrite', s => s.put({ ...draft, date: Date.now() })).catch(err => console.warn('draft', err));
+export const put = draft => tx('readwrite', s => s.put({ ...draft, date: Date.now() }));
 export const remove = id => tx('readwrite', s => s.delete(id)).catch(() => {});

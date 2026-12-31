@@ -104,15 +104,14 @@ function renderTabs() {
 const keeper = unsaved('logostudio', {
   write: async doc => { await ops.prepare(doc); return new TextEncoder().encode(ops.serializeDoc(doc)); },
   thumb: doc => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(sceneSVG(doc, { width: 240, height: 240, padding: 0.06 }).svg)}`,
-  busy: () => !!viewer.drag || !!state.editingId,
+  busy: () => !!viewer.drag, typing: () => !!state.editingId, active: () => state.active,
 });
 
 async function openUnsaved(r) {
   const data = ops.readNative(new TextDecoder().decode(r.bytes));
   if (!data) return;
   await ensureFonts(fontsUsed(data.objects)).catch(() => {});
-  newDoc(data, r.name);
-  await keeper.drop(r.id);
+  keeper.replaces(newDoc(data, r.name), r.id);
 }
 
 function addDoc(doc) {

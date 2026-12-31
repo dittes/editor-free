@@ -70,7 +70,7 @@ export async function openArchive(file, onProgress, { parts = [file], group } = 
   return doc;
 }
 /** A ZIP that is listed by 7-Zip only when one of its unusual files is needed. */
-class ZipSource extends SevenSource {
+export class ZipSource extends SevenSource {
   async load(indexes, opts) { if (!this.items) await this.list(opts); return super.load(indexes, opts); }
 }
 

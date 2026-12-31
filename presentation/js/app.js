@@ -109,7 +109,7 @@ function renderTabs() {
 
 // A copy of unsaved work stays in this browser until it is saved or closed
 const keeper = unsaved('slidestudio', {
-  write: async doc => (doc.undoStack.length || doc.restored ? { aspect: doc.aspect, theme: doc.theme, footer: doc.footer, slides: doc.slides, media: [...new Set(doc.slides.flatMap(s => s.objects.filter(o => o.type === 'video').map(o => o.media)))].map(id => [id, getMedia(id)]).filter(m => m[1]).map(([id, m]) => ({ id, name: m.name, blob: m.blob })) } : null), busy: () => !!viewer.editing, extra: doc => doc.format,
+  write: async (doc, live) => (doc.undoStack.length || doc.restored || live ? { aspect: doc.aspect, theme: doc.theme, footer: doc.footer, slides: doc.slides, media: [...new Set(doc.slides.flatMap(s => s.objects.filter(o => o.type === 'video').map(o => o.media)))].map(id => [id, getMedia(id)]).filter(m => m[1]).map(([id, m]) => ({ id, name: m.name, blob: m.blob })) } : null), typing: () => !!viewer.editing, active: () => state.active, extra: doc => doc.format,
 });
 async function openUnsaved(r) {
   try {
@@ -118,7 +118,7 @@ async function openUnsaved(r) {
     doc.format = r.extra || 'pptx';
     doc.dirty = true;
     doc.restored = true;
-    await keeper.drop(r.id);
+    keeper.replaces(doc, r.id);
     addDoc(doc);
   } catch (err) { console.warn(err); toast(t('"{name}" could not be opened. The file may be damaged.', { name: r.name }), { kind: 'error' }); }
 }

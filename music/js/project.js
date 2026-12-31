@@ -53,12 +53,16 @@ export async function songFrom(data, bytesOf) {
 let db = null;
 const open = () => (db ||= new Promise((res, rej) => { const r = indexedDB.open('musicstudio-safety', 1); r.onupgradeneeded = () => { r.result.createObjectStore('songs', { keyPath: 'id' }); r.result.createObjectStore('audio', { keyPath: 'key' }); }; r.onsuccess = () => res(r.result); r.onerror = () => { db = null; rej(r.error); }; }));
 const run = async (stores, mode, fn) => { const d = await open(); return new Promise((res, rej) => { const tx = d.transaction(stores, mode); const q = fn(...stores.map(s => tx.objectStore(s))); tx.oncomplete = () => res(q?.result); tx.onerror = tx.onabort = () => rej(tx.error); }); };
+const held = new Map();   // songs open in this window: other windows don't offer to restore them
+const lockName = id => `musicstudio:${id}`;
 export const safety = {
+  hold(id) { navigator.locks?.request(lockName(id), () => new Promise(r => held.set(id, r))).catch(() => {}); },
+  release(id) { held.get(id)?.(); held.delete(id); },
   async keep(song, thumb) {
     const have = new Set((await run(['audio'], 'readonly', a => a.getAllKeys())) || []), used = usedSources(song);
     await run(['songs', 'audio'], 'readwrite', (s, a) => { for (const x of used) { const key = `${song.id}/${x.id}`; if (!have.has(key)) a.put({ key, bytes: x.bytes }); } s.put({ id: song.id, date: Date.now(), name: song.name, end: song.end * song.spb, thumb, data: songJson(song) }); });
   },
-  async list() { try { return ((await run(['songs'], 'readonly', s => s.getAll())) || []).sort((a, b) => b.date - a.date); } catch { return []; } },
+  async list() { try { const locks = new Set(((await navigator.locks?.query())?.held || []).map(l => l.name)); return ((await run(['songs'], 'readonly', s => s.getAll())) || []).filter(x => !locks.has(lockName(x.id))).sort((a, b) => b.date - a.date); } catch { return []; } },
   async drop(id) { try { const keys = await run(['audio'], 'readonly', a => a.getAllKeys()); await run(['songs', 'audio'], 'readwrite', (s, a) => { s.delete(id); for (const k of keys) if (k.startsWith(`${id}/`)) a.delete(k); }); } catch { /* private window */ } },
   async load(rec) { const all = (await run(['audio'], 'readonly', a => a.getAll(IDBKeyRange.bound(`${rec.id}/`, `${rec.id}/\uffff`)))) || [], by = new Map(all.map(x => [x.key.split('/')[1], x.bytes])); const song = await songFrom(rec.data, s => by.get(s.id)); song.id = rec.id; song.dirty = true; return song; },
 };

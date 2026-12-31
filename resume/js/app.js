@@ -19,6 +19,7 @@ import { sampleData } from './samples.js';
 import { newResumeDialog, exportPdfDialog } from './tools.js';
 import { buildPdf, toJsonResume, toPlainText, shrinkPhoto, stats } from './ops.js';
 import * as recent from './recent.js';
+import { onLeave, stored, notKept, isFull, askDiscard, NOT_SAVED, RETRY } from '../../shared/safety.js';
 
 // ─── Boot ─────────────────────────────────────────────────────────────────────
 
@@ -95,7 +96,7 @@ function addDoc(doc) {
     // Unsaved documents are named after the person until they are saved under a file name
     if (doc.autoName && !doc.fileHandle) doc.name = defaultName(doc.data);
     if (doc === state.active) renderChrome();
-    if (!e.detail?.live) scheduleAutosave(doc);
+    scheduleAutosave(doc);
   });
   doc.addEventListener('saved', () => { renderChrome(); scheduleAutosave(doc, 50); });
   activate(doc);
@@ -117,6 +118,8 @@ async function closeDoc(doc, { force = false } = {}) {
   }
   const i = state.docs.indexOf(doc);
   state.docs.splice(i, 1);
+  waiting.delete(doc);
+  if (doc.dirty && doc.recentId) recent.letGo(doc.recentId);
   if (state.active === doc) activate(state.docs[Math.min(i, state.docs.length - 1)] || null);
   else renderChrome();
   return true;
@@ -129,20 +132,36 @@ async function closeDoc(doc, { force = false } = {}) {
 const autosaveTimers = new Map();
 function scheduleAutosave(doc, delay = 1500) {
   clearTimeout(autosaveTimers.get(doc.id));
-  autosaveTimers.set(doc.id, setTimeout(async () => {
-    if (!state.docs.includes(doc)) return;
-    const bytes = new TextEncoder().encode(JSON.stringify(doc.data));
-    doc.recentId = await recent.remember({ id: doc.recentId || doc.id, name: doc.name, size: bytes.length, handle: null, bytes });
-    try {
-      const res = await prepareLayout(doc.data, { mode: 'print', maxPages: 1 });
-      const svg = pageSvg(res.pages[0], { thumb: true });
-      svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-      const thumb = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg.outerHTML)}`;
-      await recent.setThumb(doc.recentId, thumb, viewer.doc === doc ? viewer.pageCount : null);
-    } catch { /* ignore */ }
-    recentCache = await recent.list();
-  }, delay));
+  // Typing without a pause must not put the copy off forever
+  if (!waiting.has(doc)) waiting.set(doc, Date.now());
+  autosaveTimers.set(doc.id, setTimeout(() => autosave(doc), Math.max(50, Math.min(delay, waiting.get(doc) + 15000 - Date.now()), full + RETRY - Date.now())));
 }
+const waiting = new Map(); // document → since when it has changes that are not stored yet
+let full = 0;              // when the storage was found full
+async function autosave(doc) {
+  clearTimeout(autosaveTimers.get(doc.id));
+  waiting.delete(doc);
+  if (!state.docs.includes(doc)) return;
+  const bytes = new TextEncoder().encode(JSON.stringify(doc.data));
+  doc.recentId ||= doc.id;
+  try {
+    await recent.remember({ id: doc.recentId, name: doc.name, size: bytes.length, handle: null, bytes, unsaved: doc.dirty });
+    full = 0;
+    stored();
+  } catch (err) {
+    if (isFull(err)) { full = Date.now(); notKept(doc.name); scheduleAutosave(doc); }
+    return;
+  }
+  try {
+    const res = await prepareLayout(doc.data, { mode: 'print', maxPages: 1 });
+    const svg = pageSvg(res.pages[0], { thumb: true });
+    svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    const thumb = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg.outerHTML)}`;
+    await recent.setThumb(doc.recentId, thumb, viewer.doc === doc ? viewer.pageCount : null);
+  } catch { /* ignore */ }
+  recentCache = await recent.list();
+}
+onLeave(() => { for (const doc of [...waiting.keys()]) autosave(doc); });
 
 // ─── Opening files ────────────────────────────────────────────────────────────
 
@@ -939,7 +958,11 @@ async function openRecent(r) {
   const open = state.docs.find(d => d.recentId === r.id || d.id === r.id);
   if (open) { activate(open); return; }
   try {
-    if (r.bytes) return openBytes(r.bytes, r.name, { recentId: r.id });
+    if (r.bytes) {
+      const doc = await openBytes(r.bytes, r.name, { recentId: r.id });
+      if (doc && r.unsaved) { doc.savedSnap = ''; doc.dirty = true; renderChrome(); }
+      return doc;
+    }
     toast(t('This file is no longer available. Open it again from your computer.'), { kind: 'warn' });
   } catch (err) {
     console.warn(err);
@@ -956,17 +979,20 @@ async function importJson() {
   if (f) await openBytes(new Uint8Array(await f.arrayBuffer()), f.name);
 }
 
+/** The list also holds work that was never saved as a file: ask before that goes. */
+const mayClear = async list => { const own = list.filter(r => r.unsaved); return !own.length || askDiscard(own.map(r => r.name)); };
+
 async function renderStart() {
   recentCache = await recent.list();
   const start = $('#start');
   if (state.active) return;
   const card = (ic, title, desc, fn, primary) => el(`button.start-card${primary ? '.primary' : ''}`, { onclick: fn },
     el('span.sc-icon', { html: icon(ic, 26) }), el('span.sc-text', el('strong', t(title)), el('span', t(desc))));
-  const recentEls = recentCache.slice(0, 12).map(r => el('button.recent', { title: r.name, onclick: () => openRecent(r) },
+  const recentEls = recentCache.filter((r, i) => i < 12 || r.unsaved).map(r => el('button.recent', { title: r.name, onclick: () => openRecent(r) },
     el('div.recent-thumb', r.thumb ? el('img', { src: r.thumb, alt: '' }) : el('span', { html: icon('fileText', 32) })),
     el('div.recent-name', r.name),
-    el('div.recent-meta', [r.pages ? t('{n} pages', { n: r.pages }) : '', new Date(r.date).toLocaleDateString()].filter(Boolean).join(' · ')),
-    el('span.recent-x', { 'data-tip': 'Remove from list', html: icon('close', 12), onclick: async e => { e.stopPropagation(); await recent.forget(r.id); renderStart(); } })));
+    el('div.recent-meta', [r.pages ? t('{n} pages', { n: r.pages }) : '', new Date(r.date).toLocaleDateString(), r.unsaved ? NOT_SAVED : ''].filter(Boolean).join(' · ')),
+    el('span.recent-x', { 'data-tip': 'Remove from list', html: icon('close', 12), onclick: async e => { e.stopPropagation(); if (r.unsaved && !(await askDiscard([r.name]))) return; await recent.forget(r.id); renderStart(); } })));
   start.replaceChildren(el('div.start-inner',
     el('div.start-hero',
       el('img', { src: 'icons/icon.svg', width: 54, height: 54, alt: '' }),
@@ -988,7 +1014,7 @@ async function renderStart() {
       card('download', 'Export PDF', 'Clean PDF with real text, no watermark', async () => { if (await needDoc()) exportPdf(); })),
     el('p.start-privacy', el('span', { html: icon('shield', 14) }), t('Offline · private: your resume never leaves this computer. No account, no upload, no tracking.')),
     recentEls.length ? el('div.start-recent', el('div.start-h', el('span', t('Recent documents')), el('div.grow'),
-      el('button.link-btn', { onclick: async () => { await recent.clear(); renderStart(); } }, t('Clear list'))), el('div.recent-grid', ...recentEls)) : null,
+      el('button.link-btn', { onclick: async () => { if (await mayClear(await recent.list())) { await recent.clear(); renderStart(); } } }, t('Clear list'))), el('div.recent-grid', ...recentEls)) : null,
   ));
 }
 

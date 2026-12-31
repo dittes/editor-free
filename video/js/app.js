@@ -1521,13 +1521,13 @@ async function renderStart() {
     el('div.recent-thumb', r.thumb ? el('img', { src: r.thumb, alt: '' }) : el('span', { html: icon('film', 32) })),
     el('div.recent-name', r.name),
     el('div.recent-meta', new Date(r.date).toLocaleString(LANG, { dateStyle: 'short', timeStyle: 'short' })),
-    el('span.recent-x', { 'data-tip': 'Discard', html: icon('close', 12), onclick: async e => { e.stopPropagation(); await kept.drop(r.id); renderStart(); } })));
+    el('span.recent-x', { 'data-tip': 'Discard', html: icon('close', 12), onclick: async e => { e.stopPropagation(); if (await kept.discard([r])) renderStart(); } })));
   start.replaceChildren(el('div.start-inner',
     el('div.start-hero',
       el('img', { src: 'icons/icon.svg', width: 54, height: 54, alt: '' }),
       el('div', el('h1', 'Video Studio'), el('p', t('Cut, trim, merge, subtitle and convert videos. Everything happens on your computer; nothing is uploaded.')))),
     lostEls.length ? el('div.start-lost', el('div.start-h', el('span', { html: icon('undo', 16) }), el('span', t('Unsaved work from your last visit')), el('div.grow'),
-      el('button.link-btn', { onclick: async () => { for (const r of lost) await kept.drop(r.id); renderStart(); } }, t('Discard all'))), el('div.recent-grid', ...lostEls)) : null,
+      el('button.link-btn', { onclick: async () => { if (await kept.discard(lost)) renderStart(); } }, t('Discard all'))), el('div.recent-grid', ...lostEls)) : null,
     el('div.start-drop', { id: 'startDrop' },
       el('div', { html: icon('video', 34) }),
       el('div.sd-title', t('Drop videos, music or images here')),

@@ -11,7 +11,7 @@ export class Recorder {
 
   static supported() { return !!(navigator.mediaDevices?.getUserMedia && window.MediaRecorder); }
 
-  async start({ onTick } = {}) {
+  async start({ onTick, onChunk } = {}) {
     this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
     const ctx = audioContext();
     if (ctx.state === 'suspended') await ctx.resume().catch(() => {});
@@ -23,7 +23,7 @@ export class Recorder {
     const mimeType = types.find(m => MediaRecorder.isTypeSupported?.(m));
     this.mr = new MediaRecorder(this.stream, mimeType ? { mimeType, audioBitsPerSecond: 256000 } : undefined);
     this.chunks = [];
-    this.mr.ondataavailable = e => { if (e.data.size) this.chunks.push(e.data); };
+    this.mr.ondataavailable = e => { if (e.data.size) { this.chunks.push(e.data); onChunk?.(e.data); } };
     this.peaks = [];
     this.rate = 50;            // level values per second
     this.level = 0;

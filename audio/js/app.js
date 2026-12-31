@@ -21,6 +21,8 @@ import * as engine from './engine.js';
 import * as recent from './recent.js';
 import * as project from './project.js';
 import { keeper } from '../../shared/keep.js';
+import { takeStore } from '../../shared/takes.js';
+import { askRaw } from '../../shared/safety.js';
 import { fflate } from './lib.js';
 
 // ─── Boot ─────────────────────────────────────────────────────────────────────
@@ -411,6 +413,31 @@ on('playhead', tm => updateClock(tm));
 
 // ─── Recording ────────────────────────────────────────────────────────────────
 
+// A running recording is written to this browser every second, see shared/takes.js
+const takes = takeStore('audiostudio');
+let take = null;
+const clockTime = () => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+/** Recordings that a crash or a closed tab cut off become unsaved projects on the start screen. */
+async function recoverTakes() {
+  let n = 0;
+  for (const { info, chunks, forget } of await takes.lost()) {
+    const blob = new Blob(chunks, { type: chunks[0].type });
+    try {
+      const buffer = await ops.decodeAudio(new Uint8Array(await blob.arrayBuffer()), 48000);
+      const doc = new AudioDoc(info.name, { sampleRate: 48000, channels: 2 }), tr = doc.newTrack(info.name);
+      const sid = doc.addSource(buffer, info.name, { size: blob.size });
+      doc.change('Record', () => doc.newClip(tr.id, sid, 0));
+      if (await kept.now(doc)) { await forget(); n++; }
+    } catch (err) {
+      console.warn('take', err);
+      const answer = await askRaw(info.name);
+      if (answer === 'save') download(blob, `${info.name.replace(/[\\/:]/g, '-')}.${/mp4/.test(blob.type) ? 'm4a' : /ogg/.test(blob.type) ? 'ogg' : 'webm'}`);
+      if (answer) await forget();
+    }
+  }
+  if (n) renderStartIfVisible();
+}
+
 async function toggleRecord() {
   if (state.recording) return stopRecording(true);
   if (!Recorder.supported()) { toast(t('Recording is not supported in this browser.'), { kind: 'error' }); return; }
@@ -423,8 +450,11 @@ async function toggleRecord() {
   if (!tr || doc.clips.some(c => c.trackId === tr.id && doc.end(c) > start)) tr = null;
   const takeNo = doc.tracks.filter(x => /\d+$/.test(x.name)).length + 1;
   try {
-    await recorder.start({ onTick: r => { if (!timeline.rec) return; timeline.rec = { trackId: timeline.rec.trackId, start, seconds: r.seconds, peaks: r.peaks, rate: r.rate }; timeline.invalidate(false); updateClock(start + r.seconds); emit('meter', { peaks: [r.level, r.level], hold: [r.level, r.level] }); } });
+    kept.flush();
+    take = takes.start({ name: t('Recording {time}', { time: clockTime() }) });
+    await recorder.start({ onChunk: c => take.add(c), onTick: r => { if (!timeline.rec) return; timeline.rec = { trackId: timeline.rec.trackId, start, seconds: r.seconds, peaks: r.peaks, rate: r.rate }; timeline.invalidate(false); updateClock(start + r.seconds); emit('meter', { peaks: [r.level, r.level], hold: [r.level, r.level] }); } });
   } catch (err) {
+    take.end();
     console.warn(err);
     toast(err.name === 'NotAllowedError' ? t('Microphone access was blocked. Allow it in the browser to record.') : t('No microphone was found.'), { kind: 'error', timeout: 6000 });
     return;
@@ -446,12 +476,13 @@ async function stopRecording(keep) {
   const rec = timeline.rec;
   const doc = state.active;
   updateToolbar();
-  if (!keep) { recorder.cancel(); timeline.rec = null; timeline.invalidate(); return; }
+  const done = take;
+  if (!keep) { recorder.cancel(); done.end(); timeline.rec = null; timeline.invalidate(); return; }
   try {
     const res = await withBusy('Finishing recording…', () => recorder.stop(doc.sampleRate));
     timeline.rec = null;
-    if (!res) { toast(t('Nothing was recorded.'), { kind: 'warn' }); timeline.invalidate(); return; }
-    const sid = doc.addSource(res.buffer, t('Recording {time}', { time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }), { size: res.blob.size });
+    if (!res) { done.end(); toast(t('Nothing was recorded.'), { kind: 'warn' }); timeline.invalidate(); return; }
+    const sid = doc.addSource(res.buffer, t('Recording {time}', { time: clockTime() }), { size: res.blob.size });
     let clip;
     doc.change('Record', () => {
       clip = doc.newClip(rec.trackId, sid, rec.start);
@@ -461,6 +492,7 @@ async function stopRecording(keep) {
     player.seek(rec.start + clip.durationSec);
     if (timeline.fitted || doc.clips.length === 1) timeline.fit();
     toast(t('Recorded {time}.', { time: fmtTime(clip.durationSec) }), { kind: 'success' });
+    kept.now(doc).then(() => done.end());
   } catch (err) {
     console.error(err);
     timeline.rec = null;
@@ -1357,13 +1389,13 @@ async function renderStart() {
     el('div.recent-meta', meta),
     el('span.recent-x', { 'data-tip': tip, html: icon('close', 12), onclick: async e => { e.stopPropagation(); await drop(); renderStart(); } }));
   const recentEls = recentCache.slice(0, 12).map(r => tile(r, [r.pages ? fmtTime(r.pages, { ms: false }) : '', new Date(r.date).toLocaleDateString(LANG)].filter(Boolean).join(' · '), () => openRecent(r), 'Remove from list', () => recent.forget(r.id)));
-  const lostEls = lost.map(r => tile(r, new Date(r.date).toLocaleString(LANG, { dateStyle: 'short', timeStyle: 'short' }), () => restoreKept(r), 'Discard', () => kept.drop(r.id)));
+  const lostEls = lost.map(r => tile(r, new Date(r.date).toLocaleString(LANG, { dateStyle: 'short', timeStyle: 'short' }), () => restoreKept(r), 'Discard', () => kept.discard([r])));
   start.replaceChildren(el('div.start-inner',
     el('div.start-hero',
       el('img', { src: 'icons/icon.svg', width: 54, height: 54, alt: '' }),
       el('div', el('h1', 'Audio Studio'), el('p', t('Record, cut, clean up and convert audio. Everything happens on your computer; nothing is uploaded.')))),
     lostEls.length ? el('div.start-lost', el('div.start-h', el('span', { html: icon('undo', 16) }), el('span', t('Unsaved work from your last visit')), el('div.grow'),
-      el('button.link-btn', { onclick: async () => { for (const r of lost) await kept.drop(r.id); renderStart(); } }, t('Discard all'))), el('div.recent-grid', ...lostEls)) : null,
+      el('button.link-btn', { onclick: async () => { if (await kept.discard(lost)) renderStart(); } }, t('Discard all'))), el('div.recent-grid', ...lostEls)) : null,
     el('div.start-drop', { id: 'startDrop' },
       el('div', { html: icon('wave', 34) }),
       el('div.sd-title', t('Drop audio or video files here')),
@@ -1640,6 +1672,8 @@ registerExport({
     return { name: doc.name, images: [{ canvas: c, width: 841.89, height: 595.28 }] };
   },
 });
+
+recoverTakes();
 
 // ─── Entry pages: ?task=<name>, with files chosen there (see shared/entry.js) ───
 registerEntry({

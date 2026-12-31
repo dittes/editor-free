@@ -26,6 +26,7 @@ import * as contacts from './contacts.js';
 import * as ledger from './ledger.js';
 import { overviewDialog, openLine } from './overview.js';
 import * as recent from './recent.js';
+import { onLeave, stored, notKept, isFull, askDiscard, NOT_SAVED, RETRY } from '../../shared/safety.js';
 
 const APP = 'Invoice Studio';
 
@@ -105,7 +106,7 @@ function addDoc(doc) {
   doc.addEventListener('change', e => {
     if (!e.detail?.live) contacts.trackNumber(doc);
     if (doc === state.active) { if (e.detail?.live) { $('#docTitle').textContent = `${doc.name} •`; renderStatus(); } else renderChrome(); }
-    if (!e.detail?.live) scheduleAutosave(doc);
+    scheduleAutosave(doc);
   });
   doc.addEventListener('saved', () => { renderChrome(); scheduleAutosave(doc, 50); });
   activate(doc);
@@ -127,6 +128,8 @@ async function closeDoc(doc, { force = false } = {}) {
   }
   const i = state.docs.indexOf(doc);
   state.docs.splice(i, 1);
+  waiting.delete(doc);
+  if (doc.dirty && doc.recentId) recent.letGo(doc.recentId);
   if (state.active === doc) activate(state.docs[Math.min(i, state.docs.length - 1)] || null);
   else renderChrome();
   return true;
@@ -140,19 +143,35 @@ async function closeDoc(doc, { force = false } = {}) {
 const timers = new Map();
 function scheduleAutosave(doc, delay = 1200) {
   clearTimeout(timers.get(doc.id));
-  timers.set(doc.id, setTimeout(async () => {
-    if (!state.docs.includes(doc)) return;
-    const bytes = new TextEncoder().encode(JSON.stringify(doc.data));
-    doc.recentId = await recent.remember({ id: doc.recentId || doc.id, name: doc.name, size: bytes.length, handle: null, bytes });
-    try {
-      const res = await prepareLayout(doc.data), svg = pageSvg(res.pages[0], { thumb: true });
-      svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-      // Pictures of the page use system fonts in the list, as an image can't load the app's fonts
-      await recent.setThumb(doc.recentId, `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg.outerHTML.replace(/font-family="[^"]*"/g, 'font-family="sans-serif"'))}`, res.pages.length);
-    } catch { /* the list works without a picture */ }
-    recentCache = await recent.list();
-  }, delay));
+  // Typing without a pause must not put the copy off forever
+  if (!waiting.has(doc)) waiting.set(doc, Date.now());
+  timers.set(doc.id, setTimeout(() => autosave(doc), Math.max(50, Math.min(delay, waiting.get(doc) + 15000 - Date.now()), full + RETRY - Date.now())));
 }
+const waiting = new Map(); // document → since when it has changes that are not stored yet
+let full = 0;              // when the storage was found full
+async function autosave(doc) {
+  clearTimeout(timers.get(doc.id));
+  waiting.delete(doc);
+  if (!state.docs.includes(doc)) return;
+  const bytes = new TextEncoder().encode(JSON.stringify(doc.data));
+  doc.recentId ||= doc.id;
+  try {
+    await recent.remember({ id: doc.recentId, name: doc.name, size: bytes.length, handle: null, bytes, unsaved: doc.dirty });
+    full = 0;
+    stored();
+  } catch (err) {
+    if (isFull(err)) { full = Date.now(); notKept(doc.name); scheduleAutosave(doc); }
+    return;
+  }
+  try {
+    const res = await prepareLayout(doc.data), svg = pageSvg(res.pages[0], { thumb: true });
+    svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    // Pictures of the page use system fonts in the list, as an image can't load the app's fonts
+    await recent.setThumb(doc.recentId, `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg.outerHTML.replace(/font-family="[^"]*"/g, 'font-family="sans-serif"'))}`, res.pages.length);
+  } catch { /* the list works without a picture */ }
+  recentCache = await recent.list();
+}
+onLeave(() => { for (const doc of [...waiting.keys()]) autosave(doc); });
 
 /** Your company's details, bank account and design carry over to the next document. */
 on('edited', bind => { const d = state.active?.data; if (d && /^(seller\.|pay\.(iban|bic|bank|holder|means|qr)|style\.|logo|taxMode)/.test(bind) && state.active.ownSeller) contacts.saveCompany(d); });
@@ -920,7 +939,11 @@ let recentCache = [];
 async function openRecent(r) {
   const open = state.docs.find(d => d.recentId === r.id || d.id === r.id);
   if (open) { activate(open); return null; }
-  if (r.bytes) return openBytes(r.bytes, r.name, { recentId: r.id });
+  if (r.bytes) {
+    const doc = await openBytes(r.bytes, r.name, { recentId: r.id });
+    if (doc && r.unsaved) { doc.savedSnap = ''; doc.dirty = true; renderChrome(); }
+    return doc;
+  }
   toast(t('This file is no longer available. Open it again from your computer.'), { kind: 'warn' });
   return null;
 }
@@ -930,15 +953,18 @@ function freeNumbers(entries) {
   for (const r of entries) if (r.bytes?.[0] === 0x7b) try { contacts.releaseDraft(JSON.parse(new TextDecoder().decode(r.bytes)).docId); } catch { /* not one of ours */ }
 }
 
+/** The list also holds work that was never saved as a file: ask before that goes. */
+const mayClear = async list => { const own = list.filter(r => r.unsaved); return !own.length || askDiscard(own.map(r => r.name)); };
+
 async function renderStart() {
   recentCache = await recent.list();
   const start = $('#start');
   if (state.active) return;
   const card = (ic, title, desc, fn, primary) => el(`button.start-card${primary ? '.primary' : ''}`, { onclick: fn }, el('span.sc-icon', { html: icon(ic, 26) }), el('span.sc-text', el('strong', t(title)), el('span', t(desc))));
-  const recentEls = recentCache.slice(0, 12).map(r => el('button.recent', { title: r.name, onclick: () => openRecent(r) },
+  const recentEls = recentCache.filter((r, i) => i < 12 || r.unsaved).map(r => el('button.recent', { title: r.name, onclick: () => openRecent(r) },
     el('div.recent-thumb', r.thumb ? el('img', { src: r.thumb, alt: '' }) : el('span', { html: icon('fileText', 32) })),
-    el('div.recent-name', r.name), el('div.recent-meta', new Date(r.date).toLocaleDateString(LANG)),
-    el('span.recent-x', { 'data-tip': 'Remove from list', html: icon('close', 12), onclick: async e => { e.stopPropagation(); await recent.forget(r.id); freeNumbers([r]); renderStart(); } })));
+    el('div.recent-name', r.name), el('div.recent-meta', [new Date(r.date).toLocaleDateString(LANG), r.unsaved ? NOT_SAVED : ''].filter(Boolean).join(' · ')),
+    el('span.recent-x', { 'data-tip': 'Remove from list', html: icon('close', 12), onclick: async e => { e.stopPropagation(); if (r.unsaved && !(await askDiscard([r.name]))) return; await recent.forget(r.id); freeNumbers([r]); renderStart(); } })));
   const due = openLine();
   start.replaceChildren(el('div.start-inner',
     el('div.start-hero', el('img', { src: 'icons/icon.svg', width: 54, height: 54, alt: '' }),
@@ -956,7 +982,7 @@ async function renderStart() {
       card('info', 'About e-invoices', 'What they are and who has to send them', showEinvoiceHelp)),
     el('p.start-privacy', el('span', { html: icon('shield', 14) }), t('Offline · private: your invoices never leave this computer. No account, no upload.')),
     due ? el('button.start-due', { type: 'button', onclick: openOverview }, el('span', { html: icon('invoice', 18) }), el('strong', due.text), due.late ? el('span.late', due.late) : null, el('div.grow'), el('span', t('Show'))) : null,
-    recentEls.length ? el('div.start-recent', el('div.start-h', el('span', t('Recent documents')), el('div.grow'), el('button.link-btn', { onclick: async () => { const all = await recent.list(); await recent.clear(); freeNumbers(all); renderStart(); } }, t('Clear list'))), el('div.recent-grid', ...recentEls)) : null));
+    recentEls.length ? el('div.start-recent', el('div.start-h', el('span', t('Recent documents')), el('div.grow'), el('button.link-btn', { onclick: async () => { const all = await recent.list(); if (!(await mayClear(all))) return; await recent.clear(); freeNumbers(all); renderStart(); } }, t('Clear list'))), el('div.recent-grid', ...recentEls)) : null));
 }
 
 // ─── Drag and drop ────────────────────────────────────────────────────────────

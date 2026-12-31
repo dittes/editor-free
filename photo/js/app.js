@@ -107,14 +107,14 @@ function renderTabs() {
 
 // A copy of unsaved work stays in this browser until it is saved or closed
 const keeper = unsaved('photostudio', {
-  write: writeProject, busy: () => !!viewer.drag || !!viewer.editing,
+  write: writeProject, busy: () => !!viewer.drag, typing: () => !!viewer.editing, active: () => state.active,
   thumb: doc => { try { return renderThumb(doc, 200).toDataURL('image/webp', 0.8); } catch { return null; } },
 });
 async function openUnsaved(r) {
   const p = progress('Opening…');
   try {
     const doc = await readProject(r.bytes);
-    await keeper.drop(r.id);
+    keeper.replaces(doc, r.id);
     doc.dirty = true;
     addDoc(doc);
   } catch (err) { console.warn(err); toast(t('"{name}" could not be opened. The file may be damaged or in a format this browser cannot read.', { name: r.name }), { kind: 'error' }); } finally { p.done(); }

@@ -11,7 +11,9 @@ function tx(mode, fn) {
     req.onupgradeneeded = () => { req.result.createObjectStore('drafts', { keyPath: 'id' }); req.result.createObjectStore('files', { keyPath: 'id' }); };
     req.onerror = () => reject(req.error);
     req.onsuccess = () => {
-      const db = req.result, x = db.transaction(['drafts', 'files'], mode), out = fn(x.objectStore('drafts'), x.objectStore('files'));
+      const db = req.result, x = db.transaction(['drafts', 'files'], mode);
+      let out;
+      try { out = fn(x.objectStore('drafts'), x.objectStore('files')); } catch (err) { x.abort(); db.close(); reject(err); return; }
       x.oncomplete = () => { db.close(); resolve(out?.result); };
       x.onerror = x.onabort = () => { db.close(); reject(x.error); };
     };
@@ -22,11 +24,12 @@ export const list = async () => { try { return ((await tx('readonly', d => d.get
 
 const stored = new Map();   // file id -> what was stored of it, so it is written only once
 
+/** Stores the document. Returns false when it may not be kept, throws when the storage fails. */
 export async function put(doc, session) {
   const used = new Set(doc.pages.map(p => p.src).filter(Boolean)), files = [];
   for (const [id, src] of doc.sources) {
     if (!used.has(id)) continue;
-    if (src.wasEncrypted) return;
+    if (src.wasEncrypted) return false;
     files.push({ id: `${doc.id}/${id}`, src: id, name: src.name, mark: src.formDirty ? Date.now() : 'original', bytes: null, get: () => doc.sourceBytes(src) });
   }
   for (const f of files) if (stored.get(f.id) !== f.mark) f.bytes = await f.get();
@@ -35,10 +38,9 @@ export async function put(doc, session) {
     files: files.map(({ id, src, name }) => ({ id, src, name })),
     assets: [...doc.assets].map(([id, a]) => ({ id, bytes: a.bytes, mime: a.mime, w: a.w, h: a.h })),
   };
-  try {
-    await tx('readwrite', (d, s) => { for (const f of files) if (f.bytes) s.put({ id: f.id, bytes: f.bytes }); d.put(draft); });
-    for (const f of files) stored.set(f.id, f.mark);
-  } catch (err) { console.warn('draft', err); }
+  await tx('readwrite', (d, s) => { for (const f of files) if (f.bytes) s.put({ id: f.id, bytes: f.bytes }); d.put(draft); });
+  for (const f of files) stored.set(f.id, f.mark);
+  return true;
 }
 
 export const fileOf = async id => (await tx('readonly', (d, s) => s.get(id)))?.bytes;

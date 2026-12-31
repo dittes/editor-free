@@ -2,6 +2,7 @@
 // Keeps a copy of unsaved drawings in this browser (IndexedDB), so a crash or a closed tab loses nothing.
 
 import { writeOra } from './formats.js';
+import { onLeave, stored, notKept, isFull, RETRY } from '../../shared/safety.js';
 
 const DB = 'drawingstudio-autosave', STORE = 'docs';
 
@@ -21,27 +22,42 @@ async function tx(mode, fn) {
 }
 
 const timers = new Map(), waiting = new Map();   // waiting: since when a drawing has changes that are not stored yet
-const LONGEST = 20000;
-let failed = false;
+const LONGEST = 10000;
+const docs = new Map();
+let full = 0;                                    // when the storage was found full
 
 export function schedule(doc, busy, delay = 4000) {
   clearTimeout(timers.get(doc.id));
-  if (failed) return;
+  docs.set(doc.id, doc);
   // Drawing without a pause must not put the copy off forever
   if (!waiting.has(doc.id)) waiting.set(doc.id, Date.now());
-  const left = Math.max(300, Math.min(delay, waiting.get(doc.id) + LONGEST - Date.now()));
-  timers.set(doc.id, setTimeout(async () => {
+  const left = Math.max(300, Math.min(delay, waiting.get(doc.id) + LONGEST - Date.now()), full + RETRY - Date.now());
+  timers.set(doc.id, setTimeout(() => {
     if (!doc.layers.length || !doc.dirty) return;
     if (busy()) { schedule(doc, busy, 1500); return; }     // never in the middle of a stroke
-    waiting.delete(doc.id);
-    try {
-      const bytes = await writeOra(doc);
-      if (doc.dirty && doc.layers.length) await tx('readwrite', s => s.put({ id: doc.id, name: doc.name, date: Date.now(), bytes, thumb: doc.thumb || null }));
-    } catch (err) { console.info('autosave', err); if (err?.name === 'QuotaExceededError') failed = true; }
+    store(doc, busy);
   }, left));
 }
+async function store(doc, busy = () => false) {
+  clearTimeout(timers.get(doc.id));
+  waiting.delete(doc.id); docs.delete(doc.id);
+  try {
+    const bytes = await writeOra(doc);
+    if (!(doc.dirty && doc.layers.length)) return;
+    await tx('readwrite', s => s.put({ id: doc.id, name: doc.name, date: Date.now(), bytes, thumb: doc.thumb || null }));
+    full = 0;
+    stored();
+  } catch (err) {
+    console.info('autosave', err);
+    if (!isFull(err)) return;
+    full = Date.now();
+    notKept(doc.name);
+    schedule(doc, busy);
+  }
+}
+onLeave(() => { for (const doc of [...docs.values()]) if (doc.dirty && doc.layers.length) store(doc); });
 
-export async function drop(id) { clearTimeout(timers.get(id)); waiting.delete(id); try { await tx('readwrite', s => s.delete(id)); } catch { /* nothing stored */ } }
+export async function drop(id) { clearTimeout(timers.get(id)); waiting.delete(id); docs.delete(id); try { await tx('readwrite', s => s.delete(id)); } catch { /* nothing stored */ } }
 
 /** Mark a drawing as open in this window, so other windows don't offer to restore it. */
 export function hold(id) {
