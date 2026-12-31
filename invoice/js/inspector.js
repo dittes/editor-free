@@ -8,7 +8,7 @@ import { icon } from './icons.js';
 import { t, LANG } from './i18n.js';
 import { FAMILIES } from './fonts.js';
 import { TEMPLATES, ACCENTS } from './templates.js';
-import { fieldType, KINDS, VAT_RATES, taxNote } from './doc.js';
+import { fieldType, KINDS, hasEinvoice, VAT_RATES, taxNote } from './doc.js';
 import { DOC_LANGS, CURRENCIES, UNITS, unitName, countryList, num, pct, money } from './labels.js';
 import { ibanOk, blockers } from './check.js';
 import { findings } from './sidebar.js';
@@ -95,11 +95,11 @@ export class Inspector {
   }
 
   renderSections() {
-    const einv = this.doc.kind !== 'quote';
-    if (!einv && this.open === 'einv') this.open = 'doc';
+    const einv = hasEinvoice(this.doc.kind), reminder = this.doc.kind === 'reminder';
+    if ((!einv && this.open === 'einv') || (reminder && this.open === 'tax')) this.open = 'doc';
     const defs = [
       ['doc', 'fileText', 'Document', () => this.docForm()], ...(einv ? [['einv', 'code', 'E-invoice', () => this.einvForm()]] : []), ['buyer', 'user', 'Customer', () => this.buyerForm()], ['seller', 'briefcase', 'Your company', () => this.sellerForm()],
-      ['tax', 'percent', 'VAT, discount, shipping', () => this.taxForm()], ['pay', 'bank', 'Payment', () => this.payForm()], ['design', 'palette', 'Design', () => this.designForm()],
+      ...(reminder ? [] : [['tax', 'percent', 'VAT, discount, shipping', () => this.taxForm()]]), ['pay', 'bank', 'Payment', () => this.payForm()], ['design', 'palette', 'Design', () => this.designForm()],
     ];
     for (const [id, ic, title, body] of defs) {
       const on_ = this.open === id;
@@ -115,7 +115,7 @@ export class Inspector {
     if (!d) return;
     const next = this.root.querySelector('.num-next');
     if (next) next.textContent = t({ invoice: 'Next invoice: {no}', quote: 'Next quote: {no}', credit: 'Next credit note: {no}' }[d.kind], { no: this.actions.nextNumber(d.kind).replace(/-/g, '\u2011') });
-    const text = { doc: d.meta.number, einv: d.eformat === 'pdf' ? t('None') : FORMATS.find(f => f[0] === d.eformat)[1], buyer: d.buyer.name, seller: d.seller.name, tax: d.taxMode === 'standard' ? '' : t(TAX_LABELS.find(x => x[0] === d.taxMode)[1]), pay: d.pay.iban ? `… ${d.pay.iban.replace(/\s/g, '').slice(-4)}` : '', design: t(TEMPLATES.find(x => x.id === d.style.template).name) };
+    const text = { doc: d.kind === 'reminder' ? d.meta.refNo : d.meta.number, einv: d.eformat === 'pdf' ? t('None') : FORMATS.find(f => f[0] === d.eformat)[1], buyer: d.buyer.name, seller: d.seller.name, tax: d.taxMode === 'standard' ? '' : t(TAX_LABELS.find(x => x[0] === d.taxMode)[1]), pay: d.pay.iban ? `… ${d.pay.iban.replace(/\s/g, '').slice(-4)}` : '', design: t(TEMPLATES.find(x => x.id === d.style.template).name) };
     for (const h of this.root.querySelectorAll('.acc-head')) h.querySelector('.acc-sum').textContent = h.getAttribute('aria-expanded') === 'true' ? '' : text[h.dataset.sec];
   }
 
@@ -123,6 +123,17 @@ export class Inspector {
 
   docForm() {
     const doc = this.doc, d = doc.data, m = d.meta;
+    const langs = this.pair(
+      field('Language', selectEl(DOC_LANGS, d.lang, v => this.actions.setDocLang(v))),
+      field('Currency', selectEl([...new Set([...CURRENCIES, d.currency])].map(c => [c, c]), d.currency, v => this.change('Change currency', x => { x.currency = v; }))));
+    const texts = [this.area('Introduction', 'text.intro'), this.area('Terms', 'text.terms'), this.area('Closing text', 'text.outro')];
+    if (d.kind === 'reminder') return [
+      el('div.kind-seg', field('Reminder', segmented([[1, 'First'], [2, 'Second'], [3, 'Last']], d.level, v => this.actions.setLevel(v)))),
+      this.pair(this.f('Date', 'meta.date'), this.f('Pay by', 'meta.due')),
+      this.pair(this.f('Unpaid invoice', 'meta.refNo'), this.f('Dated', 'meta.refDate')),
+      el('button.btn.sm', { type: 'button', onclick: () => this.actions.addFee() }, el('span', { html: icon('plus', 14) }), t('Add a reminder fee')),
+      langs, ...texts,
+    ];
     const mode = selectEl([['date', 'On one day'], ['period', 'Over a period'], ['none', 'Not stated']], m.deliveryMode, v => this.change('Edit field', x => { x.meta.deliveryMode = v; if (v === 'period' && !x.meta.from) { x.meta.from = x.meta.delivery || x.meta.date; x.meta.to = x.meta.date; } if (v === 'date' && !x.meta.delivery) x.meta.delivery = x.meta.date; }));
     return [
       el('div.kind-seg', field('Type', segmented(Object.entries(KINDS), d.kind, v => this.actions.setKind(v)))),
@@ -134,10 +145,7 @@ export class Inspector {
       this.f('Order number', 'meta.orderNo'),
       this.f('Contract number', 'meta.contractNo'),
       this.f('Leitweg-ID or customer’s reference', 'meta.buyerRef', { spellcheck: false }, 'German public authorities give you a Leitweg-ID, for example 04011000-12345-03.'),
-      this.pair(
-        field('Language', selectEl(DOC_LANGS, d.lang, v => this.actions.setDocLang(v))),
-        field('Currency', selectEl([...new Set([...CURRENCIES, d.currency])].map(c => [c, c]), d.currency, v => this.change('Change currency', x => { x.currency = v; })))),
-      this.area('Introduction', 'text.intro'), this.area('Terms', 'text.terms'), this.area('Closing text', 'text.outro'),
+      langs, ...texts,
     ];
   }
 
@@ -262,10 +270,11 @@ export class Inspector {
     total();
     const body = el('div.insp-body', { oninput: total, onchange: total },
       this.f('Item or service', `${b}.name`), this.area('Details (optional)', `${b}.desc`, 3),
+      ...(d.kind === 'reminder' ? [this.f('Amount', `${b}.price`)] : [
       this.pair(this.f('Quantity', `${b}.qty`), this.choice('Unit', `${b}.unit`, units)),
       this.pair(this.f('Unit price', `${b}.price`), this.f('Discount in %', `${b}.disc`)),
       this.pair(d.taxMode === 'standard' ? this.choice('VAT', `${b}.vat`, [...new Set([...rates, it.vat])].sort((x, y) => y - x).map(r => [r, pct(r, LANG)])) : null, this.f('Article number', `${b}.sku`)),
-      sum,
+      sum]),
       el('div.row', el('button.btn.sm', { type: 'button', disabled: i === 0, onclick: () => this.actions.moveItem(it.id, -1) }, el('span', { html: icon('arrowUp', 14) }), t('Move up')), el('button.btn.sm', { type: 'button', disabled: i === d.items.length - 1, onclick: () => this.actions.moveItem(it.id, 1) }, el('span', { html: icon('arrowDown', 14) }), t('Move down'))),
       el('div.row', el('button.btn.sm', { type: 'button', onclick: () => emit('dupitem', it.id) }, el('span', { html: icon('duplicate', 14) }), t('Duplicate')),
         el('button.btn.sm', { type: 'button', onclick: () => { const r = saveProduct(doc.item(it.id)); toast(r ? t(r.updated ? 'Product updated' : 'Product saved') : t('Enter a name first.'), { kind: r ? 'success' : 'warn' }); emit('book'); } }, el('span', { html: icon('save', 14) }), t('Save product')),

@@ -160,6 +160,8 @@ A free invoice generator for freelancers and small businesses, without an accoun
 - A check lists missing details before the document goes out, separately for every invoice, for e-invoices and for XRechnung. It is no tax advice.
 - VAT rates per item, small-business exemption (§ 19 UStG), reverse charge, supplies within the EU, exports; one tax treatment per document and prices without VAT. Discounts, shipping, early payment discount and part payments.
 - Payment QR code (EPC / GiroCode) for banking apps on euro invoices.
+- Overview of your own invoices: unpaid, overdue, paid, quotes, with sums per currency and year, part payments and credit notes taken into account, and a CSV table for the tax adviser. Entries are made when a document is saved, exported or printed.
+- Payment reminders in three levels from an unpaid invoice, with a new deadline, an optional fee, bank details and QR code.
 - Customers, products and company details are kept in the browser and can be saved as a backup file. Documents can be written in English, German, French, Spanish, Czech or Polish.
 
 ### [Spreadsheet Studio: free online Excel, ODS and CSV editor](https://editor-free.com/spreadsheet/)

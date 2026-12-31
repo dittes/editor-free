@@ -39,8 +39,6 @@ Read an e-invoice|E-Rechnung lesen|Lire une facture électronique|Leer una factu
 Show XRechnung and ZUGFeRD files as a page|XRechnung- und ZUGFeRD-Dateien als Seite anzeigen|Afficher les fichiers XRechnung et ZUGFeRD sous forme de page|Mostrar archivos XRechnung y ZUGFeRD como página|Zobrazit soubory XRechnung a ZUGFeRD jako stránku|Pokaż pliki XRechnung i ZUGFeRD jako stronę
 PDF with the e-invoice inside, for companies|PDF mit eingebetteter E-Rechnung, für Firmen|PDF contenant la facture électronique, pour les entreprises|PDF con la factura electrónica dentro, para empresas|PDF s vloženou elektronickou fakturou, pro firmy|PDF z e-fakturą w środku, dla firm
 For public authorities in Germany|Für Behörden in Deutschland|Pour les administrations en Allemagne|Para organismos públicos en Alemania|Pro úřady v Německu|Dla urzędów w Niemczech
-Example invoice|Beispielrechnung|Exemple de facture|Factura de ejemplo|Ukázková faktura|Przykładowa faktura
-See what a finished invoice looks like|Sieh dir eine fertige Rechnung an|Voir à quoi ressemble une facture terminée|Mira cómo queda una factura terminada|Podívejte se, jak vypadá hotová faktura|Zobacz, jak wygląda gotowa faktura
 About e-invoices|Über E-Rechnungen|À propos des factures électroniques|Acerca de las facturas electrónicas|O elektronických fakturách|O e-fakturach
 What they are and who has to send them|Was sie sind und wer sie verschicken muss|Ce que c’est et qui doit en envoyer|Qué son y quién debe enviarlas|Co to je a kdo je musí posílat|Czym są i kto musi je wysyłać
 Offline · private: your invoices never leave this computer. No account, no upload.|Offline · privat: Deine Rechnungen verlassen diesen Computer nie. Kein Konto, kein Upload.|Hors ligne · privé : vos factures ne quittent jamais cet ordinateur. Sans compte ni envoi.|Sin conexión · privado: tus facturas nunca salen de este equipo. Sin cuenta ni subidas.|Offline · soukromé: vaše faktury nikdy neopustí tento počítač. Bez účtu, bez nahrávání.|Offline · prywatnie: Twoje faktury nigdy nie opuszczają tego komputera. Bez konta, bez wysyłania.
@@ -413,6 +411,56 @@ End key|Ende|Fin|Fin|End|End
 Ctrl|Strg|Ctrl|Ctrl|Ctrl|Ctrl
 Shift|Umschalt|Maj|Mayús|Shift|Shift
 OK|OK|OK|Aceptar|OK|OK
+# Overview and payment reminders
+Payment reminder|Zahlungserinnerung|Rappel de paiement|Recordatorio de pago|Upomínka platby|Przypomnienie o płatności
+Write a payment reminder|Zahlungserinnerung schreiben|Rédiger un rappel de paiement|Escribir un recordatorio de pago|Napsat upomínku platby|Napisz przypomnienie o płatności
+Payment reminder created|Zahlungserinnerung erstellt|Rappel de paiement créé|Recordatorio de pago creado|Upomínka platby vytvořena|Utworzono przypomnienie o płatności
+Reminder|Mahnstufe|Rappel|Recordatorio|Upomínka|Przypomnienie
+First|Erste|Premier|Primero|První|Pierwsze
+Second|Zweite|Deuxième|Segundo|Druhá|Drugie
+Last|Letzte|Dernier|Último|Poslední|Ostatnie
+Pay by|Zahlbar bis|À payer avant le|Pagar antes del|Zaplatit do|Zapłacić do
+Unpaid invoice|Offene Rechnung|Facture impayée|Factura sin pagar|Neuhrazená faktura|Nieopłacona faktura
+Add a reminder fee|Mahngebühr hinzufügen|Ajouter des frais de rappel|Añadir gastos de reclamación|Přidat poplatek za upomínku|Dodaj opłatę za wezwanie
+The number of the unpaid invoice is missing.|Die Nummer der offenen Rechnung fehlt.|Le numéro de la facture impayée manque.|Falta el número de la factura sin pagar.|Chybí číslo neuhrazené faktury.|Brakuje numeru nieopłaconej faktury.
+Open and paid invoices|Offene und bezahlte Rechnungen|Factures impayées et payées|Facturas pendientes y pagadas|Neuhrazené a uhrazené faktury|Nieopłacone i opłacone faktury
+Open and paid invoices…|Offene und bezahlte Rechnungen…|Factures impayées et payées…|Facturas pendientes y pagadas…|Neuhrazené a uhrazené faktury…|Nieopłacone i opłacone faktury…
+See who still has to pay and write reminders|Sieh, wer noch zahlen muss, und schreibe Mahnungen|Voir qui doit encore payer et rédiger des rappels|Mira quién falta por pagar y escribe recordatorios|Zjistěte, kdo ještě nezaplatil, a napište upomínky|Sprawdź, kto jeszcze nie zapłacił, i napisz przypomnienia
+Unpaid|Offen|Impayé|Pendiente|Neuhrazeno|Nieopłacone
+Overdue|Überfällig|En retard|Vencido|Po splatnosti|Po terminie
+Paid|Bezahlt|Payé|Pagado|Uhrazeno|Opłacone
+Cancelled|Storniert|Annulé|Anulado|Stornováno|Anulowane
+Quotes|Angebote|Devis|Presupuestos|Nabídky|Oferty
+All|Alle|Tout|Todo|Vše|Wszystkie
+All years|Alle Jahre|Toutes les années|Todos los años|Všechny roky|Wszystkie lata
+Year|Jahr|Année|Año|Rok|Rok
+Payment received|Zahlung eingegangen|Paiement reçu|Pago recibido|Platba přijata|Otrzymano płatność
+Payment received…|Zahlung eingegangen…|Paiement reçu…|Pago recibido…|Platba přijata…|Otrzymano płatność…
+Undo the payment|Zahlung zurücknehmen|Annuler le paiement|Anular el pago|Vrátit platbu zpět|Cofnij płatność
+Invoice {no}, open: {sum}|Rechnung {no}, offen: {sum}|Facture {no}, reste dû : {sum}|Factura {no}, pendiente: {sum}|Faktura {no}, zbývá uhradit: {sum}|Faktura {no}, do zapłaty: {sum}
+Paid on|Bezahlt am|Payé le|Pagado el|Uhrazeno dne|Opłacono dnia
+Remove from the overview|Aus der Übersicht entfernen|Retirer de la liste|Quitar de la lista|Odebrat z přehledu|Usuń z przeglądu
+{no} removed from the overview|{no} aus der Übersicht entfernt|{no} retiré de la liste|{no} quitado de la lista|{no} odebráno z přehledu|Usunięto {no} z przeglądu
+1 day late|1 Tag überfällig|1 jour de retard|1 día de retraso|1 den po splatnosti|1 dzień po terminie
+{n} days late|{n} Tage überfällig|{n} jours de retard|{n} días de retraso|Dnů po splatnosti: {n}|Dni po terminie: {n}
+Due {date}|Fällig {date}|Échéance {date}|Vence {date}|Splatnost {date}|Termin {date}
+Valid until {date}|Gültig bis {date}|Valable jusqu’au {date}|Válido hasta {date}|Platí do {date}|Ważna do {date}
+Reminder {n} on {date}|{n}. Mahnung am {date}|Rappel {n} le {date}|Recordatorio {n} el {date}|{n}. upomínka {date}|Przypomnienie {n}: {date}
+{sum} open|{sum} offen|reste {sum}|{sum} pendiente|zbývá {sum}|pozostaje {sum}
+More|Mehr|Plus|Más|Více|Więcej
+More for {no}|Mehr zu {no}|Plus pour {no}|Más para {no}|Více k {no}|Więcej: {no}
+Net|Netto|HT|Neto|Bez DPH|Netto
+Total|Gesamt|Total|Total|Celkem|Razem
+Nothing here.|Hier ist nichts.|Rien ici.|Aquí no hay nada.|Nic tu není.|Nic tu nie ma.
+Your invoices appear here as soon as you save, export or print them. You then see what is still open and can write reminders.|Deine Rechnungen erscheinen hier, sobald du sie speicherst, exportierst oder druckst. Dann siehst du, was noch offen ist, und kannst Mahnungen schreiben.|Vos factures apparaissent ici dès que vous les enregistrez, exportez ou imprimez. Vous voyez alors ce qui reste dû et pouvez rédiger des rappels.|Tus facturas aparecen aquí en cuanto las guardas, exportas o imprimes. Así ves lo que queda por cobrar y puedes escribir recordatorios.|Vaše faktury se zde objeví, jakmile je uložíte, exportujete nebo vytisknete. Pak uvidíte, co ještě není uhrazeno, a můžete psát upomínky.|Twoje faktury pojawią się tutaj, gdy je zapiszesz, wyeksportujesz lub wydrukujesz. Zobaczysz wtedy, co jest nieopłacone, i napiszesz przypomnienia.
+Status|Status|État|Estado|Stav|Status
+Invoices|Rechnungen|Factures|Facturas|Faktury|Faktury
+Export table (CSV)…|Tabelle exportieren (CSV)…|Exporter le tableau (CSV)…|Exportar tabla (CSV)…|Exportovat tabulku (CSV)…|Eksportuj tabelę (CSV)…
+1 open invoice, {sum}|1 offene Rechnung, {sum}|1 facture impayée, {sum}|1 factura pendiente, {sum}|1 neuhrazená faktura, {sum}|1 nieopłacona faktura, {sum}
+{n} open invoices, {sum}|{n} offene Rechnungen, {sum}|{n} factures impayées, {sum}|{n} facturas pendientes, {sum}|Neuhrazené faktury: {n}, {sum}|Nieopłacone faktury: {n}, {sum}
+1 is overdue|1 ist überfällig|1 en retard|1 vencida|1 po splatnosti|1 po terminie
+{n} are overdue|{n} sind überfällig|{n} en retard|{n} vencidas|Po splatnosti: {n}|Po terminie: {n}
+Show|Anzeigen|Afficher|Mostrar|Zobrazit|Pokaż
 """
 S = {}
 for line in TABLE.strip().splitlines():
