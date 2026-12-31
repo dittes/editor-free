@@ -381,3 +381,22 @@ export function restyle(o, key, value) {
 }
 
 export { codeWidth };
+
+/** Positions of matches in a text; marks for split words are looked over. */
+export function matchesIn(text, re) {
+  const map = [];
+  let plain = '';
+  for (let i = 0; i < text.length; i++) if (text[i] !== SHY) { map.push(i); plain += text[i]; }
+  map.push(text.length);
+  return [...plain.matchAll(re)].map(m => [map[m.index], map[m.index + m[0].length - 1] + 1]);
+}
+
+/** Text that moves to another page cannot use the fonts of the page it came from. */
+export function ownPage(o, page) {
+  if (!o.styles) return;
+  delete o.original; delete o.cut;
+  if (o.styles.every(s => !s.face || s.face.startsWith(`${page.src}|${page.index}|`))) return;
+  for (const s of o.styles) delete s.face;
+  o.bl = BASE[o.styles[0].font];
+  delete o.ws; delete o.ls;
+}

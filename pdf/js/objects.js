@@ -209,6 +209,8 @@ export function renderObject(o, page, { thumb = false, assets = null } = {}) {
     case 'field': {
       node.classList.add(`f-${o.kind}`);
       if (o.kind === 'check') node.innerHTML = icon('checkbox', 14);
+      else if (o.kind === 'radio') { node.append(el('span.radio-dot')); node.title = `${o.name}: ${o.value}`; }
+      else if (o.kind === 'select') node.append(el('span.field-name', `${o.options?.[0] || o.name}`), el('span.field-caret', { html: icon('chevronDown', 12) }));
       else node.append(el('span.field-name', o.kind === 'sig' ? `✍ ${o.name}` : o.name));
       break;
     }

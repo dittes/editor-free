@@ -39,7 +39,7 @@ export async function pageText(doc, page) {
     const tc = await p.getTextContent();
     const items = [];
     for (const it of tc.items) {
-      if (!it.str) continue;
+      if (!it.str) { if (it.hasEOL && items.length) items[items.length - 1].eol = true; continue; }
       const tx = lib.Util.transform(vp.transform, it.transform);
       const angle = Math.atan2(tx[1], tx[0]);
       const size = Math.hypot(tx[2], tx[3]);
@@ -606,7 +606,7 @@ export class Viewer {
       case 'note': e.preventDefault(); return this.createNote(rec, p);
       case 'pen': e.preventDefault(); return this.startInk(e, rec, p);
       case 'rect': case 'ellipse': case 'line': case 'arrow': case 'whiteout': case 'redact':
-      case 'link': case 'textField': case 'checkField': case 'sigField':
+      case 'link': case 'textField': case 'checkField': case 'radioField': case 'listField': case 'sigField':
         e.preventDefault(); return this.startShape(e, rec, p, tool);
       case 'highlight': case 'underline': case 'strike':
         if (e.target.closest('.textLayer span')) { this.textMarkTool = tool; return; }
@@ -739,19 +739,31 @@ export class Viewer {
   // Shapes, whiteout, redaction, area highlights
   /** Next free name for a new form field, e.g. "Text 3". */
   fieldName(kind) {
-    const base = { text: 'Text', check: 'Checkbox', sig: 'Signature' }[kind];
+    const base = { text: 'Text', check: 'Checkbox', sig: 'Signature', select: 'List', radio: 'Choice' }[kind];
     const used = new Set(this.doc.pages.flatMap(pg => pg.objects.filter(o => o.type === 'field').map(o => o.name)));
     let n = 1;
     while (used.has(`${base} ${n}`)) n++;
     return `${base} ${n}`;
   }
 
+  /** A new option joins the group of the one placed or selected last. */
+  nextRadio() {
+    const all = this.doc.pages.flatMap(pg => pg.objects.filter(o => o.kind === 'radio'));
+    const last = all.find(o => o.id === state.selection?.objId) || all[all.length - 1];
+    const name = last ? last.name : this.fieldName('radio'), used = all.filter(o => o.name === name).map(o => o.value);
+    let n = used.length + 1;
+    while (used.includes(`${t('Option')} ${n}`)) n++;
+    return { name, value: `${t('Option')} ${n}` };
+  }
+
   startShape(e, rec, p, tool) {
     const opts = state.opts[tool] || {};
     const page = rec.page;
-    const FIELD = { textField: 'text', checkField: 'check', sigField: 'sig' };
+    const FIELD = { textField: 'text', checkField: 'check', sigField: 'sig', listField: 'select', radioField: 'radio' };
     const o = { id: uid(), type: FIELD[tool] ? 'field' : tool };
     if (FIELD[tool]) Object.assign(o, { kind: FIELD[tool], name: this.fieldName(FIELD[tool]) });
+    if (tool === 'listField') o.options = [1, 2, 3].map(n => `${t('Option')} ${n}`);
+    if (tool === 'radioField') Object.assign(o, this.nextRadio());
     const line = tool === 'line' || tool === 'arrow';
     if (line) Object.assign(o, { x1: p.u, y1: p.v, x2: p.u, y2: p.v, stroke: opts.stroke, width: opts.width, opacity: opts.opacity });
     else if (tool === 'highlight' || tool === 'underline' || tool === 'strike') Object.assign(o, { rects: [{ x: p.u, y: p.v, w: 0, h: 0 }], color: opts.color, opacity: opts.opacity });
@@ -784,16 +796,16 @@ export class Viewer {
       },
       up: () => {
         page.objects.pop();
-        const DEFAULT_SIZE = { rect: [100, 60], ellipse: [100, 60], link: [120, 16], textField: [170, 22], checkField: [14, 14], sigField: [180, 50] };
-        if (tool === 'checkField') {
-          // Checkboxes are always square
+        const DEFAULT_SIZE = { rect: [100, 60], ellipse: [100, 60], link: [120, 16], textField: [170, 22], listField: [170, 22], checkField: [14, 14], sigField: [180, 50] };
+        if (tool === 'checkField' || tool === 'radioField') {
+          // Checkboxes and options are always square
           const s = dragged ? Math.max(10, Math.min(o.w * page.w, o.h * page.h)) : 14;
           const cx = dragged ? o.x : p.u - 7 / page.w, cy = dragged ? o.y : p.v - 7 / page.h;
           Object.assign(o, { x: cx, y: cy, w: s / page.w, h: s / page.h });
         } else if (!dragged || o.w * page.w < 4 || o.h * page.h < 4) {
           const d = DEFAULT_SIZE[tool];
           if (!d) { this.renderObjects(rec); return; }
-          Object.assign(o, { x: p.u - (tool === 'link' || tool === 'textField' || tool === 'sigField' ? 0 : d[0] / 2 / page.w), y: p.v - d[1] / 2 / page.h, w: d[0] / page.w, h: d[1] / page.h });
+          Object.assign(o, { x: p.u - (tool === 'link' || tool === 'textField' || tool === 'listField' || tool === 'sigField' ? 0 : d[0] / 2 / page.w), y: p.v - d[1] / 2 / page.h, w: d[0] / page.w, h: d[1] / page.h });
         }
         if (tool === 'link') {
           this.renderObjects(rec);
@@ -885,6 +897,19 @@ export class Viewer {
     rec.ui.prepend(box);
   }
 
+  /** A page without text, but with a picture or drawing on it. */
+  async isScan(page) {
+    const src = this.doc?.source(page);
+    if (!src || (await pageText(this.doc, page)).items.length) return false;
+    const { OPS } = await pdfjs();
+    const { fnArray } = await (await src.pdf.getPage(page.index + 1)).getOperatorList();
+    return fnArray.some(f => f === OPS.paintImageXObject || f === OPS.paintImageMaskXObject || f === OPS.paintInlineImageXObject);
+  }
+
+  hintScan() {
+    toast(t('This page is a scan: a picture without text. Recognise the text first, then you can edit it.'), { timeout: 8000, action: { label: t('Recognise text'), run: () => emit('runtool', 'ocr') } });
+  }
+
   async targetAt(rec, p) {
     const { info, blocks, images } = await this.editTargets(rec);
     const block = blocks.find(b => inRect(b.frac, p));
@@ -896,7 +921,10 @@ export class Viewer {
 
   async editAt(e, rec, p) {
     const hit = await this.targetAt(rec, p);
-    if (!hit) { toast(t('Click on text or an image to edit it.')); return; }
+    if (!hit) {
+      if (await this.isScan(rec.page)) this.hintScan(); else toast(t('Click on text or an image to edit it.'));
+      return;
+    }
     if (hit.block) return this.editBlock(rec, hit.block, hit.info, { x: e.clientX, y: e.clientY });
     return this.grabImage(e, rec, hit.image);
   }
@@ -912,6 +940,15 @@ export class Viewer {
     this.renderObjects(rec);
     select(page.id, o.id);
     this.startEditing(o.id, before, false, false, { fresh: true, caret });
+  }
+
+  /** The page with a picture of it to read colours from, also when it is not on the screen. */
+  async painted(page) {
+    const rec = this.slots.get(page.id);
+    if (rec?.renderedScale) return rec;
+    const canvas = document.createElement('canvas');
+    await (await renderPageCanvas(this.doc, page, 1, canvas))?.promise;
+    return { page, canvas };
   }
 
   /** A text object that looks exactly like a paragraph of the page and replaces it. */

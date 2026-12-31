@@ -13,7 +13,7 @@ const TOOL_NAMES = {
   text: 'Add text', editText: 'Edit text & images', highlight: 'Highlight', underline: 'Underline', strike: 'Strikethrough',
   pen: 'Draw', rect: 'Rectangle', ellipse: 'Ellipse', line: 'Line', arrow: 'Arrow', note: 'Note',
   whiteout: 'Whiteout', redact: 'Redact', hand: 'Hand', select: 'Select',
-  link: 'Link', textField: 'Text field', checkField: 'Checkbox', sigField: 'Signature field',
+  link: 'Link', textField: 'Text field', checkField: 'Checkbox', radioField: 'Option button', listField: 'Drop-down list', sigField: 'Signature field',
 };
 
 const TOOL_HELP = {
@@ -35,6 +35,8 @@ const TOOL_HELP = {
   link: 'Drag a box over the text or area that should be clickable, then enter a web address or a page number.',
   textField: 'Drag a box where people should type. The saved PDF can be filled in with any PDF reader.',
   checkField: 'Click where the checkbox should go.',
+  radioField: 'Click once for each option. Only one option of a group can be chosen.',
+  listField: 'Drag a box, then write the choices in the panel, one per line.',
   sigField: 'Drag a box where the document should be signed. Signing apps recognise it as a signature field.',
 };
 
@@ -151,7 +153,17 @@ export class Inspector {
       case 'field': {
         const name = el('input.input', { value: o.name || '' });
         name.addEventListener('change', () => set('name', name.value.trim() || o.name));
-        c.push(this.prop('Field name', name));
+        c.push(this.prop(o.kind === 'radio' ? 'Name of the group' : 'Field name', name));
+        if (o.kind === 'radio') {
+          const value = el('input.input', { value: o.value || '' });
+          value.addEventListener('change', () => set('value', value.value.trim() || o.value));
+          c.push(this.prop('Option', value));
+        }
+        if (o.kind === 'select') {
+          const list = el('textarea.input', { rows: 5 }, (o.options || []).join('\n'));
+          list.addEventListener('change', () => set('options', [...new Set(list.value.split('\n').map(s => s.trim()).filter(Boolean))]));
+          c.push(this.prop('Choices, one per line', list));
+        }
         if (o.kind === 'text') c.push(checkboxEl('Several lines', !!o.multiline, v => set('multiline', v)));
         break;
       }
@@ -303,12 +315,12 @@ function paperName(w, h) {
 }
 
 function toolIcon(tool) {
-  return { pen: 'pen', select: 'select', hand: 'hand', textField: 'field', checkField: 'checkbox', sigField: 'sigField' }[tool] || tool;
+  return { pen: 'pen', select: 'select', hand: 'hand', textField: 'field', checkField: 'checkbox', radioField: 'radio', listField: 'listField', sigField: 'sigField' }[tool] || tool;
 }
 
 function objIcon(o) {
   if (o.type === 'image' && o.signature) return 'signature';
-  if (o.type === 'field') return { text: 'field', check: 'checkbox', sig: 'sigField' }[o.kind];
+  if (o.type === 'field') return { text: 'field', check: 'checkbox', radio: 'radio', select: 'listField', sig: 'sigField' }[o.kind];
   return { ink: 'pen' }[o.type] || o.type;
 }
 

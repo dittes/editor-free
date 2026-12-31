@@ -39,7 +39,7 @@ export class PdfDoc extends EventTarget {
   // ─── Sources ────────────────────────────────────────────────────────────────
 
   /** Add a PDF as a source. Throws PasswordNeeded when it is encrypted and no (correct) password was given. */
-  async addSource(bytes, name, password) {
+  async addSource(bytes, name, password, id = uid('s')) {
     const original = bytes;
     bytes = await decryptIfNeeded(bytes, password);
     const wasEncrypted = bytes !== original;
@@ -50,7 +50,7 @@ export class PdfDoc extends EventTarget {
       const vp = p.getViewport({ scale: 1 });
       sizes.push({ w: vp.width, h: vp.height });
     }
-    const src = { id: uid('s'), name, bytes, pdf, sizes, formDirty: false, wasEncrypted };
+    const src = { id, name, bytes, pdf, sizes, formDirty: false, wasEncrypted };
     this.sources.set(src.id, src);
     return src;
   }
@@ -251,13 +251,14 @@ export class PdfDoc extends EventTarget {
     // Notes are real PDF comments; they go in last so redaction cannot strip them,
     // followed by the user's page rotation.
     const finish = async doc => {
+      const groups = new Map();   // name -> radio group, shared by its buttons
       const c = new DrawContext(doc, lib, this);
       const pages = doc.getPages();
       for (let i = 0; i < list.length; i++) {
         for (const obj of list[i].objects) {
           if (obj.type === 'note') await c.draw(pages[i], obj);
           else if (obj.type === 'link') addLink(doc, lib, pages, i, obj);
-          else if (obj.type === 'field') addField(doc, lib, pages[i], obj);
+          else if (obj.type === 'field') addField(doc, lib, pages[i], obj, groups);
         }
         const extra = list[i].rot || 0;
         if (extra) pages[i].setRotation(degrees((pages[i].getRotation().angle + extra) % 360));
@@ -441,14 +442,16 @@ class DrawContext {
             PDFOperator.of('Tm', [cos, sin, -sin, cos, at.x, at.y].map(v => PDFNumber.of(fmt(v)))),
             PDFOperator.of('TJ', [arr]), PDFOperator.of('ET'), PDFOperator.of('Q'));
         } else {
-          // Word by word, so that widened spaces land where the screen shows them
+          // Word by word, so that widened spaces land where the screen shows them; the space is
+          // drawn with its word, so programs that read the text find the words apart
           let wx = 0;
-          for (const word of ls ? [...p.text] : p.text.split(/( )/)) {
-            if (word && word !== ' ') {
+          for (const word of ls ? [...p.text] : p.text.split(/(?<= )/)) {
+            if (word) {
               const q = f.toPdf(o.x + (x + wx) / f.W, o.y + (base - (p.s.rise || 0) * size) / f.H);
               page.drawText(word, { ...q, size: p.k, font: p.font, color: rgb(c.r, c.g, c.b), rotate: degrees(f.rot) });
             }
-            wx += word === ' ' ? spaceIn.get(p) + ws + more + ls : word ? p.font.widthOfTextAtSize(word, p.k) + ls * word.length : 0;
+            const bare = word.replace(' ', '');
+            wx += (bare ? p.font.widthOfTextAtSize(bare, p.k) + ls * bare.length : 0) + (bare === word ? 0 : spaceIn.get(p) + ws + more + ls);
           }
         }
         x += p.w + p.gaps * more;
@@ -679,13 +682,27 @@ function uniqueName(form, base) {
   return name;
 }
 
-function addField(doc, lib, page, o) {
+function addField(doc, lib, page, o, groups) {
   const { rgb, PDFName, PDFString } = lib;
   const form = doc.getForm();
   const r = pdfRect(page, o);
   const box = { x: r.x0, y: r.y0, width: r.x1 - r.x0, height: r.y1 - r.y0 };
+  if (o.kind === 'radio') {
+    let g = groups.get(o.name);
+    if (!g) groups.set(o.name, g = form.createRadioGroup(uniqueName(form, o.name)));
+    const used = g.getOptions();
+    let value = o.value || 'Option', n = 2;
+    while (used.includes(value)) value = `${o.value || 'Option'} ${n++}`;
+    g.addOptionToPage(value, page, { ...box, borderColor: rgb(0.35, 0.4, 0.5), borderWidth: 1 });
+    return;
+  }
   const name = uniqueName(form, o.name);
-  if (o.kind === 'text') {
+  if (o.kind === 'select') {
+    const f = form.createDropdown(name);
+    f.addToPage(page, { ...box, borderColor: rgb(0.6, 0.65, 0.75), borderWidth: 0.75, backgroundColor: rgb(0.94, 0.96, 1) });
+    f.setOptions(o.options?.length ? o.options : ['–']);
+    f.setFontSize(Math.max(7, Math.min(12, box.height * 0.55)));
+  } else if (o.kind === 'text') {
     const f = form.createTextField(name);
     if (o.multiline) f.enableMultiline();
     f.addToPage(page, { ...box, borderColor: rgb(0.6, 0.65, 0.75), borderWidth: 0.75, backgroundColor: rgb(0.94, 0.96, 1) });
