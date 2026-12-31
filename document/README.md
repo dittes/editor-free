@@ -12,8 +12,10 @@ Runs entirely in the browser: nothing is uploaded, no account, works offline (se
 - Templates (letter, report, invoice, minutes, essay, cancellation, notice), seven designs, own styles.
 - Import Markdown, web pages and text. Export PDF (real text, links, bookmarks, same page breaks), HTML, Markdown, text.
 - Undo/redo, drafts that survive a closed window, recent files, 6 languages, light/dark, phone layout under 760 px.
+- OpenDocument files (.odt, .ott, from LibreOffice and others) are turned into a Word file while opening
+  (`../shared/odt.js`) and saved as .docx. Text boxes become normal paragraphs, drawings and tracked changes are left out.
 
-Not supported: old .doc files, password-protected files, OpenDocument. The page break of an opened file can differ from
+Not supported: old .doc files, password-protected files. The page break of an opened file can differ from
 Word's where Word uses a font this app replaces (Calibri → Carlito, Cambria → Caladea, Georgia → Gelasio, Arial, Times
 New Roman and Courier New → Liberation, all with the same widths; Verdana and others → the closest one).
 

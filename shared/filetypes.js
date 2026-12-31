@@ -16,6 +16,7 @@
 const KINDS = {
   pdf: ['pdf', 'pdf resume?resume invoice?invoice'],
   word: ['docx dotx docm', 'document ebook resume?resume'],
+  odt: ['odt ott', 'document ebook'],
   markdown: ['md markdown', 'text document ebook diagram'],
   text: ['txt', 'text document ebook'],
   log: ['text log nfo', 'text'],
@@ -55,12 +56,12 @@ const KINDS = {
   binary: ['hex ihex ihx srec s19 s28 s37 mot bin dat rom dump dmp exe dll so o elf class dex iso img', 'hex'],
 };
 // These are ZIP files inside, so Archive Studio can show their parts.
-const ZIPPED = new Set('docx dotx docm xlsx xlsm ods pptx ppsx potx odp epub'.split(' '));
+const ZIPPED = new Set('docx dotx docm xlsx xlsm odt ott ods pptx ppsx potx odp epub'.split(' '));
 
 const MIME = {
   'application/pdf': 'pdf', 'application/epub+zip': 'epub', 'application/zip': 'zip', 'application/x-zip-compressed': 'zip', 'application/gzip': 'gz', 'application/x-tar': 'tar',
   'application/json': 'json', 'application/xml': 'xml', 'text/xml': 'xml', 'text/html': 'html', 'text/csv': 'csv', 'text/tab-separated-values': 'tsv', 'text/markdown': 'md', 'text/css': 'css',
-  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'xlsx',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx', 'application/vnd.oasis.opendocument.text': 'odt', 'application/vnd.oasis.opendocument.text-template': 'ott', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'xlsx',
   'application/vnd.openxmlformats-officedocument.presentationml.presentation': 'pptx', 'application/vnd.ms-excel': 'xls',
   'application/vnd.oasis.opendocument.spreadsheet': 'ods', 'application/vnd.oasis.opendocument.presentation': 'odp',
   'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/avif': 'avif', 'image/bmp': 'bmp', 'image/gif': 'gif', 'image/apng': 'apng', 'image/svg+xml': 'svg', 'image/heic': 'heic', 'image/heif': 'heif', 'image/vnd.adobe.photoshop': 'psd',
@@ -105,7 +106,7 @@ const MAGIC = [
   [/^%PDF-/, 'pdf'], [/^\x89PNG/, 'png'], [/^\xff\xd8\xff/, 'jpg'], [/^GIF8/, 'gif'], [/^RIFF[^]{4}WEBP/, 'webp'], [/^RIFF[^]{4}WAVE/, 'wav'], [/^BM[^]{4}\0\0\0\0/, 'bmp'],
   [/^[^]{4}ftyp(heic|heix|hevc|mif1|msf1)/, 'heic'], [/^[^]{4}ftypavi[fs]/, 'avif'], [/^[^]{4}ftypqt/, 'mov'], [/^[^]{4}ftypM4A/, 'm4a'], [/^[^]{4}ftyp/, 'mp4'],
   [/^\x1a\x45\xdf\xa3[^]*webm/, 'webm'], [/^\x1a\x45\xdf\xa3/, 'mkv'], [/^ID3|^\xff[\xfb\xf3\xf2]/, 'mp3'], [/^fLaC/, 'flac'], [/^OggS/, 'ogg'], [/^MThd/, 'mid'],
-  [/^PK\x03\x04[^]*mimetypeapplication\/epub\+zip/, 'epub'], [/^PK\x03\x04[^]*word\//, 'docx'], [/^PK\x03\x04[^]*xl\//, 'xlsx'], [/^PK\x03\x04[^]*ppt\//, 'pptx'], [/^PK\x03\x04/, 'zip'],
+  [/^PK\x03\x04[^]*mimetypeapplication\/epub\+zip/, 'epub'], [/^PK\x03\x04[^]*mimetypeapplication\/vnd\.oasis\.opendocument\.text/, 'odt'], [/^PK\x03\x04[^]*word\//, 'docx'], [/^PK\x03\x04[^]*xl\//, 'xlsx'], [/^PK\x03\x04[^]*ppt\//, 'pptx'], [/^PK\x03\x04/, 'zip'],
   [/^\x1f\x8b/, 'gz'], [/^8BPS/, 'psd'], [/^wOF2/, 'woff2'], [/^wOFF/, 'woff'], [/^OTTO/, 'otf'], [/^\0\x01\0\0\0/, 'ttf'],
 ];
 

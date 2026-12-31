@@ -288,6 +288,14 @@ if (sections.includes('import')) {
   await S.open('Morning'); await S.settle(); h = await S.html();
   c('markdown: text', /<em>first<\/em>/.test(h) && /noteref/.test(h) && /Black\./.test(h) && /<li>one<\/li>/.test(h), h);
   await S.save(() => page.keyboard.press('Control+s'), 'markdown.epub');
+  await S.pick(() => S.q(() => { void window.ebookStudio.tools.importTool(); }), 'manuscript.odt'); await S.dialog();
+  c('odt: title and chapters', (await page.inputValue('.dialog [name=title]')) === 'Of Harbours' && (await page.locator('.im-list li').allInnerTexts()).join('|') === 'Harbour|Lamp', await page.locator('.im-list li').allInnerTexts());
+  await S.ok(); await S.settle(); await S.open('Harbour'); await S.settle(); h = await S.html();
+  c('odt: text, note, link and lists', /<strong>dark<\/strong> and <em>stormy<\/em>/.test(h) && /noteref/.test(h) && /Or so they say/.test(h) && /<a href="https:\/\/example.com\/">The source<\/a>/.test(h) && /<ol>\s*<li>[\s\S]*First[\s\S]*<ul>[\s\S]*Nested[\s\S]*<\/ul>[\s\S]*Second[\s\S]*<\/ol>/.test(h), h);
+  await S.open('Lamp'); await S.settle(); h = await S.html();
+  c('odt: picture and table', /<img[^>]*alt="A green chart"/.test(h) && /<td>[\s\S]*Ada/.test(h), h);
+  await S.save(() => page.keyboard.press('Control+s'), 'odt.epub');
+  await S.q(() => { const s = window.ebookStudio.state; s.active.dirty = false; }); await page.locator('.tab', { hasText: /notes|Field/ }).first().click(); await S.settle();
   await S.pick(() => S.q(() => { void window.ebookStudio.tools.importTool(); }), 'manuscript.docx'); await S.dialog();
   await page.locator('.segmented button', { hasText: 'Add to the open book' }).click(); await S.ok(); await S.settle();
   c('add to the open book', (await S.pages()).includes('Chapter Three') && (await S.pages()).includes('Morning'), await S.pages());

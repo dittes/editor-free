@@ -1,11 +1,11 @@
 # E-book Studio
 
 Free EPUB editor and e-book maker at [editor-free.com/ebook/](https://editor-free.com/ebook/).
-Runs entirely in the browser: nothing is uploaded, no account, works offline (service worker `ebookstudio-v2`).
+Runs entirely in the browser: nothing is uploaded, no account, works offline (service worker `ebookstudio-v8`).
 
 ## Features
 - Write a new book from a template (novel, non-fiction, poetry, empty) or open an existing EPUB 2 or EPUB 3 file.
-- Import manuscripts: Word (.docx, with headings, lists, tables, pictures and footnotes), Markdown, HTML and plain text;
+- Import manuscripts: Word (.docx) and OpenDocument (.odt, with headings, lists, tables, pictures and footnotes), Markdown, HTML and plain text;
   several files at once, as a new book or into the open one. Chapters are split at headings or page breaks.
 - Write view with paragraph styles, footnotes, pictures, tables, links and scene breaks; code view with a live XHTML
   check; reading preview on an e-reader, phone or tablet in white, sepia or dark.

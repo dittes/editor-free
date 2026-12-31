@@ -135,7 +135,7 @@ A free online PDF editor with no sign-up, no payment and no file limits, running
 
 ### [Document Studio: free online Word document editor](https://editor-free.com/document/)
 A free word processor for DOCX files that shows the document in real pages, without an account or an upload.
-- Edit Word files: open .docx and .dotx, change text, styles, lists, tables, pictures, links, headers, footers and page settings, and save as .docx. Charts, formulas and other parts that cannot be edited here are kept and saved unchanged. Old .doc files and password-protected files cannot be opened.
+- Edit Word files: open .docx and .dotx, or OpenDocument .odt and .ott from LibreOffice, change text, styles, lists, tables, pictures, links, headers, footers and page settings, and save as .docx. Charts, formulas and other parts that cannot be edited here are kept and saved unchanged. Old .doc files and password-protected files cannot be opened.
 - Review: comments with replies, resolve and reopen; track changes and accept or reject them one by one or all at once.
 - Long documents: table of contents with page numbers, footnotes and endnotes, sections, columns, page numbers, different first page, outline of headings, find and replace.
 - Tables: merge and split cells, borders, colours, repeated header row. Pictures: crop, rotate, text flowing around them, descriptions for screen readers.
@@ -272,7 +272,7 @@ A free, static QR code generator: the content is stored in the code itself, so c
 ### [E-book Studio: free EPUB editor and e-book maker](https://editor-free.com/ebook/)
 A free editor for writing, editing and publishing EPUB e-books, without an account or an upload.
 - Edit existing books: open EPUB 2 and EPUB 3 files, change text, pictures, chapters, details and design, and save as EPUB 3 with an additional NCX table of contents for older e-readers. Books with their own styles keep them. DRM-protected books are refused, and Kindle files cannot be opened.
-- Manuscript to EPUB: import Word (.docx) with headings, lists, tables, pictures and footnotes, Markdown, HTML or plain text; chapters are split at headings or page breaks.
+- Manuscript to EPUB: import Word (.docx) or OpenDocument (.odt) with headings, lists, tables, pictures and footnotes, Markdown, HTML or plain text; chapters are split at headings or page breaks.
 - Write from a template (novel, non-fiction, poetry) with title page, copyright page, dedication, parts and chapters; footnotes, scene breaks, tables, links and pictures; a code view with live XHTML check.
 - Table of contents: built automatically from the headings or edited by hand, optionally shown as a page in the book.
 - Cover designer: 8 layouts with own picture, fonts and colours, 1600 × 2560 pixels.

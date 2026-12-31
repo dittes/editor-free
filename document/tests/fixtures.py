@@ -79,4 +79,7 @@ d.save(f'{out}/long.docx')
 html = '<html><body><h1>Notes</h1>' + ''.join(f'<p>{LOREM * 3}<a class="sdfootnoteanc" name="sdfootnote{i}anc" href="#sdfootnote{i}sym"><sup>{i}</sup></a> {LOREM}</p>' for i in range(1, 9)) + ''.join(f'<div id="sdfootnote{i}"><p class="sdfootnote"><a class="sdfootnotesym" name="sdfootnote{i}sym" href="#sdfootnote{i}anc">{i}</a> Source number {i}, with a few more words.</p></div>' for i in range(1, 9)) + '</body></html>'
 open(f'{out}/notes.html', 'w').write(html)
 subprocess.run(['soffice', '--headless', '--convert-to', 'docx:Office Open XML Text', '--infilter=HTML (StarWriter)', '--outdir', out, f'{out}/notes.html'], check=True, capture_output=True)
+
+# ── report.odt, notes.odt: the same as OpenDocument ──
+subprocess.run(['soffice', '--headless', '--convert-to', 'odt', '--outdir', out, f'{out}/report.docx', f'{out}/notes.docx'], check=True, capture_output=True)
 print('written to', out)
