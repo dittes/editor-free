@@ -1,9 +1,8 @@
 // curves.js
-// The tone curve editor in the properties panel: one curve for the brightness and one per colour channel.
+// The tone curve editor of Photo Studio and Drawing Studio: one curve for the brightness and one per colour channel.
 
 import { el, segmented } from './ui.js';
 import { t } from './i18n.js';
-import { curveTable } from './pixels.js';
 
 const LINE = [[0, 0], [1, 1]];
 const CHANNELS = [['rgb', 'All'], ['r', 'Red'], ['g', 'Green'], ['b', 'Blue']];
@@ -18,6 +17,24 @@ export const CURVE_PRESETS = [
 ];
 const isLine = p => p.length === 2 && p.every(([x, y]) => Math.abs(x - y) < 0.004);
 let channel = 'rgb';                                  // stays chosen while the panel is rebuilt
+
+/** A tone curve through points [x, y] (0–1, sorted by x) as a table of 256 values. Never overshoots between two points. */
+export function curveTable(points) {
+  const n = points.length, out = new Float32Array(256);
+  const dx = [], m = [], tan = [];
+  for (let i = 0; i < n - 1; i++) { dx.push(Math.max(1e-6, points[i + 1][0] - points[i][0])); m.push((points[i + 1][1] - points[i][1]) / dx[i]); }
+  for (let i = 0; i < n; i++) tan.push(i === 0 ? m[0] : i === n - 1 ? m[n - 2] : m[i - 1] * m[i] <= 0 ? 0 : 2 / (1 / m[i - 1] + 1 / m[i]));
+  for (let v = 0, i = 0; v < 256; v++) {
+    const x = v / 255;
+    if (x <= points[0][0]) { out[v] = points[0][1] * 255; continue; }
+    if (x >= points[n - 1][0]) { out[v] = points[n - 1][1] * 255; continue; }
+    while (x > points[i + 1][0]) i++;
+    const h = dx[i], u = (x - points[i][0]) / h, u2 = u * u, u3 = u2 * u;
+    const y = (2 * u3 - 3 * u2 + 1) * points[i][1] + (u3 - 2 * u2 + u) * h * tan[i] + (3 * u2 - 2 * u3) * points[i + 1][1] + (u3 - u2) * h * tan[i + 1];
+    out[v] = Math.max(0, Math.min(1, y)) * 255;
+  }
+  return out;
+}
 
 /** All curves with one of them replaced; null when nothing is left of them. */
 export function withCurve(curve, ch, points) {

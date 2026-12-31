@@ -9,7 +9,7 @@ import { icon } from './icons.js';
 import { t } from './i18n.js';
 import { describe, FONTS, bounds, loadFonts } from './objects.js';
 import { ADJUST_GROUPS } from './doc.js';
-import { curveEditor } from './curves.js';
+import { curveEditor } from '../../shared/curves.js';
 import { PRESETS } from './pixels.js';
 import { renderDoc, FORMATS, formatFromMime } from './ops.js';
 import { ASPECTS } from './viewer.js';

@@ -3,6 +3,8 @@
 // vignette, blur and pixelate. The same code runs for the screen preview and
 // for the full-resolution export, so what you see is what you save.
 
+import { curveTable } from '../../shared/curves.js';
+
 export const PRESETS = [
   ['none', 'Original'],
   ['auto', 'Auto'],
@@ -52,24 +54,6 @@ function scaledPreset(p, s) {
     sat: to1(p.sat), contrast: to1(p.contrast), mul: (p.mul || [1, 1, 1]).map(to1), fade: (p.fade || 0) * s, lift: (p.lift || 0) * s,
     mono: (p.mono || 0) * s, tone: p.tone, split: p.split?.map(c => c.map(v => v * s)),
   };
-}
-
-/** A tone curve through points [x, y] (0–1, sorted by x) as a table of 256 values. Never overshoots between two points. */
-export function curveTable(points) {
-  const n = points.length, out = new Float32Array(256);
-  const dx = [], m = [], tan = [];
-  for (let i = 0; i < n - 1; i++) { dx.push(Math.max(1e-6, points[i + 1][0] - points[i][0])); m.push((points[i + 1][1] - points[i][1]) / dx[i]); }
-  for (let i = 0; i < n; i++) tan.push(i === 0 ? m[0] : i === n - 1 ? m[n - 2] : m[i - 1] * m[i] <= 0 ? 0 : 2 / (1 / m[i - 1] + 1 / m[i]));
-  for (let v = 0, i = 0; v < 256; v++) {
-    const x = v / 255;
-    if (x <= points[0][0]) { out[v] = points[0][1] * 255; continue; }
-    if (x >= points[n - 1][0]) { out[v] = points[n - 1][1] * 255; continue; }
-    while (x > points[i + 1][0]) i++;
-    const h = dx[i], u = (x - points[i][0]) / h, u2 = u * u, u3 = u2 * u;
-    const y = (2 * u3 - 3 * u2 + 1) * points[i][1] + (u3 - 2 * u2 + u) * h * tan[i] + (3 * u2 - 2 * u3) * points[i + 1][1] + (u3 - u2) * h * tan[i + 1];
-    out[v] = Math.max(0, Math.min(1, y)) * 255;
-  }
-  return out;
 }
 
 /**

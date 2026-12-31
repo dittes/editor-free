@@ -885,3 +885,18 @@ select.input { padding-right: 4px; }
 .mobile .start-drop { padding: 22px 16px; }
 .mobile .start-drop .sd-keys, .mobile .start-drop .sd-title, .mobile .start-drop .sd-sub { display: none; }
 .mobile .start-hero img, .mobile .start-hero > :first-child { width: 48px; height: 48px; }
+
+/* Tone curve editor (shared/curves.js) */
+.curve { display: flex; flex-direction: column; gap: 10px; }
+.curve .segmented { width: 100%; }
+.curve .segmented button { flex: 1; }
+.curve-box { position: relative; aspect-ratio: 1; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); cursor: crosshair; touch-action: none; }
+.curve-box svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.curve-box path { fill: none; vector-effect: non-scaling-stroke; }
+.curve-grid { stroke: var(--border-soft); stroke-width: 1; }
+.curve-box .curve-hist { fill: var(--text-3); opacity: .22; }
+.curve-line { stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; }
+.curve-pt { position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; padding: 0; border: 2px solid var(--ink); border-radius: 50%; background: var(--surface); cursor: grab; }
+.curve-pt.on, .curve-pt:focus-visible { background: var(--ink); }
+.curve-presets { display: flex; flex-wrap: wrap; gap: 5px; }
+@media (pointer: coarse) { .curve-pt { width: 20px; height: 20px; margin: -10px 0 0 -10px; } }
