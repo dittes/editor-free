@@ -40,7 +40,7 @@ const quick = page => page.$$eval('.quick .task span', n => n.map(x => x.textCon
 
 // Files and the editors offered for them, best first. An editor with "?" depends on the content and is not opened here.
 const CASES = [
-  [['a.pdf'], ['pdf', 'resume?', 'invoice?']], [['w.docx'], ['document', 'ebook']], [['d.csv'], ['spreadsheet', 'chart', 'text', 'diagram']],
+  [['a.pdf'], ['pdf', 'resume?', 'invoice?']], [['w.docx'], ['document', 'ebook', 'resume?']], [['d.csv'], ['spreadsheet', 'chart', 'text', 'diagram']],
   [['d.json'], ['text', 'spreadsheet', 'chart', 'resume?']], [['x.jpg'], ['photo', 'pdf', 'drawing', 'meme', 'animation', 'color', 'video', 'qr-code?']], [['p.heic'], ['photo']],
   [['g.gif'], ['animation', 'meme', 'photo', 'drawing']], [['v.webm'], ['video', 'animation', 'audio', 'meme']], [['s.mp3'], ['audio', 'music', 'video']],
   [['icon.svg'], ['logo', 'drawing', 'text', 'color']], [['Inter.ttf'], ['font']], [['song.mid'], ['midi', 'music']], [['z.zip'], ['archive', 'website?']],
