@@ -9,6 +9,7 @@
 // Every edit goes through doc.change(label, fn), which records a snapshot for undo.
 
 import { probeFile } from './media.js';
+import { hasFx } from './effects.js';
 
 export const uid = () => Math.random().toString(36).slice(2, 10);
 
@@ -411,6 +412,7 @@ export class VideoDoc extends EventTarget {
 
   setSpeed(c, speed, ripple = true) {
     const before = clipDur(c), end = clipEnd(c);
+    if (c.speed === 1) c.keepPitch ??= true;             // clips from older projects keep sounding as they did
     c.speed = Math.max(0.25, Math.min(4, speed));
     const delta = clipDur(c) - before;
     if (ripple && Math.abs(delta) > 1e-6) this.shiftAfter(c.trackId, end - 1e-6, delta);
@@ -430,7 +432,7 @@ export class VideoDoc extends EventTarget {
     const c = visual[0];
     const src = this.source(c.sourceId);
     if (!src || c.kind !== 'video') return null;
-    const plain = c.speed === 1 && !c.muted && c.volume === 1 && !c.fadeIn && !c.fadeOut && !c.radius && !c.motion && c.timelineStart === 0
+    const plain = c.speed === 1 && !c.muted && c.volume === 1 && !c.fadeIn && !c.fadeOut && !c.radius && !c.motion && !hasFx(c) && !c.key && c.timelineStart === 0
       && c.crop.x === 0 && c.crop.y === 0 && c.crop.w === 1 && c.crop.h === 1 && !c.blurBg
       && c.color.brightness === 1 && c.color.contrast === 1 && c.color.saturation === 1
       && c.transform.rotation === 0 && c.transform.opacity === 1 && !c.transform.flipH && !c.transform.flipV

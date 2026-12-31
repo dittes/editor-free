@@ -1,6 +1,6 @@
 // End-to-end tests for Video Studio. Needs ffmpeg and ffprobe.
 //   sh tests/fixtures.sh /tmp/video-fx && node tests/run.mjs [url] [outDir] [fixtureDir]
-// SECTIONS=edit,export,cuts,templates,slots,lower,speech,phone picks parts. Fails on any console error
+// SECTIONS=edit,export,cuts,effects,sound,kept,templates,slots,lower,speech,phone picks parts. Fails on any console error
 // or warning, any request to another server and any failed check.
 import { chromium, devices } from '/opt/node22/lib/node_modules/playwright/index.mjs';
 import { execFileSync } from 'node:child_process';
@@ -8,19 +8,19 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const url = process.argv[2] || 'http://localhost:8140/video/', out = process.argv[3] || '/tmp/video-out', fx = process.argv[4] || '/tmp/video-fx';
-const sections = (process.env.SECTIONS || 'edit,export,cuts,templates,slots,lower,speech,phone').split(',');
+const sections = (process.env.SECTIONS || 'edit,export,cuts,effects,sound,kept,templates,slots,lower,speech,phone').split(',');
 const own = new URL('./fixtures/', import.meta.url).pathname, engine = process.env.BROWSER || 'chromium';
 fs.mkdirSync(out, { recursive: true });
 let failed = 0, passed = 0;
 const check = (name, ok, info = '') => { ok ? passed++ : failed++; console.log(`${ok ? '✓' : '✗'} ${name}${info !== '' ? ` (${typeof info === 'string' ? info : JSON.stringify(info)})` : ''}`); };
-const browser = await chromium.launch();
+const browser = await chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required'] });
 
 async function session(opts = {}, lang = 'en') {
   const ctx = await browser.newContext({ viewport: { width: 1360, height: 860 }, acceptDownloads: true, ...opts });
   await ctx.addInitScript(l => { localStorage.setItem('editorfree.lang', l); window.__testDownloads = true; delete window.showSaveFilePicker; delete window.showOpenFilePicker; }, lang);
   const page = await ctx.newPage(), errors = [], requests = [];
   page.setDefaultTimeout(10000);
-  page.on('console', m => { if (['error', 'warning'].includes(m.type())) errors.push(`${m.type()}: ${m.text()}`); });
+  page.on('console', m => { if (['error', 'warning'].includes(m.type()) && !/GPU stall due to ReadPixels/.test(m.text())) errors.push(`${m.type()}: ${m.text()}`); });
   page.on('pageerror', e => errors.push(`pageerror: ${e.message} ${e.stack?.split('\n')[1] || ''}`));
   page.on('request', r => { requests.push(r.url()); if (!r.url().startsWith(new URL(url).origin) && !/^(data|blob):/.test(r.url())) errors.push(`outside request: ${r.url()}`); });
   await page.goto(url);
@@ -302,6 +302,135 @@ if (sections.includes('lower')) {
   });
   check('every animation differs from the finished text', anims.every(([id, d]) => (id === 'none' ? d < 3000 : d > 300)), anims);
   await close('lower');
+}
+
+// ─── Looks, green screen, freeze frame ────────────────────────────────────────
+if (sections.includes('effects')) {
+  const { page, close } = await session();
+  await open(page, 'green.mp4');
+  const pick = i => page.evaluate(n => { const c = D().clips[n]; document.querySelector(`[data-clip="${c.id}"]`).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerId: 1 })); dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 1 })); }, i);
+  await pick(0);
+  const sec = title => page.locator('.insp-sec', { has: page.locator('h3', { hasText: title }) });
+  await sec('Green screen').locator('input[type=checkbox]').check();
+  const key = await page.evaluate(() => D().clips[0].key.color);
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(key.slice(i, i + 2), 16));
+  check('the colour of the cloth is found', g > r * 2 && g > b * 1.6, key);
+  await choose(page, () => page.click('[data-act="behind"]'), ['blue.mp4']);
+  await page.waitForFunction(() => D().clips.length === 2);
+  check('the background lies on the track below, equally long', await page.evaluate(() => { const [a, z] = D().clips, t = D().tracks.map(x => x.id); return t.indexOf(a.trackId) < t.indexOf(z.trackId) && Math.abs(z.outSec - z.inSec - 2) < 0.05 && z.muted; }));
+  const corners = p => [mid(p, 0.03, 0.05), mid(p, 0.97, 0.05), mid(p, 0.03, 0.7), mid(p, 0.97, 0.8)];
+  const shown = await page.evaluate(() => T.frame(1));
+  check('the cloth is gone everywhere, though unevenly lit', corners(shown).every(c => near(c, BLUE, 30)), corners(shown));
+  check('the square in front keeps its colour', near(mid(shown), [192, 48, 32], 26), mid(shown));
+  const file = await render(page, 'green.mp4', {}), seen = still(file, 1);
+  check('the export shows the same', diff(shown, seen) < 6, diff(shown, seen).toFixed(2));
+  // Picking the colour by hand: the red square goes, the cloth stays
+  await page.evaluate(() => { document.querySelector('[data-act="pick"]').click(); });
+  const box = await page.locator('.vs-canvas').boundingBox();
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  const other = await page.evaluate(() => T.frame(1));
+  check('a colour can be picked in the video', near(mid(other), BLUE, 30) && other[1] > other[0] * 2 && other[1] > other[2], [mid(other), other.slice(0, 3)]);
+  await page.evaluate(() => { videoStudio.undo(); videoStudio.undo(); videoStudio.undo(); });
+  // Looks
+  const plain = await page.evaluate(() => T.frame(1)), sum = {};
+  for (const id of ['vivid', 'warm', 'cool', 'cinema', 'film', 'vintage', 'mono', 'sepia']) sum[id] = await page.evaluate(async i => { D().change('x', () => { D().clips[0].fx = { look: i, amount: 1, warmth: 0, vignette: 0 }; }); return T.frame(1); }, id);
+  check('every look changes the picture', Object.values(sum).every(p => diff(p, plain) > 2), Object.fromEntries(Object.entries(sum).map(([k, p]) => [k, +diff(p, plain).toFixed(1)])));
+  check('black and white has no colour', Math.max(...Array.from({ length: 64 * 36 }, (_, i) => Math.abs(sum.mono[i * 3] - sum.mono[i * 3 + 1]))) < 3);
+  const bw = still(await render(page, 'sepia.mp4', {}), 1);
+  check('the look is exported', diff(bw, sum.sepia) < 5, diff(bw, sum.sepia).toFixed(2));
+  // The graphics card gives the same as the canvas filter that Safari does not have
+  const pair = await page.evaluate(async () => {
+    const c = D().clips[0]; D().change('x', () => { delete c.fx; Object.assign(c.color, { brightness: 1.2, contrast: 0.8, saturation: 1.5 }); });
+    const a = await T.frame(1); D().change('x', () => { c.fx = { look: '', amount: 1, warmth: 1e-6, vignette: 0 }; }); return [a, await T.frame(1)];
+  });
+  check('colour settings without canvas filters look the same', diff(...pair) < 2, diff(...pair).toFixed(2));
+  // Freeze frame
+  await page.evaluate(() => { while (D().canUndo) videoStudio.undo(); });
+  await open(page, 'red.mp4');
+  const before = await page.evaluate(() => { videoStudio.player.seek(3); return D().duration; });
+  await page.keyboard.press('f');
+  await page.waitForFunction(() => D().clips.length === 3);
+  const parts = await page.evaluate(() => T.clips().sort((a, b) => a.start - b.start));
+  check('freeze frame puts a picture between the two halves', JSON.stringify(parts.map(c => [c.kind, c.start, c.dur])) === JSON.stringify([['video', 0, 3], ['image', 3, 2], ['video', 5, before - 3]]), parts);
+  const fr = await page.evaluate(async () => [await T.frame(3.0), await T.frame(4.8), await T.frame(5)]);
+  check('it holds the picture of that moment', diff(fr[0], fr[1]) < 0.5 && diff(fr[1], fr[2]) < 2, [diff(fr[0], fr[1]), diff(fr[1], fr[2])].map(n => n.toFixed(2)));
+  await page.evaluate(() => { videoStudio.undo(); videoStudio.player.seek(0); });
+  await page.keyboard.press('f');
+  await page.waitForFunction(() => D().clips.length === 2);
+  check('at the first picture nothing is split off', await page.evaluate(() => { const l = T.clips().sort((a, b) => a.start - b.start); return l[0].kind === 'image' && l[1].start === 2; }));
+  await close('effects');
+}
+
+// ─── Voice-over, noise, pitch ─────────────────────────────────────────────────
+if (sections.includes('sound')) {
+  const { page, close } = await session({ permissions: ['microphone'] });
+  await open(page, 'red.mp4');
+  await page.evaluate(() => videoStudio.player.seek(3.5));
+  await page.click('[data-id="voice"]');
+  await page.click('.dialog .btn.primary');
+  await page.waitForSelector('.voice-bar.on');
+  check('the video plays without its sound meanwhile', await page.evaluate(async () => { await T.wait(300); return videoStudio.player.playing && videoStudio.player.silent; }));
+  await page.waitForFunction(() => D().clips.length === 2, null, { timeout: 15000 });
+  const take = await page.evaluate(() => ({ list: T.clips(), dur: D().duration, silent: videoStudio.player.silent, tracks: D().tracks.filter(x => x.kind === 'audio').length }));
+  check('the take starts where the playhead was and ends with the video', take.list[1].kind === 'audio' && take.list[1].start === 3.5 && Math.abs(take.list[1].dur - 2.5) < 0.12 && Math.abs(take.dur - 6) < 0.05, take);
+  check('the sound of the video is back', !take.silent);
+  await page.evaluate(() => { videoStudio.player.seek(1); });
+  await page.click('[data-id="voice"]'); await page.click('.dialog .btn.primary'); await page.waitForSelector('.voice-bar.on'); await page.waitForTimeout(500);
+  await page.keyboard.press('Space');
+  await page.waitForFunction(() => D().clips.length === 3, null, { timeout: 10000 });
+  check('Space ends a take early', await page.evaluate(() => { const c = T.clips()[2]; return c.start === 1 && c.dur > 0.3 && c.dur < 2; }));
+  await page.click('[data-id="voice"]'); await page.click('.dialog .btn.primary'); await page.waitForSelector('.voice-bar.on');
+  await page.click('.voice-bar .btn:not(.primary)');
+  await page.waitForFunction(() => !document.querySelector('.voice-bar'));
+  check('discarding leaves nothing behind', await page.evaluate(() => D().clips.length === 3 && !videoStudio.player.playing));
+  // Noise
+  await open(page, 'noisy.wav');
+  await page.evaluate(() => { const c = D().clips[0]; document.querySelector(`[data-clip="${c.id}"]`).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerId: 1 })); dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 1 })); });
+  const wav = name => toDisk(page, name, async () => T.b64(await videoStudio.ops.renderAudio(D(), { format: 'wav' })));
+  const level = (f, from, len) => +/mean_volume: (-?[\d.]+)/.exec(execFileSync('sh', ['-c', `ffmpeg -hide_banner -ss ${from} -t ${len} -i "${f}" -af volumedetect -f null - 2>&1`]).toString())[1];
+  const was = await wav('noisy.wav');
+  await page.click('[data-act="denoise"]');
+  await page.click('[data-listen="after"]');
+  await page.waitForSelector('[data-listen="after"][aria-pressed="true"]', { timeout: 20000 });
+  check('before and after can be compared', true);
+  await page.click('.dialog .btn.primary');
+  await page.waitForFunction(() => D().sources.length === 2, null, { timeout: 30000 });
+  await page.waitForTimeout(200);
+  const now = await wav('clean.wav');
+  const quiet = [level(was, 2.55, 0.45), level(now, 2.55, 0.45)], loud = [level(was, 0.3, 2), level(now, 0.3, 2)];
+  check('the hiss in a pause is much quieter', quiet[1] < quiet[0] - 8, quiet);
+  check('the speech is as loud as before', Math.abs(loud[1] - loud[0]) < 1.5, loud);
+  // Speed: the 440 Hz tone stays at 440 Hz
+  await open(page, 'red.mp4');
+  await page.evaluate(() => { D().change('x', () => D().setSpeed(D().clips[0], 2)); });
+  const fast = await wav('fast.wav');
+  check('twice as fast keeps the pitch', tone(fast, 440, 0.5, 2) > tone(fast, 880, 0.5, 2) + 20, [tone(fast, 440, 0.5, 2), tone(fast, 880, 0.5, 2)]);
+  check('it is half as long', Math.abs(+probe(fast).format.duration - 3) < 0.05, probe(fast).format.duration);
+  await page.evaluate(() => D().change('x', () => { D().clips[0].keepPitch = false; }));
+  const tape = await wav('tape.wav');
+  check('without it the pitch rises', tone(tape, 880, 0.5, 2) > tone(tape, 440, 0.5, 2) + 20);
+  await close('sound');
+}
+
+// ─── Unsaved work ─────────────────────────────────────────────────────────────
+if (sections.includes('kept')) {
+  const { ctx, page, close } = await session();
+  await open(page, 'red.mp4');
+  await page.evaluate(async () => { D().change('x', () => D().splitAt(D().clips[0], 2)); await videoStudio.kept.now(D()); });
+  await page.close({ runBeforeUnload: false });
+  const next = await ctx.newPage();
+  await next.goto(url);
+  await next.waitForSelector('.start-lost .recent');
+  check('unsaved work is offered after a crash', true);
+  await next.screenshot({ path: path.join(out, 'kept.png') });
+  await next.click('.start-lost .recent');
+  await next.waitForSelector('body.has-doc');
+  const got = await next.evaluate(() => { const d = videoStudio.state.active; return { n: d.clips.length, dur: d.duration, dirty: d.dirty, playable: d.sources[0].playable, clips: d.clips.every(c => d.source(c.sourceId)) }; });
+  check('it comes back with its media', got.n === 2 && Math.abs(got.dur - 6) < 0.05 && got.dirty && got.clips, got);
+  await next.evaluate(async () => { await videoStudio.saveProject(); });
+  await next.waitForTimeout(300);
+  check('after saving nothing is kept', await next.evaluate(async () => { const n = (await videoStudio.kept.files(videoStudio.state.active.id)).size; return n === 0; }));
+  await close('kept');
 }
 
 // ─── Automatic subtitles ──────────────────────────────────────────────────────

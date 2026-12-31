@@ -8,6 +8,7 @@ import { clipDur, fadeFactor } from './doc.js';
 import { drawText, roundRect } from './titles.js';
 import { drawBackdrop } from './backdrops.js';
 import { compose, makeLayer } from './transitions.js';
+import { applyEffects, hasFx } from './effects.js';
 
 export { FONTS, layoutText, textBox, loadFonts } from './titles.js';
 export { fadeFactor };
@@ -108,10 +109,32 @@ function motionCrop(cr, motion, p) {
   return { x: cr.x + cr.w * (1 - k) * fx, y: cr.y + cr.h * (1 - k) * fy, w: cr.w * k, h: cr.h * k };
 }
 
+/** The blurred background without canvas filters (Safari): made tiny and enlarged again, in two steps. */
+let tiny = null;
+function blurWithout(ctx, img, sx, sy, sw, sh, W, H, alpha) {
+  tiny ||= [makeLayer(1, 1), makeLayer(1, 1)];
+  const k = 26 / Math.min(W, H), [a, b] = tiny, w = Math.ceil(W * k), h = Math.ceil(H * k), scale = Math.max(w / sw, h / sh);
+  a.width = w; a.height = h; b.width = w * 5; b.height = h * 5;
+  const g = a.getContext('2d'), m = b.getContext('2d');
+  g.imageSmoothingQuality = m.imageSmoothingQuality = 'high';
+  g.drawImage(img, sx, sy, sw, sh, (w - sw * scale) / 2 - 0.5, (h - sh * scale) / 2 - 0.5, sw * scale + 1, sh * scale + 1);
+  g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(0, 0, w, h);
+  m.drawImage(a, 0, 0, b.width, b.height);
+  ctx.save();
+  ctx.globalAlpha = alpha; ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(b, 0, 0, W, H);
+  ctx.restore();
+}
+
 function drawVisual(ctx, c, img, iw, ih, W, H, alpha, moved = 0, local = 0) {
   const cr = motionCrop(c.crop || { x: 0, y: 0, w: 1, h: 1 }, c.motion, moved);
-  const sx = cr.x * iw, sy = cr.y * ih, sw = Math.max(1, cr.w * iw), sh = Math.max(1, cr.h * ih);
-  const filter = colorFilter(c.color);
+  let sx = cr.x * iw, sy = cr.y * ih, sw = Math.max(1, cr.w * iw), sh = Math.max(1, cr.h * ih);
+  let filter = colorFilter(c.color);
+  if (img && (c.key || hasFx(c) || (filter !== 'none' && !supportsFilter))) {
+    const done = applyEffects(img, sx, sy, sw, sh, c.transform.w * W, c.transform.h * H, c);
+    if (done) { img = done; sx = sy = 0; sw = done.width; sh = done.height; filter = 'none'; }
+  }
+  if (c.blurBg && img && !supportsFilter) blurWithout(ctx, img, sx, sy, sw, sh, W, H, alpha);
   if (c.blurBg && img && supportsFilter) {
     // A blurred, zoomed copy of the frame fills the empty bars (for 9:16 and 1:1 formats)
     const scale = Math.max(W / sw, H / sh);

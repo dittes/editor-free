@@ -20,6 +20,7 @@ export class Player {
     this.time = 0;
     this.playing = false;
     this.loop = false;
+    this.silent = false;       // no sound while a voice-over is recorded
     this.els = new Map();      // clipId → {el, gain, sourceId}
     this.images = new Map();   // sourceId → ImageBitmap
     this.loading = new Map();  // sourceId → promise of that picture
@@ -131,7 +132,6 @@ export class Player {
     const el = document.createElement(c.kind === 'audio' ? 'audio' : 'video');
     el.preload = 'auto';
     el.playsInline = true;
-    el.preservesPitch = false;    // the export changes pitch with speed too, so the preview matches it
     el.src = src.url;
     el.addEventListener('seeked', () => this.queueRender());
     el.addEventListener('loadeddata', () => this.queueRender());
@@ -183,8 +183,9 @@ export class Player {
       const held = active && t >= cut && want >= doc.sourceEnd(c) - 1e-3;
       const rate = c.speed || 1;
       if (el.playbackRate !== rate) el.playbackRate = rate;
+      if (el.preservesPitch !== !!c.keepPitch) el.preservesPitch = !!c.keepPitch;   // the export does the same
       // Volume: clip volume × fades × track mute; through Web Audio when available (allows > 100 %)
-      const vol = c.muted || mutedTracks.has(c.trackId) ? 0 : (c.volume ?? 1) * doc.soundLevel(c, t);
+      const vol = this.silent || c.muted || mutedTracks.has(c.trackId) ? 0 : (c.volume ?? 1) * doc.soundLevel(c, t);
       if (rec.gain) { rec.gain.gain.value = vol; el.volume = 1; if (el.muted) el.muted = false; }
       else {
         el.volume = Math.min(1, vol);

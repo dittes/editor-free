@@ -87,6 +87,21 @@ function mediaElementMeta(file, kind) {
   });
 }
 
+/** One picture of a video at its full size, as a PNG file. */
+export async function pictureAt(src, time) {
+  const { mb, input } = await openInput(src.file);
+  try {
+    const track = await input.getPrimaryVideoTrack(), sink = new mb.CanvasSink(track, { poolSize: 1 });
+    const got = await sink.getCanvas(Math.max(await track.getFirstTimestamp(), time));
+    if (!got) throw new Error('No picture here.');
+    const c = document.createElement('canvas');
+    c.width = got.canvas.width; c.height = got.canvas.height;
+    c.getContext('2d').drawImage(got.canvas, 0, 0);
+    const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+    return new File([blob], `${src.name.replace(/\.[^.]+$/, '')}.png`, { type: 'image/png' });
+  } finally { input.dispose?.(); }
+}
+
 /** A strip of small frames for the timeline and the media bin. */
 export async function makeThumbs(src, { height = 72, maxCount = 40 } = {}) {
   if (src.kind === 'image') {
