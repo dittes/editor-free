@@ -812,4 +812,5 @@ export default {
   "One or two sentences that say what visitors can expect here.": "Une ou deux phrases qui disent ce que les visiteurs trouveront ici.",
   "Background picture": "Image d’arrière-plan",
   "Learn more": "En savoir plus",
+  "Light mode": "Mode clair",
 };

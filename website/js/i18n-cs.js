@@ -812,4 +812,5 @@ export default {
   "One or two sentences that say what visitors can expect here.": "Jedna nebo dvě věty o tom, co tu návštěvníky čeká.",
   "Background picture": "Obrázek na pozadí",
   "Learn more": "Zjistit více",
+  "Light mode": "Světlý režim",
 };

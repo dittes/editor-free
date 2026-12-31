@@ -38,7 +38,6 @@ const app = {
 
 applyTheme(getTheme());
 initTooltips();
-document.querySelectorAll('[aria-label]').forEach(n => n.setAttribute('aria-label', t(n.getAttribute('aria-label'))));
 document.body.classList.toggle('mac', isMac);
 if (prefs('inspector') === false) document.body.classList.add('insp-collapsed');
 

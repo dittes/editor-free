@@ -733,4 +733,11 @@ export default {
   "{n} pivot table(s) use Excel features that are not available here. Their values are kept, but they no longer update.": "Kontingenční tabulky s funkcemi Excelu, které zde nejsou: {n}. Hodnoty zůstávají, ale už se neaktualizují.",
   "OpenDocument files keep the values of a pivot table only. Save as .xlsx to keep it live.": "Soubory OpenDocument uchovají jen hodnoty kontingenční tabulky. Uložte jako .xlsx, aby zůstala živá.",
   "Saved as an .xlsx file, because a text file cannot hold a pivot table.": "Uloženo jako .xlsx, protože textový soubor nemůže obsahovat kontingenční tabulku.",
+  "Custom colour": "Vlastní barva",
+  "Light mode": "Světlý režim",
+  "Ocean": "Oceán",
+  "Sunset": "Západ slunce",
+  "Mono": "Jednobarevné",
+  "Pastel": "Pastelové",
+  "Forest": "Les",
 };

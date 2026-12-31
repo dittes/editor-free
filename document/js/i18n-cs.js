@@ -600,4 +600,5 @@ export default {
   "First name Last name": "Jméno Příjmení",
   "has successfully completed the course “(title)” from (date) to (date).": "úspěšně absolvoval(a) kurz „(název)“ od (datum) do (datum).",
   "Congratulations on this achievement!": "Gratulujeme k tomuto úspěchu!",
+  "Custom colour": "Vlastní barva",
 };

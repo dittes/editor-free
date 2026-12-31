@@ -9,7 +9,7 @@ import { icon } from './icons.js';
 import { t } from './i18n.js';
 import { FORMATS, formatKind, render as formatRender } from './format.js';
 import { addr, rangeAddr, FErr, MAX_ROWS, MAX_COLS, key } from './formula.js';
-import { CHART_TYPES, PALETTES } from './charts.js';
+import { CHART_TYPES, PALETTES, paletteName } from './charts.js';
 import * as tools from './tools.js';
 import { pivotPanel } from './pivot-ui.js';
 
@@ -212,7 +212,7 @@ export class Inspector {
     const range = el('input.input.mono', { value: ch.range, spellcheck: false });
     range.addEventListener('change', () => set({ range: range.value.trim(), values: undefined, pivot: undefined }));
     const types = el('div.tog-row', CHART_TYPES.map(([v, label, ic]) => this.tog(ic, label, () => set({ type: v }), ch.type === v)));
-    const pal = el('div.ch-palettes', Object.entries(PALETTES).map(([k, cols]) => el('button.ch-pal', { type: 'button', 'aria-pressed': String((ch.palette || 'forest') === k), onclick: () => set({ palette: k }) }, cols.slice(0, 5).map(c => el('span', { style: { background: c } })))));
+    const pal = el('div.ch-palettes', Object.entries(PALETTES).map(([k, cols]) => el('button.ch-pal', { type: 'button', 'aria-pressed': String((ch.palette || 'forest') === k), 'data-tip': paletteName(k), onclick: () => set({ palette: k }) }, cols.slice(0, 5).map(c => el('span', { style: { background: c } })))));
     const num = (k, label) => {
       const i = el('input.input.num', { type: 'number', value: Math.round(ch[k]), min: k === 'w' ? 160 : k === 'h' ? 110 : 0 });
       i.addEventListener('change', () => set({ [k]: Math.max(+i.min, +i.value || 0) }, k === 'w' || k === 'h' ? 'Resize chart' : 'Move chart'));

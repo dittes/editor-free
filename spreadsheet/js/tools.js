@@ -11,7 +11,7 @@ import { t } from './i18n.js';
 import * as ops from './ops.js';
 import { WorkbookDoc, uid, norm } from './doc.js';
 import { TEMPLATES, buildTemplate } from './templates.js';
-import { CHART_TYPES, PALETTES, chartData, renderChart, svgToPng } from './charts.js';
+import { CHART_TYPES, PALETTES, paletteName, chartData, renderChart, svgToPng } from './charts.js';
 import { FUNCTION_NAMES, SIGNATURES, rangeAddr, parseRange, colName, quoteSheet, key, MAX_ROWS, MAX_COLS } from './formula.js';
 import { render as formatRender } from './format.js';
 import { initPivots, pivotDialog, sortPivot, lockedNote } from './pivot-ui.js';
@@ -306,7 +306,7 @@ export async function chartDialog({ id = null, type = null, exportOnly = false }
   const title = el('input.input', { value: ch.title || '', placeholder: t('Chart title') });
   title.addEventListener('input', () => { ch.title = title.value; draw(); });
   const palette = el('div.ch-palettes', Object.entries(PALETTES).map(([k, cols]) => {
-    const b = el('button.ch-pal', { type: 'button', 'aria-pressed': String((ch.palette || 'forest') === k), 'data-tip': k }, cols.slice(0, 5).map(c => el('span', { style: { background: c } })));
+    const b = el('button.ch-pal', { type: 'button', 'aria-pressed': String((ch.palette || 'forest') === k), 'data-tip': paletteName(k) }, cols.slice(0, 5).map(c => el('span', { style: { background: c } })));
     b.addEventListener('click', () => { ch.palette = k; palette.querySelectorAll('.ch-pal').forEach(x => x.setAttribute('aria-pressed', String(x === b))); draw(); });
     return b;
   }));

@@ -678,4 +678,5 @@ export default {
   "New from template": "Nowy z szablonu",
   "New from template…": "Nowy z szablonu…",
   "Click a field to type in it, or print the page and fill it in by hand.": "Kliknij pole, aby pisać, lub wydrukuj stronę i wypełnij ją ręcznie.",
+  "Show sub-entries": "Pokaż podpozycje",
 };

@@ -733,4 +733,11 @@ export default {
   "{n} pivot table(s) use Excel features that are not available here. Their values are kept, but they no longer update.": "{n} Pivot-Tabelle(n) nutzen Excel-Funktionen, die es hier nicht gibt. Die Werte bleiben erhalten, aktualisieren sich aber nicht mehr.",
   "OpenDocument files keep the values of a pivot table only. Save as .xlsx to keep it live.": "OpenDocument-Dateien behalten nur die Werte einer Pivot-Tabelle. Speichere als .xlsx, damit sie sich weiter aktualisiert.",
   "Saved as an .xlsx file, because a text file cannot hold a pivot table.": "Als .xlsx-Datei gespeichert, weil eine Textdatei keine Pivot-Tabelle enthalten kann.",
+  "Custom colour": "Eigene Farbe",
+  "Light mode": "Heller Modus",
+  "Ocean": "Ozean",
+  "Sunset": "Sonnenuntergang",
+  "Mono": "Einfarbig",
+  "Pastel": "Pastell",
+  "Forest": "Wald",
 };

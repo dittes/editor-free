@@ -140,7 +140,7 @@ export async function snippetDialog(kind0) {
   const o = state.opts.snippet ||= { kind: 'c', perLine: 16, name: 'data', upper: true };
   if (kind0) o.kind = kind0;
   let scope = doc.sel ? 'selection' : 'file';
-  const out = el('textarea.input.code-out', { readonly: true, spellcheck: false, rows: 12 });
+  const out = el('textarea.input.code-out', { readonly: true, spellcheck: false, rows: 12, 'aria-label': t('Export code snippet') });
   const note = el('p.field-hint');
   const name = el('input.input', { type: 'text', value: o.name, spellcheck: false });
   const per = el('input.input.num', { type: 'number', min: 1, max: 64, value: o.perLine });

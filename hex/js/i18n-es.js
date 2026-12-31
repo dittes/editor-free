@@ -441,4 +441,5 @@ export default {
   "{n} replacements": "{n} sustituciones",
   "{op} applied to {n} bytes": "{op} aplicado a {n} bytes",
   "Only the first {n} are included.": "Solo se incluyen los primeros {n}.",
+  "Search type": "Tipo de búsqueda",
 };

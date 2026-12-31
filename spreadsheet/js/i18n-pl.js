@@ -733,4 +733,11 @@ export default {
   "{n} pivot table(s) use Excel features that are not available here. Their values are kept, but they no longer update.": "Tabele przestawne z funkcjami Excela, których tu nie ma: {n}. Wartości zostają, ale już się nie aktualizują.",
   "OpenDocument files keep the values of a pivot table only. Save as .xlsx to keep it live.": "Pliki OpenDocument zachowują tylko wartości tabeli przestawnej. Zapisz jako .xlsx, aby nadal się aktualizowała.",
   "Saved as an .xlsx file, because a text file cannot hold a pivot table.": "Zapisano jako .xlsx, bo plik tekstowy nie może zawierać tabeli przestawnej.",
+  "Custom colour": "Własny kolor",
+  "Light mode": "Tryb jasny",
+  "Ocean": "Ocean",
+  "Sunset": "Zachód słońca",
+  "Mono": "Jednobarwny",
+  "Pastel": "Pastelowy",
+  "Forest": "Las",
 };

@@ -268,9 +268,10 @@ export async function seoTool() {
   const ogDescIn = withValue(el('textarea.input', { rows: 2, placeholder: t('Same as the description') }), o.ogDescription || '');
   const fileIn = el('input.input.mono', { value: o.filename });
   const langIn = el('input.input.mono', { value: o.lang, placeholder: 'en' });
-  const assetSel = (value, onChange) => selectRaw([['', '—'], ...imgs.map(a => [`assets/${a.filename}`, a.filename])], value, onChange);
+  const assetSel = (value, onChange) => selectRaw([['', t('None')], ...imgs.map(a => [`assets/${a.filename}`, a.filename])], value, onChange);
   const ogSel = assetSel(o.ogImage, v => { o.ogImage = v; update(); });
   const favSel = assetSel(o.favicon, v => { o.favicon = v; update(); });
+  favSel.setAttribute('aria-label', t('Favicon'));
   const favMake = el('button.btn.sm', { type: 'button', onclick: async () => {
     const letter = (o.title || doc.name || 'W').trim()[0]?.toUpperCase() || 'W';
     const color = ops.rootVars(doc.css).find(v => v.name === '--color-primary')?.value || '#ea580c';

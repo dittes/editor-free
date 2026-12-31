@@ -18,6 +18,7 @@ async function check(lang) {
   page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') errors.push(`${m.type()}: ${m.text()}`); });
   page.on('pageerror', e => errors.push('pageerror: ' + e.message));
   page.on('download', d => d.cancel());
+  page.on('filechooser', () => {});   // Playwright catches file dialogs from here on; switched on only with the key press, it now and then comes too late
   await page.goto(url); await page.waitForSelector('.start-card');
   const wait = ms => page.waitForTimeout(ms), shot = n => shots && page.screenshot({ path: `${shots}/${lang}-${n}.png` });
   const esc = async () => { await page.keyboard.press('Escape'); await wait(220); };

@@ -343,7 +343,7 @@ export class Sidebar {
       const hasKids = item.items?.length > 0;
       const li = el('li');
       const rowEl = el('div.tree-row', { style: { paddingLeft: `${6 + depth * 14}px` } },
-        el('button.twisty', { html: hasKids ? icon('chevronRight', 12) : '', onclick: e => { e.stopPropagation(); li.classList.toggle('open'); } }),
+        hasKids ? el('button.twisty', { 'aria-label': t('Show sub-entries'), 'aria-expanded': String(depth === 0 && items.length < 8), html: icon('chevronRight', 12), onclick: e => { e.stopPropagation(); e.currentTarget.setAttribute('aria-expanded', String(li.classList.toggle('open'))); } }) : el('span.twisty'),
         el('span.tree-label', { title: item.title }, item.title));
       rowEl.addEventListener('click', async () => {
         try {
