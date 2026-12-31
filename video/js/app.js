@@ -19,6 +19,10 @@ import * as tools from './tools.js';
 import * as ops from './ops.js';
 import { makeThumbs, makePeaks, kindOf, isProjectFile, isSubtitleFile } from './media.js';
 import { compatible } from './timeline.js';
+import { findKeyColor, toHex, DEFAULT_KEY } from './effects.js';
+import { pictureAt } from './media.js';
+import { voiceDialog, noiseDialog } from './sound.js';
+import { keeper } from '../../shared/keep.js';
 import { autoSubtitlesDialog, createSubtitles, addCues } from './speech.js';
 import { chooseTemplate, setUpTemplate } from './gallery.js';
 import { TEMPLATES, LOWER_THIRDS, buildTemplate, fillSlot, insertProject } from './templates.js';
@@ -40,6 +44,17 @@ const app = {
   showSidebar: tab => { if (isMobile()) { document.body.classList.add('side-open'); updateToolbar(); } sidebar.show(tab); },
 };
 tools.initTools(app);
+
+// Unsaved work is kept in this browser until it is saved or closed
+const KEEP_MOST = 2e9;       // bytes of media; more would fill the browser's storage for little use
+const kept = keeper('videostudio', {
+  busy: () => player.playing || !!voiceDialog.recording,
+  write: async doc => {
+    const files = new Map(doc.sources.filter(s => !s.removed || doc.usesSource(s.id)).map(s => [s.id, s.file]));
+    if ([...files.values()].reduce((n, f) => n + f.size, 0) > KEEP_MOST) throw new Error('too large to keep');
+    return { data: structuredClone(doc.toJSON()), files, thumb: doc === state.active ? smallPicture(doc) : null };
+  },
+});
 
 applyTheme(getTheme());
 initTooltips();
@@ -114,6 +129,7 @@ function addDoc(doc) {
     scheduleRecentThumb(doc);
     void e;
   });
+  kept.watch(doc);
   doc.addEventListener('saved', () => renderChrome());
   doc.addEventListener('sources', () => { prepareSources(doc); if (doc === state.active) sidebar.render(); });
   activate(doc);
@@ -136,6 +152,7 @@ async function closeDoc(doc, { force = false } = {}) {
   if (state.active === doc) activate(state.docs[Math.min(i, state.docs.length - 1)] || null);
   else renderChrome();
   doc.destroy();
+  kept.drop(doc.id).then(() => { if (!state.active) renderStart(); });
   return true;
 }
 
@@ -251,11 +268,16 @@ async function receiveHandoff(id) {
     const sources = [];
     for (const f of data.files) sources.push(await doc.addSource(f));
     const free = [...doc.tracks];   // use the empty default tracks first
+    const used = new Map();         // the pieces of one recording share a track
     for (const c of data.clips) {   // pictures come bottom to top
-      const src = sources[c.file];
+      const src = sources[c.file], start = c.start || 0;
       const kind = c.kind === 'audio' ? 'audio' : 'video';
-      const i = free.findIndex(tr => tr.kind === kind);
-      const track = i >= 0 ? free.splice(i, 1)[0] : doc.addTrack(kind);
+      let track = c.source && used.get(c.source);
+      if (!track) {
+        const i = free.findIndex(tr => tr.kind === kind);
+        track = i >= 0 ? free.splice(i, 1)[0] : doc.addTrack(kind);
+        if (c.source) used.set(c.source, track);
+      }
       const place = clip => {
         if (!clip.transform || !c.box) return;
         if (c.crop) clip.crop = { ...c.crop };
@@ -267,9 +289,9 @@ async function receiveHandoff(id) {
         const still = doc.makeClip(sources[c.hold.file], { trackId: track.id, start: c.hold.start, inSec: 0, outSec: c.hold.out });
         place(still);
         doc.clips.push(still);
-        if (c.hold.start < 0.05) continue;
+        if (c.hold.start < start + 0.05) continue;
       }
-      const clip = doc.makeClip(src, { trackId: track.id, inSec: c.in, outSec: src.kind === 'image' ? c.out : Math.min(c.out, src.duration) });
+      const clip = doc.makeClip(src, { trackId: track.id, start, inSec: c.in, outSec: src.kind === 'image' ? c.out : Math.min(c.out, src.duration) });
       clip.volume = c.volume ?? 1;
       if (c.kind === 'audio' && clip.kind === 'video') {   // the sound of a picture that is not shown
         clip.kind = 'audio';
@@ -278,6 +300,7 @@ async function receiveHandoff(id) {
       place(clip);
       doc.clips.push(clip);
     }
+    if (data.subtitles?.length) addCues(doc, data.subtitles, 'Create subtitles');
     doc.tracks.sort((a, b) => (b.kind === 'text') - (a.kind === 'text'));   // titles stay in front
     addDoc(doc);
     doc.markSaved();
@@ -585,6 +608,114 @@ Object.assign(actions, {
       else c.outSec = c.inSec + (tt - c.timelineStart) * (c.speed || 1);
     });
   },
+  /** Stops the picture at the playhead for two seconds; the rest of the track moves along. */
+  async freezeFrame(c = null) {
+    const doc = state.active;
+    if (!doc) return;
+    player.pause();
+    const tt = player.time, here = x => x?.kind === 'video' && tt >= x.timelineStart - 1e-6 && tt < clipEnd(x) - 1e-6 && !doc.track(x.trackId)?.locked;
+    c = here(c) ? c : here(doc.clip(state.selection)) ? doc.clip(state.selection) : doc.clipsAt(tt).reverse().find(here);
+    if (!c) { toastStatus(t('Move the playhead onto a video clip first')); return; }
+    const src = doc.source(c.sourceId), id = c.id, p = progress('Reading the picture…');
+    let still, s;
+    try { s = await doc.addSource(await pictureAt(src, doc.sourceTime(c, tt))); }
+    catch (err) { console.warn(err); toast(t('The picture could not be read: {msg}', { msg: err.message }), { kind: 'error' }); return; }
+    finally { p.done(); }
+    c = doc.clip(id);
+    if (!c || doc !== state.active) return;
+    doc.change('Freeze frame', () => {
+      const right = doc.splitAt(c, tt), at = right ? tt : tt - c.timelineStart < doc.frame ? c.timelineStart : clipEnd(c);
+      doc.shiftAfter(c.trackId, at - 1e-6, 2);
+      still = { ...structuredClone(c), id: uid(), kind: 'image', sourceId: s.id, name: s.name, inSec: 0, outSec: 2, timelineStart: at, speed: 1, fadeIn: 0, fadeOut: 0, muted: false };
+      delete still.transition; delete still.keepPitch;
+      if (at === c.timelineStart - 2) { still.transition = c.transition; delete c.transition; }
+      doc.clips.push(still);
+    });
+    select(still.id);
+  },
+  lookEverywhere(from) {
+    const doc = state.active;
+    doc.change('Look', () => { for (const c of doc.clips) if (c.kind === 'video' || c.kind === 'image') c.fx = { ...from.fx }; });
+    toast(t('All clips have this look now.'), { timeout: 2500 });
+  },
+  setKey(c, on) {
+    const frame = on && player.frameFor(c, 0), doc = state.active;
+    let color = null;
+    if (frame) { const img = frame.img || frame; color = findKeyColor(img, frame.w || img.width, frame.h || img.height); }
+    doc.change('Green screen', () => { if (on) c.key = { ...DEFAULT_KEY, ...(color ? { color } : {}) }; else delete c.key; });
+    if (!on && state.tool === 'pick') setTool('select');
+  },
+  pickedColor(c, px) {
+    state.active.change('Transparent colour', () => { c.key.color = toHex(px); });
+    setTool('select');
+  },
+  /** The clip goes one track up; the chosen file lies under it for the same time. */
+  async chooseBehind(c) {
+    const doc = state.active, id = c.id;
+    const [file] = await pick({ accept: 'video/*,image/*,.mkv,.mov' });
+    if (!file) return;
+    const s = await importSource(file, doc);
+    c = doc.clip(id);
+    if (!s || !c || s.kind === 'audio') return;
+    doc.change('Background', () => {
+      const from = c.trackId, start = c.timelineStart, dur = clipDur(c), i = doc.tracks.findIndex(x => x.id === from);
+      const above = i > 0 && doc.tracks[i - 1].kind === 'video' ? doc.tracks[i - 1] : null, free = above && !doc.clipsOn(above.id).some(o => o.timelineStart < start + dur && clipEnd(o) > start);
+      let up = above;
+      if (!free) { up = doc.addTrack('video'); doc.tracks.splice(doc.tracks.indexOf(up), 1); doc.tracks.splice(doc.tracks.findIndex(x => x.id === from), 0, up); }
+      c.trackId = up.id; delete c.transition;
+      for (let at = start; at < start + dur - 0.05;) {     // a short video is repeated
+        const b = doc.makeClip(s, { trackId: from, start: at });
+        if (b.kind === 'image') b.outSec = dur;
+        b.outSec = Math.min(b.outSec, start + dur - at);
+        b.muted = true;
+        doc.fitClip(b, 'cover');
+        doc.clips.push(b);
+        at = clipEnd(b);
+        if (clipDur(b) < 0.1) break;
+      }
+    });
+    select(c.id);
+  },
+  /** Records the microphone while the video plays, onto an audio track of its own. */
+  async recordVoice() {
+    const doc = state.active || newProject();
+    const last = doc.duration, take = await voiceDialog(player);
+    if (!take || !state.docs.includes(doc)) return;
+    const n = doc.sources.filter(s => s.name.startsWith(t('Voice-over'))).length + 1;
+    const s = await doc.addSource(take.file(`${t('Voice-over')} ${n}`));
+    let c;
+    doc.change('Voice-over', () => {
+      const end = take.start + s.duration, free = tr => !tr.locked && !tr.muted && !doc.clipsOn(tr.id).some(o => o.timelineStart < end && clipEnd(o) > take.start);
+      const tr = doc.tracks.find(x => x.kind === 'audio' && free(x)) || doc.addTrack('audio');
+      c = doc.makeClip(s, { trackId: tr.id, start: take.start });
+      if (last > take.start && clipEnd(c) > last && clipEnd(c) < last + 0.8) c.outSec -= clipEnd(c) - last;   // ends with the video
+      doc.clips.push(c);
+    });
+    select(c.id);
+    player.seek(take.start);
+  },
+  /** The cleaned sound becomes a file of its own; a video clip is muted and gets it on an audio track. */
+  async removeNoise(c) {
+    const doc = state.active, id = c.id, src = doc.source(c.sourceId);
+    if (!src?.hasAudio) return;
+    player.pause();
+    const res = await noiseDialog(src, c);
+    c = doc.clip(id);
+    if (!res || !c) return;
+    const s = await doc.addSource(res.file);
+    let a;
+    doc.change('Remove background noise', () => {
+      const place = { sourceId: s.id, name: s.name, inSec: c.inSec - res.from, outSec: Math.min(s.duration, c.outSec - res.from) };
+      if (c.kind === 'audio') { Object.assign(c, place); a = c; return; }
+      const end = clipEnd(c), free = tr => !tr.locked && !doc.clipsOn(tr.id).some(o => o.timelineStart < end && clipEnd(o) > c.timelineStart);
+      const tr = doc.tracks.find(x => x.kind === 'audio' && free(x)) || doc.addTrack('audio');
+      a = { id: uid(), kind: 'audio', trackId: tr.id, timelineStart: c.timelineStart, speed: c.speed, keepPitch: c.keepPitch, volume: c.volume, muted: false, fadeIn: c.fadeIn, fadeOut: c.fadeOut, ...place };
+      c.muted = true;
+      doc.clips.push(a);
+    });
+    select(a.id);
+    toast(t(c.kind === 'audio' ? 'The background noise is removed.' : 'The cleaned sound is on its own audio track; the video clip is muted.'), { kind: 'success', timeout: 5000 });
+  },
   addTrack(kind) { const doc = state.active; doc.change('Add track', () => doc.addTrack(kind)); },
   async renameTrack(tr) {
     const v = await promptDialog('Rename track', 'Name', t(tr.name));
@@ -806,6 +937,28 @@ async function openProject(file, handle = null) {
   } finally { p.done(); }
 }
 
+/** Work that a crash or a closed tab left behind. */
+async function restoreKept(r) {
+  const p = progress('Opening…');
+  try {
+    const files = await kept.files(r.id), doc = new VideoDoc(r.name), json = r.data;
+    for (const meta of json.sources) {
+      const blob = files.get(meta.id);
+      if (!blob) continue;
+      const s = await doc.addSource(new File([blob], meta.name, { type: meta.type || '' }), meta.name);
+      s.id = meta.id; s.removed = meta.removed;
+    }
+    doc.settings = json.settings; doc.tracks = json.tracks; doc.clips = json.clips;
+    doc.id = r.id;
+    doc.projectFile = true;
+    doc.version++;                 // still unsaved
+    addDoc(doc);
+  } catch (err) {
+    console.error(err);
+    toast(t('This project file could not be opened: {msg}', { msg: err.message }), { kind: 'error', timeout: 8000 });
+  } finally { p.done(); }
+}
+
 const TYPES = {
   mp4: ['video/mp4', 'MP4 video'], webm: ['video/webm', 'WebM video'], gif: ['image/gif', 'GIF animation'], mp3: ['audio/mpeg', 'MP3 audio'],
   wav: ['audio/wav', 'WAV audio'], png: ['image/png', 'PNG image'], srt: ['application/x-subrip', 'Subtitles'], vtt: ['text/vtt', 'Subtitles'],
@@ -840,6 +993,14 @@ async function rememberRecent(doc, file, handle = null) {
   scheduleRecentThumb(doc, 1500);
 }
 
+/** What the preview shows now, small. */
+function smallPicture(doc) {
+  const c = document.createElement('canvas'), s = 200 / Math.max(doc.settings.width, doc.settings.height);
+  c.width = Math.round(doc.settings.width * s); c.height = Math.round(doc.settings.height * s);
+  c.getContext('2d').drawImage(player.canvas, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.8);
+}
+
 const thumbTimers = new Map();
 function scheduleRecentThumb(doc, delay = 3000) {
   if (!doc.recentId) return;
@@ -847,11 +1008,7 @@ function scheduleRecentThumb(doc, delay = 3000) {
   thumbTimers.set(doc.id, setTimeout(() => {
     if (doc !== state.active) return;
     try {
-      const c = document.createElement('canvas');
-      const s = 200 / Math.max(doc.settings.width, doc.settings.height);
-      c.width = Math.round(doc.settings.width * s); c.height = Math.round(doc.settings.height * s);
-      c.getContext('2d').drawImage(player.canvas, 0, 0, c.width, c.height);
-      recent.setThumb(doc.recentId, c.toDataURL('image/jpeg', 0.8), Math.round(doc.duration));
+      recent.setThumb(doc.recentId, smallPicture(doc), Math.round(doc.duration));
     } catch { /* ignore */ }
   }, delay));
 }
@@ -1036,6 +1193,7 @@ function menus() {
       { label: 'Lower third', icon: 'title', disabled: noDoc, submenu: LOWER_THIRDS.map(p => ({ label: p.label, action: () => actions.addText({ preset: p }) })) },
       { label: 'Transition', icon: 'transition', disabled: () => !state.active?.cuts().length, action: () => app.showSidebar('trans') },
       { label: 'Background', icon: 'palette', action: actions.addBackground, disabled: noDoc },
+      { label: 'Voice-over…', icon: 'mic', action: () => actions.recordVoice() },
       '-',
       { label: 'Subtitle at playhead', icon: 'subtitles', action: actions.addCue, disabled: noDoc },
       { label: 'Subtitles from file…', icon: 'open', action: actions.importSubtitles, disabled: noDoc },
@@ -1052,6 +1210,8 @@ function menus() {
       { label: 'Speed', icon: 'speed', submenu: speedItems(), disabled: () => !['video', 'audio'].includes(selClip()?.kind) },
       { label: () => (selClip()?.muted ? 'Unmute clip' : 'Mute clip'), icon: 'volumeOff', key: 'M', action: toggleMute, disabled: () => !['video', 'audio'].includes(selClip()?.kind) },
       { label: 'Detach audio', icon: 'detach', action: () => actions.detachAudio(selClip()), disabled: () => selClip()?.kind !== 'video' },
+      { label: 'Remove background noise…', icon: 'wand', action: () => actions.removeNoise(selClip()), disabled: () => !['video', 'audio'].includes(selClip()?.kind) || !state.active.source(selClip().sourceId)?.hasAudio },
+      { label: 'Freeze frame', icon: 'snapshot', key: 'F', action: () => actions.freezeFrame(), disabled: noDoc },
       '-',
       { label: 'Fit to frame', icon: 'fitPage', action: () => fitSel('contain'), disabled: () => !['video', 'image'].includes(selClip()?.kind) },
       { label: 'Fill frame', icon: 'fullscreen', action: () => fitSel('cover'), disabled: () => !['video', 'image'].includes(selClip()?.kind) },
@@ -1247,6 +1407,8 @@ on('clipmenu', ({ x, y, id }) => {
     media ? { label: 'Speed', icon: 'speed', submenu: speedItems() } : null,
     media ? { label: c.muted ? 'Unmute clip' : 'Mute clip', icon: 'volumeOff', key: 'M', action: toggleMute } : null,
     c.kind === 'video' && doc.source(c.sourceId)?.hasAudio ? { label: 'Detach audio', icon: 'detach', action: () => actions.detachAudio(c) } : null,
+    media && doc.source(c.sourceId)?.hasAudio ? { label: 'Remove background noise…', icon: 'wand', action: () => actions.removeNoise(c) } : null,
+    c.kind === 'video' ? { label: 'Freeze frame', icon: 'snapshot', key: 'F', action: () => actions.freezeFrame(c) } : null,
     c.kind === 'video' || c.kind === 'image' ? { label: 'Fit to frame', icon: 'fitPage', action: () => fitSel('contain') } : null,
     c.kind === 'video' || c.kind === 'image' ? { label: 'Fill frame', icon: 'fullscreen', action: () => fitSel('cover') } : null,
     c.kind === 'video' || c.kind === 'image' ? { label: 'Crop', icon: 'crop', action: () => chooseTool('crop') } : null,
@@ -1322,7 +1484,7 @@ $('#themeBtn').addEventListener('click', () => applyTheme(document.documentEleme
 function showShortcuts() {
   const groups = [
     ['Playback', [['Space', 'Play / pause'], ['K', 'Pause'], ['J', 'Back 1 second'], ['L', 'Forward 1 second'], ['←', 'Previous frame'], ['→', 'Next frame'], ['Shift+←', 'Back 10 frames'], ['Shift+→', 'Forward 10 frames'], ['↑', 'Previous cut'], ['↓', 'Next cut'], ['Home', 'Go to start'], ['End', 'Go to end']]],
-    ['Editing', [['S', 'Split at playhead'], ['Q', 'Trim start to playhead'], ['W', 'Trim end to playhead'], ['Delete', 'Delete clip'], ['Shift+Delete', 'Ripple delete'], ['M', 'Mute clip'], ['Mod+D', 'Duplicate'], ['Mod+C', 'Copy'], ['Mod+V', 'Paste'], ['Mod+Z', 'Undo'], [isMac ? 'Mod+Shift+Z' : 'Mod+Y', 'Redo'], ['Alt', 'Drag without snapping']]],
+    ['Editing', [['S', 'Split at playhead'], ['Q', 'Trim start to playhead'], ['W', 'Trim end to playhead'], ['Delete', 'Delete clip'], ['Shift+Delete', 'Ripple delete'], ['M', 'Mute clip'], ['F', 'Freeze frame'], ['Mod+D', 'Duplicate'], ['Mod+C', 'Copy'], ['Mod+V', 'Paste'], ['Mod+Z', 'Undo'], [isMac ? 'Mod+Shift+Z' : 'Mod+Y', 'Redo'], ['Alt', 'Drag without snapping']]],
     ['Tools & project', [['V', 'Select'], ['C', 'Razor'], ['R', 'Crop'], ['T', 'Add text'], ['Escape', 'Back to Select'], ['Mod+O', 'Open'], ['Mod+I', 'Import media'], ['Mod+S', 'Save project'], ['Mod+E', 'Export video'], ['+', 'Zoom in timeline'], ['-', 'Zoom out timeline'], ['Shift+Z', 'Fit timeline'], ['F4', 'Sidebar'], ['F6', 'Properties panel']]],
   ];
   dialog({
@@ -1344,7 +1506,8 @@ function showAbout() {
 // ─── Start screen ─────────────────────────────────────────────────────────────
 
 async function renderStart() {
-  recentCache = await recent.list();
+  const [list, lost] = await Promise.all([recent.list(), kept.list()]);
+  recentCache = list;
   const start = $('#start');
   if (state.active) return;
   const card = (ic, title, desc, fn, id) => el('button.start-card', { onclick: fn, dataset: { task: id } },
@@ -1354,10 +1517,17 @@ async function renderStart() {
     el('div.recent-name', r.name),
     el('div.recent-meta', [r.pages ? timecode(r.pages, 0) : '', new Date(r.date).toLocaleDateString()].filter(Boolean).join(' · ')),
     el('span.recent-x', { 'data-tip': 'Remove from list', html: icon('close', 12), onclick: async e => { e.stopPropagation(); await recent.forget(r.id); renderStart(); } })));
+  const lostEls = lost.map(r => el('button.recent', { title: r.name, onclick: () => restoreKept(r) },
+    el('div.recent-thumb', r.thumb ? el('img', { src: r.thumb, alt: '' }) : el('span', { html: icon('film', 32) })),
+    el('div.recent-name', r.name),
+    el('div.recent-meta', new Date(r.date).toLocaleString(LANG, { dateStyle: 'short', timeStyle: 'short' })),
+    el('span.recent-x', { 'data-tip': 'Discard', html: icon('close', 12), onclick: async e => { e.stopPropagation(); await kept.drop(r.id); renderStart(); } })));
   start.replaceChildren(el('div.start-inner',
     el('div.start-hero',
       el('img', { src: 'icons/icon.svg', width: 54, height: 54, alt: '' }),
       el('div', el('h1', 'Video Studio'), el('p', t('Cut, trim, merge, subtitle and convert videos. Everything happens on your computer; nothing is uploaded.')))),
+    lostEls.length ? el('div.start-lost', el('div.start-h', el('span', { html: icon('undo', 16) }), el('span', t('Unsaved work from your last visit')), el('div.grow'),
+      el('button.link-btn', { onclick: async () => { for (const r of lost) await kept.drop(r.id); renderStart(); } }, t('Discard all'))), el('div.recent-grid', ...lostEls)) : null,
     el('div.start-drop', { id: 'startDrop' },
       el('div', { html: icon('video', 34) }),
       el('div.sd-title', t('Drop videos, music or images here')),
@@ -1472,7 +1642,7 @@ document.addEventListener('keydown', e => {
   const keys = {
     s: () => actions.split(), b: () => chooseTool('razor'), c: () => chooseTool('razor'), v: () => chooseTool('select'), r: () => chooseTool('crop'), t: () => chooseTool('text'),
     q: () => actions.setInOut(null, 'in'), w: () => actions.setInOut(null, 'out'), m: toggleMute,
-    k: () => player.pause(), j: () => { player.pause(); player.seek(player.time - 1); }, l: () => { player.pause(); player.seek(player.time + 1); },
+    f: () => actions.freezeFrame(), k: () => player.pause(), j: () => { player.pause(); player.seek(player.time - 1); }, l: () => { player.pause(); player.seek(player.time + 1); },
   };
   if (keys[k]) { e.preventDefault(); keys[k](); }
 });
@@ -1521,7 +1691,7 @@ recent.list().then(l => { recentCache = l; });
 // Expose for tests and debugging
 void loadFonts().then(() => viewer.refresh());
 
-window.videoStudio = { state, app, viewer, player, sidebar, actions, tools, ops, TEMPLATES, LOWER_THIRDS, buildTemplate, createSubtitles, openFiles, saveProject, newProject, undo, redo, runTool };
+window.videoStudio = { kept, restoreKept, state, app, viewer, player, sidebar, actions, tools, ops, TEMPLATES, LOWER_THIRDS, buildTemplate, createSubtitles, openFiles, saveProject, newProject, undo, redo, runTool };
 
 document.addEventListener('scroll', () => {
   for (const n of [document.documentElement, document.body]) if (n.scrollTop || n.scrollLeft) { n.scrollTop = 0; n.scrollLeft = 0; }

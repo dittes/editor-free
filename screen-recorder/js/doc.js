@@ -16,9 +16,18 @@ export const DEFAULT_LOOK = {
   bg: 'none',                 // none | a gradient name | #rrggbb
   padding: 0.05, radius: 0.02, shadow: true,
 };
+/** The edits a recording starts with. All times are seconds in the recording, not in the finished video. */
+const NO_EDITS = {
+  trim: { start: 0, end: null },   // end null = to the end
+  cuts: [],                        // parts left out: { id, start, end }
+  zooms: [],                       // { id, start, end, x, y, scale }: x and y are the middle, as fractions of the picture
+  subs: { cues: [], show: true, size: 'medium', place: 'bottom' },   // cues: { id, start, end, text }
+  volume: { voice: 1, system: 1 },
+};
+const RAMP = 0.7;                  // seconds a zoom takes to move in and out
 
 export class RecDoc extends EventTarget {
-  constructor({ id = uid(), name = '', want = {}, look = {} } = {}) {
+  constructor({ id = uid(), name = '', want = {}, look = {}, edit = {} } = {}) {
     super();
     this.id = id;
     this.name = name;
@@ -27,16 +36,22 @@ export class RecDoc extends EventTarget {
     this.date = Date.now();
     this.duration = 0;
     this.tracks = {};           // kind -> { blob, url, type, width, height, fps, duration, hasAudio }
-    this.edit = {
-      look: { ...structuredClone(DEFAULT_LOOK), ...structuredClone(look), cam: { ...DEFAULT_LOOK.cam, ...(look.cam || {}) } },
-      trim: { start: 0, end: null },   // end null = to the end
-      volume: { voice: 1, system: 1 },
-    };
+    this.setEdit({ ...edit, look });
     this.undoStack = [];
     this.redoStack = [];
     this.stored = false;        // saved in this browser's recordings list
     this.wave = null;           // { perSecond, data } peaks of the voice (or the computer sound)
     this.thumbs = [];
+  }
+
+  /** Takes over stored edits; what an older recording does not have yet starts empty. */
+  setEdit(edit) {
+    const { look = {}, ...rest } = structuredClone(edit);
+    this.edit = {
+      look: { ...structuredClone(DEFAULT_LOOK), ...look, cam: { ...DEFAULT_LOOK.cam, ...(look.cam || {}) } },
+      ...structuredClone(NO_EDITS), ...rest,
+      subs: { ...structuredClone(NO_EDITS.subs), ...(rest.subs || {}) },
+    };
   }
 
   get look() { return this.edit.look; }
@@ -48,7 +63,53 @@ export class RecDoc extends EventTarget {
 
   get trimStart() { return Math.min(this.edit.trim.start, Math.max(0, this.duration - 0.1)); }
   get trimEnd() { return Math.min(this.edit.trim.end ?? this.duration, this.duration); }
-  get length() { return Math.max(0, this.trimEnd - this.trimStart); }
+  get length() { return this.parts.reduce((n, p) => n + p.end - p.start, 0); }
+  /** What stays of the recording, in order: [{ start, end }]. */
+  get parts() {
+    const out = [];
+    let at = this.trimStart;
+    const end = this.trimEnd;
+    for (const c of [...this.edit.cuts].sort((a, b) => a.start - b.start)) {
+      if (c.end <= at) continue;
+      if (c.start >= end) break;
+      if (c.start - at > 0.04) out.push({ start: at, end: c.start });
+      at = Math.max(at, c.end);
+    }
+    if (end - at > 0.04 || !out.length) out.push({ start: Math.min(at, end - 0.04), end });
+    return out;
+  }
+  /** Seconds in the recording → seconds in the finished video. A moment that is cut out gives the place of the cut. */
+  toOut(time) {
+    let n = 0;
+    for (const p of this.parts) { if (time < p.end) return n + Math.max(0, time - p.start); n += p.end - p.start; }
+    return n;
+  }
+  /** Seconds in the finished video → seconds in the recording. */
+  toSrc(time) {
+    const parts = this.parts;
+    for (const p of parts) { const d = p.end - p.start; if (time < d) return p.start + Math.max(0, time); time -= d; }
+    return parts.at(-1).end;
+  }
+  /** The zoom at a moment, moving gently in and out: { scale, x, y } or null. */
+  zoomAt(time) {
+    const z = this.edit.zooms.find(q => time > q.start && time < q.end);
+    if (!z) return null;
+    const ramp = Math.min(RAMP, (z.end - z.start) / 3);
+    const p = Math.min(1, (time - z.start) / ramp, (z.end - time) / ramp), e = p * p * (3 - 2 * p);
+    return { scale: z.scale ** e, x: z.x, y: z.y };
+  }
+  cueAt(time) { return this.edit.subs.cues.find(c => time >= c.start && time < c.end) || null; }
+  /** Subtitles with the times of the finished video, without those that were cut out. */
+  get outCues() {
+    return this.edit.subs.cues.filter(c => c.text.trim()).map(c => ({ start: this.toOut(c.start), end: this.toOut(c.end), text: c.text.trim() })).filter(c => c.end - c.start > 0.15);
+  }
+  /** Everything besides the pictures that the compositor needs for a moment. */
+  extras(time) {
+    const { subs } = this.edit, cue = subs.show && this.cueAt(time);
+    return { wave: this.wave && { ...this.wave, time }, zoom: this.zoomAt(time), sub: cue ? { text: cue.text, size: subs.size, place: subs.place } : null };
+  }
+  /** Something was cut away. */
+  get shortened() { return this.trimmed || this.edit.cuts.length > 0; }
   get trimmed() { return this.trimStart > 0.01 || this.trimEnd < this.duration - 0.01; }
 
   /** The track that carries the voice, and the one with the computer's sound. */

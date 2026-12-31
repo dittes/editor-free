@@ -1,12 +1,13 @@
 // player.js
 // Playback: a look-ahead scheduler that turns the song's ticks into Web Audio
 // times through the tempo map, with loop, metronome and live notes from the
-// piano keys, the computer keyboard or a MIDI keyboard. renderWav() plays the
-// same song through the same synth into an OfflineAudioContext.
+// piano keys, the computer keyboard or a MIDI keyboard. renderSong() plays the
+// same song with the same sounds into an OfflineAudioContext.
 
 import { emit } from './store.js';
 import { audioContext } from './lib.js';
-import { Mixer, voiceFor, click } from './synth.js';
+import { Mixer, click } from './synth.js';
+import * as sounds from './sounds.js';
 import * as ops from './ops.js';
 
 const LOOKAHEAD = 0.15;     // seconds scheduled ahead
@@ -42,6 +43,17 @@ export function flatten(doc) {
     }
   }
   out.sort((a, b) => a.s - b.s);
+  // Drums: hits take turns between several sounds, and a closed hi-hat ends an open one
+  const turns = new Map(), openHat = new Map();
+  for (const e of out) {
+    if (e.tr.channel !== ops.DRUM_CH) continue;
+    const key = `${e.tr.id}:${e.n.pitch}`;
+    e.turn = turns.get(key) || 0; turns.set(key, e.turn + 1);
+    if (![42, 44, 46].includes(e.n.pitch)) continue;
+    const o = openHat.get(e.tr);
+    if (o && e.s > o.s + 0.005) { o.cut = e.s - o.s; openHat.delete(e.tr); }
+    if (e.n.pitch === 46) openHat.set(e.tr, e);
+  }
   return out;
 }
 
@@ -110,6 +122,14 @@ export class Player {
       this.killScheduled();
       this.startAt(now);
     }
+    this.warm();
+  }
+
+  /** Get the sounds of the song ready ahead of time. */
+  warm() {
+    if (!this.doc) return Promise.resolve(true);
+    this.events ??= flatten(this.doc);
+    return sounds.prepare(this.events).then(ok => { sounds.prepareTrack(this.doc?.activeTrack); return ok; });
   }
 
   get loopRange() {
@@ -135,6 +155,15 @@ export class Player {
     const ctx = this.ctx;
     if (ctx.state === 'suspended') { try { await ctx.resume(); } catch {} }
     this.ensureMixer();
+    // The first time a song plays, its instruments may still be on their way; a second press gives up waiting
+    this.events ??= flatten(this.doc);
+    const wait = this.waiting = {};
+    const slow = setTimeout(() => emit('sounds', { busy: true }), 150);
+    const ok = await Promise.race([sounds.prepare(this.events, p => this.waiting === wait && emit('sounds', { busy: true, progress: p })), new Promise(r => setTimeout(r, 20000, false))]);
+    clearTimeout(slow);
+    if (this.waiting !== wait) return;
+    this.waiting = null;
+    emit('sounds', { busy: false, missing: !ok });
     const loop = this.loopRange;
     if (loop && (from < loop.s || from >= loop.e)) from = loop.s;
     if (!loop && from >= this.doc.duration - 0.01 && this.doc.duration > 0 && !this.recording) from = 0;
@@ -189,7 +218,7 @@ export class Player {
         if (ev.s < a - 1e-6) continue;
         let d = ev.d;
         if (loop && ev.s + d > loop.e) d = Math.max(0.02, loop.e - ev.s);
-        this.voice(ev.tr, ev.n.pitch, ev.n.velocity, base + ev.s, d);
+        this.voice(ev.tr, ev.n.pitch, ev.n.velocity, base + ev.s, d, ev);
       }
       while (this.ccIdx < this.ccEvents.length && this.ccEvents[this.ccIdx].s < b) {
         const c = this.ccEvents[this.ccIdx++];
@@ -209,10 +238,10 @@ export class Player {
     }
   }
 
-  voice(tr, pitch, velocity, when, dur) {
+  voice(tr, pitch, velocity, when, dur, { turn, cut } = {}) {
     const solo = this.doc.tracks.some(t => t.solo);
     if (tr.muted || (solo && !tr.solo)) return;
-    const v = voiceFor(this.ctx, this.mixer.input(tr), tr, { pitch, velocity, when, dur });
+    const v = sounds.startVoice(this.mixer, tr, { pitch, velocity, when, dur, turn, cut });
     this.voices.add(v);
     setTimeout(() => this.voices.delete(v), Math.max(0, (v.end - this.ctx.currentTime) * 1000) + 200);
     emit('noteplay', { trackId: tr.id, pitch, when, dur });
@@ -225,12 +254,14 @@ export class Player {
   }
 
   pause() {
+    if (this.waiting) { this.waiting = null; emit('sounds', { busy: false }); }
     if (!this.playing) return;
     this.position = this.time();
     this.halt();
   }
 
   stop(keepPosition = false) {
+    if (this.waiting) { this.waiting = null; emit('sounds', { busy: false }); }
     if (this.playing) {
       const p = this.time();
       this.halt();
@@ -262,7 +293,7 @@ export class Player {
     if (ctx.state === 'suspended') { try { await ctx.resume(); } catch {} }
     this.ensureMixer();
     this.noteOff(key);
-    const v = voiceFor(ctx, this.mixer.input(tr), { ...tr, muted: false }, { pitch, velocity, when: ctx.currentTime + 0.005 });
+    const v = sounds.liveVoice(this.mixer, { ...tr, muted: false }, { pitch, velocity, when: ctx.currentTime + 0.005 });
     this.live.set(key, v);
   }
 
@@ -280,7 +311,7 @@ export class Player {
     const ctx = this.ctx;
     if (ctx.state === 'suspended') ctx.resume().catch(() => {});
     this.ensureMixer();
-    voiceFor(ctx, this.mixer.input(tr), tr, { pitch, velocity, when: ctx.currentTime + 0.01, dur });
+    sounds.liveVoice(this.mixer, tr, { pitch, velocity, when: ctx.currentTime + 0.01, dur });
   }
 }
 
@@ -290,10 +321,10 @@ function lowerBound(events, s) {
   return lo;
 }
 
-// ─── Offline render (WAV export) ──────────────────────────────────────────────
+// ─── Offline render (audio export) ──────────────────────────────────────────────
 
 /**
- * Render the song (or a tick range) to PCM with the same synth.
+ * Render the song (or a tick range) to PCM with the same sounds.
  * opts: { sampleRate, startTick, endTick, tail, onProgress }
  * Returns { channels: [Float32Array, Float32Array], sampleRate, seconds }.
  */
@@ -308,6 +339,7 @@ export async function renderSong(doc, { sampleRate = 44100, startTick = 0, endTi
   mixer.update(doc.tracks, startTick, 0);
   for (const c of flattenCC(doc)) if (c.s > s0 && c.s < s1) mixer.automate(c.tr, c.controller, c.value, c.s - s0);
   const events = flatten(doc).filter(e => e.s >= s0 - 1e-6 && e.s < s1 && !e.tr.muted && (!solo || e.tr.solo));
+  await sounds.prepare(events, p => onProgress(p * 0.3));
   // Schedule in slices with suspend() so the progress bar moves and memory stays flat
   const slice = 2;
   let i = 0;
@@ -315,7 +347,7 @@ export async function renderSong(doc, { sampleRate = 44100, startTick = 0, endTi
     while (i < events.length && events[i].s - s0 < sec) {
       const e = events[i++];
       const d = Math.min(e.d, s1 - e.s + 0.001);
-      voiceFor(ctx, mixer.input(e.tr), e.tr, { pitch: e.n.pitch, velocity: e.n.velocity, when: Math.max(0, e.s - s0), dur: d });
+      sounds.startVoice(mixer, e.tr, { pitch: e.n.pitch, velocity: e.n.velocity, when: Math.max(0, e.s - s0), dur: d, turn: e.turn, cut: e.cut });
     }
   };
   const steps = !!ctx.suspend;       // Firefox has no suspend() here: the whole song is scheduled up front
@@ -324,7 +356,7 @@ export async function renderSong(doc, { sampleRate = 44100, startTick = 0, endTi
     const at = t;
     ctx.suspend(at).then(() => {
       scheduleUntil(at + slice + 0.5);
-      onProgress(Math.min(0.99, at / seconds));
+      onProgress(0.3 + 0.69 * Math.min(1, at / seconds));
       ctx.resume();
     });
   }

@@ -129,6 +129,7 @@ const P = {
   voice: '<path d="M3 12h1.5M6.5 9v6M10 6v12M13.5 9.5v5"/><path d="M17 8.5a5 5 0 010 7M19.5 6a8.5 8.5 0 010 12"/>',
   speed: '<path d="M4.5 17a8 8 0 1115 0"/><path d="M12 14l4-5"/><circle cx="12" cy="14.5" r="1.3" fill="currentColor"/>',
   tracks: '<rect x="3" y="4" width="18" height="4.5" rx="1"/><rect x="3" y="10" width="11" height="4.5" rx="1"/><rect x="3" y="16" width="14" height="4.5" rx="1"/>',
+  noise: '<path d="M3 12h1.5M7 9.5v5M10.5 5v14M14 8.5v7"/><path d="M17 10l4 4M21 10l-4 4"/>',
   silence: '<path d="M3 12h4M17 12h4"/><path d="M7 12V8M7 12v4M17 12V8M17 12v4"/><path d="M10 12h4" stroke-dasharray="1.5 1.5"/>',
   tone: '<path d="M3 12c1.5-6 3-6 4.5 0s3 6 4.5 0 3-6 4.5 0 3 6 4.5 0"/>',
   addTrack: '<rect x="3" y="5" width="12" height="5" rx="1"/><rect x="3" y="14" width="8" height="5" rx="1"/><path d="M18 13v7M14.5 16.5h7"/>',

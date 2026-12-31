@@ -131,6 +131,21 @@ def main():
         pcm = np.frombuffer(r.stdout, '<i2') / 32768
         res['decoded_peak_db'] = round(db(np.abs(pcm).max()), 2)
         expect(res['decoded_peak_db'] > -20, 'decoded MP3 is (nearly) silent')
+    if check == 'codec':
+        # args: codec, rate, duration
+        p = res['ffprobe']
+        res['duration'] = p['duration']
+        expect(p['codec'] == args[0], f'codec {p["codec"]} != {args[0]}')
+        expect(p['sample_rate'] == int(args[1]), f'rate {p["sample_rate"]} != {args[1]}')
+        expect(abs(p['duration'] - float(args[2])) < 0.06, f'duration {p["duration"]} != {args[2]}')
+        r = subprocess.run(['ffmpeg', '-v', 'error', '-err_detect', 'crccheck+explode', '-i', path, '-f', 's16le', '-ac', '2', '-ar', '44100', '-'], capture_output=True, check=True)
+        pcm = np.frombuffer(r.stdout, '<i2').reshape(-1, 2) / 32768
+        res['decoded_peak_db'] = round(db(np.abs(pcm).max()), 2)
+        expect(abs(res['decoded_peak_db'] + 6) < 0.6, f'peak {res["decoded_peak_db"]} dB')
+    if check == 'same-pcm':
+        # args: a second file with exactly the same samples
+        one, two = (subprocess.run(['ffmpeg', '-v', 'error', '-i', f, '-f', 's16le', '-'], capture_output=True, check=True).stdout for f in (path, args[0]))
+        expect(one == two, 'samples differ')
     res['ok'] = ok
     res['errors'] = msgs
     print(json.dumps(res))

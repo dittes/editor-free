@@ -5,15 +5,16 @@
 const CACHE = 'musicstudio-v4';
 const SOUNDS = 'musicsounds-2';   // the first set was replaced as a whole
 const CORE = [
-  '../shared/app.css', '../shared/ui.js', '../shared/names.js', '../shared/i18n.js', '../shared/theme.js', '../shared/recent.js', '../shared/suite.js', '../shared/suite.css', '../shared/export.js', '../shared/entry.js', '../shared/open-in.js', '../shared/filetypes.js', '../shared/stats.js',
+  '../shared/app.css', '../shared/ui.js', '../shared/names.js', '../shared/i18n.js', '../shared/theme.js', '../shared/recent.js', '../shared/suite.js', '../shared/suite.css', '../shared/export.js', '../shared/entry.js', '../shared/open-in.js', '../shared/filetypes.js', '../shared/stats.js', '../shared/denoise.js',
   './', 'index.html', 'manifest.webmanifest', 'icons/icon.svg',
   'css/app.css', 'css/music.css',
   'js/app.js', 'js/automix.js', 'js/compose.js', 'js/dialogs.js', 'js/doc.js', 'js/dock.js', 'js/dsp-worker.js',
   'js/dsp.js', 'js/effects.js', 'js/engine.js', 'js/files.js', 'js/generator.js', 'js/i18n.js', 'js/icons.js',
-  'js/inspector.js', 'js/instruments.js', 'js/kits.js', 'js/lib.js', 'js/loops.js', 'js/mp3-worker.js', 'js/noteedit.js',
+  'js/inspector.js', 'js/instruments.js', 'js/kits.js', 'js/lib.js', 'js/loops.js', 'js/noise.js', 'js/mp3-worker.js', 'js/noteedit.js',
   'js/process.js', 'js/project.js', 'js/recent.js', 'js/record-worklet.js', 'js/recorder.js', 'js/samples.js', 'js/sheet.js', 'js/sidebar.js',
   'js/smf.js', 'js/store.js', 'js/theory.js', 'js/timeline.js', 'js/ui.js', 'js/i18n-de.js', 'js/i18n-fr.js',
   'js/i18n-es.js', 'js/i18n-cs.js', 'js/i18n-pl.js',
+  '../audio/js/ops.js', '../audio/js/lib.js', '../audio/js/flac.js', '../audio/js/process-worker.js',
   'vendor/fflate/fflate.js', 'vendor/lamejs/lame.min.js',
 ];
 

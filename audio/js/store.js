@@ -15,6 +15,8 @@ export const DEFAULTS = {
   silence: { thresholdDb: -45, minSec: 0.6, keepSec: 0.15 },
   tone: { freq: 440, seconds: 2, levelDb: -12, wave: 'sine' },
   snap: { on: true },
+  speed: { keepPitch: true },
+  noise: { amount: 0.6 },
 };
 
 export const state = {

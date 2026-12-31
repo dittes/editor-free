@@ -1,5 +1,5 @@
 // sidebar.js
-// Left panel: the recordings kept in this browser, and the speaker notes.
+// Left panel: the recordings kept in this browser, the subtitles and the speaker notes.
 
 import { state, on, SETTINGS, setSetting } from './store.js';
 import { el, showMenu, formatBytes, $ } from './ui.js';
@@ -8,7 +8,7 @@ import { t } from './i18n.js';
 import { clock } from './doc.js';
 import * as library from './library.js';
 
-const TABS = [['recordings', 'video', 'Recordings'], ['notes', 'teleprompter', 'Speaker notes']];
+const TABS = [['recordings', 'video', 'Recordings'], ['subtitles', 'subtitles', 'Subtitles'], ['notes', 'teleprompter', 'Speaker notes']];
 
 export const takeSize = r => Object.values(r.tracks).reduce((n, tr) => n + (tr.size || 0), 0);
 export const takeIcon = r => (r.tracks.screen ? 'screen' : r.tracks.camera ? 'webcam' : 'mic');
@@ -25,7 +25,8 @@ export class Sidebar {
       return [id, { pane, view }];
     }));
     this.renderNotes();
-    on('library', () => this.renderList());
+    on('library', () => { this.renderList(); this.renderSubtitles(); });
+    on('time', time => this.markCue(time));
     this.show('recordings');
   }
 
@@ -35,6 +36,7 @@ export class Sidebar {
     for (const b of this.rail.children) { const sel = !!tab && b.dataset.tab === tab; b.classList.toggle('on', sel); b.setAttribute('aria-selected', String(sel)); }
     for (const [id, { pane }] of Object.entries(this.panes)) pane.classList.toggle('on', id === this.tab);
     if (tab === 'recordings') this.renderList();
+    if (tab === 'subtitles') this.renderSubtitles();
   }
 
   async renderList() {
@@ -64,6 +66,48 @@ export class Sidebar {
       { label: 'Delete recording…', icon: 'trash', action: () => this.actions.deleteTake(r.id) },
     ], x, y, { align: 'right' });
   }
+
+  // ─── Subtitles ──────────────────────────────────────────────────────────────
+
+  renderSubtitles() {
+    const { view } = this.panes.subtitles, doc = state.active;
+    if (this.tab !== 'subtitles' || view.contains(document.activeElement) && this.typing) return;
+    if (doc?.phase !== 'ready') { view.replaceChildren(el('div.empty-note', el('div', { html: icon('subtitles', 28) }), el('p', t('Open a finished recording to give it subtitles.')))); return; }
+    const { cues } = doc.edit.subs, sound = doc.voiceTrack || doc.systemTrack;
+    const find = (e, id) => e.subs.cues.find(c => c.id === id);
+    const rows = cues.map(c => {
+      const ta = el('textarea.input', { rows: 2, spellcheck: true, 'aria-label': t('Subtitle text') });
+      ta.value = c.text;
+      ta.addEventListener('focus', () => { this.typing = true; });
+      ta.addEventListener('blur', () => { this.typing = false; });
+      ta.addEventListener('change', () => { if (ta.value !== c.text) doc.change('Change subtitle', e => { find(e, c.id).text = ta.value; }); });
+      return el('div.cue', { dataset: { cue: c.id } },
+        el('div.cue-top', el('button.cue-time', { 'data-tip': 'Go here', onclick: () => this.actions.seek(c.start) }, `${clock(doc.toOut(c.start), true)} – ${clock(doc.toOut(c.end), true)}`), el('div.grow'),
+          el('button.icon-btn.sm', { 'data-tip': 'Starts at the playhead', 'aria-label': t('Starts at the playhead'), html: icon('skipStart', 13), onclick: () => this.actions.setCue(c.id, 'start') }),
+          el('button.icon-btn.sm', { 'data-tip': 'Ends at the playhead', 'aria-label': t('Ends at the playhead'), html: icon('skipEnd', 13), onclick: () => this.actions.setCue(c.id, 'end') }),
+          el('button.icon-btn.sm', { 'data-tip': 'Delete subtitle', 'aria-label': t('Delete subtitle'), html: icon('close', 12), onclick: () => doc.change('Delete subtitle', e => { e.subs.cues = e.subs.cues.filter(q => q.id !== c.id); }) })), ta);
+    });
+    view.replaceChildren(el('div.cues',
+      el('div.cue-actions',
+        sound ? el(`button.btn.sm${cues.length ? '' : '.primary'}`, { onclick: () => this.actions.autoSubtitles() }, el('span', { html: icon('subtitles', 14) }), t('Create automatically…')) : null,
+        el('button.btn.sm', { onclick: () => this.actions.addCue() }, el('span', { html: icon('plus', 14) }), t('Add here')),
+        cues.length ? el('button.btn.sm', { 'data-menu-trigger': '', onclick: e => { const r = e.currentTarget.getBoundingClientRect(); showMenu(this.actions.subtitleItems(), r.left, r.bottom + 2); } }, el('span', { html: icon('download', 14) }), t('Save as file')) : null),
+      ...rows,
+      cues.length ? null : el('p.insp-help', t('Subtitles are written from the speech in the recording, on this device. You can also type them yourself.'))));
+    this.markCue(this.actions.now());
+  }
+  markCue(time) {
+    if (this.tab !== 'subtitles') return;
+    const id = state.active?.phase === 'ready' ? state.active.cueAt(time)?.id : null;
+    if (id === this.marked && this.panes.subtitles.view.querySelector('.cue.on')) return;
+    this.marked = id;
+    for (const n of this.panes.subtitles.view.querySelectorAll('.cue')) {
+      const on_ = n.dataset.cue === id;
+      n.classList.toggle('on', on_);
+      if (on_ && !this.typing) n.scrollIntoView({ block: 'nearest' });
+    }
+  }
+  focusCue(id) { this.show('subtitles'); this.panes.subtitles.view.querySelector(id ? `[data-cue="${id}"] textarea` : 'button')?.focus(); }
 
   renderNotes() {
     const ta = el('textarea.input.notes-input', { placeholder: t('What do you want to say?'), 'aria-label': t('Speaker notes'), spellcheck: true });

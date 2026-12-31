@@ -5,7 +5,7 @@
 const CACHE = 'screenrecorder-v6';
 const CORE = [
   '../shared/app.css', '../shared/ui.js', '../shared/names.js', '../shared/i18n.js', '../shared/theme.js', '../shared/recent.js', '../shared/suite.js', '../shared/suite.css', '../shared/export.js', '../shared/entry.js', '../shared/open-in.js', '../shared/filetypes.js', '../shared/stats.js',
-  '../shared/handoff.js',
+  '../shared/handoff.js', '../shared/speech.js', '../shared/sound-spans.js', '../video/js/speech-core.js', '../video/js/speech-model.js', '../video/js/speech-worker.js',
   './', 'index.html', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
   'css/app.css', 'css/recorder.css',
   'js/app.js', 'js/doc.js', 'js/compose.js', 'js/capture.js', 'js/library.js', 'js/media.js', 'js/player.js', 'js/viewer.js', 'js/floating.js',
@@ -25,6 +25,7 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
+  if (url.pathname.includes('/vendor/whisper/')) return;   // video/js/speech-worker.js keeps the speech model itself
   const isVendor = url.pathname.includes('/vendor/');
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);

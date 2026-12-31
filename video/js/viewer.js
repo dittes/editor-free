@@ -170,6 +170,22 @@ export class Viewer {
     return c;
   }
 
+  /** The colour of the selected clip's own picture (before any effect) at a point of the stage. */
+  pickColor(p) {
+    const c = this.selectedVisual(), frame = c && this.player.frameFor(c, 0);
+    if (!frame) return;
+    const img = frame.img || frame, w = frame.w || img.width, h = frame.h || img.height, b = this.boxOf(c), a = -b.rot * Math.PI / 180;
+    const dx = p.x - b.x - b.w / 2, dy = p.y - b.y - b.h / 2;
+    let u = (dx * Math.cos(a) - dy * Math.sin(a)) / b.w + 0.5, v = (dx * Math.sin(a) + dy * Math.cos(a)) / b.h + 0.5;
+    if (u < 0 || v < 0 || u > 1 || v > 1) return;
+    if (c.transform.flipH) u = 1 - u;
+    if (c.transform.flipV) v = 1 - v;
+    const g = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d'), r = Math.max(2, Math.round(w / 160));
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(img, Math.max(0, (c.crop.x + u * c.crop.w) * w - r), Math.max(0, (c.crop.y + v * c.crop.h) * h - r), r * 2, r * 2, 0, 0, 1, 1);
+    this.actions.pickedColor(c, g.getImageData(0, 0, 1, 1).data);
+  }
+
   bindStage() {
     this.preview.addEventListener('pointerdown', e => {
       if (!this.doc || e.button !== 0) return;
@@ -181,6 +197,7 @@ export class Viewer {
         setTool('select');
         return;
       }
+      if (state.tool === 'pick') { e.preventDefault(); this.pickColor(p); return; }
       const hit = this.hitTest(p.x, p.y);
       if (!hit) { if (!e.target.closest('.vs-box')) select(null); return; }
       if (this.doc.track(hit.trackId)?.locked) return;

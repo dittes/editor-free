@@ -24,11 +24,13 @@ http://localhost:8130/music/. `?new=make`, `?new=beat`, `?new=blank` or `?new=<t
   `REC_LEVEL` in `instruments.js` and `KIT_LEVEL`, `PAD_LEVEL` and `REC_KIT_LEVEL` in `engine.js` are measured, so instruments are equally loud at the same fader:
   measure again after changing a sound.
 - Stretching, pitch shift and pitch correction run in a worker (`process.js`, `dsp-worker.js`).
+- `noise.js` cleans a recording with `../shared/denoise.js`; the result is a new source, so undo works. M4A and FLAC files
+  come from `../audio/js/ops.js`.
 - Projects (`.musicproj`) are ZIP files with `song.json` and the recordings. Unsaved songs are kept in IndexedDB.
 
 ## Files
 `doc.js` song and undo · `theory.js` keys and chords · `loops.js`, `compose.js`, `generator.js` music ·
-`instruments.js`, `samples.js`, `kits.js`, `dsp.js`, `effects.js`, `engine.js`, `automix.js` sound · `recorder.js`,
+`instruments.js`, `samples.js`, `kits.js`, `dsp.js`, `effects.js`, `engine.js`, `automix.js` sound · `recorder.js`, `noise.js`,
 `record-worklet.js` recording · `project.js`, `files.js`, `smf.js` formats · `timeline.js`, `noteedit.js`, `dock.js`,
 `sidebar.js`, `inspector.js`, `dialogs.js`, `sheet.js` interface · `app.js` shell and actions. `ui.js`, `i18n.js` and
 `recent.js` re-export `../shared/`.

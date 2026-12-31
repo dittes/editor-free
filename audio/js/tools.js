@@ -11,6 +11,9 @@ import { t, LANG } from './i18n.js';
 import { fmtTime } from './doc.js';
 import { renderMix, analyzeMix } from './engine.js';
 import * as ops from './ops.js';
+import * as project from './project.js';
+import { denoise } from '../../shared/denoise.js';
+import { audioContext } from './lib.js';
 import { fmtDb } from './viewer.js';
 
 let app;
@@ -21,58 +24,79 @@ export const stem = name => name.replace(/\.[^.]+$/, '');
 // ─── Export (shared by Save, Save as, Convert and the tests) ─────────────────
 
 export const FORMATS = [
-  { id: 'wav16', ext: 'wav', label: 'WAV · 16-bit PCM', desc: 'Lossless. Plays everywhere, best for editing and CDs.', bits: 16 },
-  { id: 'wav24', ext: 'wav', label: 'WAV · 24-bit PCM', desc: 'Lossless studio quality with more headroom.', bits: 24 },
   { id: 'mp3-128', ext: 'mp3', label: 'MP3 · 128 kbps', desc: 'Small files for voice, podcasts and sharing.', kbps: 128 },
   { id: 'mp3-192', ext: 'mp3', label: 'MP3 · 192 kbps', desc: 'Good quality for music at a moderate size.', kbps: 192 },
   { id: 'mp3-320', ext: 'mp3', label: 'MP3 · 320 kbps', desc: 'Highest MP3 quality.', kbps: 320 },
+  { id: 'wav16', ext: 'wav', label: 'WAV · 16-bit PCM', desc: 'Lossless. Plays everywhere, best for editing and CDs.', bits: 16 },
+  { id: 'wav24', ext: 'wav', label: 'WAV · 24-bit PCM', desc: 'Lossless studio quality with more headroom.', bits: 24 },
+  { id: 'm4a-128', ext: 'm4a', label: 'M4A · AAC 128 kbps', desc: 'Small, and clearer than MP3 at the same size.', kbps: 128 },
+  { id: 'm4a-192', ext: 'm4a', label: 'M4A · AAC 192 kbps', desc: 'Good for music on iPhone, Mac and in video editors.', kbps: 192 },
+  { id: 'm4a-256', ext: 'm4a', label: 'M4A · AAC 256 kbps', desc: 'Highest AAC quality.', kbps: 256 },
+  { id: 'ogg-64', ext: 'ogg', label: 'OGG · Opus 64 kbps', desc: 'Very small files for speech.', kbps: 64 },
+  { id: 'ogg-128', ext: 'ogg', label: 'OGG · Opus 128 kbps', desc: 'Very good quality for music on the web and in games.', kbps: 128 },
+  { id: 'flac16', ext: 'flac', label: 'FLAC · 16-bit', desc: 'Lossless like WAV, at about half the size.', bits: 16 },
+  { id: 'flac24', ext: 'flac', label: 'FLAC · 24-bit', desc: 'Lossless studio quality for archives.', bits: 24 },
 ];
+export const PROJECT = { id: 'project', ext: project.EXT, label: 'Audio Studio project', desc: 'Keeps all tracks, clips and effects, so you can go on editing later.' };
+const MIMES = { mp3: 'audio/mpeg', wav: 'audio/wav', m4a: 'audio/mp4', ogg: 'audio/ogg', flac: 'audio/flac', [project.EXT]: project.MIME };
 
-export function estimateSize(fmt, seconds, sampleRate, channels) {
-  return fmt.ext === 'wav' ? ops.wavSize(seconds, sampleRate, channels, fmt.bits) : ops.mp3Size(seconds, fmt.kbps);
+/** The rate a format is written at: not every format takes every rate. */
+const fileRate = (ext, rate) => (ext === 'ogg' ? 48000 : ['mp3', 'm4a'].includes(ext) ? ops.mp3Rate(rate) : rate);
+
+export function estimateSize(fmt, seconds, sampleRate, channels, doc) {
+  if (fmt.ext === project.EXT) return [...new Set(doc.clips.map(c => c.sourceId))].reduce((s, id) => { const x = doc.source(id); return s + (x?.blob?.size || (x ? x.buffer.length * x.buffer.numberOfChannels * 4 : 0)); }, 1000);
+  if (fmt.bits) return ops.wavSize(seconds, sampleRate, channels, fmt.bits) * (fmt.ext === 'flac' ? 0.55 : 1);
+  return ops.mp3Size(seconds, fmt.kbps);
 }
 
-/** Render and encode. Returns { bytes, mime, ext }. */
+/** Render and encode. Returns { bytes, mime, ext, bits }. */
 export async function exportAudio(doc, { format = 'wav16', from = 0, to = doc.duration, sampleRate = 0, channels = 0, onProgress = () => {} } = {}) {
-  const fmt = FORMATS.find(f => f.id === format) || FORMATS[0];
-  let rate = sampleRate || doc.sampleRate;
-  if (fmt.ext === 'mp3') rate = ops.mp3Rate(rate);
+  const fmt = [...FORMATS, PROJECT].find(f => f.id === format) || FORMATS[0], ext = fmt.ext;
+  const done = bytes => { onProgress(1); return { bytes, mime: MIMES[ext], ext, bits: fmt.bits }; };
+  if (ext === project.EXT) return done(await project.packProject(doc));
+  const rate = fileRate(ext, sampleRate || doc.sampleRate);
   const nch = channels || doc.channels;
   if (!(to - from > 0)) throw new Error(t('There is nothing to export yet.'));
   onProgress(0.02);
   const buf = await renderMix(doc, { from, to, sampleRate: rate, channels: Math.min(2, Math.max(nch, doc.channels)) });
-  onProgress(fmt.ext === 'mp3' ? 0.15 : 0.6);
-  const data = ops.channelData(buf, nch);
-  if (fmt.ext === 'wav') {
-    const bytes = ops.encodeWav(data, rate, { bits: fmt.bits, meta: doc.meta });
-    onProgress(1);
-    return { bytes, mime: 'audio/wav', ext: 'wav' };
-  }
-  const bytes = await ops.encodeMp3(data, rate, { kbps: fmt.kbps, meta: doc.meta, onProgress: p => onProgress(0.15 + 0.85 * p) });
-  return { bytes, mime: 'audio/mpeg', ext: 'mp3' };
+  onProgress(ext === 'wav' ? 0.6 : 0.15);
+  const data = ops.channelData(buf, nch), meta = doc.meta, step = p => onProgress(0.15 + 0.85 * p);
+  if (ext === 'wav') return done(ops.encodeWav(data, rate, { bits: fmt.bits, meta }));
+  if (ext === 'mp3') return done(await ops.encodeMp3(data, rate, { kbps: fmt.kbps, meta, onProgress: step }));
+  if (ext === 'flac') return done(await ops.process('flac', data, rate, { bits: fmt.bits, tags: { TITLE: meta.title, ARTIST: meta.artist, ALBUM: meta.album, DATE: meta.year, COMMENT: meta.comment } }, step));
+  return done(await ops.encodeCompressed(data, rate, { format: ext, kbps: fmt.kbps, meta, onProgress: step }));
 }
 
-export async function exportTool({ selectionOnly = false, title = 'Export audio' } = {}) {
+const usable = async () => ((await ops.canEncodeOpus()) ? FORMATS : FORMATS.filter(f => f.ext !== 'ogg'));
+
+/** format: the one to suggest ('project' when Save asks where to keep several tracks). */
+export async function exportTool({ selectionOnly = false, title = 'Export audio', format: wanted = null } = {}) {
   const doc = app.doc;
   if (!doc.duration) { toast(t('There is nothing to export yet.'), { kind: 'warn' }); return; }
-  const opts = state.opts.export;
-  let format = FORMATS.some(f => f.id === opts.formatId) ? opts.formatId : (doc.format === 'wav' ? 'wav16' : 'mp3-192');
+  const opts = state.opts.export, formats = [...await usable(), ...(selectionOnly ? [] : [PROJECT])], known = id => formats.some(f => f.id === id);
+  const own = { wav: 'wav16', mp3: 'mp3-192', flac: 'flac16', mp4: 'm4a-192', ogg: 'ogg-128', [project.EXT]: 'mp3-192' }[doc.format];
+  let format = [wanted, opts.formatId, own, 'mp3-192'].find(known);
   const sel = doc.selection && doc.selection.endSec - doc.selection.startSec > 0.001 ? doc.selection : null;
   let range = sel && selectionOnly ? 'sel' : 'all';
   let rate = 0, chans = 0;
-  const seconds = () => (range === 'sel' ? sel.endSec - sel.startSec : doc.duration);
-  const sizeEls = {};
+  const fmt = () => formats.find(f => f.id === format), extOf = id => formats.find(f => f.id === id).ext;
+  const seconds = () => (range === 'sel' && fmt().ext !== project.EXT ? sel.endSec - sel.startSec : doc.duration);
+  const sizeEls = {}, last = {};
   const updateSizes = () => {
-    for (const f of FORMATS) {
-      const r = f.ext === 'mp3' ? ops.mp3Rate(rate || doc.sampleRate) : (rate || doc.sampleRate);
-      sizeEls[f.id].replaceChildren(el('b', `≈ ${formatBytes(estimateSize(f, seconds(), r, chans || doc.channels))}`), el('span', fmtTime(seconds(), { ms: false })));
+    for (const f of formats) {
+      sizeEls[f.id].replaceChildren(el('b', `≈ ${formatBytes(estimateSize(f, seconds(), fileRate(f.ext, rate || doc.sampleRate), chans || doc.channels, doc))}`), el('span', fmtTime(seconds(), { ms: false })));
     }
   };
-  const cards = el('div.choice-list', ...FORMATS.map(f => {
-    const input = el('input', { type: 'radio', name: 'fmt', value: f.id, checked: f.id === format, onchange: () => { format = f.id; } });
+  const pickFormat = id => { format = id; last[extOf(id)] = id; show(); };
+  const cards = formats.map(f => {
+    const input = el('input', { type: 'radio', name: 'fmt', value: f.id, checked: f.id === format, onchange: () => pickFormat(f.id) });
     sizeEls[f.id] = el('span.choice-size');
-    return el('label.choice', input, el('div.grow', el('strong', t(f.label)), el('span', t(f.desc))), sizeEls[f.id]);
-  }));
+    return el('label.choice', { dataset: { ext: f.ext } }, input, el('div.grow', el('strong', t(f.label)), el('span', t(f.desc))), sizeEls[f.id]);
+  });
+  const NAMES = { mp3: 'MP3', wav: 'WAV', m4a: 'M4A', ogg: 'OGG', flac: 'FLAC', [project.EXT]: 'Project' };
+  const START = { mp3: 'mp3-192', wav: 'wav16', m4a: 'm4a-192', ogg: 'ogg-128', flac: 'flac16', [project.EXT]: 'project' };
+  const types = segmented([...new Set(formats.map(f => f.ext))].map(x => [x, NAMES[x]]), extOf(format), x => { pickFormat(last[x] || START[x]); cards[formats.indexOf(fmt())].querySelector('input').checked = true; });
+  types.classList.add('fmt-types');
   const nameInput = el('input.input', { value: stem(doc.name), 'aria-label': t('File name') });
   const warn = el('div.peak-note', t('Checking levels…'));
   analyzeMix(doc).then(a => {
@@ -88,20 +112,22 @@ export async function exportTool({ selectionOnly = false, title = 'Export audio'
   const rateSelect = selectEl([[0, 'Same as project ({hz} Hz)']], rate, v => { rate = +v; updateSizes(); });
   rateSelect.options[0].textContent = t('Same as project ({hz} Hz)', { hz: hzLabel(doc.sampleRate).replace(' Hz', '') });
   for (const hz of [48000, 44100, 32000, 22050]) rateSelect.append(el('option', { value: hz, selected: hz === rate }, hzLabel(hz)));
-  const body = el('div.stack',
+  const soundOnly = [
     sel ? field('Range', segmented([['all', 'Whole project'], ['sel', 'Selection only']], range, v => { range = v; updateSizes(); })) : null,
-    cards,
     el('div.row.three',
       field('Sample rate', rateSelect),
       field('Channels', selectEl([[0, doc.channels === 1 ? 'Mono (same as project)' : 'Stereo (same as project)'], [2, 'Stereo'], [1, 'Mono']], chans, v => { chans = +v; updateSizes(); }))),
-    field('File name', nameInput),
-    warn);
+    warn].filter(Boolean);
+  const body = el('div.stack', types, el('div.choice-list', ...cards), soundOnly.length > 2 ? soundOnly[0] : null, soundOnly.at(-2), field('File name', nameInput), warn);
+  // Only the qualities of the chosen kind; a project has no range, rate or level to choose
+  const show = () => { const x = fmt().ext; for (const c of cards) c.hidden = c.dataset.ext !== x; for (const n of soundOnly) n.hidden = x === project.EXT; };
+  show();
   updateSizes();
   const ok = await dialog({ title, body, width: 540, buttons: [{ label: 'Cancel', value: null }, { label: 'Export', value: true, primary: true }] });
   if (!ok) return null;
-  opts.formatId = format; saveToolOpts();
+  if (format !== 'project') { opts.formatId = format; saveToolOpts(); }
   const from = range === 'sel' ? sel.startSec : 0, to = range === 'sel' ? sel.endSec : doc.duration;
-  const out = await app.withBusy('Exporting…', p => exportAudio(doc, { format, from, to, sampleRate: rate, channels: chans, onProgress: p }));
+  const out = await app.withBusy(format === 'project' ? 'Saving…' : 'Exporting…', p => exportAudio(doc, { format, from, to, sampleRate: rate, channels: chans, onProgress: p }));
   const name = `${(nameInput.value.trim() || stem(doc.name)).replace(/[\\/:*?"<>|]+/g, '-')}.${out.ext}`;
   const handle = await app.saveBytesAs(out.bytes, name, out.mime);
   return { ...out, handle, name, whole: range === 'all' };
@@ -142,7 +168,7 @@ export async function mergeTool(initial = []) {
   if (!decoded.length) return;
   let doc = app.doc;
   if (into === 'new' || !doc) doc = app.newProject(t('Merged audio'), decoded[0].buffer.sampleRate, Math.max(...decoded.map(d => Math.min(2, d.buffer.numberOfChannels))));
-  const ids = decoded.map(d => doc.addSource(d.buffer, d.name, { size: d.size }));
+  const ids = decoded.map(d => doc.addSource(d.buffer, d.name, { size: d.size, blob: d.blob }));
   doc.change('Merge files', () => {
     const tr = doc.track(state.trackId) || doc.tracks[0] || doc.newTrack();
     if (doc.channels < 2 && decoded.some(d => d.buffer.numberOfChannels > 1)) doc.channels = 2;
@@ -231,6 +257,112 @@ export async function fadeTool() {
   if (!res) return;
   Object.assign(o, { curve, ...(sel ? {} : { inSec, outSec }) }); saveToolOpts();
   app.actions.fade(res, { inSec, outSec, curve });
+}
+
+// ─── Noise, speed and pitch: new versions of the sounds ─────────────────────
+
+/** The clips an action would change, without cutting anything yet. */
+export function clipsOf(doc, clipId) {
+  const snap = doc.snapshot(), clips = structuredClone(doc.targetClips(clipId));
+  doc.restore(snap);
+  return clips;
+}
+
+const bufferOf = (channels, rate) => { const b = ops.makeBuffer(channels.length, channels[0].length, rate); channels.forEach((c, i) => b.copyToChannel(c, i)); return b; };
+
+/**
+ * Make every sound that is needed at another tempo or pitch. wanted: [{ base, tempo, pitch }].
+ * Returns a function from such an entry to the id of its sound. A version that exists is used again.
+ */
+export async function versions(doc, wanted) {
+  const find = w => (w.tempo === 1 && !w.pitch ? w.base : [...doc.sources.values()].find(s => s.base && s.base.sourceId === w.base && s.base.tempo === w.tempo && s.base.pitch === w.pitch)?.id);
+  const todo = wanted.filter((w, i) => !find(w) && wanted.findIndex(o => o.base === w.base && o.tempo === w.tempo && o.pitch === w.pitch) === i);
+  if (todo.length) await app.withBusy('Calculating…', async p => {
+    for (const [i, w] of todo.entries()) {
+      const src = doc.source(w.base), rate = src.buffer.sampleRate;
+      const out = await ops.process('change', ops.channelData(src.buffer), rate, { ratio: 1 / w.tempo, pitch: w.pitch });
+      doc.addSource(bufferOf(out, rate), src.name, { base: { sourceId: w.base, tempo: w.tempo, pitch: w.pitch } });
+      p((i + 1) / todo.length);
+    }
+  });
+  return find;
+}
+
+/** Sounds with the background noise taken out: Map(id → id of the clean one). */
+export async function cleaned(doc, ids, amount) {
+  const out = new Map();
+  await app.withBusy('Removing noise…', async p => {
+    for (const [i, id] of ids.entries()) {
+      const src = doc.source(id), rate = src.buffer.sampleRate;
+      const data = await denoise(ops.channelData(src.buffer), rate, { amount, onProgress: f => p((i + f) / ids.length) });
+      out.set(id, doc.addSource(bufferOf(data, rate), src.name));
+    }
+  });
+  return out;
+}
+
+export async function noiseTool() {
+  const doc = app.doc, clipId = state.selection?.objId, tg = doc.target(clipId);
+  if (!doc.clips.length) { toast(t('There is no sound here yet.'), { kind: 'warn' }); return; }
+  const o = state.opts.noise;
+  // Compare on a few seconds from the playhead
+  const from = tg.kind === 'range' ? tg.s : tg.kind === 'clip' ? tg.clips[0].startSec : 0, to = tg.kind === 'range' ? tg.e : tg.kind === 'clip' ? doc.end(tg.clips[0]) : doc.duration;
+  const at = app.player.time(), start = at >= from && at < to - 1 ? at : from, end = Math.min(to, start + 12);
+  app.player.stop?.(true);
+  let playing = null, clean = null, before = null, closed = false;
+  const stop = () => { if (playing) { playing.node.onended = null; playing.node.stop(); playing = null; } mark(); };
+  const buttons = Object.fromEntries([['before', 'Before'], ['after', 'After']].map(([id, label]) => [id, el('button.btn', { type: 'button', 'aria-pressed': 'false', onclick: () => listen(id) }, el('span', { html: icon('play', 14) }), t(label))]));
+  const mark = () => { for (const [id, b] of Object.entries(buttons)) { const on = playing?.id === id; b.setAttribute('aria-pressed', String(on)); b.querySelector('span').innerHTML = icon(on ? 'stop' : 'play', 14); } };
+  async function listen(id) {
+    const was = playing, ctx = audioContext(), pos = was ? (ctx.currentTime - was.t0 + was.pos) : 0;
+    stop();
+    if (was?.id === id) return;
+    before ||= await renderMix(doc, { from: start, to: end, normalize: false });
+    if (id === 'after' && clean?.amount !== o.amount) { const amount = o.amount; clean = { amount, buffer: bufferOf(await denoise(ops.channelData(before), before.sampleRate, { amount }), before.sampleRate) }; }
+    if (closed) return;
+    await ctx.resume();
+    stop();
+    // Switching goes on at the same place, so the two are easy to compare
+    const node = ctx.createBufferSource(), at0 = pos < before.duration - 0.2 ? pos : 0;
+    node.buffer = id === 'after' ? clean.buffer : before;
+    node.connect(ctx.destination);
+    node.start(0, at0);
+    playing = { id, node, t0: ctx.currentTime, pos: at0 };
+    node.onended = () => { playing = null; mark(); };
+    mark();
+  }
+  const body = el('div.stack',
+    el('p.dlg-text', t('Takes steady background noise out of recorded speech: hiss, hum, fans and traffic.')),
+    el('div.compress-now', el('span', t({ clip: 'Selected clip', range: 'Selection', all: 'Whole project' }[tg.kind])), el('strong', fmtTime(to - from, { ms: false }))),
+    field('Strength', segmented([[0.3, 'Gentle'], [0.6, 'Medium'], [1, 'Strong']], o.amount, v => { o.amount = v; if (playing?.id === 'after') listen('after').then(() => listen('after')); })),
+    field('Listen', el('div.row.btn-row', buttons.before, buttons.after)));
+  const ok = await dialog({ title: 'Remove noise', body, width: 460, buttons: [{ label: 'Cancel', value: null }, { label: 'Remove noise', value: true, primary: true }] });
+  closed = true; stop(); saveToolOpts();
+  if (ok && await app.actions.removeNoise(o.amount)) toast(t('Noise removed.'), { kind: 'success', action: { label: t('Undo'), run: () => app.undo() } });
+}
+
+export const semitones = v => (v ? `${v > 0 ? '+' : '−'}${Math.abs(v)}` : '0');
+
+export async function speedTool() {
+  const doc = app.doc, clipId = state.selection?.objId, tg = doc.target(clipId);
+  if (!doc.clips.length) { toast(t('There is no sound here yet.'), { kind: 'warn' }); return; }
+  const now = doc.soundOf(clipsOf(doc, clipId)[0]), from = Math.round(now.speed * 100);
+  let speed = from, pitch = now.pitch, keep = now.keepPitch || state.opts.speed.keepPitch;
+  const seconds = tg.kind === 'range' ? tg.e - tg.s : tg.kind === 'clip' ? tg.clips[0].durationSec : doc.duration;
+  const note = el('div.peak-note');
+  const update = () => { note.textContent = t('New length: {a} instead of {b}', { a: fmtTime(seconds * from / speed), b: fmtTime(seconds) }); };
+  const slow = slider(50, 200, 1, speed, v => { speed = v; update(); }, v => `${v} %`), high = slider(-12, 12, 1, pitch, v => { pitch = v; }, semitones);
+  const body = el('div.stack',
+    el('div.compress-now', el('span', t({ clip: 'Selected clip', range: 'Selection', all: 'Whole project' }[tg.kind])), el('strong', fmtTime(seconds, { ms: false }))),
+    field('Speed', slow),
+    checkboxEl('Keep the pitch when the speed changes', keep, v => { keep = v; }),
+    field('Pitch in semitones', high, '12 semitones are one octave.'),
+    note);
+  update();
+  const ok = await dialog({ title: 'Speed & pitch', body, width: 460, buttons: [{ label: 'Cancel', value: null }, { label: 'Apply', value: true, primary: true }] });
+  if (!ok) return;
+  state.opts.speed.keepPitch = keep; saveToolOpts();
+  await app.actions.setSound({ speed: speed / 100, pitch, keepPitch: keep });
 }
 
 // ─── Voice cleanup ───────────────────────────────────────────────────────────
@@ -341,7 +473,7 @@ export async function splitMarkersTool() {
   let format = 'mp3-192';
   const body = el('div.stack',
     el('p.dlg-text', t('Saves {n} files, cut at the markers, as one ZIP.', { n: bounds.length - 1 })),
-    field('Format', selectEl(FORMATS.map(f => [f.id, f.label]), format, v => { format = v; })));
+    field('Format', selectEl((await usable()).map(f => [f.id, f.label]), format, v => { format = v; })));
   const ok = await dialog({ title: 'Split at markers', body, width: 420, buttons: [{ label: 'Cancel', value: null }, { label: 'Export', value: true, primary: true }] });
   if (!ok) return;
   const files = [];
