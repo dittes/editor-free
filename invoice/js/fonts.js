@@ -3,7 +3,7 @@
 // are shown on screen and embedded in the PDF, so line breaks match exactly. Letters
 // a family does not have come from DejaVu Sans; letters nobody has become a box.
 
-import { fontkit, fontFile, fontUrl } from './lib.js';
+import { fontkit, fontFile } from './lib.js';
 
 export const FAMILIES = {
   inter: { label: 'Inter', file: 'Inter', css: 'IS Inter' },
@@ -24,11 +24,12 @@ export function loadFamily(fam) {
   if (!FAMILIES[fam]) fam = 'inter';
   if (!loaded.has(fam)) {
     const p = (async () => {
-      const kit = await fontkit(), fonts = {};
+      const kitReady = fontkit(), fonts = {};
       await Promise.all(STYLES.map(async st => {
-        const file = `${FAMILIES[fam].file}-${st}`;
-        fonts[st] = kit.create(await fontFile(file));
-        const face = new FontFace(FAMILIES[fam].css, `url("${fontUrl(file)}")`, { weight: st.startsWith('Bold') ? '700' : '400', style: st.endsWith('Italic') ? 'italic' : 'normal' });
+        const [kit, bytes] = await Promise.all([kitReady, fontFile(`${FAMILIES[fam].file}-${st}`)]);
+        fonts[st] = kit.create(bytes);
+        // From the bytes: with a url() the browser downloads the same file a second time
+        const face = new FontFace(FAMILIES[fam].css, bytes, { weight: st.startsWith('Bold') ? '700' : '400', style: st.endsWith('Italic') ? 'italic' : 'normal' });
         document.fonts.add(face);
         await face.load();
       }));
