@@ -7,7 +7,8 @@
 // validation are read from and written into the zip with fflate.
 
 import * as lib from './lib.js';
-import { key, unkey, colName, addr, parseRange, rangeAddr, valueText, isErr, errOf, ERRORS, parseInput, FErr, numToText } from './formula.js';
+import { key, unkey, colName, addr, parseRange, rangeAddr, valueText, isErr, errOf, ERRORS, parseInput, FErr, numToText, FUNCTION_NAMES, tokenize, parse, shiftFormula, quoteSheet } from './formula.js';
+import { LOC, typing, guessDecimal, localBool } from './locale.js';
 import { newSheet, DEFAULT_COL_W, DEFAULT_ROW_H } from './doc.js';
 import { render, isDateFormat } from './format.js';
 import { writePivots, readPivots, PIVOT_PARTS } from './pivot-xlsx.js';
@@ -93,13 +94,14 @@ export function parseHTMLTable(html) {
 
 // ─── Building sheets from plain rows ──────────────────────────────────────────
 
-/** Rows of strings → a sheet, typing each value as if entered (numbers, dates, booleans). */
-export function sheetFromRows(name, rows, { typed = true, header = false } = {}) {
+/** Rows of strings → a sheet, typing each value as if entered (numbers, dates, booleans). dec: the decimal sign, found out when left out. */
+export function sheetFromRows(name, rows, { typed = true, header = false, dec = guessDecimal(rows) } = {}) {
+  const how = { ...typing(), dec, keepCodes: true };
   const s = newSheet(name);
   rows.forEach((row, r) => row.forEach((v, c) => {
     if (v === '' || v == null) return;
     if (!typed || (header && r === 0)) { s.cells.set(key(r, c), { raw: String(v), value: String(v), formula: null, fmt: null, style: header && r === 0 ? { b: true } : {} }); return; }
-    const p = typeof v === 'string' ? parseInput(v.startsWith('=') ? `'${v}` : v) : { value: v };
+    const p = typeof v === 'string' ? parseInput(v.startsWith('=') ? `'${v}` : v, how) : { value: v };
     s.cells.set(key(r, c), { raw: String(v), value: p.value ?? null, formula: null, fmt: p.fmt || null, style: {} });
   }));
   if (header && rows[0]) s.frozen = { rows: 1, cols: 0 };
@@ -142,19 +144,21 @@ export function sheetRows(sheet, { display = false, range = null } = {}) {
 }
 
 /** Values for CSV: plain numbers (dates as shown), TRUE/FALSE, error codes. */
-function csvText(cell) {
+function csvText(cell, dec) {
   if (!cell) return '';
   const v = cell.value;
   if (v === null || v === undefined) return '';
   if (typeof v === 'number' && cell.fmt && isDateFormat(cell.fmt)) return render(v, cell.fmt).text;
+  if (dec === ',' && typeof v === 'number') return valueText(v).replace('.', ',');
+  if (dec === ',' && typeof v === 'boolean') return localBool(v);
   return valueText(v);
 }
 
-export function writeCSV(sheet, delim = ',', { bom = false } = {}) {
+export function writeCSV(sheet, delim = ',', { bom = false, dec = '.' } = {}) {
   const rows = [];
   let r2 = -1, c2 = -1;
   for (const [k, cell] of sheet.cells) { if (cell.raw == null && cell.formula == null) continue; const [r, c] = unkey(k); r2 = Math.max(r2, r); c2 = Math.max(c2, c); }
-  for (let r = 0; r <= r2; r++) { const row = []; for (let c = 0; c <= c2; c++) row.push(csvText(sheet.cells.get(key(r, c)))); rows.push(row); }
+  for (let r = 0; r <= r2; r++) { const row = []; for (let c = 0; c <= c2; c++) row.push(csvText(sheet.cells.get(key(r, c)), dec)); rows.push(row); }
   return new Blob([(bom ? '﻿' : '') + toCSV(rows, delim, delim === '\t' ? '\n' : '\r\n')], { type: delim === '\t' ? 'text/tab-separated-values' : 'text/csv' });
 }
 
@@ -201,7 +205,7 @@ function typedSheet(name, rows, header) {
   rows.forEach((row, r) => row.forEach((v, c) => {
     if (v === '' || v == null) return;
     if (typeof v === 'number' || typeof v === 'boolean') { s.cells.set(key(r, c), { raw: valueText(v), value: v, formula: null, fmt: null, style: {} }); return; }
-    const p = parseInput(String(v).startsWith('=') ? `'${v}` : String(v));
+    const p = parseInput(String(v).startsWith('=') ? `'${v}` : String(v), { keepCodes: true });
     s.cells.set(key(r, c), { raw: String(v), value: p.value ?? null, formula: null, fmt: p.fmt || null, style: header && r === 0 ? { b: true } : {} });
   }));
   if (header) s.frozen = { rows: 1, cols: 0 };
@@ -216,9 +220,10 @@ export async function readWorkbook(file) {
   const ext = extOf(file.name);
   if (['csv', 'tsv', 'tab', 'txt'].includes(ext)) {
     const text = decodeText(new Uint8Array(await file.arrayBuffer()));
-    const rows = parseCSV(text, ext === 'tsv' || ext === 'tab' ? '\t' : 'auto');
+    const delimiter = ext === 'tsv' || ext === 'tab' ? '\t' : detectDelimiter(text);
+    const rows = parseCSV(text, delimiter), dec = guessDecimal(rows, delimiter === ';' ? LOC.dec : '.');
     const header = looksLikeHeader(rows);
-    return { sheets: [sheetFromRows(stem(file.name).slice(0, 31) || 'Sheet1', rows, { header })], names: {}, format: ext === 'tsv' || ext === 'tab' ? 'tsv' : 'csv' };
+    return { sheets: [sheetFromRows(stem(file.name).slice(0, 31) || 'Sheet1', rows, { header, dec })], names: {}, format: ext === 'tsv' || ext === 'tab' ? 'tsv' : 'csv', csv: { delimiter, dec, bom: text.charCodeAt(0) === 0xFEFF } };
   }
   if (ext === 'json') {
     const text = decodeText(new Uint8Array(await file.arrayBuffer()));
@@ -230,6 +235,8 @@ export async function readWorkbook(file) {
 }
 
 export function decodeText(bytes) {
+  // The mark at the start of a UTF-8 file is kept, so that saving can write it again
+  if (bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF) return new TextDecoder('utf-8', { ignoreBOM: true }).decode(bytes);
   if (bytes[0] === 0xFF && bytes[1] === 0xFE) return new TextDecoder('utf-16le').decode(bytes);
   if (bytes[0] === 0xFE && bytes[1] === 0xFF) return new TextDecoder('utf-16be').decode(bytes);
   try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); }
@@ -244,15 +251,41 @@ export function looksLikeHeader(rows) {
   return h.every(x => !isNum(x)) && (d.some(isNum) || rows.length > 2);
 }
 
-const XLFN = ['XLOOKUP', 'XMATCH', 'IFS', 'SWITCH', 'CONCAT', 'TEXTJOIN', 'MAXIFS', 'MINIFS', 'STDEV.S', 'STDEV.P', 'VAR.S', 'VAR.P', 'RANK.EQ', 'MODE.SNGL', 'PERCENTILE.INC', 'PERCENTILE.EXC', 'QUARTILE.INC', 'CEILING.MATH', 'FLOOR.MATH', 'IFNA', 'DAYS', 'ISOWEEKNUM', 'NUMBERVALUE', 'UNICHAR', 'UNICODE', 'XOR', 'TEXTBEFORE', 'TEXTAFTER'];
-const xlfnRe = new RegExp(`(?<![\\w.])(${XLFN.map(f => f.replace('.', '\\.')).join('|')})\\(`, 'gi');
-const toExcelFormula = f => f.replace(xlfnRe, (m, n) => `_xlfn.${n.toUpperCase()}(`);
-const fromExcelFormula = f => f.replace(/_xlfn\.|_xlws\./gi, '');
+const XLFN = ['XLOOKUP', 'XMATCH', 'IFS', 'SWITCH', 'CONCAT', 'TEXTJOIN', 'MAXIFS', 'MINIFS', 'STDEV.S', 'STDEV.P', 'VAR.S', 'VAR.P', 'RANK.EQ', 'MODE.SNGL', 'PERCENTILE.INC', 'PERCENTILE.EXC', 'QUARTILE.INC', 'CEILING.MATH', 'FLOOR.MATH', 'IFNA', 'DAYS', 'ISOWEEKNUM', 'NUMBERVALUE', 'UNICHAR', 'UNICODE', 'XOR', 'TEXTBEFORE', 'TEXTAFTER', 'SORTBY', 'UNIQUE', 'SEQUENCE', 'LET', 'FORECAST.LINEAR'];
+const xlfnRe = new RegExp(`(?<![\\w.])(${[...XLFN, 'FILTER', 'SORT'].map(f => f.replace('.', '\\.')).join('|')})\\(`, 'gi');
+const KNOWN = new Set(FUNCTION_NAMES);
+/** Text in quotes stays as it is; everything between is changed by fn. */
+const outsideText = (f, fn) => f.split(/("(?:[^"]|"")*")/).map((x, i) => (i % 2 ? x : fn(x))).join('');
+
+/** Excel wants functions newer than 2007 marked, and the names a LET defines too. */
+function toExcelFormula(f) {
+  if (/\bLET\s*\(/i.test(f)) {
+    try {
+      const names = new Set();
+      const walk = n => { if (!n || typeof n !== 'object') return; if (n.k === 'fn' && n.name === 'LET') n.args.forEach((x, i) => { if (i % 2 === 0 && i < n.args.length - 1 && x.k === 'name') names.add(x.v.toUpperCase()); }); [n.a, n.b, ...(n.args || [])].forEach(walk); };
+      walk(parse(f));
+      let out = '', last = 0;
+      for (const tk of tokenize(f)) if (tk.t === 'name' && names.has(tk.v.toUpperCase())) { out += `${f.slice(last, tk.s)}_xlpm.`; last = tk.s; }
+      f = out + f.slice(last);
+    } catch { /* not a formula we understand: leave it alone */ }
+  }
+  return outsideText(f, x => x.replace(xlfnRe, (m, n) => `_xlfn.${/^(FILTER|SORT)$/i.test(n) ? '_xlws.' : ''}${n.toUpperCase()}(`));
+}
+const fromExcelFormula = f => outsideText(f, x => {
+  const y = x.replace(/(?:_xlfn\.(?:_xlws\.)?|_xlws\.)([A-Z0-9.]+)(?=\()/gi, (m, n) => (KNOWN.has(n.toUpperCase()) ? n : m)).replace(/COM\.MICROSOFT\.(?=[A-Z])/g, '');
+  return /LAMBDA\(/.test(f) ? y : y.replace(/_xlpm\./g, '');
+});
+/** Uses something this app cannot calculate: another file, or a function it doesn't know. */
+const beyondUs = f => /\[[^\]]*\]/.test(f) || [...f.replace(/"(?:[^"]|"")*"/g, '').matchAll(/([A-Z_][A-Z0-9_.]*)\(/gi)].some(m => !KNOWN.has(m[1].toUpperCase()));
+
+// OpenDocument has its own names for functions that came from Excel
+const ODF = new RegExp(`(?<![\\w.])(${['XLOOKUP', 'XMATCH', 'IFS', 'SWITCH', 'CONCAT', 'TEXTJOIN', 'MAXIFS', 'MINIFS', 'STDEV.S', 'STDEV.P', 'VAR.S', 'VAR.P', 'RANK.EQ', 'MODE.SNGL', 'PERCENTILE.INC', 'PERCENTILE.EXC', 'QUARTILE.INC', 'CEILING.MATH', 'FLOOR.MATH', 'FILTER', 'SORT', 'SORTBY', 'UNIQUE', 'SEQUENCE', 'LET', 'FORECAST.LINEAR'].map(f => f.replace('.', '\\.')).join('|')})\\(`, 'g');
+const toOdfFormula = f => outsideText(f, x => x.replace(ODF, 'COM.MICROSOFT.$1('));
 
 /** .xlsx / .xls / .ods bytes → {sheets, names, format}. */
 export async function readSpreadsheet(bytes, ext = 'xlsx') {
   const XLSX = await lib.xlsx();
-  const wb = XLSX.read(bytes, { type: 'array', cellFormula: true, cellNF: true, cellStyles: true, cellDates: false, dense: false });
+  const wb = XLSX.read(bytes, { type: 'array', cellFormula: true, cellNF: true, cellStyles: true, cellDates: false, dense: false, xlfn: true });
   const extra = ext === 'xlsx' || ext === 'xlsm' ? await readXlsxExtras(bytes).catch(err => { console.warn('styles', err); return null; }) : null;
   const sheets = wb.SheetNames.map((name, si) => {
     const ws = wb.Sheets[name];
@@ -263,9 +296,11 @@ export async function readSpreadsheet(bytes, ext = 'xlsx') {
       const c = ws[a];
       const m = /^([A-Z]+)(\d+)$/.exec(a);
       if (!m) continue;
+      const [first, last] = c.F ? c.F.split(':') : [];
       const r = +m[2] - 1, col = colIndexOf(m[1]);
-      const cell = { raw: null, value: null, formula: null, fmt: c.z && c.z !== 'General' ? String(c.z) : null, style: {} };
+      const cell = { raw: null, value: null, formula: null, fmt: c.z && c.z !== 'General' ? (ext === 'ods' ? fromOds(String(c.z)) : fromXlsx(String(c.z))) : null, style: {} };
       if (c.f) { cell.formula = fromExcelFormula(c.f); cell.raw = `=${cell.formula}`; }
+      else if (c.F && last && first !== a) c.t = 'z'; // filled by the array formula in the first cell
       if (c.t === 'n') cell.value = c.v;
       else if (c.t === 's' || c.t === 'str') cell.value = c.v == null ? '' : String(c.v);
       else if (c.t === 'b') cell.value = !!c.v;
@@ -273,9 +308,14 @@ export async function readSpreadsheet(bytes, ext = 'xlsx') {
       else if (c.t === 'd') cell.value = c.v instanceof Date ? (c.v - Date.UTC(1899, 11, 30)) / 86400000 : c.v;
       if (!c.f && cell.value !== null && cell.value !== '') cell.raw = valueText(cell.value);
       if (!c.f && cell.value === '') cell.value = null;
+      if (c.f && beyondUs(cell.formula)) cell.cached = cell.value;
+      const note = c.c?.length ? c.c.map(x => (x.t || '').replace(/\r\n?/g, '\n').trim()).filter(Boolean).join('\n\n') : '';
+      if (note) cell.note = note;
+      const link = cleanTarget(c.l?.Target);
+      if (link) cell.link = link;
       const st = ex?.styles.get(a);
-      if (st) { Object.assign(cell.style, st.style); if (st.fmt && !cell.fmt) cell.fmt = st.fmt; }
-      if (cell.raw == null && cell.formula == null && !cell.fmt && !Object.keys(cell.style).length) continue;
+      if (st) { Object.assign(cell.style, st.style); if (st.fmt && !cell.fmt) cell.fmt = fromXlsx(st.fmt); }
+      if (cell.raw == null && cell.formula == null && !cell.fmt && !cell.note && !cell.link && !Object.keys(cell.style).length) continue;
       s.cells.set(key(r, col), cell);
     }
     (ws['!merges'] || []).forEach(m => s.merges.push({ r1: m.s.r, c1: m.s.c, r2: m.e.r, c2: m.e.c }));
@@ -296,6 +336,7 @@ export async function readSpreadsheet(bytes, ext = 'xlsx') {
       s.frozen = ex.frozen;
       s.showGrid = ex.showGrid;
       s.validations = ex.validations;
+      s.conditionalRules = ex.rules;
       if (ex.tabColor) s.tabColor = ex.tabColor;
     }
     return s;
@@ -305,19 +346,21 @@ export async function readSpreadsheet(bytes, ext = 'xlsx') {
     if (!n.Ref || n.Name.startsWith('_xlnm')) continue;
     const m = /^(?:'?(.+?)'?!)?(.+)$/.exec(n.Ref);
     const rg = m && parseRange(m[2].replace(/\$/g, ''));
-    if (rg) names[n.Name.toUpperCase()] = { name: n.Name, sheet: m[1] || sheets[0].name, ...rg };
+    if (rg) names[n.Name.toUpperCase()] = { name: n.Name, label: n.Name, sheet: m[1] || sheets[0].name, ...rg };
   }
   const skipped = extra ? readPivots(sheets, extra.parts, extra.parse, extra.numFmt, names) : 0;
   const warnings = skipped ? [t('{n} pivot table(s) use Excel features that are not available here. Their values are kept, but they no longer update.', { n: skipped })] : [];
   return { sheets, names, warnings, format: ext === 'xls' ? 'xlsx' : ext === 'ods' ? 'ods' : 'xlsx' };
 }
 
+const cleanTarget = u => (/^(https?|mailto|tel):/i.test(u || '') || u?.startsWith('#') ? u : null);
+
 function colIndexOf(s) { let n = 0; for (const ch of s) n = n * 26 + ch.charCodeAt(0) - 64; return n - 1; }
 
 // ─── .xlsx extras: styles, panes, grid lines, validation ─────────────────────
 
 const NS = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
-const BUILTIN_FMT = { 0: null, 1: '0', 2: '0.00', 3: '#,##0', 4: '#,##0.00', 9: '0%', 10: '0.00%', 11: '0.00E+00', 14: 'm/d/yyyy', 15: 'd-mmm-yy', 16: 'd-mmm', 17: 'mmm-yy', 18: 'h:mm AM/PM', 19: 'h:mm:ss AM/PM', 20: 'h:mm', 21: 'h:mm:ss', 22: 'm/d/yyyy h:mm', 37: '#,##0 ;(#,##0)', 38: '#,##0 ;[Red](#,##0)', 39: '#,##0.00;(#,##0.00)', 40: '#,##0.00;[Red](#,##0.00)', 45: 'mm:ss', 46: '[h]:mm:ss', 47: 'mmss.0', 48: '##0.0E+0', 49: '@' };
+const BUILTIN_FMT = { 0: null, 1: '0', 2: '0.00', 3: '#,##0', 4: '#,##0.00', 9: '0%', 10: '0.00%', 11: '0.00E+00', 14: 'm/d/yy', 15: 'd-mmm-yy', 16: 'd-mmm', 17: 'mmm-yy', 18: 'h:mm AM/PM', 19: 'h:mm:ss AM/PM', 20: 'h:mm', 21: 'h:mm:ss', 22: 'm/d/yy h:mm', 37: '#,##0 ;(#,##0)', 38: '#,##0 ;[Red](#,##0)', 39: '#,##0.00;(#,##0.00)', 40: '#,##0.00;[Red](#,##0.00)', 45: 'mm:ss', 46: '[h]:mm:ss', 47: 'mmss.0', 48: '##0.0E+0', 49: '@' };
 const THEME = ['#FFFFFF', '#000000', '#E7E6E6', '#44546A', '#4472C4', '#ED7D31', '#A5A5A5', '#FFC000', '#5B9BD5', '#70AD47'];
 
 function xmlColor(node) {
@@ -339,6 +382,47 @@ function tintColor(hex, tint) {
   const n = parseInt(hex.slice(1), 16);
   const ch = [n >> 16, (n >> 8) & 255, n & 255].map(v => Math.round(tint < 0 ? v * (1 + tint) : v + (255 - v) * tint));
   return `#${ch.map(v => v.toString(16).padStart(2, '0')).join('')}`;
+}
+
+const rid = () => `v${Math.random().toString(36).slice(2, 8)}`;
+
+/** Conditional formats of a sheet. Excel's most important rule comes first, ours last. */
+function readRules(sx, kids, dxfs) {
+  const found = [];
+  for (const box of kids(sx, 'conditionalFormatting')) {
+    const ranges = (box.getAttribute('sqref') || '').split(/\s+/).map(x => parseRange(x)).filter(Boolean);
+    if (!ranges.length) continue;
+    for (const cr of kids(box, 'cfRule')) {
+      const attr = n => cr.getAttribute(n), f = kids(cr, 'formula').map(n => fromExcelFormula(n.textContent));
+      const plain = x => (/^-?[\d.]+(E[-+]?\d+)?$/i.test(x || '') ? x : /^"(?:[^"]|"")*"$/.test(x || '') ? x.slice(1, -1).replace(/""/g, '"') : null);
+      const style = dxfs[+(attr('dxfId') ?? -1)] || {}, tl = addr(ranges[0].r1, ranges[0].c1);
+      const own = formula => ({ type: 'formula', a: `=${formula}` });
+      let r = null;
+      switch (attr('type')) {
+        case 'cellIs': {
+          const op = attr('operator'), kind = { greaterThan: 'gt', lessThan: 'lt', equal: 'eq', notEqual: 'neq', between: 'between' }[op], a = plain(f[0]), b = plain(f[1]);
+          if (kind && a !== null && (kind !== 'between' || b !== null)) r = { type: kind, a, b: b ?? '' };
+          else if (/etween$/.test(op)) r = own(op === 'between' ? `AND(${tl}>=${f[0]},${tl}<=${f[1]})` : `OR(${tl}<${f[0]},${tl}>${f[1]})`);
+          else r = own(`${tl}${{ greaterThan: '>', lessThan: '<', equal: '=', notEqual: '<>', greaterThanOrEqual: '>=', lessThanOrEqual: '<=' }[op] || '='}${f[0]}`);
+          break;
+        }
+        case 'containsText': r = attr('text') ? { type: 'contains', a: attr('text') } : own(f[0]); break;
+        case 'containsBlanks': r = { type: 'empty' }; break;
+        case 'notContainsBlanks': r = { type: 'notEmpty' }; break;
+        case 'duplicateValues': r = { type: 'dup' }; break;
+        case 'uniqueValues': r = { type: 'unique' }; break;
+        case 'top10': if (attr('percent') !== '1') r = { type: attr('bottom') === '1' ? 'bottom' : 'top', a: attr('rank') || '10' }; break;
+        case 'aboveAverage': r = { type: attr('aboveAverage') === '0' ? 'belowAvg' : 'aboveAvg' }; break;
+        case 'colorScale': r = { type: 'scale', colors: kids(cr, 'color').map(xmlColor).filter(Boolean) }; break;
+        case 'dataBar': r = { type: 'bars', colors: kids(cr, 'color').map(xmlColor).filter(Boolean) }; break;
+        default: if (f[0]) r = own(f[0]);
+      }
+      if (!r || (r.colors && !r.colors.length)) continue;
+      const prio = +(attr('priority') || 0);
+      ranges.forEach(rg => found.push({ prio, rule: { id: rid(), range: rg, style, ...r, ...(r.type === 'formula' ? { a: `=${shiftFormula(r.a.slice(1), rg.r1 - ranges[0].r1, rg.c1 - ranges[0].c1)}` } : {}) } }));
+    }
+  }
+  return found.sort((x, y) => y.prio - x.prio).map(x => x.rule);
 }
 
 async function readXlsxExtras(bytes) {
@@ -394,6 +478,15 @@ async function readXlsxExtras(bytes) {
     const id = +(x.getAttribute('numFmtId') || 0);
     return { style, fmt: numFmts.get(id) || BUILTIN_FMT[id] || null };
   });
+  const dxfs = kids(kids(styles, 'dxfs')[0], 'dxf').map(x => {
+    const st = {}, font = kids(x, 'font')[0], fill = kids(x, 'patternFill')[0];
+    const b = kids(font, 'b')[0], col = xmlColor(kids(font, 'color')[0]);
+    if (b && b.getAttribute('val') !== '0') st.b = true;
+    if (col) st.color = col;
+    const bg = xmlColor(kids(fill, 'bgColor')[0]) || (fill?.getAttribute('patternType') === 'solid' ? xmlColor(kids(fill, 'fgColor')[0]) : null);
+    if (bg) st.fill = bg;
+    return st;
+  });
   // Sheet order from workbook.xml and its relationships
   const wbx = parseX('xl/workbook.xml'), rels = parseX('xl/_rels/workbook.xml.rels');
   const relMap = new Map([...(rels?.getElementsByTagName('Relationship') || [])].map(r => [r.getAttribute('Id'), r.getAttribute('Target')]));
@@ -405,7 +498,7 @@ async function readXlsxExtras(bytes) {
     target = target.replace(/^\/?xl\//, '').replace(/^\//, '');
     const sx = parseX(`xl/${target}`);
     out.parts.push(`xl/${target}`);
-    const info = { styles: new Map(), frozen: { rows: 0, cols: 0 }, showGrid: true, validations: [], tabColor: null };
+    const info = { styles: new Map(), frozen: { rows: 0, cols: 0 }, showGrid: true, validations: [], rules: [], tabColor: null };
     if (sx) {
       for (const c of kids(sx, 'c')) {
         const s = +(c.getAttribute('s') || 0);
@@ -417,6 +510,17 @@ async function readXlsxExtras(bytes) {
       if (pane && /frozen/.test(pane.getAttribute('state') || '')) info.frozen = { rows: +(pane.getAttribute('ySplit') || 0), cols: +(pane.getAttribute('xSplit') || 0) };
       const tc = kids(sx, 'tabColor')[0];
       if (tc) info.tabColor = xmlColor(tc);
+      info.rules = readRules(sx, kids, dxfs);
+      // Lists that sit on another sheet are kept in an extension block
+      const X14 = 'http://schemas.microsoft.com/office/spreadsheetml/2009/9/main', XM = 'http://schemas.microsoft.com/office/excel/2006/main';
+      for (const dv of sx.getElementsByTagNameNS(X14, 'dataValidation')) {
+        const source = dv.getElementsByTagNameNS(X14, 'formula1')[0]?.textContent?.replace(/\$/g, '');
+        if (dv.getAttribute('type') !== 'list' || !source) continue;
+        for (const ref of (dv.getElementsByTagNameNS(XM, 'sqref')[0]?.textContent || '').split(/\s+/)) {
+          const rg = parseRange(ref);
+          if (rg) info.validations.push({ id: rid(), range: rg, type: 'list', list: [], source });
+        }
+      }
       for (const dv of kids(sx, 'dataValidation')) {
         const type = dv.getAttribute('type');
         const f1 = dv.getElementsByTagNameNS(NS, 'formula1')[0]?.textContent || '';
@@ -457,9 +561,22 @@ function buildSheetJS(XLSX, doc, { forOds = false } = {}) {
       else if (typeof v === 'boolean') { o.t = 'b'; o.v = v; }
       else if (v instanceof FErr) { o.t = 'e'; o.v = { '#NULL!': 0, '#DIV/0!': 7, '#VALUE!': 15, '#REF!': 23, '#NAME?': 29, '#NUM!': 36, '#N/A': 42 }[v.code] ?? 15; o.w = v.code; }
       else { o.t = 's'; o.v = String(v); }
-      if (cell.formula != null) o.f = forOds ? cell.formula : toExcelFormula(cell.formula);
-      if (cell.fmt) o.z = cell.fmt;
-      if (o.t === 'z' && !cell.fmt && !Object.keys(cell.style || {}).length) continue;
+      if (cell.formula != null) {
+        o.f = forOds ? toOdfFormula(cell.formula) : toExcelFormula(cell.formula);
+        // Results that fill several cells, or formulas that calculate with whole ranges
+        if (doc.engine?.needsArray(cell.formula)) {
+          const area = doc.engine.spills.get(`${s.id}|${k}`);
+          o.F = area && !area.blocked ? rangeAddr(area.r, area.c, area.r2, area.c2) : `${a}:${a}`;
+          if (!forOds) o.D = true;
+        }
+      } else if (cell.spill && doc.engine?.spills.has(cell.spill)) {
+        const x = doc.engine.spills.get(cell.spill);
+        o.F = rangeAddr(x.r, x.c, x.r2, x.c2);
+      }
+      if (cell.note) { o.c = [{ a: 'Spreadsheet Studio', t: cell.note }]; o.c.hidden = true; }
+      if (cell.link) o.l = { Target: cell.link };
+      if (cell.fmt) o.z = forOds ? odsFormat(cell.fmt) : xlsxFormat(cell.fmt);
+      if (o.t === 'z' && !cell.fmt && !cell.note && !cell.link && !Object.keys(cell.style || {}).length) continue;
       ws[a] = o;
     }
     ws['!ref'] = rangeAddr(0, 0, Math.max(r2, 0), Math.max(c2, 0));
@@ -475,7 +592,7 @@ function buildSheetJS(XLSX, doc, { forOds = false } = {}) {
     XLSX.utils.book_append_sheet(wb, ws, s.name.slice(0, 31));
   }
   const names = Object.values(doc.names || {});
-  if (names.length) wb.Workbook = { Names: names.map(n => ({ Name: n.name, Ref: `'${n.sheet.replace(/'/g, "''")}'!${absRange(n)}` })) };
+  if (names.length) wb.Workbook = { Names: names.map(n => ({ Name: n.name || n.label, Ref: `'${n.sheet.replace(/'/g, "''")}'!${absRange(n)}` })) };
   return wb;
 }
 const absRange = rg => rangeAddr(rg).replace(/([A-Z]+)(\d+)/g, '$$$1$$$2');
@@ -488,15 +605,39 @@ export async function writeXlsx(doc) {
   return new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
 }
 
+// Excel names the country of a currency sign with a number
+const COUNTRY = { '€': '407', 'Kč': '405', 'zł': '415' };
+const xlsxFormat = f => f.replace(/\[\$(€|Kč|zł)-x\]/g, (m, s) => `[$${s}-${COUNTRY[s]}]`);
+const fromXlsx = f => f.replace(/\[\$(€|Kč|zł)-(407|405|415)\]/g, (m, s, n) => (COUNTRY[s] === n ? `[$${s}-x]` : m));
+
+// SheetJS writes text in a number format only where it stands in quotes, right beside the digits
+const odsFormat = f => (isDateFormat(f) ? f.replace(/(?<=[dmy])([. ,-]+)(?=[dmyh])/gi, '"$1"') : f.replace(/\[\$([^\]-]+)[^\]]*\]/g, '"$1"').replace(/(?<=[0#%])(\s+)"/, '"$1').replace(/"(\s+)(?=[#0])/, '$1"'));
+const fromOds = f => f.replace(/"([./,\s-]+)"/g, '$1').replace(/"([\s\u00a0]*)(€|Kč|zł)"$/, ' [$$$2-x]').replace(/([0#])[\s\u00a0]+(€|Kč|zł)$/, '$1 [$$$2-x]').replace(/\s+(?=\[\$)/, ' ');
+
 export async function writeOds(doc) {
   const XLSX = await lib.xlsx();
   const wb = buildSheetJS(XLSX, doc, { forOds: true });
-  const out = XLSX.write(wb, { type: 'array', bookType: 'ods' });
+  let out = new Uint8Array(XLSX.write(wb, { type: 'array', bookType: 'ods' }));
+  // It also marks months as words where they are numbers
+  const { unzipSync, zipSync, strFromU8, strToU8 } = await lib.fflate();
+  const files = unzipSync(out);
+  if (files['content.xml']) files['content.xml'] = strToU8(strFromU8(files['content.xml']).replace(/ number:textual="false"/g, ''));
+  const { mimetype, ...rest } = files;
+  out = zipSync({ mimetype: [mimetype, { level: 0 }], ...rest }, { level: 6 });
   return new Blob([out], { type: 'application/vnd.oasis.opendocument.spreadsheet' });
 }
 
 const xesc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const argb = c => `FF${(c || '#000000').replace('#', '').toUpperCase().padStart(6, '0').slice(-6)}`;
+
+const SIMPLE = {
+  unique: ['uniqueValues', () => ''], top: ['top10', r => ` rank="${Math.max(1, +r.a || 10)}"`], bottom: ['top10', r => ` bottom="1" rank="${Math.max(1, +r.a || 10)}"`],
+  aboveAvg: ['aboveAverage', () => ''], belowAvg: ['aboveAverage', () => ' aboveAverage="0"'], empty: ['containsBlanks', () => ''], notEmpty: ['notContainsBlanks', () => ''],
+};
+const listSource = v => {
+  const bang = v.source.lastIndexOf('!'), rg = parseRange(v.source.slice(bang + 1).replace(/\$/g, ''));
+  return rg ? (bang > 0 ? `${quoteSheet(v.source.slice(0, bang).replace(/^'|'$/g, ''))}!` : '') + absRange(rg) : v.source;
+};
 
 /** Writes styles.xml (fonts, fills, borders, number formats) and points every cell at its style. */
 async function addXlsxStyles(bytes, doc) {
@@ -513,7 +654,7 @@ async function addXlsxStyles(bytes, doc) {
     if (!fmt || fmt === 'General') return 0;
     if (fmtIds.has(fmt)) return fmtIds.get(fmt);
     const id = 164 + numFmts.length;
-    numFmts.push(`<numFmt numFmtId="${id}" formatCode="${xesc(fmt)}"/>`);
+    numFmts.push(`<numFmt numFmtId="${id}" formatCode="${xesc(xlsxFormat(fmt))}"/>`);
     fmtIds.set(fmt, id);
     return id;
   };
@@ -565,31 +706,31 @@ async function addXlsxStyles(bytes, doc) {
     if (s.tabColor) xml = xml.replace(/<sheetPr([^>]*)\/>/, `<sheetPr$1><tabColor rgb="${argb(s.tabColor)}"/></sheetPr>`).replace(/<worksheet([^>]*)>(?!<sheetPr)/, `<worksheet$1><sheetPr><tabColor rgb="${argb(s.tabColor)}"/></sheetPr>`);
     // Conditional formatting (value rules and colour scales)
     let cf = '';
-    let prio = 1;
+    let prio = (s.conditionalRules || []).length;
     for (const rule of s.conditionalRules || []) {
       const ref = rangeAddr(rule.range);
       const dxf = () => { dxfs.push(`<dxf>${rule.style?.b || rule.style?.color ? `<font>${rule.style.b ? '<b/>' : ''}${rule.style.color ? `<color rgb="${argb(rule.style.color)}"/>` : ''}</font>` : ''}${rule.style?.fill ? `<fill><patternFill><bgColor rgb="${argb(rule.style.fill)}"/></patternFill></fill>` : ''}</dxf>`); return dxfs.length - 1; };
       const ops = { gt: 'greaterThan', lt: 'lessThan', eq: 'equal', neq: 'notEqual', between: 'between' };
       const val = v => (v === '' || v == null ? '0' : isNaN(+v) ? `"${String(v).replace(/"/g, '""')}"` : String(+v));
-      if (ops[rule.type]) cf += `<conditionalFormatting sqref="${ref}"><cfRule type="cellIs" dxfId="${dxf()}" priority="${prio++}" operator="${ops[rule.type]}"><formula>${xesc(val(rule.a))}</formula>${rule.type === 'between' ? `<formula>${xesc(val(rule.b))}</formula>` : ''}</cfRule></conditionalFormatting>`;
-      else if (rule.type === 'contains') cf += `<conditionalFormatting sqref="${ref}"><cfRule type="containsText" dxfId="${dxf()}" priority="${prio++}" operator="containsText" text="${xesc(rule.a)}"><formula>NOT(ISERROR(SEARCH("${xesc(String(rule.a).replace(/"/g, '""'))}",${addr(rule.range.r1, rule.range.c1)})))</formula></cfRule></conditionalFormatting>`;
-      else if (rule.type === 'scale') cf += `<conditionalFormatting sqref="${ref}"><cfRule type="colorScale" priority="${prio++}"><colorScale><cfvo type="min"/><cfvo type="max"/><color rgb="${argb(rule.colors?.[0] || '#f8696b')}"/><color rgb="${argb(rule.colors?.[1] || '#63be7b')}"/></colorScale></cfRule></conditionalFormatting>`;
-      else if (rule.type === 'bars') cf += `<conditionalFormatting sqref="${ref}"><cfRule type="dataBar" priority="${prio++}"><dataBar><cfvo type="min"/><cfvo type="max"/><color rgb="${argb(rule.colors?.[0] || '#16a34a')}"/></dataBar></cfRule></conditionalFormatting>`;
-      else if (rule.type === 'formula' && rule.a) cf += `<conditionalFormatting sqref="${ref}"><cfRule type="expression" dxfId="${dxf()}" priority="${prio++}"><formula>${xesc(String(rule.a).replace(/^=/, ''))}</formula></cfRule></conditionalFormatting>`;
-      else if (rule.type === 'dup') cf += `<conditionalFormatting sqref="${ref}"><cfRule type="duplicateValues" dxfId="${dxf()}" priority="${prio++}"/></conditionalFormatting>`;
+      if (ops[rule.type]) cf += `<conditionalFormatting sqref="${ref}"><cfRule type="cellIs" dxfId="${dxf()}" priority="${prio--}" operator="${ops[rule.type]}"><formula>${xesc(val(rule.a))}</formula>${rule.type === 'between' ? `<formula>${xesc(val(rule.b))}</formula>` : ''}</cfRule></conditionalFormatting>`;
+      else if (rule.type === 'contains') cf += `<conditionalFormatting sqref="${ref}"><cfRule type="containsText" dxfId="${dxf()}" priority="${prio--}" operator="containsText" text="${xesc(rule.a)}"><formula>NOT(ISERROR(SEARCH("${xesc(String(rule.a).replace(/"/g, '""'))}",${addr(rule.range.r1, rule.range.c1)})))</formula></cfRule></conditionalFormatting>`;
+      else if (rule.type === 'scale') cf += `<conditionalFormatting sqref="${ref}"><cfRule type="colorScale" priority="${prio--}"><colorScale><cfvo type="min"/>${rule.colors?.length > 2 ? '<cfvo type="percentile" val="50"/>' : ''}<cfvo type="max"/>${(rule.colors?.length ? rule.colors : ['#f8696b', '#63be7b']).slice(0, 3).map(c => `<color rgb="${argb(c)}"/>`).join('')}</colorScale></cfRule></conditionalFormatting>`;
+      else if (rule.type === 'bars') cf += `<conditionalFormatting sqref="${ref}"><cfRule type="dataBar" priority="${prio--}"><dataBar><cfvo type="min"/><cfvo type="max"/><color rgb="${argb(rule.colors?.[0] || '#16a34a')}"/></dataBar></cfRule></conditionalFormatting>`;
+      else if (SIMPLE[rule.type]) cf += `<conditionalFormatting sqref="${ref}"><cfRule type="${SIMPLE[rule.type][0]}" dxfId="${dxf()}" priority="${prio--}"${SIMPLE[rule.type][1](rule)}>${/lanks/.test(SIMPLE[rule.type][0]) ? `<formula>LEN(TRIM(${addr(rule.range.r1, rule.range.c1)}))${rule.type === 'empty' ? '=' : '&gt;'}0</formula>` : ''}</cfRule></conditionalFormatting>`;
+      else if (rule.type === 'formula' && rule.a) cf += `<conditionalFormatting sqref="${ref}"><cfRule type="expression" dxfId="${dxf()}" priority="${prio--}"><formula>${xesc(toExcelFormula(String(rule.a).replace(/^=/, '')))}</formula></cfRule></conditionalFormatting>`;
+      else if (rule.type === 'dup') cf += `<conditionalFormatting sqref="${ref}"><cfRule type="duplicateValues" dxfId="${dxf()}" priority="${prio--}"/></conditionalFormatting>`;
     }
     // List validation and checkboxes (as TRUE/FALSE lists)
     const dv = (s.validations || []).map(v => {
       const ref = rangeAddr(v.range);
-      if (v.type === 'list') return `<dataValidation type="list" allowBlank="1" showInputMessage="1" showErrorMessage="1" sqref="${ref}"><formula1>${xesc(v.source ? absRange(parseRange(v.source.replace(/^.*!/, '')) || v.range) : `"${(v.list || []).join(',')}"`)}</formula1></dataValidation>`;
+      if (v.type === 'list') return `<dataValidation type="list" allowBlank="1" showInputMessage="1" showErrorMessage="1" sqref="${ref}"><formula1>${xesc(v.source ? listSource(v) : `"${(v.list || []).join(',')}"`)}</formula1></dataValidation>`;
       if (v.type === 'checkbox') return `<dataValidation type="list" allowBlank="1" sqref="${ref}"><formula1>"TRUE,FALSE"</formula1></dataValidation>`;
       if (v.type === 'number') return `<dataValidation type="decimal" operator="between" allowBlank="1" showErrorMessage="1" sqref="${ref}"><formula1>${xesc(v.min === '' ? '-1E+300' : v.min)}</formula1><formula2>${xesc(v.max === '' ? '1E+300' : v.max)}</formula2></dataValidation>`;
       return '';
     }).join('');
     const extra = cf + (dv ? `<dataValidations count="${(s.validations || []).length}">${dv}</dataValidations>` : '');
     if (extra) {
-      if (/<printOptions|<pageMargins/.test(xml)) xml = xml.replace(/(<printOptions|<pageMargins)/, `${extra}$1`);
-      else xml = xml.replace('</worksheet>', `${extra}</worksheet>`);
+      xml = xml.replace(/<hyperlinks|<printOptions|<pageMargins|<pageSetup|<headerFooter|<ignoredErrors|<drawing|<legacyDrawing|<tableParts|<extLst|<\/worksheet>/, m => extra + m);
     }
     files[path] = strToU8(xml);
   });
@@ -874,7 +1015,7 @@ export function mergeWorkbooks(parts, mode = 'sheets') {
       r.slice(1).forEach(x => rows.push([...x, p.data.sheets.length > 1 ? `${p.name} – ${s.name}` : p.name]));
     } else r.forEach(x => rows.push([...x, p.name]));
   }
-  return { sheets: [sheetFromRows('Merged', rows, { header: !!header })], names: {} };
+  return { sheets: [sheetFromRows('Merged', rows, { header: !!header, dec: LOC.dec })], names: {} };
 }
 
 export function readCellText(v) { return v instanceof FErr ? v.code : numToText(v); }

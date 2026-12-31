@@ -5,7 +5,7 @@ import { uid, emptyData } from './doc.js';
 import { SHAPES } from './shapes.js';
 import { normalize } from './tree.js';
 import { layered } from './arrange.js';
-import { outlineToData } from './formats.js';
+import { outlineToData, mermaidToData } from './formats.js';
 import { t, LANG } from './i18n.js';
 
 /** Small builder: n(shape, text, x, y, extra) adds a node, e(a, b, text, extra) a connector. */
@@ -130,6 +130,14 @@ export const TEMPLATES = [
     for (const q of [card, sepa]) e(q, pay, '', { end: 'triangle', dash: 'dash', a: { id: q.id, p: 'n' }, b: { id: pay.id, p: 's' } });
     return b.data;
   } },
+  { id: 'sequence', name: 'Sequence diagram', desc: 'Who sends what to whom, from top to bottom', build: () => mermaidToData(['sequenceDiagram',
+    `participant C as ${t('Customer')}`, `participant S as ${t('Online shop')}`, `participant P as ${t('Payment service')}`, `participant W as ${t('Warehouse')}`,
+    `C->>S: ${t('Place order')}`, `S->>P: ${t('Request payment')}`, `P-->>S: ${t('Payment confirmed')}`,
+    `alt ${t('In stock')}`, `S->>W: ${t('Pack the order')}`, `W-->>S: ${t('Tracking number')}`, `S-->>C: ${t('Order is on its way')}`,
+    `else ${t('Sold out')}`, `S->>P: ${t('Refund')}`, `S-->>C: ${t('Money is returned')}`, 'end', `Note over C,S: ${t('The customer gets an email at every step')}`].join('\n')) },
+  { id: 'state', name: 'State diagram', desc: 'The states of an order and what changes them', build: () => mermaidToData(['stateDiagram-v2',
+    `state "${t('New')}" as a`, `state "${t('Paid')}" as b`, `state "${t('Shipped')}" as c`, `state "${t('Delivered')}" as d`, `state "${t('Cancelled')}" as x`,
+    '[*] --> a', `a --> b: ${t('Payment received')}`, `b --> c: ${t('Parcel handed over')}`, `c --> d: ${t('Parcel accepted')}`, `a --> x: ${t('No payment in 14 days')}`, 'd --> [*]', 'x --> [*]'].join('\n')) },
   { id: 'floorplan', name: 'Floor plan', desc: 'Walls, doors, windows and furniture from above', build() {
     const b = builder(), { n } = b;
     const put = (shape, x, y, w, h, c = 7, turn = 0, extra = {}) => n(shape, '', x, y, { w, h, c, look: 'outline', ...(turn ? { turn } : {}), ...extra });

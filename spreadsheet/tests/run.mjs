@@ -5,7 +5,7 @@
 //   node tests/run.mjs [http://localhost:8130/spreadsheet/]
 //
 // Set CHROME=/path/to/chrome and PLAYWRIGHT=/path/to/playwright-core/index.mjs if needed.
-// SECTIONS=desktop,pivot,dark,phone,lang runs only some parts.
+// SECTIONS=desktop,local,pivot,dark,phone,lang runs only some parts.
 
 import fs from 'fs';
 import path from 'path';
@@ -16,7 +16,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const OUT = path.join(here, 'out');
 fs.mkdirSync(OUT, { recursive: true });
 const URL_ = process.argv[2] || 'http://localhost:8130/spreadsheet/';
-const SECTIONS = (process.env.SECTIONS || 'desktop,pivot,dark,phone,lang').split(',');
+const SECTIONS = (process.env.SECTIONS || 'desktop,local,pivot,dark,phone,lang').split(',');
 const pw = await import(process.env.PLAYWRIGHT || 'playwright-core');
 const { chromium, devices } = pw.default || pw;
 const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined });
@@ -55,6 +55,8 @@ async function newPage({ lang = 'en', theme = 'light', mobile = false } = {}) {
   const ctx = await browser.newContext(mobile ? { ...devices['Pixel 7'], acceptDownloads: true } : { viewport: { width: 1440, height: 900 }, acceptDownloads: true });
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => {});
   const page = await ctx.newPage();
+  // Playwright starts to catch file dialogs with the first listener. Added only at the click, it can come too late.
+  page.on('filechooser', () => {});
   page.setDefaultTimeout(10000);
   const errors = [];
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
@@ -269,6 +271,31 @@ if (SECTIONS.includes('desktop')) {
     eq(await cellText(page, 'D1'), before, 'same total');
     await menu(page, 'Insert', 'Columns left');
     eq(await editText(page, 'E1'), '=SUM(C2:C5)', 'moved right');
+  });
+
+  await step('lists that go away, notes on them, and subtotals after undo', async () => {
+    const res = await S(page, () => {
+      const { WorkbookDoc } = window.sheetStudio, put = (d, list) => d.change('x', () => { for (const [r, c, v] of list) d.input(r, c, v); }), val = (d, r, c) => d.sheet.cells.get(`${r}:${c}`)?.value ?? null;
+      const d = new WorkbookDoc('a.xlsx', {}), out = {};
+      put(d, [[0, 0, '=SEQUENCE(3)'], [0, 2, '=A2*10']]);
+      out.before = val(d, 0, 2);
+      d.change('note', () => { const c = d.sheet.cells.get('1:0'); d.setCell(1, 0, { ...c, note: 'hello', link: 'https://example.com' }); });
+      d.change('sheet', () => { d.addSheet('Other'); });
+      const kept = d.sheet.cells.get('1:0');
+      out.kept = [kept?.value, kept?.note, kept?.link].join();
+      put(d, [[0, 0, '']]);
+      out.after = val(d, 0, 2);
+      const f = new WorkbookDoc('b.xlsx', {});
+      put(f, [[0, 0, 'n'], [1, 0, '10'], [2, 0, '20'], [0, 3, '=SUBTOTAL(9,A2:A3)']]);
+      f.change('filter', () => { f.sheet.filter = { r1: 0, c1: 0, r2: 2, c2: 0, cols: { 0: { hidden: ['20'] } } }; });
+      out.sub = [val(f, 0, 3)];
+      put(f, [[5, 5, 'x']]); f.undo(); out.sub.push(val(f, 0, 3)); f.redo(); out.sub.push(val(f, 0, 3)); f.undo(); f.undo(); out.sub.push(val(f, 0, 3));
+      return out;
+    });
+    eq(res.before, 20, 'reads the list');
+    eq(res.kept, '2,hello,https://example.com', 'note and link stay');
+    eq(res.after, 0, 'follows when the list is cleared');
+    eq(res.sub.join(), '10,10,10,30', 'subtotal of the filtered rows after undo and redo');
   });
 
   await step('chart from selection (dialog), shown live on the sheet', async () => {
@@ -674,6 +701,99 @@ if (SECTIONS.includes('phone')) {
     });
     await page.context().close();
   }
+}
+
+// ─── Local numbers and functions, notes, links, array formulas, what Excel files keep ───
+if (SECTIONS.includes('local')) {
+  const page = await newPage({ lang: 'de' });
+  const read = refs => S(page, refs => { const d = window.sheetStudio.state.active; return refs.map(a => { const m = /^([A-Z])(\d+)$/.exec(a), c = d.getCell(+m[2] - 1, m[1].charCodeAt(0) - 65); return c?.formula ?? c?.value ?? null; }); }, refs);
+  await step('German: 1,5 and =SUMME(A1;A2) work, the file holds the English form', async () => {
+    await S(page, () => window.sheetStudio.tools.newBlank());
+    for (const [ref, v] of [['A1', '1,5'], ['A2', '1.234,50 €'], ['A3', '=SUMME(A1;A2)'], ['A4', '=WENN(A1>1,4;"ja";"nein")'], ['A5', '=SUM(A1,A2)'], ['A6', '24.12.2026'], ['A7', '=A6+1'], ['A8', 'wahr'], ['A9', '=1/0+#NV']]) await typeIn(page, ref, v);
+    eq(await cellText(page, 'A2'), '1.234,50 €', 'money'); eq(await cellText(page, 'A3'), '1236', 'SUMME'); eq(await cellText(page, 'A4'), 'ja', 'WENN'); eq(await cellText(page, 'A5'), '1236', 'English formula');
+    eq(await cellText(page, 'A8'), 'WAHR', 'boolean'); eq(await editText(page, 'A1'), '1,5', 'edit text'); eq(await editText(page, 'A4'), '=WENN(A1>1,4;"ja";"nein")', 'edit formula');
+    eq(JSON.stringify(await read(['A1', 'A3', 'A4', 'A6'])), JSON.stringify([1.5, 'SUM(A1,A2)', 'IF(A1>1.4,"ja","nein")', 46380]), 'stored');
+  });
+  await step('results that fill several cells: SORT, UNIQUE, FILTER, #SPILL!', async () => {
+    for (const [ref, v] of [['C1', '3'], ['C2', '1'], ['C3', '3'], ['C4', '2'], ['D1', '=SORTIEREN(EINDEUTIG(C1:C4))'], ['E1', '=FILTER(C1:C4;C1:C4>1)'], ['F1', '=SEQUENZ(3)']]) await typeIn(page, ref, v);
+    eq((await Promise.all(['D1', 'D2', 'D3', 'D4', 'E1', 'E2', 'E3', 'F3'].map(r => cellText(page, r)))).join(), '1,2,3,,3,3,2,3', 'filled');
+    await typeIn(page, 'F2', 'im Weg'); eq(await cellText(page, 'F1'), '#ÜBERLAUF!', 'blocked');
+    await S(page, () => window.sheetStudio.undo()); eq(await cellText(page, 'F2'), '2', 'free again');
+    await typeIn(page, 'G1', '=SUMMENPRODUKT(1/ZÄHLENWENN(C1:C4;C1:C4))'); eq(await cellText(page, 'G1'), '3', 'how many different');
+    await typeIn(page, 'C2', '9'); eq(await cellText(page, 'D3'), '9', 'follows its source');
+  });
+  await step('cut and paste: formulas follow the cells they point at, also to another sheet', async () => {
+    await S(page, () => { const s = window.sheetStudio, d = s.state.active; d.change('x', () => { d.addSheet('Zwei'); d.enter(0, 7, '5'); d.enter(1, 7, '=H1*2'); d.enter(2, 7, '=H2+H1'); }); s.viewer.gotoName('H1:H2'); s.copySelection(true); s.viewer.gotoName('J5'); s.actions.pasteInternal(); });
+    eq(await S(page, () => { const d = window.sheetStudio.state.active; return [d.getCell(5, 9).formula, d.getCell(2, 7).formula, d.value(2, 7)].join(); }), 'J5*2,J6+J5,15', 'same sheet');
+    await S(page, () => { const s = window.sheetStudio, d = s.state.active; s.viewer.gotoName('J5'); s.copySelection(true); s.viewer.showSheet(d.sheets[1].id); s.viewer.gotoName('B2'); s.actions.pasteInternal(); s.viewer.showSheet(d.sheets[0].id); });
+    eq(await S(page, () => { const d = window.sheetStudio.state.active; return [d.getCell(5, 9).formula, d.value(2, 7)].join(); }), 'Zwei!B2*2,15', 'other sheet');
+  });
+  await step('note and link from the dialogs, shown beside the cell', async () => {
+    await clickCell(page, 'A1'); await page.keyboard.press('Shift+F2');
+    await page.fill('.backdrop.show textarea', 'Geschätzt'); await dialogBtn(page, 'Speichern'); await page.waitForTimeout(250);
+    await clickCell(page, 'B3'); await page.keyboard.press('ControlOrMeta+k');
+    await page.fill('.backdrop.show .field:nth-child(1) input', 'javascript:alert(1)'); await dialogBtn(page, 'Speichern');
+    assert(await page.isVisible('.backdrop.show'), 'unsafe address refused');
+    await page.fill('.backdrop.show .field:nth-child(1) input', 'example.com/x'); await dialogBtn(page, 'Speichern'); await page.waitForTimeout(250);
+    eq(await S(page, () => window.sheetStudio.state.active.getCell(2, 1).link), 'https://example.com/x', 'link'); eq(await cellText(page, 'B3'), 'example.com/x', 'text');
+    await clickCell(page, 'A1'); await page.waitForSelector('.note-card'); eq(await page.textContent('.note-card'), 'Geschätzt', 'card');
+  });
+  await step('copy formatting to other cells', async () => {
+    await S(page, () => { const d = window.sheetStudio.state.active; d.change('x', () => d.setCell(0, 0, { style: { b: true, fill: '#dcfce7' } })); });
+    await clickCell(page, 'A1'); await page.click('.tb-btn[data-id="painter"]'); await clickCell(page, 'C2');
+    eq(await S(page, () => JSON.stringify([window.sheetStudio.state.active.getCell(1, 2).style, window.sheetStudio.state.active.value(1, 2)])), '[{"b":true,"fill":"#dcfce7"},9]', 'C2');
+  });
+  await step('.xlsx keeps notes, links, colour rules, array and LET formulas; checked with openpyxl', async () => {
+    await S(page, () => { const d = window.sheetStudio.state.active; d.change('x', () => {
+      d.enter(10, 0, '=LET(x,A1*2,x+1)'); d.enter(11, 0, '=SUM(C1:C4*C1:C4)');
+      const g = { r1: 0, c1: 2, r2: 3, c2: 2 };
+      d.sheet.conditionalRules.push({ id: 'a', range: g, type: 'top', a: '2', style: { fill: '#fee2e2' } }, { id: 'b', range: g, type: 'scale', colors: ['#f8696b', '#ffeb84', '#63be7b'] }, { id: 'c', range: g, type: 'formula', a: '=C1>IFS(1,2)', style: { b: true } });
+      d.names.STEUER = { sheet: d.sheet.name, r1: 0, c1: 0, r2: 0, c2: 0, name: 'Steuer', label: 'Steuer' }; }); });
+    await download(page, () => S(page, () => { window.sheetStudio.exportFile('xlsx'); }), 'local.xlsx');
+    const v = JSON.parse(execFileSync('python3', ['-c', `import openpyxl,json,sys
+w=openpyxl.load_workbook(sys.argv[1]);s=w.worksheets[0]
+f=lambda a:getattr(s[a].value,'text',s[a].value)
+print(json.dumps(dict(note=s['A1'].comment.text,link=s['B3'].hyperlink.target,let=f('A11'),arr=f('D1'),ref=s['D1'].value.ref,names=list(w.defined_names.keys()),rules=[r.type for g in s.conditional_formatting for r in g.rules])))`, path.join(OUT, 'local.xlsx')], { encoding: 'utf8' }));
+    eq(JSON.stringify(v), JSON.stringify({ note: 'Geschätzt', link: 'https://example.com/x', let: '=_xlfn.LET(_xlpm.x,A1*2,_xlpm.x+1)', arr: '=_xlfn._xlws.SORT(_xlfn.UNIQUE(C1:C4))', ref: 'D1:D3', names: ['Steuer'], rules: ['top10', 'colorScale', 'expression'] }), 'openpyxl');
+    await openFile(page, 'local.xlsx');
+    eq(await S(page, () => { const d = window.sheetStudio.state.active, s = d.sheet; return JSON.stringify([s.cells.get('0:0').note, s.cells.get('2:1').link, s.cells.get('10:0').formula, d.value(10, 0), s.cells.get('0:3').formula, !!s.cells.get('1:3').spill, d.value(11, 0), s.conditionalRules.map(r => r.type), s.conditionalRules[1].colors.length]); }),
+      JSON.stringify(['Geschätzt', 'https://example.com/x', 'LET(x,A1*2,x+1)', 4, 'SORT(UNIQUE(C1:C4))', true, 103, ['top', 'scale', 'formula'], 3]), 'read back');
+  });
+  await step('a formula this app cannot calculate keeps its result and its text', async () => {
+    execFileSync('python3', ['-c', `import openpyxl,sys,zipfile,re
+w=openpyxl.Workbook();s=w.active;s['A1']='=_xlfn.BYROW(B1:B2,_xlfn.LAMBDA(_xlpm.r,SUM(_xlpm.r)))';w.save(sys.argv[1]+'.t')
+i=zipfile.ZipFile(sys.argv[1]+'.t');o=zipfile.ZipFile(sys.argv[1],'w')
+for n in i.namelist():
+  d=i.read(n)
+  if n.endswith('sheet1.xml'): d=d.replace(b'<v></v>',b'<v>42</v>').replace(b'<v />',b'<v>42</v>').replace(b'<v/>',b'<v>42</v>')
+  o.writestr(n,d)
+o.close()`, path.join(OUT, 'beyond.xlsx')]);
+    await openFile(page, 'beyond.xlsx'); eq(await cellText(page, 'A1'), '42', 'result');
+    await download(page, () => S(page, () => { window.sheetStudio.exportFile('xlsx'); }), 'beyond2.xlsx');
+    const f = execFileSync('python3', ['-c', "import openpyxl,sys;v=openpyxl.load_workbook(sys.argv[1]).active['A1'].value;print(getattr(v,'text',v))", path.join(OUT, 'beyond2.xlsx')], { encoding: 'utf8' }).trim();
+    eq(f, '=_xlfn.BYROW(B1:B2,_xlfn.LAMBDA(_xlpm.r,SUM(_xlpm.r)))', 'formula');
+  });
+  await step('CSV: semicolons and decimal commas in and out, post codes stay', async () => {
+    fs.writeFileSync(path.join(OUT, 'de.csv'), '\ufeffOrt;PLZ;Preis\r\nDresden;01067;1234,5\r\nBonn;53111;7,25\r\n');
+    await openFile(page, 'de.csv');
+    eq(JSON.stringify(await read(['B2', 'C2', 'C3'])), '["01067",1234.5,7.25]', 'read');
+    const out = await S(page, async () => { const s = window.sheetStudio, d = s.state.active; return (await s.tools.exportAs(d, 'csv', d.csv)).blob.text(); });
+    eq(out.replace(/^\ufeff/, ''), 'Ort;PLZ;Preis\r\nDresden;01067;1234,5\r\nBonn;53111;7,25\r\n', 'written the same way');
+    fs.writeFileSync(path.join(OUT, 'en.csv'), 'Item,Price\nPen,1.25\nBook,"1,234.50"\n');
+    await openFile(page, 'en.csv'); eq(JSON.stringify(await read(['B2', 'B3'])), '[1.25,1234.5]', 'English file in German');
+  });
+  await step('switching to English formulas and back', async () => {
+    await S(page, () => { const s = window.sheetStudio; s.tools.newBlank(); const d = s.state.active; d.change('x', () => { d.enter(0, 0, '1.5'); d.enter(1, 0, '=SUM(A1,2.5)'); }); });
+    eq(await editText(page, 'A2'), '=SUMME(A1;2,5)', 'German');
+    await page.locator('.menubar-item', { hasText: 'Ansicht' }).dispatchEvent('pointerdown'); await page.click('.menu-item:has-text("Englische Formeln")'); await page.waitForTimeout(100);
+    eq(await editText(page, 'A2'), '=SUM(A1,2.5)', 'English'); eq(await cellText(page, 'A1'), '1.5', 'number');
+    await typeIn(page, 'A3', '=ROUND(A1,0)'); eq(await cellText(page, 'A3'), '2', 'typed');
+  });
+  await step('a chain of 20,000 formulas calculates', async () => {
+    eq(await S(page, () => { const s = window.sheetStudio; s.tools.newBlank(); const d = s.state.active; d.change('x', () => { d.setValue(0, 0, 1); for (let r = 1; r < 20000; r++) d.enter(r, 0, `=A${r}+1`); }); d.change('y', () => d.setValue(0, 0, 2)); return d.value(19999, 0); }), 20001, 'last');
+  });
+  assert(!page.errors.length, page.errors.join('\n'));
+  await page.context().close();
 }
 
 // ─── Every language: menus, dialogs and panels, no missing strings ────────────

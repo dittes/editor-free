@@ -6,16 +6,17 @@ import { state, emit, on, select, setTool, prefs } from './store.js';
 import { el } from './ui.js';
 import { t } from './i18n.js';
 import { uid } from './doc.js';
-import { SHAPES, ports, textBox } from './shapes.js';
+import { SHAPES, ports, textBox, LIFE } from './shapes.js';
 import { layoutText, LINE, STACK } from './text.js';
 import { context, resolve, normalize, growth, subtree } from './tree.js';
 import { buildScene, primSVG, labelBox } from './scene.js';
-import { routeAll, nearestT } from './route.js';
+import { routeAll, nearestT, lifeAt } from './route.js';
 import { inBox } from './formats.js';
 
 const r = n => Math.round(n * 100) / 100;
 const SIDE = { r: 'e', l: 'w', d: 's', u: 'n' };
 const isBox = n => !!SHAPES[n.shape]?.container;
+const isLife = n => !!SHAPES[n?.shape]?.life;
 const isTree = n => !!(n && (n.tree || n.parent));
 
 export class Viewer {
@@ -130,6 +131,7 @@ export class Viewer {
       if (it.kind === 'node') {
         const n = it.node;
         if (isBox(n)) html += `<path d="${SHAPES[n.shape].path(n.w, n.h)}" transform="translate(${n.x} ${n.y})" class="hit-line" stroke-width="10"/><rect x="${n.x}" y="${n.y}" width="${n.shape === 'lane' ? 110 : n.w}" height="${n.shape === 'lane' ? n.h : 34}" class="hit-area"/>`;
+        else if (isLife(n)) html += `<rect x="${r(n.x)}" y="${r(n.y)}" width="${n.w}" height="${LIFE}" class="hit-area"/><rect x="${r(n.x + n.w / 2 - 7)}" y="${r(n.y + LIFE)}" width="14" height="${r(Math.max(0, n.h - LIFE))}" class="hit-area"/>`;
         else html += `<rect x="${r(n.x)}" y="${r(n.y)}" width="${n.w}" height="${n.h}" class="hit-area"/>`;
       }
       if (it.kind === 'edge') html += `<path d="${it.prims[0].d}" class="hit-line" stroke-width="${z}"/>`;
@@ -173,9 +175,9 @@ export class Viewer {
       const n = this.hover && ctx.byId.get(this.hover);
       if (n && !n.locked && !ctx.hidden(n.id)) {
         if (d) for (const [side, p] of Object.entries(this.portsOf(n))) out.push(`<circle cx="${r(p[0])}" cy="${r(p[1])}" r="${d.port === side ? 7 : 4.5}" class="port target${d.port === side ? ' on' : ''}"/>`);
-        else for (const { side, x, y, plus } of this.portDots(n)) {
+        else for (const { side, x, y, plus, at } of this.portDots(n)) {
           const a = { n: 0, e: 90, s: 180, w: 270 }[side];
-          out.push(`<g class="port" data-port="${side}" data-node="${n.id}" transform="translate(${r(x)} ${r(y)})"><circle r="${this.coarse ? 18 : 13}" class="port-hit"/><circle r="8.5"/>${plus ? '<path d="M0 -4V4M-4 0H4"/>' : `<path d="M0 4V-3.6M-3.2 -0.6L0 -3.8L3.2 -0.6" transform="rotate(${a})"/>`}</g>`);
+          out.push(`<g class="port" data-port="${side}" data-node="${n.id}"${at === undefined ? '' : ` data-at="${r(at)}"`} transform="translate(${r(x)} ${r(y)})"><circle r="${this.coarse ? 18 : 13}" class="port-hit"/><circle r="8.5"/>${plus ? '<path d="M0 -4V4M-4 0H4"/>' : `<path d="M0 4V-3.6M-3.2 -0.6L0 -3.8L3.2 -0.6" transform="rotate(${a})"/>`}</g>`);
         }
       }
     }
@@ -229,6 +231,10 @@ export class Viewer {
   portDots(n) {
     const { ctx } = this.scene, q = this.portsOf(n), D = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] }, off = this.coarse ? 26 : 19;
     let sides = isBox(n) ? [] : ['n', 'e', 's', 'w'], plus = false;
+    if (isLife(n)) { // the arrows follow the pointer down the line: a message can start at any height
+      const at = lifeAt(n, this.lifeY ?? undefined), [sx, sy] = this.toScreen(n.x + n.w / 2, n.y + at);
+      return ['e', 'w'].map(side => ({ side, plus, at, x: sx + D[side][0] * off, y: sy }));
+    }
     if (isTree(n)) { plus = true; sides = n.tree?.layout === 'mind' ? ['e', 'w'] : [SIDE[growth(n, ctx)]]; if (n.collapsed) sides = []; }
     return sides.map(side => ({ side, plus, x: q[side][0] + D[side][0] * off, y: q[side][1] + D[side][1] * off }));
   }
@@ -242,7 +248,7 @@ export class Viewer {
   /** The topmost shape at a world position, not counting `skip`. */
   nodeAt(x, y, skip = new Set(), m = 0) {
     const { ctx } = this.scene, list = this.doc.nodes.filter(n => !skip.has(n.id) && !ctx.hidden(n.id));
-    const at = n => x >= n.x - m && x <= n.x + n.w + m && y >= n.y - m && y <= n.y + n.h + m;
+    const at = n => isLife(n) ? (y >= n.y - m && y <= n.y + LIFE + m && x >= n.x - m && x <= n.x + n.w + m) || (Math.abs(x - n.x - n.w / 2) <= 9 + m && y > n.y && y <= n.y + n.h + m) : x >= n.x - m && x <= n.x + n.w + m && y >= n.y - m && y <= n.y + n.h + m;
     return [...list].reverse().find(n => !isBox(n) && at(n)) || [...list].reverse().find(n => isBox(n) && at(n) && (x < n.x + 12 || x > n.x + n.w - 12 || y < n.y + 34 || y > n.y + n.h - 12)) || null;
   }
 
@@ -265,7 +271,7 @@ export class Viewer {
     const h = e.target.closest?.('.overlay [data-h], .overlay [data-end], .overlay [data-seg], .overlay [data-port], .overlay [data-label]');
     if (h) {
       const ds = h.dataset;
-      if (ds.port) { this.startConnect(base, { id: ds.node, p: ds.port }, ds.port); return; }
+      if (ds.port) { this.startConnect(base, ds.at ? { id: ds.node, at: +ds.at } : { id: ds.node, p: ds.port }, ds.port); return; }
       const before = this.doc.snapshot();
       if (ds.h) { const n = this.selectedNodes()[0]; this.drag = { ...base, type: 'resize', h: ds.h, id: n.id, before, start: { x: n.x, y: n.y, w: n.w, h: n.h } }; return; }
       const edge = this.selectedEdges()[0];
@@ -280,7 +286,7 @@ export class Viewer {
     if (tool.startsWith('shape:') || tool === 'text') { this.drag = { ...base, type: 'draw', shape: tool === 'text' ? 'text' : tool.slice(6) }; return; }
     if (tool === 'connect') {
       const n = this.nodeAt(x, y, new Set(), 4 / this.zoom);
-      this.startConnect(base, n ? { id: n.id, ...this.nearPort(n, e) } : { x: r(x), y: r(y) });
+      this.startConnect(base, n ? { id: n.id, ...(isLife(n) ? { at: r(lifeAt(n, y - n.y)) } : this.nearPort(n, e)) } : { x: r(x), y: r(y) });
       return;
     }
 
@@ -300,6 +306,7 @@ export class Viewer {
   withGroup(o) { return o.group ? this.doc.nodes.filter(n => n.group === o.group).map(n => n.id) : [o.id]; }
 
   nearPort(n, e) {
+    if (isLife(n)) return {};
     const b = this.root.getBoundingClientRect(), mx = e.clientX - b.left, my = e.clientY - b.top;
     for (const [side, p] of Object.entries(this.portsOf(n))) if (Math.hypot(p[0] - mx, p[1] - my) < (this.coarse ? 24 : 13)) return { p: side };
     return {};
@@ -307,6 +314,7 @@ export class Viewer {
 
   startConnect(base, a, quick) {
     this.drag = { ...base, type: 'connect', quick, end: 'b', edge: { id: uid('e'), ...this.edgeDefaults(), a, b: { x: base.x, y: base.y } } };
+    if (a.at !== undefined) this.drag.edge.route = 'straight';
     if (!quick && !a.id) this.drag.free = true;
     this.drawOverlay();
   }
@@ -339,7 +347,9 @@ export class Viewer {
       if (n) id = n.id;
       else if (this.hover) { const h = this.scene.ctx.byId.get(this.hover), m = 34 / this.zoom; if (h && x > h.x - m && x < h.x + h.w + m && y > h.y - m && y < h.y + h.h + m) id = this.hover; }
     }
-    if (id !== this.hover) { this.hover = id; this.drawOverlay(); }
+    const life = id && this.scene.ctx.byId.get(id), ly = isLife(life) ? y - life.y : null, shift = ly !== null && Math.abs(ly - (this.lifeY ?? -99)) > 3 / this.zoom && Math.abs(x - life.x - life.w / 2) < 12;
+    if (shift) this.lifeY = ly;
+    if (id !== this.hover || shift) { this.hover = id; this.drawOverlay(); }
   }
 
   on_pan(e, d) { this.tapEmpty = false; this.px = d.px + e.clientX - d.sx; this.py = d.py + e.clientY - d.sy; this.mode = 'custom'; this.transform(); }
@@ -384,6 +394,7 @@ export class Viewer {
     const nodes = [...move].map(id => c2.byId.get(id));
     const all = new Set(nodes.flatMap(n => (n.tree ? subtree(n.id, c2) : [n.id])));
     const edges = this.doc.edges.filter(q => set.has(q.id) || (q.pts && all.has(q.a.id) && all.has(q.b.id)));
+    if (!nodes.length && edges.length === 1 && edges[0].a.at !== undefined && edges[0].b.at !== undefined) { const q = edges[0]; this.drag = { ...d, type: 'msg', before, q: q.id, a: q.a.at, b: q.b.at }; return this.on_msg(e, this.drag, x, y); }
     if (!nodes.length && !edges.some(q => !q.a.id || !q.b.id)) { this.drag = null; return; }
     this.drag = { ...d, type: 'move', before, all, box: nodes.length ? this.box([...all].map(id => c2.byId.get(id)).filter(n => !c2.hidden(n.id))) : null,
       items: nodes.map(n => ({ n, x: n.x, y: n.y })), edges: edges.map(q => ({ q, a: { ...q.a }, b: { ...q.b }, pts: q.pts && structuredClone(q.pts), whole: (all.has(q.a.id) || !q.a.id) && (all.has(q.b.id) || !q.b.id) })) };
@@ -481,8 +492,26 @@ export class Viewer {
     const near = n ? this.nearPort(n, e) : {};
     d.target = n?.id || null; d.port = near.p || null;
     this.hover = d.target;
-    d.edge[d.end] = n ? { id: n.id, ...near } : { x: r(x), y: r(y) };
+    if (isLife(n)) {
+      // level with the other end when it is close: messages are usually horizontal
+      const from = isLife(this.doc.get(other.id)) && other.at !== undefined ? this.doc.get(other.id) : null, flat = from && from.y + other.at;
+      const py = from && from !== n && Math.abs(y - flat) < 14 / this.zoom ? flat : y;
+      d.edge[d.end] = { id: n.id, at: r(lifeAt(n, py - n.y)) };
+      if (from || !other.id) d.edge.route = 'straight';
+    } else d.edge[d.end] = n ? { id: n.id, ...near } : { x: r(x), y: r(y) };
     this.drawOverlay();
+  }
+
+  /** A message moves up and down its lifelines. */
+  on_msg(e, d, x, y) {
+    const q = this.doc.get(d.q), A = this.doc.get(q.a.id), B = this.doc.get(q.b.id);
+    let dy = y - d.y;
+    if (this.grid && this.snap && !(e.ctrlKey || e.metaKey)) dy = Math.round((A.y + d.a + dy) / 10) * 10 - A.y - d.a;
+    const lo = LIFE + 4 - Math.min(d.a, d.b), hi = Math.min(A.h - d.a, B.h - d.b);
+    dy = Math.max(lo, Math.min(hi, dy));
+    q.a.at = r(d.a + dy); q.b.at = r(d.b + dy);
+    this.doc.cached = undefined;
+    this.render();
   }
 
   on_label(e, d, x, y) {
@@ -515,7 +544,7 @@ export class Viewer {
     this.root.classList.remove('panning');
     if (cancelled) { if (d.before) { this.doc.restore(d.before); this.doc.emitChange(); } this.drawOverlay(); return; }
     const [x, y] = this.toWorld(e.clientX, e.clientY);
-    const LABEL = { move: 'Move', resize: 'Resize', label: 'Move label', seg: 'Change route' };
+    const LABEL = { msg: 'Move', move: 'Move', resize: 'Resize', label: 'Move label', seg: 'Change route' };
     if (d.type === 'pan') { if (!d.moved && this.tapEmpty) select(null); this.tapEmpty = false; } else if (LABEL[d.type]) { if (d.moved) this.doc.commitFrom(LABEL[d.type], d.before); else if (d.type === 'label') this.startEditing(d.id); } else if (d.type === 'press') {
       const o = this.doc.get(d.id);
       if (d.was && !e.shiftKey && !e.ctrlKey && !e.metaKey && o) {
@@ -544,7 +573,7 @@ export class Viewer {
     const { ctx } = this.scene, doc = this.doc;
     if (d.reconnect) {
       if (!d.moved) return;
-      doc.change('Reconnect', () => { const o = doc.get(d.reconnect); o[d.end] = d.edge[d.end]; delete o.pts; });
+      doc.change('Reconnect', () => { const o = doc.get(d.reconnect); o[d.end] = d.edge[d.end]; if (d.edge.route) o.route = d.edge.route; delete o.pts; });
       return;
     }
     const from = d.edge.a.id && ctx.byId.get(d.edge.a.id);
@@ -555,9 +584,10 @@ export class Viewer {
     if (d.target) {
       if (d.target === d.edge.a.id && Math.hypot(x - d.x, y - d.y) < 40) return;
       // the start side was only a suggestion: let the router pick it, unless the user aimed for a point
-      if (d.quick && !d.port) d.edge.a = { id: d.edge.a.id };
+      if (d.quick && !d.port && d.edge.a.at === undefined) d.edge.a = { id: d.edge.a.id };
       doc.change('Add connector', () => doc.edges.push(d.edge));
       select(d.edge.id);
+      if (d.edge.a.at !== undefined && d.edge.b.at !== undefined) this.startEditing(d.edge.id);
     } else if (from && !isTree(from)) this.actions.quickAdd(from.id, d.quick || null, { x, y, edge: d.edge });
     else if (Math.hypot(x - d.x, y - d.y) > 12) { doc.change('Add connector', () => doc.edges.push(d.edge)); select(d.edge.id); }
     if (state.tool === 'connect' && !d.target) setTool('select');

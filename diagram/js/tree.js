@@ -85,7 +85,7 @@ function sizeNode(n, ctx) {
     return;
   }
   // Free shapes keep their size but grow when the text no longer fits
-  if (st.def.container || ['icon', 'image', 'actor'].includes(st.shape)) return;
+  if (st.def.container || st.def.life || ['icon', 'image', 'actor'].includes(st.shape)) return;
   const box = textBox(st.shape, n.w, n.h);
   const need = layoutText(n.text, st, box[2]).h;
   if (n.text && need > box[3] + 1) n.h = fitBox(st.shape, 0, Math.ceil(need), n.w, n.h, n.w)[1];

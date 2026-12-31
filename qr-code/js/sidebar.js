@@ -9,6 +9,7 @@ import { t } from './i18n.js';
 import * as ops from './ops.js';
 import { TEMPLATES, SAMPLES } from './templates.js';
 import { PAYLOAD_TYPES } from './doc.js';
+import { SYSTEMS } from './payment.js';
 
 const TABS = [
   ['content', 'editText', 'Content'],
@@ -17,7 +18,7 @@ const TABS = [
 ];
 
 export const TYPE_INFO = {
-  url: ['url', 'Website'], wifi: ['wifi', 'Wi-Fi'], vcard: ['vcard', 'Contact'], email: ['mail', 'E-mail'], sms: ['sms', 'SMS'],
+  url: ['url', 'Website'], wifi: ['wifi', 'Wi-Fi'], vcard: ['vcard', 'Contact'], pay: ['pay', 'Payment'], whatsapp: ['whatsapp', 'WhatsApp'], email: ['mail', 'E-mail'], sms: ['sms', 'SMS'],
   phone: ['phone', 'Phone'], geo: ['geo', 'Location'], event: ['event', 'Event'], text: ['textT', 'Text'],
 };
 
@@ -27,6 +28,10 @@ const FORMS = {
   wifi: [['ssid', 'Network name (SSID)', 'text', 'Guest Wi-Fi'], ['encryption', 'Security', 'select', [['WPA', 'WPA/WPA2/WPA3'], ['WEP', 'WEP'], ['nopass', 'No password']]], ['password', 'Password', 'password', ''], ['hidden', 'Hidden network', 'checkbox']],
   vcard: [['firstName', 'First name', 'text', 'Alex', 'half'], ['lastName', 'Last name', 'text', 'Morgan', 'half'], ['org', 'Company', 'text', ''], ['title', 'Job title', 'text', ''], ['phone', 'Phone', 'tel', '+1 555 0100'], ['email', 'E-mail', 'email', 'name@example.com'], ['url', 'Website', 'url', 'example.com'], ['address', 'Address', 'textarea', '']],
   email: [['to', 'To', 'email', 'name@example.com'], ['subject', 'Subject', 'text', ''], ['body', 'Message', 'textarea', '']],
+  pay: [['system', 'Kind of payment', 'select', SYSTEMS], ['name', 'Recipient', 'text', 'Example Ltd'], ['iban', 'IBAN', 'text', f => ({ epc: 'DE75 5121 0800 1245 1261 99', spayd: '19-2000145399/0800', pl: 'PL61 1090 1014 0000 0712 1981 2874' }[f.system])],
+    ['amount', 'Amount', 'text', f => ({ epc: '25,00 €', spayd: '450 Kč', pl: '100,00 zł' }[f.system]), 'half'], ['bic', 'BIC (optional)', 'text', '', 'half', f => f.system !== 'pl'], ['nip', 'NIP (optional)', 'text', '', 'half', f => f.system === 'pl'],
+    ['vs', 'Variable symbol', 'text', '', null, f => f.system === 'spayd'], ['text', 'Payment reference', 'text', '']],
+  whatsapp: [['phone', 'Phone number with country code', 'tel', '+49 151 23456789'], ['message', 'Message', 'textarea', '']],
   sms: [['phone', 'Phone number', 'tel', '+1 555 0100'], ['message', 'Message', 'textarea', '']],
   phone: [['phone', 'Phone number', 'tel', '+1 555 0100']],
   geo: [['lat', 'Latitude', 'text', '52.5200', 'half'], ['lng', 'Longitude', 'text', '13.4050', 'half'], ['label', 'Place name (optional)', 'text', '']],
@@ -105,7 +110,9 @@ export class Sidebar {
         node.hidden = !e;
       }
     };
-    for (const [key, label, kind, ph, cls] of FORMS[doc.payloadType]) {
+    for (const [key, label, kind, hint, cls, when] of FORMS[doc.payloadType]) {
+      if (when && !when(doc.fields)) continue;
+      const ph = typeof hint === 'function' ? hint(doc.fields) : hint;
       const value = doc.fields[key];
       const commit = v => doc.change('Edit content', d => { d.fields[key] = v; }, { merge: true });
       let control;
@@ -137,9 +144,11 @@ export class Sidebar {
     setErrors();
     if (doc.payloadType === 'url') form.append(el('p.field-hint', t('The address is stored in the code itself, so the code keeps working even if this website disappears. No redirect, no tracking.')));
     if (doc.payloadType === 'wifi') form.append(el('p.field-hint', t('Phones join the network by scanning; nobody has to type the password.')));
+    if (doc.payloadType === 'pay') form.append(el('p.field-hint', t('The payer scans the code in their banking app, and the transfer is filled in. Without an amount they type it themselves.')));
+    if (doc.payloadType === 'whatsapp') form.append(el('p.field-hint', t('Opens a chat with this number, with your message already typed.')));
     if (doc.payloadType === 'geo') form.append(el('button.btn.sm', { type: 'button', onclick: () => this.locate() }, el('span', { html: icon('geo', 14) }), t('Use my location')));
     const sample = SAMPLES[doc.payloadType];
-    const isEmpty = Object.values(doc.fields).every(v => v === '' || v === false || v == null);
+    const isEmpty = Object.entries(doc.fields).every(([k, v]) => k === 'system' || v === '' || v === false || v == null);
     if (sample && isEmpty) form.append(el('button.link-btn', { type: 'button', onclick: () => doc.change('Fill in an example', d => { d.fields = { ...d.fields, ...structuredClone(sample) }; }) }, t('Fill in an example')));
     this.info = el('div.qr-info');
     view.replaceChildren(types, form, this.info,

@@ -11,7 +11,8 @@ import { TEMPLATES } from './templates.js';
 import { THEMES } from './themes.js';
 import { LAYOUTS } from './layouts.js';
 
-const THUMB_W = 196;
+// As wide as the panel allows, next to the slide's number
+const thumbW = () => Math.max(120, Math.round((parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--side-w')) || 236) - 52));
 
 export class Sidebar {
   constructor({ rail, panel, viewer, actions }) {
@@ -39,6 +40,7 @@ export class Sidebar {
     };
     for (const id of Object.keys(this.views)) panel.append(el('div.side-pane', { dataset: { pane: id } }, headers[id], this.views[id]));
     on('slide', () => this.markCurrent());
+    on('layout', () => this.render());
     on('theme-changed', () => { this.thumbCache.clear(); this.render(); });
     this.show(this.tab);
   }
@@ -77,10 +79,10 @@ export class Sidebar {
 
   thumb(slide) {
     const doc = this.doc;
-    const key = JSON.stringify([slide, doc.theme, doc.aspect]);
+    const w = thumbW(), key = JSON.stringify([slide, doc.theme, doc.aspect, doc.footer, doc.slides.indexOf(slide), w]);
     const c = this.thumbCache.get(slide.id);
     if (c && c.key === key) return c.node;
-    const node = slideElement(slide, doc, THUMB_W);
+    const node = slideElement(slide, doc, w);
     this.thumbCache.set(slide.id, { key, node });
     return node;
   }
@@ -93,7 +95,7 @@ export class Sidebar {
     const items = doc.slides.map((s, i) => {
       const item = el(`div.sl-item${s.id === doc.slideId ? '.on' : ''}${s.hidden ? '.hidden' : ''}`, { dataset: { id: s.id }, draggable: 'true', tabindex: 0, role: 'button', 'aria-label': `${t('Slide')} ${i + 1}` },
         el('div.sl-num', String(i + 1), s.hidden ? el('span.sl-hid', { 'data-tip': 'Hidden in the slideshow', html: icon('eyeOff', 12) }) : null),
-        el('div.sl-thumb', { style: { width: `${THUMB_W}px` } }, this.thumb(s)),
+        el('div.sl-thumb', { style: { width: `${thumbW()}px` } }, this.thumb(s)),
         el('button.icon-btn.sm.sl-more', { 'aria-label': t('More'), 'data-tip': 'More', html: icon('more', 14), onclick: e => { e.stopPropagation(); const r = e.currentTarget.getBoundingClientRect(); showMenu(this.slideMenu(s), r.left, r.bottom + 2); } }));
       item.addEventListener('click', () => { doc.goto(s.id); emit('slide-picked'); });
       item.addEventListener('dblclick', () => this.actions.presentFrom(i));

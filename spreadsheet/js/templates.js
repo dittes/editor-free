@@ -1,22 +1,55 @@
 // templates.js
 // Twelve ready-to-use workbooks with working formulas, validation lists,
 // conditional formatting and live charts. Each build() returns the data for
-// a new WorkbookDoc. Timesheet, loan calculator, shift plan and calendar are
-// written in the language of the interface, with its currency.
+// a new WorkbookDoc, in the language of the interface and with its currency.
+// The first eight are written in English here; localize() translates them
+// with template-text.js. The others call t() themselves.
 
 import { key, parseRange, colIndex, dateSerial, todaySerial } from './formula.js';
 import { newSheet, uid } from './doc.js';
 import { parseInput } from './formula.js';
 import { t, LANG } from './i18n.js';
+import { LOC } from './locale.js';
+import { word, say, cash } from './template-text.js';
 
 const G = '#16a34a', G_DARK = '#14532d', G_SOFT = '#dcfce7', G_PALE = '#f0fdf4', INK = '#0f172a', MUTED = '#64748b', LINE = '#cbd5e1';
 const HEAD = { b: true, fill: G, color: '#ffffff', align: 'center', valign: 'middle' };
 const TITLE = { b: true, size: 18, color: G_DARK };
 const SUB = { color: MUTED, i: true };
 const TOTAL = { b: true, fill: G_SOFT, border: { t: { w: 2, c: G } } };
-const MONEY = '"$"#,##0.00', MONEY0 = '"$"#,##0', PCT = '0%', PCT1 = '0.0%', DATE = 'yyyy-mm-dd';
+/** Amounts in the currency of the place. */
+const CASH = LOC.currency;
+const MONEY = CASH, MONEY0 = CASH.replace('.00', ''), PCT = '0%', PCT1 = '0.0%', DATE = LOC.date;
+const NOW = new Date();
 const today = todaySerial();
 const day = (offset) => today + offset;
+
+/** A template written in English → the same in the language of the interface. */
+function localize({ sheets }) {
+  const money = new Set([MONEY, MONEY0]);
+  for (const s of sheets) {
+    s.name = word(s.name);
+    for (const cell of s.cells.values()) {
+      if (cell.formula != null) { cell.formula = say(`=${cell.formula}`).slice(1); cell.raw = `=${cell.formula}`; }
+      else if (typeof cell.value === 'string') cell.value = cell.raw = word(cell.value);
+      else if (typeof cell.value === 'number' && money.has(cell.fmt)) { cell.value = cash(cell.value); cell.raw = String(cell.value); }
+    }
+    for (const r of s.conditionalRules) if (typeof r.a === 'string') r.a = word(r.a);
+    for (const v of s.validations) { if (v.list) v.list = v.list.map(word); if (v.source) v.source = say(`=${v.source}`).slice(1); }
+    for (const ch of s.charts) ch.title = word(ch.title);
+    // Headings need their room, and the filter buttons theirs
+    let moved = 0;
+    for (const [k, cell] of s.cells) {
+      if (cell.style?.fill !== G || typeof cell.value !== 'string' || cell.style.size) continue;
+      const [r, c] = k.split(':').map(Number), f = s.filter && r === s.filter.r1 && c >= s.filter.c1 && c <= s.filter.c2;
+      if (s.merges.some(m => r >= m.r1 && r <= m.r2 && c >= m.c1 && c <= m.c2)) continue;
+      const need = Math.round(cell.value.length * 7.4 + (f ? 44 : 16)), was = s.colWidths[c] ?? 96;
+      if (need > was) { s.colWidths[c] = need; moved += need - was; }
+    }
+    if (moved && s.charts[0]?.x > 500) for (const ch of s.charts) ch.x += moved;
+  }
+  return { sheets };
+}
 
 /** Builds a sheet from a compact description. */
 function sheet(def) {
@@ -98,7 +131,7 @@ function invoice() {
     [null, null, null, null, '10115 Berlin'],
     [null, null, null, null, 'hello@example.com'],
     [],
-    ['Bill to', null, null, 'Invoice no.', 'INV-2025-014'],
+    ['Bill to', null, null, 'Invoice no.', `${NOW.getFullYear()}-014`],
     ['Client Company GmbH', null, null, 'Invoice date', today],
     ['Attn: Alex Morgan', null, null, 'Due date', '=E7+E9'],
     ['45 Customer Road, Munich', null, null, 'Payment terms (days)', 30],
@@ -109,7 +142,7 @@ function invoice() {
     ['', null, null, null, `=IF(C18="","",C18*D18)`],
     [],
     [null, null, null, 'Subtotal', '=SUM(E12:E18)'],
-    [null, null, null, 'Tax rate', 0.19],
+    [null, null, null, 'Tax rate', { en: 0.2, fr: 0.2, es: 0.21, cs: 0.21, pl: 0.23 }[LANG] || 0.19],
     [null, null, null, 'Tax', '=ROUND(E20*E21,2)'],
     [null, null, null, 'Total due', '=E20+E22'],
     [],
@@ -119,7 +152,7 @@ function invoice() {
     sheets: [sheet({
       name: 'Invoice', rows,
       widths: { A: 210, B: 70, C: 70, D: 150, E: 130 },
-      heights: { 1: 40 },
+      heights: { 1: 40, 25: 42 },
       grid: false,
       merges: ['A11:B11', ...[12, 13, 14, 15, 16, 17, 18].map(r => `A${r}:B${r}`), 'A25:E25'],
       styles: [['A1', { b: true, size: 26, color: G }], ['E1', { b: true, align: 'right' }], ['E2:E4', { align: 'right', color: MUTED }],
@@ -206,7 +239,7 @@ function pnl() {
     ['Net income', null],
     ['Net margin', null],
   ];
-  const rows = [['Profit & Loss Statement'], ['Fiscal year · all amounts in USD'], [], ['', ...q, 'Year']];
+  const rows = [['Profit & Loss Statement'], ['Fiscal year by quarter'], [], [null, ...q, 'Year']];
   const R = 5;
   data.forEach(([label, vals], i) => {
     const r = R + i;
@@ -280,7 +313,7 @@ function expenses() {
         ['H4:I4', HEAD], [`H5:I${sumEnd}`, border()], [`H${sumEnd + 1}:I${sumEnd + 1}`, TOTAL], [`H${sumEnd + 3}:H${sumEnd + 5}`, { color: MUTED }], [`I${sumEnd + 3}:I${sumEnd + 5}`, { b: true }]],
       fmts: [[`A5:A${end}`, DATE], [`D5:D${end}`, MONEY], [`I5:I${sumEnd + 1}`, MONEY], [`I${sumEnd + 4}:I${sumEnd + 5}`, MONEY]],
       validations: [[`B5:B${end}`, { type: 'list', list: cats }], [`E5:E${end}`, { type: 'list', list: ['Card', 'Cash', 'Transfer'] }], [`F5:F${end}`, { type: 'checkbox' }]],
-      cf: [[`D5:D${end}`, { type: 'gt', a: 150, style: { fill: '#fef3c7', color: '#92400e', b: true } }]],
+      cf: [[`D5:D${end}`, { type: 'gt', a: cash(150), style: { fill: '#fef3c7', color: '#92400e', b: true } }]],
       filter: `A4:F${last}`,
       charts: [{ type: 'pie', range: `H4:I${sumEnd}`, title: 'Spending by category', x: 870, y: 230, w: 330, h: 290 }],
     })],
@@ -399,7 +432,7 @@ function tracker() {
       ['Lowest', `=MIN(B5:B${last})`, `=MIN(C5:C${last})`, `=MIN(D5:D${last})`, `=MIN(E5:E${last})`, `=MIN(F5:F${last})`],
       ['Passing (≥ 60)', null, null, null, null, `=COUNTIF(F5:F${last},">=60")&" of "&COUNT(F5:F${last})`],
       [],
-      ['Weight', 0.2, 0.2, 0.3, 0.3, '=SUM(B16:E16)'],
+      ['Weight', 0.2, 0.2, 0.3, 0.3, `=SUM(B${last + 7}:E${last + 7})`],
     ],
     widths: { A: 160, B: 92, C: 80, D: 80, E: 92, F: 92, G: 66, H: 60 },
     heights: { 1: 34 },
@@ -441,11 +474,8 @@ function colLetter(c) { let s = ''; c += 1; while (c > 0) { const m = (c - 1) % 
 
 // ─── 9. Timesheet ─────────────────────────────────────────────────────────────
 
-/** Amounts in the currency of the language. */
-const CASH = { en: '"$"#,##0.00', cs: '#,##0.00 "Kč"', pl: '#,##0.00 "zł"' }[LANG] || '#,##0.00 "€"';
 const LONG_DATE = { en: 'd mmm yyyy', fr: 'd mmm yyyy', es: 'd mmm yyyy', pl: 'd mmm yyyy' }[LANG] || 'd. mmm yyyy';
 const INPUT = { fill: '#fefce8', border: { b: { w: 1, c: '#eab308' } } };
-const NOW = new Date();
 const REST = { fill: '#f1f5f9', color: MUTED };
 
 function timesheet() {
@@ -645,14 +675,14 @@ function calendar() {
 }
 
 export const TEMPLATES = [
-  { id: 'budget', name: 'Monthly Budget', desc: 'Income, expenses, budget vs. actual and savings rate', icon: 'wallet', build: budget },
-  { id: 'invoice', name: 'Invoice Generator', desc: 'Line items, tax and total, ready to print as PDF', icon: 'receipt', build: invoice },
-  { id: 'project', name: 'Project Tracker', desc: 'Tasks, owners, status lists, progress bars and timeline', icon: 'task', build: project },
-  { id: 'pnl', name: 'Business P&L', desc: 'Quarterly profit and loss with margins and growth', icon: 'chartLine', build: pnl },
-  { id: 'expenses', name: 'Expense Log', desc: 'Dated expenses, categories, receipts and a summary', icon: 'receipt', build: expenses },
-  { id: 'inventory', name: 'Inventory Manager', desc: 'Stock levels, reorder alerts, value and margins', icon: 'box', build: inventory },
-  { id: 'pipeline', name: 'Sales Pipeline', desc: 'Deals by stage, weighted forecast and win rate', icon: 'funnel', build: pipeline },
-  { id: 'tracker', name: 'Grade & Habit Tracker', desc: 'Weighted grades with ranks, plus a daily habit grid', icon: 'target', build: tracker },
+  { id: 'budget', name: 'Monthly Budget', desc: 'Income, expenses, budget vs. actual and savings rate', icon: 'wallet', build: () => localize(budget()) },
+  { id: 'invoice', name: 'Invoice Generator', desc: 'Line items, tax and total, ready to print as PDF', icon: 'receipt', build: () => localize(invoice()) },
+  { id: 'project', name: 'Project Tracker', desc: 'Tasks, owners, status lists, progress bars and timeline', icon: 'task', build: () => localize(project()) },
+  { id: 'pnl', name: 'Business P&L', desc: 'Quarterly profit and loss with margins and growth', icon: 'chartLine', build: () => localize(pnl()) },
+  { id: 'expenses', name: 'Expense Log', desc: 'Dated expenses, categories, receipts and a summary', icon: 'receipt', build: () => localize(expenses()) },
+  { id: 'inventory', name: 'Inventory Manager', desc: 'Stock levels, reorder alerts, value and margins', icon: 'box', build: () => localize(inventory()) },
+  { id: 'pipeline', name: 'Sales Pipeline', desc: 'Deals by stage, weighted forecast and win rate', icon: 'funnel', build: () => localize(pipeline()) },
+  { id: 'tracker', name: 'Grade & Habit Tracker', desc: 'Weighted grades with ranks, plus a daily habit grid', icon: 'target', build: () => localize(tracker()) },
   { id: 'timesheet', name: 'Timesheet', desc: 'Start, end and break for a month, with overtime and pay', icon: 'calendar', build: timesheet },
   { id: 'loan', name: 'Loan Calculator', desc: 'Monthly payment, interest, extra payments and the full plan', icon: 'percent', build: loan },
   { id: 'shifts', name: 'Shift Plan', desc: 'Early, late and night shifts for a team, with hours and cover', icon: 'task', build: shifts },

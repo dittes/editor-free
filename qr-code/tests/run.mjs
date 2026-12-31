@@ -20,6 +20,8 @@ async function session(opts, theme, lang = 'en') {
     delete window.showSaveFilePicker; delete window.showOpenFilePicker;
   }, [lang, theme]);
   const page = await ctx.newPage();
+  // Playwright starts to catch file dialogs with the first listener. Added only at the click, it can come too late.
+  page.on('filechooser', () => {});
   page.setDefaultTimeout(8000);
   const errors = [];
   page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') errors.push(`${m.type()}: ${m.text()}`); });
@@ -61,7 +63,7 @@ for (const theme of ['light', 'dark']) {
   check(`${tag}: theme applied`, await Q(page, th => document.documentElement.dataset.theme === th, theme));
 
   // URL code typed into the form
-  await page.click('[data-task="url"]');
+  await page.click('#startDrop .btn.primary');
   await page.fill('.qr-form [name=url]', 'example.com/menu?a=1&b=2');
   await page.waitForTimeout(400);
   check(`${tag}: URL payload normalised`, (await text(page)) === 'https://example.com/menu?a=1&b=2', await text(page));
@@ -99,7 +101,7 @@ for (const theme of ['light', 'dark']) {
   await page.click('[data-id="templates"]').catch(() => Q(page, () => window.qrStudio.sidebar.show('templates')));
   await page.waitForTimeout(200);
   const tpl = page.locator('.tpl-card, .template, [data-template]');
-  check(`${tag}: 8 templates`, (await tpl.count()) === 8, `${await tpl.count()}`);
+  check(`${tag}: 10 templates`, (await tpl.count()) === 10, `${await tpl.count()}`);
   const before = await Q(page, () => JSON.stringify(window.qrStudio.state.active.style));
   await tpl.nth(1).click(); await page.waitForTimeout(300);
   const afterTpl = await Q(page, () => JSON.stringify(window.qrStudio.state.active.style));
@@ -152,6 +154,40 @@ for (const theme of ['light', 'dark']) {
     await download(page, () => primary(page).click(), 'batch.zip');
     check('desktop: batch ZIP downloaded', fs.statSync(path.join(out, 'batch.zip')).size > 1000);
     expected['batch.zip'] = ['https://a.example.com', 'https://example.org/x', 'https://c.example.com/ü?q=1'];
+  }
+
+  // Payment, WhatsApp and label sheets
+  if (theme === 'light') {
+    const pay = await page.evaluate(async () => {
+      const o = await import('./js/ops.js'), m = await import('./js/payment.js'), P = f => o.formatPayload('pay', { ...m.EMPTY, ...f });
+      const epc = P({ name: 'Example GmbH', iban: 'de75 5121 0800 1245 1261 99', amount: '1.234,50 €', text: 'Rechnung 17' });
+      const cz = P({ system: 'spayd', iban: '19-2000145399/0800', amount: '450', text: 'Faktura č. 5*', vs: '123' });
+      const pl = P({ system: 'pl', iban: '61 1090 1014 0000 0712 1981 2874', name: 'Firma', amount: '100,5', text: 'FV 1' });
+      return { epc, cz, pl, same: [epc, cz, pl].every(x => o.formatPayload('pay', o.parsePayload(x).fields) === x), bad: o.validate('pay', { ...m.EMPTY, name: 'A', iban: 'DE75512108001245126198' }).map(e => e.field).join(),
+        amounts: ['1,234.50', '12,5', '1.000', '', 'abc'].map(m.toAmount).map(String).join(), wa: o.formatPayload('whatsapp', { phone: '0049 151 234567', message: 'Hi & ä' }), local: o.validate('whatsapp', { phone: '0151 234567' }).length };
+    });
+    check('payment: euro code', pay.epc === 'BCD\n002\n1\nSCT\n\nExample GmbH\nDE75512108001245126199\nEUR1234.50\n\n\nRechnung 17', JSON.stringify(pay.epc));
+    check('payment: Czech code', pay.cz === 'SPD*1.0*ACC:CZ6508000000192000145399*AM:450.00*CC:CZK*MSG:Faktura %C4%8D. 5%2A*X-VS:123', pay.cz);
+    check('payment: Polish code', pay.pl === '|PL|61109010140000071219812874|010050|Firma|FV 1|||', pay.pl);
+    check('payment: scanned codes open unchanged, wrong IBAN is refused', pay.same && pay.bad === 'iban' && pay.amounts === '1234.5,12.5,1000,null,NaN', JSON.stringify(pay));
+    check('WhatsApp link', pay.wa === 'https://wa.me/49151234567?text=Hi%20%26%20%C3%A4' && pay.local === 1, pay.wa);
+    await Q(page, () => window.qrStudio.newCode('pay', { template: 'pay' })); await page.waitForTimeout(300);
+    check('empty code shows a faint example', await page.locator('.qr-ghost svg').isVisible());
+    await page.fill('[name=name]', 'Example GmbH'); await page.fill('[name=iban]', 'DE75512108001245126199'); await page.fill('[name=amount]', '25');
+    check('payment form: verified scannable', (await waitVerified(page)) === 'ok');
+    const paid = await text(page);
+    await page.click('#toolbar [data-id="sheet"]'); await page.waitForSelector('.sheet-dlg');
+    await page.selectOption('[name=labels]', 'L7163'); await page.locator('.sheet-dlg .check').first().click(); await page.fill('[name=caption]', 'Invoice 17'); await page.fill('[name=skip]', '2'); await page.waitForTimeout(300);
+    await page.screenshot({ path: `${out}/sheet.png` });
+    await download(page, () => primary(page).click(), 'labels.pdf');
+    expected['labels.pdf'] = Array(12).fill(paid);
+    await page.waitForTimeout(300); await page.click('#toolbar [data-id="sheet"]'); await page.waitForSelector('.sheet-dlg');
+    await page.locator('.sheet-dlg input[value=list]').check(); await page.selectOption('[name=labels]', '2x3');
+    await page.fill('.sheet-dlg textarea', Array.from({ length: 8 }, (_, i) => `example.com/${i + 1},Table ${i + 1}`).join('\n')); await page.waitForTimeout(300);
+    check('label sheet: list over two pages', /8.*2/.test(await page.locator('.sheet-side p').innerText()));
+    await download(page, () => primary(page).click(), 'labels-list.pdf');
+    expected['labels-list.pdf'] = Array.from({ length: 8 }, (_, i) => `https://example.com/${i + 1}`);
+    await page.waitForTimeout(200);
   }
 
   const missing = await Q(page, () => window.__missingStrings());

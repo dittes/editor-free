@@ -113,11 +113,11 @@ const SAMPLE = {
   org: () => `${t('Name')},${t('Job title')},${t('Manager')}\nAnna Berger,${t('Managing Director')},\nDavid Cole,${t('Head of Sales')},Anna Berger\nSofia Rossi,${t('Head of Product')},Anna Berger\nJan Kowalski,${t('Developer')},Sofia Rossi\nEmma Dubois,${t('Designer')},Sofia Rossi`,
   mermaid: () => `flowchart TD\n  A([${t('Order received')}]) --> B{${t('In stock?')}}\n  B -->|${t('Yes')}| C[${t('Pack the order')}]\n  B -->|${t('No')}| D[${t('Reorder item')}]\n  C --> E([${t('Done')}])\n  D --> E`,
 };
-const KINDS = [['outline', 'Mind map'], ['org', 'Org chart'], ['mermaid', 'Flowchart (Mermaid)']];
+const KINDS = [['outline', 'Mind map'], ['org', 'Org chart'], ['mermaid', 'Mermaid code']];
 const HINT = {
   outline: 'One topic per line. Indent with spaces or tabs to go one level deeper. Markdown lists and headings work too.',
   org: 'Paste rows from a spreadsheet: name, job title, manager. An indented list works as well.',
-  mermaid: 'Paste a Mermaid flowchart or mindmap.',
+  mermaid: 'Paste Mermaid code: flowchart, mind map, sequence, class, state or entity relationship diagram.',
 };
 
 export function parseText(kind, src) {
