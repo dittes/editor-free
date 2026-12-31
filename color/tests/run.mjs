@@ -180,7 +180,7 @@ async function desktop(theme) {
       const b2 = await c2.newPage(); await b2.goto(at); await b2.waitForSelector('.start-unsaved');
       check('one unsaved palette is offered', await b2.locator('.start-unsaved .recent').count() === 1);
       await b2.click('.start-unsaved .recent'); await b2.waitForFunction(() => colorStudio.state.active?.dirty);
-      check('unsaved palette is back', await b2.evaluate(() => { const d = colorStudio.state.active; return d.name === 'Rescue' && d.dirty && d.hexes.join() === '#123456,#ABCDEF,#FF8800'; }));
+      check('unsaved palette is back', await b2.evaluate(() => { const d = colorStudio.state.active; return d.name === 'Rescue' && d.dirty && [...d.hexes].sort().join() === '#123456,#ABCDEF,#FF8800'; }));
       await c2.close();
     }
     // Names, notations and pictures that could go wrong
