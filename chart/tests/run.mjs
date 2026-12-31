@@ -64,9 +64,9 @@ async function editor(theme) {
   await page.click('.dialog .btn.primary'); await page.waitForSelector('.idea.first');
   check(T('Excel columns'), (await cols(page)).join() === 'Monat:date:,Umsatz:number:EUR,Marge:number:%', await cols(page));
   check(T('the total row is left out'), await page.evaluate(() => { const p = chartStudio.state.active.p; return p.rows.length === 13 && p.n === 12 && p.cols[2].max === 22; }));
-  check(T('12 months, so a line comes first'), await page.locator('.idea').first().getAttribute('data-kind') === 'line');
+  check(T('amount and rate over 12 months: columns with a line first, then a line'), (await page.locator('.idea').evaluateAll(l => l.slice(0, 2).map(n => n.dataset.kind))).join() === 'combo,line');
   check(T('each proposal has a reason'), (await page.locator('.idea-text > span:last-child').allInnerTexts()).every(s => s.length > 20) && await page.locator('.idea').count() >= 3);
-  await page.click('.idea.first'); await settle(page);
+  await page.click('.idea[data-kind="line"]'); await settle(page);
   check(T('chart with the title of the sheet'), (await stage(page)).startsWith('Umsatz 2025') && await kind(page) === 'line');
 
   // Hints and the guide line
