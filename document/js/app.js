@@ -924,8 +924,10 @@ document.addEventListener('keydown', e => {
   if (mod && e.altKey && !e.getModifierState('AltGraph')) {
     if (e.code === 'KeyN') return go(() => tools.newTool());
     if (!d || typing) return undefined;
-    if (e.code === 'KeyF') return notBody() ? undefined : go(() => editor.insertNote());
-    if (e.code === 'KeyD') return notBody() ? undefined : go(() => editor.insertNote('endnote'));
+    // sel follows a frame later, too late for a shortcut right after a click: ask the editor itself
+    const elsewhere = () => editor.selection()?.root !== editor.flow;
+    if (e.code === 'KeyF') return elsewhere() ? undefined : go(() => editor.insertNote());
+    if (e.code === 'KeyD') return elsewhere() ? undefined : go(() => editor.insertNote('endnote'));
     if (e.code === 'KeyM') return go(() => actions.comment());
     const lv = { Digit0: 'Normal', Digit1: 'Heading1', Digit2: 'Heading2', Digit3: 'Heading3', Digit4: 'Heading4' }[e.code];
     if (lv) return go(() => editor.setStyle(lv === 'Normal' ? d.styles.normal : lv));
