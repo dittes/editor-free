@@ -15,5 +15,6 @@ Files are opened, edited and saved on the user's device and are never uploaded.
   Test: `python3 _src/tests/make-fixtures.py /tmp/fx && node _src/tests/entries.mjs /tmp/fx [language]`.
 - `.github/workflows/pages.yml`: deploys to GitHub Pages on every push to `main`
   (tests, launchers and `_src` are left out of the published site).
+- `_src/cloudflare/`: the prepared move to Cloudflare, not switched on. Steps in its README.
 
 Preview locally: `python3 -m http.server 8000` in this folder, then open http://localhost:8000.

@@ -6,6 +6,8 @@ count, change the table here, the privacy page and the CSP in build.py too.
 """
 import html
 
+from hosting import NAME as HOST
+
 e = lambda s: html.escape(str(s), quote=True)
 REPO = "https://github.com/dittes/editor-free"
 COUNTER = "editor-free.goatcounter.com"
@@ -36,7 +38,7 @@ P = {
         [COUNTER, "The visitor count, one small request per page you open. It is explained below."],
         ["blob: / data:", "Not connections. This is how the browser passes your file around within the page."]],
     "net": "What does go over the network", "netp": "No website works without any connection. This is the complete list:", "items": [
-        ["The editors come to you", "Your browser downloads the program from editor-free.com, which is hosted by GitHub. Like every web server, it sees your IP address."],
+        ["The editors come to you", f"Your browser downloads the program from editor-free.com, which is hosted by {HOST}. Like every web server, it sees your IP address."],
         ["AI models come to you as well", "Removing backgrounds or objects, automatic subtitles and text recognition need extra files, up to about 90 MB. They are downloaded from editor-free.com the first time you use the feature. Your photo, video or scan is not sent anywhere."],
         ["We count page views", "GoatCounter receives the address and title of our page, the page you came from and your screen size, and like every server your IP address and browser version. No cookies, no file names, no contents."],
         ["Addresses in your own pages", "If a web page or Markdown text that you open links to a picture on the internet, the preview in Website Studio or Text Studio loads it from there, as any browser would."]],
@@ -70,7 +72,7 @@ P = {
         [COUNTER, "Die Besucherzählung, eine kleine Anfrage pro geöffneter Seite. Mehr dazu weiter unten."],
         ["blob: / data:", "Keine Verbindungen. So reicht der Browser deine Datei innerhalb der Seite weiter."]],
     "net": "Was wirklich übers Netz geht", "netp": "Ganz ohne Verbindung kommt keine Website aus. Das ist die vollständige Liste:", "items": [
-        ["Die Editoren kommen zu dir", "Dein Browser lädt das Programm von editor-free.com herunter, gehostet bei GitHub. Wie jeder Webserver sieht er dabei deine IP-Adresse."],
+        ["Die Editoren kommen zu dir", f"Dein Browser lädt das Programm von editor-free.com herunter, gehostet bei {HOST}. Wie jeder Webserver sieht er dabei deine IP-Adresse."],
         ["Auch die KI-Modelle kommen zu dir", "Hintergründe oder Objekte entfernen, automatische Untertitel und Texterkennung brauchen zusätzliche Dateien, bis etwa 90 MB. Sie werden beim ersten Benutzen von editor-free.com geladen. Dein Foto, Video oder Scan wird nirgendwohin geschickt."],
         ["Wir zählen Seitenaufrufe", "GoatCounter erhält Adresse und Titel unserer Seite, die Seite, von der du kommst, und deine Bildschirmgröße, dazu wie jeder Server deine IP-Adresse und Browserversion. Keine Cookies, keine Dateinamen, keine Inhalte."],
         ["Adressen in deinen eigenen Seiten", "Wenn eine Webseite oder ein Markdown-Text, den du öffnest, auf ein Bild im Internet verweist, lädt die Vorschau in Website Studio oder Text Studio es von dort, wie jeder Browser."]],
@@ -104,7 +106,7 @@ P = {
         [COUNTER, "Le comptage des visites, une petite requête par page ouverte. Il est expliqué plus bas."],
         ["blob: / data:", "Ce ne sont pas des connexions. Le navigateur se transmet ainsi votre fichier à l’intérieur de la page."]],
     "net": "Ce qui passe vraiment par le réseau", "netp": "Aucun site ne fonctionne sans la moindre connexion. Voici la liste complète :", "items": [
-        ["Les éditeurs viennent à vous", "Votre navigateur télécharge le programme depuis editor-free.com, hébergé par GitHub. Comme tout serveur web, il voit votre adresse IP."],
+        ["Les éditeurs viennent à vous", f"Votre navigateur télécharge le programme depuis editor-free.com, hébergé par {HOST}. Comme tout serveur web, il voit votre adresse IP."],
         ["Les modèles d’IA aussi", "Supprimer un arrière-plan ou un objet, créer des sous-titres automatiques et reconnaître du texte demandent des fichiers supplémentaires, jusqu’à environ 90 Mo. Ils sont téléchargés depuis editor-free.com à la première utilisation. Votre photo, vidéo ou scan n’est envoyé nulle part."],
         ["Nous comptons les pages vues", "GoatCounter reçoit l’adresse et le titre de notre page, la page d’où vous venez et la taille de votre écran, ainsi que, comme tout serveur, votre adresse IP et la version de votre navigateur. Pas de cookies, pas de noms de fichiers, pas de contenu."],
         ["Les adresses dans vos propres pages", "Si une page web ou un texte Markdown que vous ouvrez renvoie à une image sur Internet, l’aperçu de Website Studio ou de Text Studio la charge depuis cette adresse, comme n’importe quel navigateur."]],
@@ -138,7 +140,7 @@ P = {
         [COUNTER, "El recuento de visitas, una pequeña petición por cada página que abres. Se explica más abajo."],
         ["blob: / data:", "No son conexiones. Así pasa el navegador tu archivo de un sitio a otro dentro de la página."]],
     "net": "Lo que sí pasa por la red", "netp": "Ninguna web funciona sin conexión alguna. Esta es la lista completa:", "items": [
-        ["Los editores vienen a ti", "Tu navegador descarga el programa de editor-free.com, alojado en GitHub. Como cualquier servidor web, ve tu dirección IP."],
+        ["Los editores vienen a ti", f"Tu navegador descarga el programa de editor-free.com, alojado en {HOST}. Como cualquier servidor web, ve tu dirección IP."],
         ["Los modelos de IA también", "Quitar fondos u objetos, crear subtítulos automáticos y reconocer texto necesitan archivos adicionales, de hasta unos 90 MB. Se descargan de editor-free.com la primera vez que usas la función. Tu foto, vídeo o escaneo no se envía a ningún sitio."],
         ["Contamos las páginas vistas", "GoatCounter recibe la dirección y el título de nuestra página, la página de la que vienes y el tamaño de tu pantalla y, como cualquier servidor, tu dirección IP y la versión del navegador. Sin cookies, sin nombres de archivo, sin contenidos."],
         ["Direcciones en tus propias páginas", "Si una página web o un texto Markdown que abres enlaza una imagen de internet, la vista previa de Website Studio o Text Studio la carga desde allí, como haría cualquier navegador."]],
@@ -172,7 +174,7 @@ P = {
         [COUNTER, "Počítání návštěv, jeden malý požadavek na každou otevřenou stránku. Vysvětlení je níže."],
         ["blob: / data:", "Nejsou to spojení. Prohlížeč si tak předává váš soubor uvnitř stránky."]],
     "net": "Co po síti opravdu putuje", "netp": "Žádný web se neobejde úplně bez připojení. Toto je úplný seznam:", "items": [
-        ["Editory přicházejí k vám", "Váš prohlížeč stáhne program z editor-free.com, který hostuje GitHub. Jako každý webový server vidí vaši IP adresu."],
+        ["Editory přicházejí k vám", f"Váš prohlížeč stáhne program z editor-free.com, který hostuje {HOST}. Jako každý webový server vidí vaši IP adresu."],
         ["Modely AI také", "Odstranění pozadí nebo objektů, automatické titulky a rozpoznávání textu potřebují další soubory, až asi 90 MB. Stáhnou se z editor-free.com, když funkci použijete poprvé. Vaše fotka, video ani sken se nikam neposílají."],
         ["Počítáme zobrazení stránek", "GoatCounter dostane adresu a název naší stránky, stránku, ze které přicházíte, a velikost obrazovky, a jako každý server také vaši IP adresu a verzi prohlížeče. Žádné cookies, žádné názvy souborů, žádný obsah."],
         ["Adresy ve vašich vlastních stránkách", "Pokud webová stránka nebo text Markdown, který otevřete, odkazuje na obrázek na internetu, náhled ve Website Studio nebo Text Studio ho odtud načte jako každý prohlížeč."]],
@@ -206,7 +208,7 @@ P = {
         [COUNTER, "Licznik odwiedzin, jedno małe żądanie na każdą otwartą stronę. Wyjaśnienie jest niżej."],
         ["blob: / data:", "To nie są połączenia. Tak przeglądarka przekazuje plik wewnątrz strony."]],
     "net": "Co naprawdę przechodzi przez sieć", "netp": "Żadna strona nie obejdzie się całkiem bez połączenia. Oto pełna lista:", "items": [
-        ["Edytory trafiają do Ciebie", "Przeglądarka pobiera program z editor-free.com, hostowanego przez GitHub. Jak każdy serwer WWW, widzi on Twój adres IP."],
+        ["Edytory trafiają do Ciebie", f"Przeglądarka pobiera program z editor-free.com, hostowanego przez {HOST}. Jak każdy serwer WWW, widzi on Twój adres IP."],
         ["Modele AI także", "Usuwanie tła lub obiektów, automatyczne napisy i rozpoznawanie tekstu wymagają dodatkowych plików, do około 90 MB. Są pobierane z editor-free.com przy pierwszym użyciu funkcji. Twoje zdjęcie, film ani skan nie są nigdzie wysyłane."],
         ["Liczymy odsłony stron", "GoatCounter otrzymuje adres i tytuł naszej strony, stronę, z której przychodzisz, i rozmiar ekranu, a jak każdy serwer także Twój adres IP i wersję przeglądarki. Bez plików cookie, bez nazw plików, bez treści."],
         ["Adresy w Twoich własnych stronach", "Jeśli otwierana strona internetowa lub tekst Markdown odwołuje się do obrazu w internecie, podgląd w Website Studio lub Text Studio wczyta go stamtąd, jak każda przeglądarka."]],
