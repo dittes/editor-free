@@ -19,6 +19,9 @@ fs.mkdirSync(out, { recursive: true });
 fs.cpSync(from, site, { recursive: true, filter: f => !['CNAME', '.nojekyll'].includes(path.relative(from, f)) });
 const list = () => fs.readdirSync(site, { recursive: true, withFileTypes: true }).filter(d => d.isFile()).map(d => path.relative(site, path.join(d.parentPath, d.name)));
 
+// Cloudflare compresses by type. AI models are Protocol Buffers, a type it knows; without it they would be a third larger to load.
+const MODEL = 'application/x-protobuf', isModel = f => /\.onnx(\.\d+)?$/.test(f);
+
 // Files above the limit
 const pieces = {};
 for (const f of list()) {
@@ -27,7 +30,7 @@ for (const f of list()) {
   const bytes = fs.readFileSync(file), n = Math.ceil(bytes.length / PIECE);
   for (let i = 0; i < n; i++) fs.writeFileSync(`${file}.piece${i}`, bytes.subarray(i * PIECE, (i + 1) * PIECE));
   fs.rmSync(file);
-  pieces[`/${f}`] = { size: bytes.length, pieces: n, hash: crypto.createHash('sha256').update(bytes).digest('hex').slice(0, 32), type: f.endsWith('.wasm') ? 'application/wasm' : 'application/octet-stream', cache: CACHE };
+  pieces[`/${f}`] = { size: bytes.length, pieces: n, hash: crypto.createHash('sha256').update(bytes).digest('hex').slice(0, 32), type: isModel(f) ? MODEL : f.endsWith('.wasm') ? 'application/wasm' : 'application/octet-stream', cache: CACHE };
 }
 
 // Cloudflare redirects …/index.html to …/, and a browser refuses a redirected page from the offline copy. The same page is
@@ -50,7 +53,10 @@ fs.writeFileSync(`${site}/_headers`, `/*
 # The test address must not show up in search engines
 https://:project.:account.workers.dev/*
   X-Robots-Tag: noindex
-`);
+${list().filter(isModel).map(f => `
+/${f}
+  Content-Type: ${MODEL}
+`).join('')}`);
 
 fs.copyFileSync(`${HERE}/worker.js`, `${out}/worker.js`);
 fs.writeFileSync(`${out}/pieces.json`, JSON.stringify(pieces, null, 1));

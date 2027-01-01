@@ -6,6 +6,7 @@ import path from 'node:path';
 
 const base = new URL(process.argv[2]).origin, dir = path.resolve(process.argv[3]), site = `${dir}/site`;
 const pieces = JSON.parse(fs.readFileSync(`${dir}/pieces.json`, 'utf8'));
+const local = ['127.0.0.1', 'localhost'].includes(new URL(base).hostname);   // the local server compresses nothing
 let bad = 0;
 const ok = (name, good, got = '') => { if (!good) bad++; console.log(`${good ? '✓' : '✗'} ${name}${good || got === '' ? '' : `: ${got}`}`); };
 const get = (p, o = {}) => fetch(base + p, { redirect: 'manual', ...o });
@@ -28,11 +29,12 @@ await Promise.all(Array.from({ length: 8 }, async () => {
 }));
 ok(`${files.length} files arrive unchanged`, !wrong.length, wrong.slice(0, 10).join(', '));
 ok('no cookies', !cookies.size, [...cookies].join(', '));
-for (const [ext, want] of Object.entries({ '.js': /javascript/, '.mjs': /javascript/, '.css': /^text\/css/, '.html': /^text\/html/, '.wasm': /^application\/wasm$/, '.webmanifest': /json/, '.svg': /^image\/svg/ })) ok(`type of ${ext}`, [...types[ext]].every(t => want.test(t)), [...types[ext]].join(', '));
+for (const [ext, want] of Object.entries({ '.js': /javascript/, '.mjs': /javascript/, '.css': /^text\/css/, '.html': /^text\/html/, '.wasm': /^application\/wasm$/, '.webmanifest': /json/, '.svg': /^image\/svg/, '.onnx': /protobuf/ })) ok(`type of ${ext}`, [...types[ext]].every(t => want.test(t)), [...types[ext]].join(', '));
 
 for (const [p, f] of Object.entries(pieces)) {
   const res = await get(p), body = Buffer.from(await res.arrayBuffer());
   ok(`${p} is put together (${(f.size / 1e6).toFixed(1)} MB)`, res.status === 200 && body.length === f.size && sha(body).startsWith(f.hash) && res.headers.get('content-type') === f.type, `${res.status}, ${body.length} bytes, ${res.headers.get('content-type')}`);
+  if (!local) ok('   and compressed', res.headers.has('content-encoding'));
   const again = await get(p, { headers: { 'If-None-Match': res.headers.get('etag') } });
   ok('   and not sent twice', again.status === 304, again.status);
 }
