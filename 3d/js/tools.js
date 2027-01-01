@@ -8,7 +8,7 @@ import { t, LANG } from './i18n.js';
 import { run } from './geo.js';
 import { actions, slim, working } from './actions.js';
 import { boxOf, sizeOfParts, makePart, uid, PARTS } from './doc.js';
-import { I3 } from './math.js';
+import { I3, det } from './math.js';
 import { PRINTERS, plateOf } from './printers.js';
 
 let app = null;
@@ -21,7 +21,7 @@ export const safe = name => name.replace(/[\\/:*?"<>|\n]+/g, '-').trim() || '3d'
 /** The project as 3MF: readable by every slicer, with our own notes inside so that settings of ready-made models survive. */
 export async function nativeBytes(doc) {
   const off = [doc.plate.w / 2, doc.plate.d / 2, 0], info = {}, gens = {};
-  doc.parts.forEach((p, i) => { info[i + 2] = { group: p.group, hidden: p.hidden || undefined, locked: p.locked || undefined, gen: p.gen, slot: p.slot, made: p.made }; });
+  doc.parts.forEach((p, i) => { info[i + 2] = { group: p.group, hidden: p.hidden || undefined, locked: p.locked || undefined, gen: p.gen, slot: p.slot, made: p.made, m: det(p.m) < 0 ? p.m : undefined }; });
   for (const [k, g] of Object.entries(doc.gens)) gens[k] = { ...g, params: Object.fromEntries(Object.entries(g.params).map(([n, v]) => [n, v?.data ? { w: v.w, h: v.h, b64: b64(v.data) } : v])) };
   const scene = { app: '3dstudio', v: 1, plate: doc.plate, off, parts: info, gens };
   let thumb = null;

@@ -3,7 +3,7 @@
 // Reading gives { parts: [{ name, color, mesh, m, p, group }], scene?, unit?, notes: [] }. No DOM, so it runs in the worker.
 
 import * as Z from '../vendor/fflate/fflate.js';
-import { I3, mul, apply, add, det, placed } from './math.js';
+import { I3, mul, apply, add, det, inverse, placed } from './math.js';
 
 const text = b => new TextDecoder().decode(b);
 const bytes = s => new TextEncoder().encode(s);
@@ -170,6 +170,8 @@ function read3MF(buf, name) {
   if (!out.length) throw new FileError('empty');
   let scene = null;
   try { scene = JSON.parse(text(files.get(OWN.toLowerCase()))); } catch { /* from another program */ }
+  // Mirrored parts are written as they look, because slicers dislike mirroring matrices. Our notes say how they were turned, so that they stay editable.
+  for (const p of out) { const m = scene?.app === '3dstudio' && p.oid ? scene.parts?.[p.oid]?.m : null; if (Array.isArray(m) && m.length === 9 && m.every(Number.isFinite) && Math.abs(det(m)) > 1e-9) { p.mesh = placed(p.mesh, inverse(m), [0, 0, 0]); p.m = mul(p.m, m); } }
   return { parts: out, scene, notes: [] };
 }
 

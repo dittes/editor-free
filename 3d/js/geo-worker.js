@@ -93,14 +93,15 @@ const JOBS = {
     return result(k, s.slice(1).reduce((a, b) => a.intersect(b), s[0]));
   },
 
-  /** Cuts every part at the plane normal · x = at. keep: both | over | under. pegs: holes in both halves and loose pins. */
+  /** Cuts every part at the plane normal · x = at. Gives [over, under, side]; side says where a part lies that the plane misses (1 over, -1 under). keep: both | over | under. pegs: holes in both halves and loose pins. */
   async cut({ parts, normal, at, keep, pegs, play = 0.2 }) {
     const k = await kit(), n = unit(normal), out = [], pins = [];
     for (const part of parts) {
       const s = world(k, part), b = s.boundingBox(), ends = [0, 1, 2, 3, 4, 5, 6, 7].map(i => dot(n, [i & 1 ? b.max[0] : b.min[0], i & 2 ? b.max[1] : b.min[1], i & 4 ? b.max[2] : b.min[2]]));
-      if (Math.min(...ends) >= at - 1e-4 || Math.max(...ends) <= at + 1e-4) { out.push([null, null]); continue; }
+      if (Math.min(...ends) >= at - 1e-4) { out.push([null, null, 1]); continue; }
+      if (Math.max(...ends) <= at + 1e-4) { out.push([null, null, -1]); continue; }
       let over = s.trimByPlane(n, at), under = s.trimByPlane(n.map(v => -v), -at);
-      if (over.isEmpty() || under.isEmpty()) { out.push([null, null]); continue; }
+      if (over.isEmpty() || under.isEmpty()) { out.push([null, null, over.isEmpty() ? -1 : 1]); continue; }
       if (pegs && keep === 'both') {
         // Pegs sit where the cut face is widest: shrink it until little is left, and take the middle of what remains.
         const u = unit(Math.abs(n[2]) > 0.9 ? cross(n, [1, 0, 0]) : cross(n, [0, 0, 1])), v = cross(n, u);
@@ -116,7 +117,7 @@ const JOBS = {
           }
         }
       }
-      out.push([keep === 'under' ? null : result(k, over), keep === 'over' ? null : result(k, under)]);
+      out.push([keep === 'under' ? null : result(k, over), keep === 'over' ? null : result(k, under), 0]);
     }
     const made = pins.map(({ r, h }) => result(k, k.bevelPin(r, h)));
     return { halves: out, pins: made };

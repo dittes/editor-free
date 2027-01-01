@@ -146,6 +146,11 @@ const jobs = {
     await page.evaluate(() => document.activeElement?.blur()); await page.keyboard.press('c'); await page.waitForSelector('.tool-bar'); await settle(page, 200); await page.screenshot({ path: path.join(out, 'cut.png') });
     await page.locator('.tool-bar input[type=number]').first().fill('10'); await page.locator('.tool-bar .check').click(); await page.click('#cutGo'); await idle(page);
     i = await info(page); check('cut with pegs: two closed halves side by side on the plate', i.n > 2 && i.ok && Math.abs(i.min[2]) < 0.01 && i.size[2] < 40 && i.names.includes('Pin') && await page.locator('.tool-bar').count() === 0, i);
+    for (const [keep, n, top] of [['under', 1, 10], ['over', 2, 40], ['both', 3, 40]]) {
+      await fresh(page); await add(page, 'box', { w: 20, d: 20, h: 20 }); await add(page, 'box', { w: 20, d: 20, h: 20 }); await idle(page);
+      const q = await page.evaluate(async keep => { const d = threeStudio.state.active, [a, b] = d.parts; d.change('x', x => { x.update([a.id], () => ({ p: [0, 0, 0] })); x.update([b.id], () => ({ p: [0, 0, 30] })); }); d.select([a.id, b.id]); await threeStudio.actions.cutAt({ axis: 2, at: 10, keep, pegs: false, pegSize: 5 }); return { n: d.parts.length, groups: d.units().length }; }, keep), z = (await info(page)).size[2];
+      check(`cut with a part beside the plane, keep ${keep}`, q.n === n && q.groups === (keep === 'both' ? 2 : 1) && Math.abs(z - top) < 0.01, { q, z });
+    }
     await fresh(page); await add(page, 'box', { w: 40, d: 40, h: 40 }); await idle(page); await act(page, 'cutAt', { axis: 0, at: -10, keep: 'both', pegs: false, pegSize: 5 }); await idle(page);
     i = await info(page); check('cut without pegs keeps the volume', i.n === 2 && Math.abs(i.vol - 64000) < 2 && i.ok, i);
     await page.evaluate(() => { const d = threeStudio.state.active; d.change('x', x => x.move([d.parts[0].id], [-100, 0, 0])); d.select(d.parts.map(p => p.id)); }); await act(page, 'combine', 'union'); await idle(page); check('joined but apart', (await info(page)).n === 1);
@@ -208,13 +213,22 @@ const jobs = {
       check(`${n}: size and volume`, near(i.size, want, 0.01) && Math.abs(i.vol - (n === 'slicer.3mf' ? 12000 : 6000)) < 1 && i.ok, i);
     }
     await fresh(page); await add(page, 'box'); await idle(page);
+    // A mirrored, turned and resized model stays editable after saving
+    await fresh(page); await add(page, 'name-tag'); await idle(page);
+    const back = await page.evaluate(async () => {
+      const s = threeStudio, a = s.actions, box = d => { const b = { min: [1e9, 1e9, 1e9], max: [-1e9, -1e9, -1e9] }; for (const p of d.parts) for (let i = 0; i < p.mesh.pos.length; i += 3) for (let r = 0; r < 3; r++) { const v = p.m[r * 3] * p.mesh.pos[i] + p.m[r * 3 + 1] * p.mesh.pos[i + 1] + p.m[r * 3 + 2] * p.mesh.pos[i + 2] + p.p[r]; b.min[r] = Math.min(b.min[r], v); b.max[r] = Math.max(b.max[r], v); } return [...b.min, ...b.max]; };
+      a.selectAll?.(); s.state.active.select(s.state.active.parts.map(p => p.id)); a.mirror(0); a.scale([1.5, 1.5, 1.5]);
+      const d = s.state.active, was = { box: box(d), m: d.parts.map(p => p.m), vol: d.parts.map(p => p.mesh.info.volume) }; await s.openFile(new File([await s.tools.nativeBytes(d)], 'mirrored.3mf'));
+      const e = s.state.active; return { was, now: { box: box(e), m: e.parts.map(p => p.m), vol: e.parts.map(p => p.mesh.info.volume) }, gens: Object.keys(e.gens).length, other: d !== e };
+    });
+    check('mirrored model: same look, still mirrored and editable', back.other && back.gens === 1 && near(back.now.box, back.was.box, 0.01) && back.now.m.every((m, i) => near(m, back.was.m[i], 1e-6) && m[0] < 0) && near(back.now.vol, back.was.vol, 1), back);
     // Broken and wrong files
     for (const [n, data] of [['bad.stl', Buffer.from('solid nothing\nendsolid')], ['bad.3mf', Buffer.from('PK nonsense')], ['bad.glb', Buffer.alloc(40)], ['note.txt', Buffer.from('hello')]]) { await page.evaluate(() => document.querySelectorAll('.toast').forEach(x => x.remove())); const n0 = (await info(page)).n; await drop(page, [{ name: n, data }]); await page.waitForSelector('.toast'); await idle(page); check(`${n}: a message and nothing changed`, (await info(page)).n === n0); }
     // Drawing and picture
     await fresh(page); await drop(page, [{ name: 'flag.svg', data: Buffer.from(SVG), type: 'image/svg+xml' }]); await page.waitForSelector('.pic-prev.svg'); await page.screenshot({ path: path.join(out, 'svg.png') }); await page.click('.dlg-footer .primary'); await idle(page);
     i = await info(page); check('drawing: three colours, 60 mm wide, closed', i.n === 3 && near([i.size[0], i.size[1]], [60, 30], 0.1) && i.ok && new Set(i.colors).size === 3, i);
     await saveDownload(page, () => page.evaluate(() => { threeStudio.tools.quickExport('3mf'); }), 'flag.3mf');
-    await fresh(page); await drop(page, [{ name: 'light.png', data: await PNG(page), type: 'image/png' }]); await idle(page); i = await info(page); check('picture: a closed light picture', i.ok && i.tri > 5000, i); await page.screenshot({ path: path.join(out, 'light.png') });
+    await fresh(page); await drop(page, [{ name: 'light.png', data: await PNG(page), type: 'image/png' }]); await page.waitForFunction(() => threeStudio.state.active?.parts.length); await idle(page); i = await info(page); check('picture: a closed light picture', i.ok && i.tri > 5000, i); await page.screenshot({ path: path.join(out, 'light.png') });
     await saveDownload(page, () => page.evaluate(() => { threeStudio.tools.quickExport('stl'); }), 'light.stl');
     // PDF sheet
     await saveDownload(page, async () => { await page.click('.menubar button >> nth=0'); await page.locator('.menu button, .menu [role=menuitem]').filter({ hasText: 'PDF' }).first().click(); }, 'sheet.pdf');
@@ -249,7 +263,7 @@ const jobs = {
     await page.locator('#inspector [data-field="text"] input').fill('Ida'); await idle(page); check('changed on the phone', (await info(page)).gens[0].text === 'Ida');
     await page.evaluate(() => threeStudio.actions.closeSheets()); await settle(page, 400);
     await page.tap('#toolbar [data-id="sidebar"]'); await settle(page, 500); await page.screenshot({ path: path.join(out, 'phone-side.png') });
-    await page.locator('.sv-models .model-card').nth(1).tap(); await idle(page); check('model added from the sheet', (await info(page)).units === 2);
+    await page.locator('.sv-models .model-card').nth(1).tap(); await page.waitForFunction(() => threeStudio.state.active.units().length === 2, null, { timeout: 15000 }).catch(() => {}); await idle(page); check('model added from the sheet', (await info(page)).units === 2);
     await finish('phone', s);
   },
 
@@ -284,6 +298,7 @@ const jobs = {
     const missing = await page.evaluate(() => [...(window.__missingStrings())]);
     check(`${lang}: every text translated`, !missing.length, missing);
     if (process.env.MISSING) fs.writeFileSync(path.join(out, `missing-${lang}.json`), JSON.stringify(missing));
+    await page.addStyleTag({ content: '* { font-family: "DejaVu Sans", Verdana, sans-serif !important; }' }); await settle(page, 200);   // the widest usual system letters
     const wide = await page.evaluate(() => [...document.querySelectorAll('#inspector *, #toolbar *')].filter(x => x.scrollWidth > x.clientWidth + 2 && x.clientWidth && getComputedStyle(x).overflow === 'visible' && !/^(SPAN|INPUT|SVG|svg|path)$/.test(x.tagName)).map(x => `${x.className}: ${x.textContent.slice(0, 40)}`).slice(0, 5));
     check(`${lang}: nothing runs out of its box`, !wide.length, wide);
     await finish(lang, s);

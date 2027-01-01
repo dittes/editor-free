@@ -264,14 +264,21 @@ Object.assign(actions, {
     const normal = [0, 0, 0]; normal[axis] = 1;
     const r = await working('Cutting…', () => run('cut', { parts: slim(s), normal, at, keep, pegs: pegs ? pegSize / 2 : 0, play: 0.25 }));
     if (!r) return false;
-    if (r.halves.every(h => !h[0] && !h[1])) { toast(t('The cut does not touch the model.'), { kind: 'warn' }); return false; }
-    let fresh = []; const gone = [], over = uid('k'), under = uid('k');
-    s.forEach((p, i) => { const h = r.halves[i]; if (!h[0] && !h[1]) return; gone.push(p.id); h.forEach((q, j) => { if (q) fresh.push(shaped(p, q, { id: uid(), name: `${p.name || t('Model')} ${j ? 'A' : 'B'}`, group: s.length > 1 ? (j ? under : over) : null })); }); });
+    const sides = new Set(r.halves.map(h => h[2]));
+    if (sides.size === 1 && !sides.has(0)) { toast(t('The cut does not touch the model.'), { kind: 'warn' }); return false; }
+    let fresh = []; const gone = [], stay = new Map(), over = uid('k'), under = uid('k');
+    s.forEach((p, i) => {
+      const h = r.halves[i];
+      // A part that the plane misses belongs to one half as a whole: it goes or stays with that half.
+      if (h[2]) { if (keep === (h[2] > 0 ? 'under' : 'over')) gone.push(p.id); else stay.set(p.id, h[2] > 0 ? over : under); return; }
+      gone.push(p.id); h.slice(0, 2).forEach((q, j) => { if (q) fresh.push(shaped(p, q, { id: uid(), name: `${p.name || t('Model')} ${j ? 'A' : 'B'}`, group: s.length > 1 ? (j ? under : over) : null })); });
+    });
+    const by = [0, 0, 0];
     // Halves move apart, so that both can be seen and printed.
-    if (keep === 'both') { const by = [0, 0, 0]; const b = boxOf(s); by[axis === 2 ? 0 : axis] = axis === 2 ? b.max[0] - b.min[0] + 8 : 8; fresh = fresh.map(p => (p.name.endsWith(' B') ? { ...p, p: add(p.p, by) } : p)); }
-    const box = boxOf(fresh), pins = r.pins.map((q, i) => makePart({ name: t('Pin'), color: '#a1a1aa', mesh: { ...q.mesh, info: q.info }, p: [box.min[0] + pegSize / 2 + i * (pegSize + 4), box.min[1] - pegSize - 6, 0] }));
-    d.change('Cut in two', x => { x.remove(gone); x.add([...fresh, ...pins]); x.drop([...ids(fresh), ...ids(pins)]); });
-    d.select(ids(fresh));
+    if (keep === 'both') { const b = boxOf(s); by[axis === 2 ? 0 : axis] = axis === 2 ? b.max[0] - b.min[0] + 8 : 8; fresh = fresh.map(p => (p.name.endsWith(' B') ? { ...p, p: add(p.p, by) } : p)); }
+    const kept = s.filter(p => stay.has(p.id)).map(p => ({ ...p, group: stay.get(p.id), p: stay.get(p.id) === over ? add(p.p, by) : p.p })), box = boxOf([...fresh, ...kept]), pins = r.pins.map((q, i) => makePart({ name: t('Pin'), color: '#a1a1aa', mesh: { ...q.mesh, info: q.info }, p: [box.min[0] + pegSize / 2 + i * (pegSize + 4), box.min[1] - pegSize - 6, 0] }));
+    d.change('Cut in two', x => { x.remove(gone); x.update(ids(kept), p => { const q = kept.find(k => k.id === p.id); return { group: q.group, p: q.p }; }); x.add([...fresh, ...pins]); x.drop([...ids(fresh), ...ids(kept), ...ids(pins)]); });
+    d.select([...ids(fresh), ...ids(kept)]);
     emit('fit');
     return true;
   },
