@@ -1,6 +1,6 @@
 # editor-free.com: free online editors that run in your browser
 
-editor-free.com is a 100% free suite of online editors and installable desktop-class web apps (PWA) for editing PDFs, Word documents, photos, drawings, memes, videos, animated GIFs, audio, MIDI, whole songs, resumes, invoices, spreadsheets, presentations, websites, text, code, logos, color palettes, fonts, diagrams, binary (hex) files, QR codes, EPUB e-books and ZIP archives. Every editor runs locally in the browser (offline and private): files never leave the user's device. There is no sign-up, no payment, no watermark and no usage limit, on Windows, macOS, Linux (for example Ubuntu), Android and iOS. The interface is available in six languages: English, Deutsch, Français, Español, Čeština and Polski.
+editor-free.com is a 100% free suite of online editors and installable desktop-class web apps (PWA) for editing PDFs, Word documents, photos, flyers and other designs, drawings, memes, videos, animated GIFs, audio, MIDI, whole songs, resumes, invoices, spreadsheets, presentations, websites, text, code, logos, color palettes, fonts, diagrams, binary (hex) files, QR codes, EPUB e-books and ZIP archives. Every editor runs locally in the browser (offline and private): files never leave the user's device. There is no sign-up, no payment, no watermark and no usage limit, on Windows, macOS, Linux (for example Ubuntu), Android and iOS. The interface is available in six languages: English, Deutsch, Français, Español, Čeština and Polski.
 
 ## Why editor-free.com
 
@@ -30,6 +30,17 @@ A fast, free online photo editor with no sign-up and unlimited exports, without 
 - Passport photo: sizes for most of Europe, Japan, the UK, the US, China, Hong Kong and the Spanish identity card, or an own size, with a head guide and a print sheet for 10 × 15 cm, 13 × 18 cm or A4. Some offices refuse photos changed with software, and Germany only accepts digital photos sent by a photographer or taken at the office.
 - Privacy and batch: view and strip EXIF and GPS metadata; batch convert and resize many photos into a ZIP.
 - Save as PDF and Print; designs and passport sheets print at their real size.
+
+### [Design Studio: free flyer, poster and business card maker](https://editor-free.com/design/)
+A free design maker for print and social media, without a watermark, an account or an upload.
+- 121 templates in 12 groups: flyers, posters, social posts, stories, banners and thumbnails, business cards, certificates, invitations, menus and price lists, vouchers and tickets, calendars, and labels, badges and bookmarks. Their words come in the language of the editor (English, German, French, Spanish, Czech, Polish).
+- Over 100 original drawings and scenes, 37 shapes and 880 symbols; drop your own photo into any frame. The drawings were made for Design Studio and are free to use, also commercially.
+- 40 open-licence fonts and your own TTF, OTF or WOFF files; curved text, outline, shadow, lists.
+- QR codes, calendars, 20 colour sets and 18 font pairs that change the whole design at once.
+- Resize: copy a design into another format, for example a flyer into a square post or a story.
+- From a list: write {{Name}} in a design and paste a table or open a CSV file. Every row becomes a page, for name badges, tickets, vouchers or certificates. {{Number}} counts by itself.
+- Export PNG (also with a clear background), JPG, WebP, SVG and PDF that stays sharp at every size. For print: 300 or 600 dpi, 3 mm bleed, cutting marks, many cards on one A4, A3 or Letter sheet, front and back. Colours are RGB, not CMYK.
+- Several pages per design; save as a .design file to edit it again, or as your own template in the browser. Unsaved designs are kept in the browser and offered again after a crash.
 
 ### [Drawing Studio: free online drawing and painting app](https://editor-free.com/drawing/)
 A free online drawing app for sketching, inking and painting with a pen, mouse or finger, with no account and no uploads.
@@ -338,12 +349,15 @@ Most pages take a file and open the right editor and tool with it; the others op
 - [Open 7z](https://editor-free.com/open-7z/): Open 7z files in your browser, extract or change them, and create new ones with a password. Free, no installation, and nothing is uploaded.
 - [Create ZIP](https://editor-free.com/create-zip/): Pack several files into one ZIP in your browser, with or without a password. Free, no installation, and nothing is uploaded.
 - [ZIP password](https://editor-free.com/password-protect-zip/): Create a ZIP with a password or protect an existing one with AES-256. Free, in your browser, and your files are never uploaded.
+- [Flyer maker](https://editor-free.com/flyer-maker/): Make a flyer from 19 free templates for parties, sales, courses and clubs, and save it as PDF or PNG. No sign-up, no watermark.
+- [Business card maker](https://editor-free.com/business-card-maker/): 12 free business card templates; print many on one sheet or save a PDF with bleed for the print shop.
+- [Certificate maker](https://editor-free.com/certificate-maker/): 7 free certificate templates; type one name or paste a whole list and save one PDF.
 - [Create invoice](https://editor-free.com/create-invoice/): Write an invoice with your logo in the browser and save it as PDF, ZUGFeRD or XRechnung. Free, no account, no watermark, no upload.
 - [Open XRechnung](https://editor-free.com/xrechnung-viewer/): Open XRechnung XML files and ZUGFeRD PDFs, read them as a normal invoice and save them as PDF. Free, nothing is uploaded.
 - [Palette from image](https://editor-free.com/color-palette-from-image/): Get the main colors of a photo as hex codes, or click any spot to read its exact color. Free, in your browser, no upload.
 - [Contrast checker](https://editor-free.com/contrast-checker/): Check whether text is readable on its background, by WCAG AA and AAA, and get a color that passes. Free, in your browser.
 - [Gradient generator](https://editor-free.com/css-gradient-generator/): Create linear, radial and conic gradients and copy the CSS, or save them as SVG or picture. Free, in your browser, no account.
-- [Templates](https://editor-free.com/templates/): Free templates for letters, forms, planners, budgets, slides, diagrams, websites and music. Open one and start typing, no sign-up.
+- [Templates](https://editor-free.com/templates/): Free templates for letters, flyers, business cards, certificates, forms, planners, budgets, slides, diagrams, websites and music. Open one and start typing, no sign-up.
 
 ---
 
@@ -353,7 +367,7 @@ Most pages take a file and open the right editor and tool with it; the others op
 Yes. Every editor is free to use, with unlimited exports, no watermarks, no account and no payment.
 
 **Are my files uploaded to a server?**
-No. All 26 editors process files on the user's device inside the browser. PDFs, resumes, spreadsheets and photos never leave the computer or phone.
+No. All 27 editors process files on the user's device inside the browser. PDFs, resumes, spreadsheets and photos never leave the computer or phone.
 
 **Does it work on Windows, Mac, Linux and phones?**
 Yes. It runs in current versions of Chrome, Edge, Firefox and Safari on Windows 10/11, macOS, Linux (for example Ubuntu), Android and iOS, and each editor can be installed as an offline app without an installer.

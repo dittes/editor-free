@@ -646,6 +646,57 @@ A: Ano. Heslo ZIP chrání obsah, ne názvy souborů.
 Q: Heslo už nevím. Co teď?
 A: Ztracené heslo nejde obnovit a tento nástroj hesla neláme.
 
+== flyer-maker | vytvorit-letak | Vytvořit leták
+T: Vytvořit leták zdarma – šablony k úpravě a tisku
+D: Vytvořte leták z 19 šablon zdarma pro oslavy, slevy, kurzy a spolky. Změňte text, obrázky a barvy, uložte jako PDF nebo PNG. Bez registrace.
+H: Vytvořit leták
+L: Vyberte šablonu, napište vlastní text a uložte PDF k tisku nebo obrázek k odeslání.
+S: Stiskněte tlačítko a vyberte leták, který se hodí.
+S: Kliknutím na text ho změníte, přetažením fotky na obrázek ho nahradíte.
+S: Uložte PDF k tisku, nebo PNG či JPG k odeslání.
+F: 19 letáků a 14 plakátů s kresbami vytvořenými pro tento web. K volnému použití, i komerčnímu.
+F: Všechny barvy nebo všechna písma letáku změníte jedním kliknutím.
+F: Stejný leták jako čtvercový příspěvek nebo story: zvolte jinou velikost a dostanete kopii.
+Q: Mohu ho nechat vytisknout v tiskárně?
+A: Ano. Uložte PDF se spadávkou 3 mm a ořezovými značkami. Barvy jsou uloženy v RGB, většina online tiskáren je převede.
+Q: Je na letáku vodoznak?
+A: Ne. Není tu vodoznak ani účet a vaše obrázky se nikam nenahrávají.
+B: Vybrat leták
+
+== business-card-maker | vytvorit-vizitky | Vytvořit vizitky
+T: Vytvořit vizitky zdarma – tisk doma nebo PDF do tiskárny
+D: Navrhněte vizitky z 12 šablon zdarma a vytiskněte jich mnoho na jeden list, nebo uložte PDF se spadávkou pro tiskárnu. Bez registrace.
+H: Vytvořit vizitky
+L: Vyberte vizitku, napište své údaje a vytiskněte ji sami nebo pošlete PDF do tiskárny.
+S: Stiskněte tlačítko a vyberte jednu z 12 vizitek.
+S: Napište jméno, profesi a kontakt. Přidejte logo nebo QR kód.
+S: Uložte jednu vizitku jako PDF, nebo mnoho na jednom listu k tisku a řezání.
+F: Rozměry pro Evropu (85 × 55 mm) a USA (3,5 × 2 palce) nebo jakýkoli jiný.
+F: Přední a zadní strana: tiskněte oboustranně a strany na sebe sednou.
+F: Vizitky pro celý tým: vložte seznam jmen a dostanete jednu pro každého.
+Q: Kolik vizitek se vejde na jeden list?
+A: Editor to spočítá pro váš papír a na přání přidá ořezové značky. Na list A4 se vejde deset evropských vizitek.
+Q: Mohu použít firemní písmo?
+A: Ano. Otevřete vlastní soubor TTF, OTF nebo WOFF. Zůstane ve vašem prohlížeči.
+B: Vybrat vizitku
+
+== certificate-maker | vytvorit-diplom | Vytvořit diplom
+T: Vytvořit diplom zdarma – jeden, nebo mnoho podle seznamu
+D: Vytvořte diplomy a certifikáty ze 7 šablon zdarma. Napište jméno nebo vložte celý seznam a uložte vše jako jedno PDF. Bez registrace a vodoznaku.
+H: Vytvořit diplom
+L: Pro kurzy, sport, děti nebo kolegy: vyberte šablonu, napište jméno a tiskněte.
+S: Stiskněte tlačítko a vyberte jeden ze 7 diplomů.
+S: Napište jméno a důvod, nebo nechte {{Jméno}} a vložte seznam lidí.
+S: Uložte PDF a vytiskněte ho, jednu stránku pro každého.
+F: Šablony pro kurzy, online kurzy, plavání, sport, poděkování a výročí.
+F: Seznam z Excelu nebo soubor CSV doplní jména, data a místa.
+F: Přidejte logo, QR kód nebo obrázek svého podpisu.
+Q: Jak udělám diplomy pro celou třídu?
+A: V editoru zvolte „Hromadně ze seznamu“ a vložte jména. Z každého řádku bude stránka a {{Číslo}} počítá samo.
+Q: Nahrávají se jména na internet?
+A: Ne. Seznam i diplomy zůstávají ve vašem zařízení.
+B: Vybrat diplom
+
 == create-invoice | vytvorit-fakturu | Vytvořit fakturu
 T: Vytvořit fakturu zdarma – PDF s vlastním logem
 D: Napište v prohlížeči fakturu s logem a uložte ji jako PDF. Zdarma, bez účtu, bez vodoznaku, nic se nenahrává.
@@ -745,6 +796,7 @@ G: presentation | Prezentace
 G: diagram | Diagramy
 G: website | Weby
 G: midi | Hudba
+G: design | Letáky, plakáty, příspěvky, vizitky a diplomy
 G: photo | Fotky, sociální sítě a koláže
 G: more | Životopisy, loga, písma a e-knihy
 M: resume | Životopis | 10 designů, které přečtou náborové systémy

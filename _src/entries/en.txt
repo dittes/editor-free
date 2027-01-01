@@ -650,6 +650,57 @@ A: Yes. A ZIP password protects the contents, not the names of the files.
 Q: I forgot my password. Can you help?
 A: No. A lost password cannot be recovered, and this tool does not crack passwords.
 
+== flyer-maker | flyer-maker | Flyer maker
+T: Free Flyer Maker – Templates to Edit and Print, No Watermark
+D: Make a flyer from 19 free templates for parties, sales, courses and clubs. Change text, pictures and colours, save as PDF or PNG. No sign-up, no watermark.
+H: Make a flyer
+L: Pick a template, type your own words and save a PDF for the printer or a picture for your chats.
+S: Press the button and pick a flyer that is close to what you need.
+S: Click a text to change it, and drop your own photo on a picture to replace it.
+S: Save it as a PDF for printing, or as PNG or JPG for sending.
+F: 19 flyers and 14 posters, with drawings made for this site. Free to use, also commercially.
+F: Change all colours or all fonts of a flyer with one click.
+F: The same flyer as a square post or a story: choose another size and get a copy.
+Q: Can I have it printed by a print shop?
+A: Yes. Save the PDF with 3 mm bleed and cutting marks. Colours are saved as RGB, and most online print shops convert them for you.
+Q: Is there a watermark?
+A: No. There is no watermark and no account, and your pictures are not uploaded.
+B: Choose a flyer
+
+== business-card-maker | business-card-maker | Business card maker
+T: Free Business Card Maker – Print at Home or as PDF
+D: Design business cards from 12 free templates and print many on one sheet, or save a PDF with bleed for the print shop. No sign-up, no watermark.
+H: Make business cards
+L: Pick a card, type your details and print it yourself or send the PDF to a print shop.
+S: Press the button and choose one of 12 business cards.
+S: Type your name, your job and how to reach you. Add your logo or a QR code.
+S: Save one card as a PDF, or many on one sheet to print and cut.
+F: Sizes for Europe (85 × 55 mm) and the US (3.5 × 2 inches), or any size you type.
+F: Front and back: print both sides, and the pages fit together.
+F: Cards for the whole team: paste a list of names and get one card for each person.
+Q: How many cards fit on one sheet?
+A: The editor works it out for your paper, and adds cutting marks if you like. Ten European cards fit on an A4 sheet.
+Q: Can I use the font of my company?
+A: Yes. Open your own TTF, OTF or WOFF file. It stays in your browser.
+B: Choose a business card
+
+== certificate-maker | certificate-maker | Certificate maker
+T: Free Certificate Maker – Fill In, Print or Make Many from a List
+D: Make certificates and awards from 7 free templates. Type one name or paste a whole list, then save everything as one PDF. No sign-up, no watermark.
+H: Make a certificate
+L: For courses, sports, children or colleagues: pick a template, type the name and print.
+S: Press the button and choose one of 7 certificates.
+S: Type the name and the reason, or keep {{Name}} and paste a list of people.
+S: Save the PDF and print it, one page for each person.
+F: Templates for courses, online courses, swimming, sports, thanks and anniversaries.
+F: A list from Excel or a CSV file fills in names, dates and places.
+F: Add your logo, a QR code, or a picture of your signature.
+Q: How do I make certificates for a whole class?
+A: Choose “Many from a list” in the editor and paste the names. Every line becomes a page, and {{Number}} counts by itself.
+Q: Are the names uploaded?
+A: No. The list and the certificates stay on your device.
+B: Choose a certificate
+
 == create-invoice | create-invoice | Create invoice
 T: Create an Invoice Free – PDF, ZUGFeRD and XRechnung
 D: Write an invoice with your logo in the browser and save it as PDF, ZUGFeRD or XRechnung. Free, no account, no watermark, no upload.
@@ -749,6 +800,7 @@ G: presentation | Presentations
 G: diagram | Diagrams
 G: website | Websites
 G: midi | Music
+G: design | Flyers, posters, posts, cards and certificates
 G: photo | Photos, social posts and collages
 G: more | Resumes, logos, fonts and e-books
 M: resume | Resume | 10 designs that applicant tracking systems can read

@@ -21,7 +21,7 @@ const f = (...n) => n.map(x => path.join(fx, x));
 
 // [entry, files, check run in the editor, dialog expected, download expected after pressing the main button]
 const S = { pdf: 'pdfStudio', photo: 'photoStudio', video: 'videoStudio', audio: 'audioStudio', text: 'textStudio', site: 'websiteStudio', doc: 'documentStudio',
-  meme: 'memeStudio', anim: 'animationStudio', rec: 'screenRecorder', arc: 'archiveStudio', inv: 'invoiceStudio', music: 'musicStudio', col: 'colorStudio' };
+  meme: 'memeStudio', anim: 'animationStudio', rec: 'screenRecorder', arc: 'archiveStudio', inv: 'invoiceStudio', music: 'musicStudio', col: 'colorStudio', des: 'designStudio' };
 const CASES = [
   ['merge-pdf', f('a.pdf', 'b.pdf'), `${S.pdf}.state.active.pages.length === 5 && document.body.classList.contains('organize')`],
   ['merge-pdf', f('a.pdf', 'x.jpg'), `${S.pdf}.state.active.pages.length === 4`],
@@ -72,6 +72,7 @@ const BLANK = [['json-formatter', `${S.text}.state.active.language === 'json'`],
   ['record-screen', `${S.rec}.state.active.phase === 'setup' && ${S.rec}.state.active.want.screen && ${S.rec}.state.active.want.camera`],
   ['record-webcam', `${S.rec}.state.active.phase === 'setup' && !${S.rec}.state.active.want.screen && ${S.rec}.state.active.want.camera`],
   ['song-generator', `document.querySelectorAll('.make-dlg .tiles:first-of-type .tile').length >= 10`],
+  ...[['flyer-maker', 'flyer'], ['business-card-maker', 'card'], ['certificate-maker', 'certificate']].map(([id, cat]) => [id, `document.querySelector('.chip[aria-pressed=true]')?.dataset.cat === '${cat}'`]),
   ['contrast-checker', `${S.col}.state.view === 'contrast'`], ['gradient-generator', `${S.col}.state.view === 'gradient'`]];
 
 // A check may throw while the editor is still loading: that means "not yet".

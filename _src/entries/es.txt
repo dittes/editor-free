@@ -646,6 +646,57 @@ A: Sí. La contraseña de un ZIP protege el contenido, no los nombres.
 Q: He olvidado mi contraseña. ¿Qué hago?
 A: Una contraseña perdida no se puede recuperar, y esta herramienta no descifra contraseñas.
 
+== flyer-maker | crear-folleto | Crear folletos
+T: Crear folletos gratis – plantillas para editar e imprimir
+D: Haz un folleto con 19 plantillas gratis para fiestas, rebajas, cursos y clubes. Cambia texto, imágenes y colores y guárdalo en PDF o PNG. Sin registro.
+H: Crear un folleto
+L: Elige una plantilla, escribe tus palabras y guarda un PDF para imprimir o una imagen para tus chats.
+S: Pulsa el botón y elige un folleto que se parezca a lo que necesitas.
+S: Haz clic en un texto para cambiarlo y suelta tu foto sobre una imagen para sustituirla.
+S: Guarda un PDF para imprimir, o PNG o JPG para enviar.
+F: 19 folletos y 14 carteles, con dibujos hechos para este sitio. De uso libre, también comercial.
+F: Cambia todos los colores o todas las fuentes de un folleto con un clic.
+F: El mismo folleto como publicación cuadrada o historia: elige otro tamaño y obtén una copia.
+Q: ¿Puedo llevarlo a una imprenta?
+A: Sí. Guarda el PDF con 3 mm de sangrado y marcas de corte. Los colores se guardan en RGB y la mayoría de imprentas en línea los convierten.
+Q: ¿Lleva marca de agua?
+A: No. No hay marca de agua ni cuenta, y tus imágenes no se suben.
+B: Elegir un folleto
+
+== business-card-maker | crear-tarjetas-de-visita | Crear tarjetas de visita
+T: Crear tarjetas de visita gratis – imprimir en casa o en PDF
+D: Diseña tarjetas de visita con 12 plantillas gratis e imprime muchas en una hoja, o guarda un PDF con sangrado para la imprenta. Sin registro.
+H: Crear tarjetas de visita
+L: Elige una tarjeta, escribe tus datos e imprímela tú mismo o envía el PDF a una imprenta.
+S: Pulsa el botón y elige una de las 12 tarjetas de visita.
+S: Escribe tu nombre, tu profesión y tu contacto. Añade tu logo o un código QR.
+S: Guarda una tarjeta en PDF, o muchas en una hoja para imprimir y cortar.
+F: Tamaños de Europa (85 × 55 mm) y EE. UU. (3,5 × 2 pulgadas), o la medida que escribas.
+F: Anverso y reverso: imprime por las dos caras y las páginas coinciden.
+F: Tarjetas para todo el equipo: pega una lista de nombres y obtén una por persona.
+Q: ¿Cuántas tarjetas caben en una hoja?
+A: El editor lo calcula para tu papel y añade marcas de corte si quieres. En una hoja A4 caben diez tarjetas europeas.
+Q: ¿Puedo usar la fuente de mi empresa?
+A: Sí. Abre tu propio archivo TTF, OTF o WOFF. Se queda en tu navegador.
+B: Elegir una tarjeta
+
+== certificate-maker | crear-diploma | Crear diplomas
+T: Crear diplomas y certificados gratis – uno o muchos de una lista
+D: Haz diplomas y certificados con 7 plantillas gratis. Escribe un nombre o pega una lista entera y guárdalo todo en un PDF. Sin registro ni marca de agua.
+H: Crear un diploma
+L: Para cursos, deporte, niños o compañeros: elige una plantilla, escribe el nombre e imprime.
+S: Pulsa el botón y elige uno de los 7 diplomas.
+S: Escribe el nombre y el motivo, o deja {{Nombre}} y pega una lista de personas.
+S: Guarda el PDF e imprímelo, una página por persona.
+F: Plantillas para cursos, cursos en línea, natación, deporte, agradecimientos y aniversarios.
+F: Una lista de Excel o un archivo CSV rellena nombres, fechas y lugares.
+F: Añade tu logo, un código QR o una imagen de tu firma.
+Q: ¿Cómo hago diplomas para toda una clase?
+A: Elige «Muchos a partir de una lista» en el editor y pega los nombres. Cada línea será una página, y {{Número}} cuenta solo.
+Q: ¿Se suben los nombres?
+A: No. La lista y los diplomas se quedan en tu dispositivo.
+B: Elegir un diploma
+
 == create-invoice | crear-factura | Crear factura
 T: Crear una factura gratis – PDF y factura electrónica
 D: Escribe una factura con tu logo en el navegador y guárdala como PDF. Gratis, sin cuenta, sin marca de agua, sin subir nada.
@@ -745,6 +796,7 @@ G: presentation | Presentaciones
 G: diagram | Diagramas
 G: website | Sitios web
 G: midi | Música
+G: design | Folletos, carteles, publicaciones, tarjetas y diplomas
 G: photo | Fotos, redes sociales y collages
 G: more | Currículums, logos, fuentes y e-books
 M: resume | Currículum | 10 diseños que los sistemas de selección pueden leer

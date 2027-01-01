@@ -60,6 +60,9 @@ ENTRIES = [
     {"id": "open-7z", "app": "archive", "task": "open", "accept": SEVEN, "multiple": True, "related": ["open-rar", "open-zip", "create-zip", "zip-password"]},
     {"id": "create-zip", "app": "archive", "task": "zip", "accept": "", "multiple": True, "related": ["open-zip", "zip-password", "compress-pdf", "compress-image"]},
     {"id": "zip-password", "app": "archive", "task": "password", "accept": "", "multiple": True, "related": ["create-zip", "open-zip", "sign-pdf", "merge-pdf"]},
+    {"id": "flyer-maker", "app": "design", "start": "/design/?task=flyer", "related": ["business-card-maker", "certificate-maker", "templates", "compress-pdf"]},
+    {"id": "business-card-maker", "app": "design", "start": "/design/?task=card", "related": ["flyer-maker", "certificate-maker", "create-invoice", "templates"]},
+    {"id": "certificate-maker", "app": "design", "start": "/design/?task=certificate", "related": ["flyer-maker", "business-card-maker", "templates", "sign-pdf"]},
     {"id": "create-invoice", "app": "invoice", "start": "/invoice/?task=new", "related": ["open-xrechnung", "sign-pdf", "merge-pdf", "templates"]},
     {"id": "open-xrechnung", "app": "invoice", "task": "open", "accept": ".xml,.pdf,application/pdf,text/xml,application/xml", "multiple": True, "related": ["create-invoice", "xml", "merge-pdf", "csv"]},
     {"id": "palette-from-image", "app": "color", "task": "picture", "accept": "image/*", "related": ["contrast-checker", "gradient-generator", "jpg", "resize-image"]},
@@ -107,6 +110,9 @@ TEMPLATE_COOL = {
 
 def _js_templates(app):
     """Reads id, name and description of the templates from the editor, so the page never lists one that is gone."""
+    if app == "design":  # [id, group, format, name, …] in three files
+        return [(i, n, "") for part in ("print", "social", "cards") for i, n in
+                re.findall(r"^\s*\['([\w-]+)', '\w+', '[\w-]+', '([^']+)'", (ROOT / app / "js" / f"templates-{part}.js").read_text(encoding="utf-8"), re.M)]
     if app == "website":  # the first starters are in blocks.js, the complete sites in a file of their own
         old, new = ((ROOT / app / "js" / f).read_text(encoding="utf-8") for f in ("blocks.js", "site-templates.js"))
         s = new.split("export const SITE_TEMPLATES")[1] + old.split("export const TEMPLATES")[1].split("export const EMAIL")[0]

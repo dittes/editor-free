@@ -646,6 +646,57 @@ A: Tak. Hasło ZIP chroni zawartość, a nie nazwy plików.
 Q: Nie pamiętam hasła. Co teraz?
 A: Utraconego hasła nie da się odzyskać, a to narzędzie nie łamie haseł.
 
+== flyer-maker | kreator-ulotek | Kreator ulotek
+T: Kreator ulotek za darmo – szablony do edycji i druku
+D: Zrób ulotkę z 19 darmowych szablonów na imprezy, wyprzedaże, kursy i kluby. Zmień tekst, obrazy i kolory, zapisz jako PDF lub PNG. Bez rejestracji.
+H: Zrób ulotkę
+L: Wybierz szablon, wpisz własne słowa i zapisz PDF do druku lub obraz do wysłania.
+S: Naciśnij przycisk i wybierz ulotkę, która najlepiej pasuje.
+S: Kliknij tekst, aby go zmienić, i upuść swoje zdjęcie na obraz, aby go zastąpić.
+S: Zapisz PDF do druku albo PNG lub JPG do wysłania.
+F: 19 ulotek i 14 plakatów z rysunkami wykonanymi dla tej strony. Do swobodnego użytku, także komercyjnego.
+F: Zmień wszystkie kolory lub wszystkie czcionki ulotki jednym kliknięciem.
+F: Ta sama ulotka jako kwadratowy post lub relacja: wybierz inny rozmiar i otrzymaj kopię.
+Q: Czy mogę ją wydrukować w drukarni?
+A: Tak. Zapisz PDF ze spadem 3 mm i znacznikami cięcia. Kolory są w RGB, większość drukarni internetowych sama je przelicza.
+Q: Czy jest znak wodny?
+A: Nie. Nie ma znaku wodnego ani konta, a Twoje obrazy nie są nigdzie wysyłane.
+B: Wybierz ulotkę
+
+== business-card-maker | kreator-wizytowek | Kreator wizytówek
+T: Kreator wizytówek za darmo – druk w domu lub PDF
+D: Zaprojektuj wizytówki z 12 darmowych szablonów i wydrukuj wiele na arkuszu albo zapisz PDF ze spadem dla drukarni. Bez rejestracji.
+H: Zrób wizytówki
+L: Wybierz wizytówkę, wpisz swoje dane i wydrukuj ją samodzielnie lub wyślij PDF do drukarni.
+S: Naciśnij przycisk i wybierz jedną z 12 wizytówek.
+S: Wpisz imię i nazwisko, zawód i kontakt. Dodaj logo lub kod QR.
+S: Zapisz jedną wizytówkę jako PDF albo wiele na arkuszu do wydruku i cięcia.
+F: Rozmiary dla Europy (85 × 55 mm) i USA (3,5 × 2 cale) albo dowolne inne.
+F: Przód i tył: drukuj dwustronnie, a strony będą do siebie pasować.
+F: Wizytówki dla całego zespołu: wklej listę nazwisk i otrzymaj jedną dla każdej osoby.
+Q: Ile wizytówek mieści się na arkuszu?
+A: Edytor obliczy to dla Twojego papieru i na życzenie doda znaczniki cięcia. Na arkuszu A4 mieści się dziesięć europejskich wizytówek.
+Q: Czy mogę użyć czcionki mojej firmy?
+A: Tak. Otwórz własny plik TTF, OTF lub WOFF. Zostanie w Twojej przeglądarce.
+B: Wybierz wizytówkę
+
+== certificate-maker | kreator-dyplomow | Kreator dyplomów
+T: Kreator dyplomów za darmo – jeden lub wiele z listy
+D: Zrób dyplomy i certyfikaty z 7 darmowych szablonów. Wpisz jedno imię lub wklej całą listę i zapisz wszystko jako PDF. Bez rejestracji i znaku wodnego.
+H: Zrób dyplom
+L: Na kursy, sport, dla dzieci lub kolegów: wybierz szablon, wpisz imię i wydrukuj.
+S: Naciśnij przycisk i wybierz jeden z 7 dyplomów.
+S: Wpisz imię i powód albo zostaw {{Imię}} i wklej listę osób.
+S: Zapisz PDF i wydrukuj go, po jednej stronie na osobę.
+F: Szablony na kursy, kursy online, pływanie, sport, podziękowania i jubileusze.
+F: Lista z Excela lub plik CSV uzupełni imiona, daty i miejsca.
+F: Dodaj logo, kod QR lub obraz swojego podpisu.
+Q: Jak zrobić dyplomy dla całej klasy?
+A: Wybierz w edytorze „Wiele z listy” i wklej imiona. Każdy wiersz stanie się stroną, a {{Numer}} liczy sam.
+Q: Czy imiona są wysyłane do internetu?
+A: Nie. Lista i dyplomy zostają na Twoim urządzeniu.
+B: Wybierz dyplom
+
 == create-invoice | wystaw-fakture | Wystaw fakturę
 T: Wystaw fakturę za darmo – PDF z własnym logo
 D: Napisz w przeglądarce fakturę z logo i zapisz ją jako PDF. Za darmo, bez konta, bez znaku wodnego, bez wysyłania.
@@ -745,6 +796,7 @@ G: presentation | Prezentacje
 G: diagram | Diagramy
 G: website | Strony WWW
 G: midi | Muzyka
+G: design | Ulotki, plakaty, posty, wizytówki i dyplomy
 G: photo | Zdjęcia, media społecznościowe i kolaże
 G: more | CV, logo, czcionki i e-booki
 M: resume | CV | 10 projektów, które odczytają systemy rekrutacyjne

@@ -646,6 +646,57 @@ A: Ja. Ein ZIP-Passwort schützt den Inhalt, nicht die Namen der Dateien.
 Q: Ich habe mein Passwort vergessen. Geht da noch was?
 A: Nein. Ein verlorenes Passwort lässt sich nicht wiederherstellen, und dieses Werkzeug knackt keine Passwörter.
 
+== flyer-maker | flyer-erstellen | Flyer erstellen
+T: Flyer erstellen kostenlos – Vorlagen zum Bearbeiten und Drucken
+D: Erstelle einen Flyer aus 19 kostenlosen Vorlagen für Partys, Aktionen, Kurse und Vereine. Text, Bilder und Farben ändern, als PDF oder PNG speichern. Ohne Anmeldung.
+H: Flyer erstellen
+L: Wähle eine Vorlage, schreibe deine eigenen Worte und speichere eine PDF für den Drucker oder ein Bild für deine Chats.
+S: Drücke den Knopf und wähle einen Flyer, der gut passt.
+S: Klicke auf einen Text, um ihn zu ändern, und lege dein Foto auf ein Bild, um es zu ersetzen.
+S: Speichere eine PDF zum Drucken oder PNG und JPG zum Verschicken.
+F: 19 Flyer und 14 Poster mit Zeichnungen, die für diese Seite entstanden sind. Frei verwendbar, auch geschäftlich.
+F: Ändere alle Farben oder alle Schriften eines Flyers mit einem Klick.
+F: Derselbe Flyer als quadratischer Post oder als Story: andere Größe wählen und eine Kopie bekommen.
+Q: Kann ich ihn in der Druckerei drucken lassen?
+A: Ja. Speichere die PDF mit 3 mm Beschnitt und Schnittmarken. Farben werden als RGB gespeichert, die meisten Online-Druckereien wandeln sie für dich um.
+Q: Gibt es ein Wasserzeichen?
+A: Nein. Es gibt kein Wasserzeichen und kein Konto, und deine Bilder werden nicht hochgeladen.
+B: Flyer wählen
+
+== business-card-maker | visitenkarten-erstellen | Visitenkarten erstellen
+T: Visitenkarten erstellen kostenlos – selbst drucken oder als PDF
+D: Gestalte Visitenkarten aus 12 kostenlosen Vorlagen und drucke viele auf ein Blatt oder speichere eine PDF mit Beschnitt für die Druckerei. Ohne Anmeldung.
+H: Visitenkarten erstellen
+L: Wähle eine Karte, trage deine Daten ein und drucke sie selbst oder schicke die PDF an eine Druckerei.
+S: Drücke den Knopf und wähle eine von 12 Visitenkarten.
+S: Trage Name, Beruf und Kontakt ein. Füge dein Logo oder einen QR-Code hinzu.
+S: Speichere eine einzelne Karte als PDF oder viele auf einem Blatt zum Drucken und Schneiden.
+F: Größen für Europa (85 × 55 mm) und die USA (3,5 × 2 Zoll) oder jedes andere Maß.
+F: Vorder- und Rückseite: beidseitig drucken, und die Seiten passen zusammen.
+F: Karten für das ganze Team: Namensliste einfügen und eine Karte pro Person bekommen.
+Q: Wie viele Karten passen auf ein Blatt?
+A: Der Editor rechnet es für dein Papier aus und setzt auf Wunsch Schnittmarken. Auf ein A4-Blatt passen zehn europäische Karten.
+Q: Kann ich die Schrift meiner Firma benutzen?
+A: Ja. Öffne deine eigene TTF-, OTF- oder WOFF-Datei. Sie bleibt in deinem Browser.
+B: Visitenkarte wählen
+
+== certificate-maker | urkunde-erstellen | Urkunde erstellen
+T: Urkunde erstellen kostenlos – ausfüllen, drucken, auch für viele
+D: Erstelle Urkunden und Zertifikate aus 7 kostenlosen Vorlagen. Einen Namen eintippen oder eine ganze Liste einfügen und alles als PDF speichern. Ohne Anmeldung.
+H: Urkunde erstellen
+L: Für Kurse, Sport, Kinder oder Kollegen: Vorlage wählen, Namen eintragen, drucken.
+S: Drücke den Knopf und wähle eine von 7 Urkunden.
+S: Trage Name und Anlass ein, oder lass {{Name}} stehen und füge eine Liste ein.
+S: Speichere die PDF und drucke sie, eine Seite pro Person.
+F: Vorlagen für Kurse, Onlinekurse, Schwimmen, Sport, Dank und Jubiläen.
+F: Eine Liste aus Excel oder eine CSV-Datei füllt Namen, Daten und Orte aus.
+F: Füge dein Logo, einen QR-Code oder ein Bild deiner Unterschrift hinzu.
+Q: Wie mache ich Urkunden für eine ganze Klasse?
+A: Wähle im Editor „Viele aus einer Liste“ und füge die Namen ein. Jede Zeile wird eine Seite, und {{Nummer}} zählt von selbst.
+Q: Werden die Namen hochgeladen?
+A: Nein. Die Liste und die Urkunden bleiben auf deinem Gerät.
+B: Urkunde wählen
+
 == create-invoice | rechnung-schreiben | Rechnung schreiben
 T: Rechnung schreiben kostenlos – PDF, ZUGFeRD, XRechnung
 D: Rechnung mit Logo im Browser schreiben und als PDF, ZUGFeRD oder XRechnung speichern. Kostenlos, ohne Konto, ohne Wasserzeichen.
@@ -745,6 +796,7 @@ G: presentation | Präsentationen
 G: diagram | Diagramme
 G: website | Websites
 G: midi | Musik
+G: design | Flyer, Poster, Posts, Karten und Urkunden
 G: photo | Fotos, Social-Media-Posts und Collagen
 G: more | Lebensläufe, Logos, Schriften und E-Books
 M: resume | Lebenslauf | 10 Designs, die Bewerbermanagement-Systeme lesen können
