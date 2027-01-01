@@ -22,6 +22,7 @@ const TIMEOUT = 15 * 60e3;   // per command
 // A new editor gets a line here. An editor with a tests/ folder but no line fails the "site" check.
 const node = 'node $APP/tests', py = 'python3 $APP/tests';
 const SUITES = {
+  '3d': [`${node}/run.mjs $URL $OUT`, `${py}/verify.py $OUT`],
   animation: [`${node}/run.mjs $URL $OUT`, `${py}/verify.py $OUT`],
   archive: ['python3 -I archive/tests/fixtures.py $OUT/in', `${node}/run.mjs $URL $OUT`, `python3 -I archive/tests/verify.py $OUT`, `${node}/offline.mjs $URL`, `${node}/i18n.mjs $URL de,fr,es,cs,pl "" $OUT/in`],
   audio: [`${py}/make-fixtures.py audio/tests/out`, `${node}/run.mjs $URL`],

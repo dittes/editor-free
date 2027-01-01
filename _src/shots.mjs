@@ -94,6 +94,7 @@ const SHOTS = {
   } },
   logo: { run: p => p.evaluate(async () => { const { TEMPLATES } = await import('/logo/js/templates.js'); await window.logoStudio.actions.applyTemplate(TEMPLATES.find(x => x.id === 'stacked-mountain'), 'Northpeak', { newTab: true }); }) },
   color: { run: p => open(p, [pic('Mountain lake.jpg')]) },
+  '3d': { q: '?new=castle', wait: 6000, run: p => p.evaluate(async () => { const s = window.threeStudio; while (!s.state.active?.parts.length) await new Promise(r => setTimeout(r, 100)); await s.actions.addModel('gear'); await s.actions.addModel('name-tag', { text: 'Emma' }); const d = s.state.active, ids = [...d.selection]; d.select([]); s.viewer.fit(); d.select(ids); }) },
   font: { run: p => p.click('.dialog .dlg-footer .primary'), q: '?task=template', wait: 6000 },
   diagram: { q: '?new=flowchart' },
   'qr-code': { run: p => p.evaluate(() => { const s = window.qrStudio; s.newCode('url', { fields: s.SAMPLES.url, template: s.TEMPLATES[4].id }); }) },

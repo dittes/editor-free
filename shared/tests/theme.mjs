@@ -59,7 +59,7 @@ for (let i = 0; i < apps.length; i += 4) await Promise.all(apps.slice(i, i + 4).
   await ctx.close();
 }
 for (const id of apps) { // every app finds its own old setting under the name it used
-  const key = /`([a-z]+)\.\$\{key\}`/.exec(fs.readFileSync(new URL(`${id}/js/store.js`, root), 'utf8'))[1];
+  const key = /`([a-z0-9]+)\.\$\{key\}`/.exec(fs.readFileSync(new URL(`${id}/js/store.js`, root), 'utf8'))[1];
   const ctx = await browser.newContext({ colorScheme: 'light' });
   await ctx.addInitScript(k => { if (!localStorage.getItem('editorfree.theme')) localStorage.setItem(k, '"dark"'); }, `${key}.theme`);
   ok(`${id}: old setting ${key}.theme`, await shown(await open(ctx, `/${id}/`)) === 'dark');

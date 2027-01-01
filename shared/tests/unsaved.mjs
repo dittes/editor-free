@@ -33,6 +33,7 @@ const APPS = {
   animation: { edit: (d, k) => { animationStudio.ops.addText(d, { text: `Kept ${k}` }); }, read: d => d.s.layers.map(l => l.text) },
   logo: { edit: (d, k) => d.change('x', () => { d.objects[0].opacity = k / 10; }), read: d => d.objects.map(o => o.opacity) },
   color: { edit: (d, k) => d.change('x', () => { d.colors[0].name = `Kept ${k}`; }), read: d => d.colors.map(c => [c.hex, c.name]) },
+  '3d': { edit: (d, k) => d.change('x', x => x.update([d.parts[0].id], () => ({ name: `Kept ${k}` }))), read: d => [d.parts.map(p => [p.name, p.color, p.p.map(v => +v.toFixed(3))]), Object.values(d.gens).map(g => g.params)] },
   font: { edit: (d, k) => d.change('x', () => { d.info = { ...d.info, family: `Kept ${k}` }; }), read: d => [d.info.family, d.glyphs.length] },
   video: { edit: (d, k) => d.change('x', () => { d.clips[0].opacity = k / 10; }), read: d => [d.clips.map(c => c.opacity), d.tracks.length] },
   audio: { edit: (d, k) => d.change('x', () => { d.clips[0].gain = -k; }), read: d => d.clips.map(c => c.gain) },

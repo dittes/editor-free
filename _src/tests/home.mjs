@@ -43,11 +43,11 @@ const quick = page => page.$$eval('.quick .task span', n => n.map(x => x.textCon
 // Files and the editors offered for them, best first. An editor with "?" depends on the content and is not opened here.
 const CASES = [
   [['a.pdf'], ['pdf', 'resume?', 'invoice?']], [['w.docx'], ['document', 'ebook', 'resume?']], [['d.csv'], ['spreadsheet', 'chart', 'text', 'diagram']],
-  [['d.json'], ['text', 'spreadsheet', 'chart', 'resume?']], [['x.jpg'], ['photo', 'pdf', 'drawing', 'meme', 'logo', 'animation', 'color', 'video', 'qr-code?']], [['p.heic'], ['photo']],
+  [['d.json'], ['text', 'spreadsheet', 'chart', 'resume?']], [['x.jpg'], ['photo', 'pdf', 'drawing', 'meme', 'logo', 'animation', 'color', 'video', 'qr-code?', '3d?']], [['p.heic'], ['photo']],
   [['g.gif'], ['animation', 'meme', 'photo', 'drawing']], [['v.webm'], ['video', 'animation', 'audio', 'meme']], [['s.mp3'], ['audio', 'music', 'video']],
-  [['icon.svg'], ['logo', 'drawing', 'text', 'color']], [['Inter.ttf'], ['font']], [['song.mid'], ['midi', 'music']], [['z.zip'], ['archive', 'website?']],
+  [['icon.svg'], ['logo', 'drawing', 'text', 'color', '3d?']], [['Inter.ttf'], ['font']], [['song.mid'], ['midi', 'music']], [['z.zip'], ['archive', 'website?']],
   [['h.html'], ['website', 'text', 'document', 'ebook']], [['xr.xml'], ['text', 'invoice', 'diagram?']], [['flow.mmd'], ['diagram', 'text']], [['data.bin'], ['hex']], [['notes'], ['text', 'document', 'ebook']],
-  [['a.pdf', 'x.jpg'], ['pdf']], [['x.jpg', 'y.jpg'], ['photo', 'pdf', 'drawing', 'meme', 'logo', 'animation', 'color', 'video', 'qr-code?']],
+  [['a.pdf', 'x.jpg'], ['pdf']], [['x.jpg', 'y.jpg'], ['photo', 'pdf', 'drawing', 'meme', 'logo', 'animation', 'color', 'video', 'qr-code?', '3d?']],
 ];
 for (const [files, want] of CASES) {
   test(`${files.join(' + ')}: suggestions`, async page => { await page.goto(base); await choose(page, files); is(await offered(page), want.map(x => x.replace('?', ''))); });
