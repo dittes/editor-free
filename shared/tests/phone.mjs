@@ -60,6 +60,9 @@ await app('document', 'documentStudio', async (p, wait) => {
   const a = await view(); ok('document: text as wide as the screen, at a readable size', a.sheets === 1 && a.wide <= 0 && a.px >= 15, JSON.stringify(a));
   const size = () => p.evaluate(async () => (await documentStudio.tools.pdfBytes()).length);
   const inText = await size(); eq('document: still in the text view after an export', (await view()).sheets, 1);
+  const spare = z => p.evaluate(z => { const e = documentStudio.editor; if (z) e.setZoom(z); const k = e.zoom || e.view.zoom, s = e.pager.pages[0].h, f = e.flow.getBoundingClientRect(), last = [...e.flow.querySelectorAll('p')].at(-1).getBoundingClientRect(); return Math.round(s - (last.bottom - f.top) / k); }, z);
+  const gap = await spare(), larger = await spare(1.8), smaller = await spare(0.8); await spare(1.1);
+  ok('document: the sheet ends below the text at every zoom', Math.abs(larger - gap) < 40 && Math.abs(smaller - gap) < 40, [gap, larger, smaller].join(' '));
   await p.locator('[data-view=pages]').tap(); await wait(500); const c = await view(); ok('document: pages on request', c.sheets > 1 && c.wide <= 0, JSON.stringify(c));
   const inPages = await size(); ok('document: the same PDF from both views', Math.abs(inText / inPages - 1) < 0.02, `${inText} ${inPages}`);
   await p.locator('[data-view=text]').tap(); await wait(400); await p.locator('.flow p').nth(1).tap(); await p.keyboard.type('Getippt '); ok('document: typing', /Getippt/.test(await p.evaluate(() => documentStudio.editor.flow.textContent)));

@@ -179,6 +179,7 @@ export class View {
     clearTimeout(this.timer); this.timer = 0;
     const t = performance.now();
     this.pager.zoom = this.zoom;
+    this.scale();   // what is measured must already have the zoom it is divided by
     this.pager.layout(); this.pager.render();
     this.cost = performance.now() - t;
     this.place();
@@ -196,10 +197,11 @@ export class View {
       this.layout();
     }, this.cost > 25 ? Math.min(150 + this.cost * 4, 900) : 0);
   }
+  scale() { this.stage.style.transform = this.zoom === 1 ? '' : `scale(${this.zoom})`; }
   place() {
     if (!this.doc) return;
     const z = this.zoom, w = (this.pager.width || 0) * z, h = (this.pager.height || 0) * z;
-    this.stage.style.transform = z === 1 ? '' : `scale(${z})`;
+    this.scale();
     this.canvas.style.width = `${w}px`; this.canvas.style.height = `${h}px`;
   }
   setZoom(z, keep = true) {
