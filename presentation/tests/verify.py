@@ -6,6 +6,8 @@
   verify.py zip <file>         image files in a zip and their pixel sizes
   verify.py image <file>       one image's size
   verify.py fixture <dir>      writes sample.pptx (python-pptx) and sample.odp
+  verify.py keep <dir>         writes kept.pptx: a deck with things this app shows but cannot make
+  verify.py same <orig> <file> which parts of two files differ, and whether the second is sound
   verify.py videos <dir>       writes test clips (needs ffmpeg) and movies.pptx
 """
 import json, sys, zipfile, io, os
@@ -169,7 +171,74 @@ def fixture(d):
         z.writestr('META-INF/manifest.xml', '<?xml version="1.0" encoding="UTF-8"?><manifest:manifest xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0"><manifest:file-entry manifest:full-path="/" manifest:media-type="application/vnd.oasis.opendocument.presentation"/></manifest:manifest>')
     return {'ok': True}
 
+def keep(d):
+    """A cylinder, gradient, free form, turned group, merged cells, cropped picture, link, empty placeholder, section, 11 layouts."""
+    from pptx import Presentation
+    from pptx.util import Inches
+    from pptx.chart.data import CategoryChartData
+    from pptx.enum.chart import XL_CHART_TYPE
+    from lxml import etree
+    from PIL import Image
+    pic = io.BytesIO()
+    im = Image.new('RGB', (100, 50), '#ff0000')
+    im.paste('#0000ff', (50, 0, 100, 50))
+    im.save(pic, 'PNG')
+    P = Presentation()
+    P.slide_width, P.slide_height = Inches(10), Inches(5.625)
+    s = P.slides.add_slide(P.slide_layouts[0])
+    s.shapes.title.text = 'First title'
+    s.notes_slide.notes_text_frame.text = 'Say hello'
+    s = P.slides.add_slide(P.slide_layouts[5])
+    s.shapes.title.text = 'Second'
+    can = s.shapes.add_shape(13, Inches(.5), Inches(1.5), Inches(1), Inches(1)); can.name = 'Can'
+    box = s.shapes.add_shape(1, Inches(2), Inches(1.5), Inches(2), Inches(1)); box.name = 'Box'; box.fill.gradient()
+    p = box.text_frame.paragraphs[0]
+    a, b = p.add_run(), p.add_run()
+    a.text, b.text = 'See ', 'the link'
+    b.hyperlink.address = 'https://example.com/'
+    f = s.shapes.build_freeform(Inches(4.5), Inches(1.5)); f.add_line_segments([(Inches(5.5), Inches(1.5)), (Inches(5), Inches(2.5))]); f.convert_to_shape().name = 'Free'
+    g = s.shapes.add_group_shape(); g.name = 'Turned'
+    g.shapes.add_shape(9, Inches(6), Inches(1.5), Inches(.5), Inches(.5)); g.shapes.add_shape(1, Inches(7), Inches(1.5), Inches(.5), Inches(.5)); g.rotation = 90
+    t = s.shapes.add_table(3, 3, Inches(.5), Inches(3.2), Inches(4), Inches(1)).table
+    for r in range(3):
+        for c in range(3):
+            t.cell(r, c).text = f'{r}{c}' if (r, c) != (1, 1) else ''
+    t.cell(1, 0).merge(t.cell(1, 1))
+    s.shapes.add_picture(pic, Inches(8), Inches(1.5), Inches(1), Inches(1)).crop_left = .5
+    cd = CategoryChartData(); cd.categories = ['A', 'B', 'C']; cd.add_series('S', (1, None, 3))
+    s.shapes.add_chart(XL_CHART_TYPE.COLUMN_CLUSTERED, Inches(5), Inches(3), Inches(4), Inches(2), cd)
+    P.slides.add_slide(P.slide_layouts[1]).shapes.title.text = 'Third'   # its text placeholder stays empty
+    el = P.part._element
+    ids = [x.get('id') for x in el.sldIdLst]
+    el.append(etree.fromstring('<p:extLst xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"><p:ext uri="{521415D9-36F7-43E2-AB2F-B90AF26B5E84}"><p14:sectionLst xmlns:p14="http://schemas.microsoft.com/office/powerpoint/2010/main"><p14:section name="All" id="{11111111-2222-4333-8444-555555555555}"><p14:sldIdLst>%s</p14:sldIdLst></p14:section></p14:sectionLst></p:ext></p:extLst>' % ''.join(f'<p14:sldId id="{i}"/>' for i in ids)))
+    P.save(os.path.join(d, 'kept.pptx'))
+    return {'ok': True}
+
+def same(orig):
+    import re, xml.etree.ElementTree as E
+    from lxml import etree
+    from pptx import Presentation
+    a, b = zipfile.ZipFile(orig), zipfile.ZipFile(sys.argv[3])
+    na, nb = set(a.namelist()), set(b.namelist())
+    missing, twice = [], []
+    for n in nb:
+        if n.endswith('.rels'):
+            home = os.path.dirname(n.replace('_rels/', ''))
+            for rel in re.findall(r'<Relationship [^>]*>', b.read(n).decode()):
+                to = re.search(r'Target="([^"]*)"', rel)[1]
+                if 'External' not in rel and (to[1:] if to[0] == '/' else os.path.normpath(os.path.join(home, to))) not in nb:
+                    missing.append(f'{n}: {to}')
+    canon = lambda z, n: E.canonicalize(z.read(n).decode('utf8'), strip_text=True)
+    P = Presentation(sys.argv[3])
+    for s in P.slides:
+        ids = [e.get('id') for e in s._element.iter() if str(e.tag).endswith('cNvPr')]
+        if len(ids) != len(set(ids)):
+            twice.append(str(s.part.partname))
+    return {'lost': sorted(na - nb), 'new': sorted(nb - na), 'differ': sorted(n for n in na & nb if n.endswith('.xml') and n != '[Content_Types].xml' and canon(a, n) != canon(b, n)),
+            'missing': missing, 'twice': twice, 'layouts': len(P.slide_layouts), 'sections': b.read('ppt/presentation.xml').count(b'14:sldId '),
+            'slides': [etree.tostring(s._element).decode() for s in P.slides], 'notes': [s.notes_slide.notes_text_frame.text if s.has_notes_slide else '' for s in P.slides]}
+
 if __name__ == '__main__':
     kind, path = sys.argv[1], sys.argv[2]
-    fn = {'pptx': pptx_info, 'pdf': pdf_info, 'zip': zip_info, 'image': image_info, 'fixture': fixture, 'videos': videos}[kind]
+    fn = {'pptx': pptx_info, 'pdf': pdf_info, 'zip': zip_info, 'image': image_info, 'fixture': fixture, 'keep': keep, 'same': same, 'videos': videos}[kind]
     print(json.dumps(fn(path), default=str))

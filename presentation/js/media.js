@@ -3,6 +3,7 @@
 // steps and thumbnails stay small; the video files live here as Blobs, shared by all
 // open decks. Also reads a video's size, length and preview picture.
 
+import { releasePackages } from './pptx-keep.js';
 import { uid } from './doc.js';
 
 export const VIDEO_LIMIT = 500 * 1024 * 1024;
@@ -38,6 +39,7 @@ export function mediaExt(m) {
 
 /** Drop videos that no open deck, undo step or clipboard mentions any more. */
 export function releaseUnused(texts) {
+  releasePackages(texts);
   for (const [id, m] of store) {
     if (texts.some(s => s.includes(id))) continue;
     if (m.url) URL.revokeObjectURL(m.url);

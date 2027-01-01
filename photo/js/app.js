@@ -3,7 +3,7 @@
 // actions every part of the interface calls.
 
 import { state, emit, on, setTool, select, prefs, saveToolOpts } from './store.js';
-import { $, el, showMenu, closeMenus, toast, dialog, progress, download, pickFiles as pick, initTooltips, segmented, slider, keyLabel, isMac, formatBytes } from './ui.js';
+import { $, el, showMenu, closeMenus, toast, dialog, progress, download, pickFiles as pick, initTooltips, segmented, slider, keyLabel, isMac, formatBytes, canWebp } from './ui.js';
 import { icon } from './icons.js';
 import { t, LANG, LANGUAGES, setLang } from './i18n.js';
 import { PhotoDoc, uid, ADJUST_DEFAULTS } from './doc.js';
@@ -807,7 +807,7 @@ function menus() {
       { label: 'Export as', icon: 'convert', disabled: noDoc, submenu: [
         { label: 'JPG…', raw: true, action: () => tools.convertTool({ title: 'Export', defaultFormat: 'jpeg' }) },
         { label: 'PNG…', raw: true, action: () => tools.convertTool({ title: 'Export', defaultFormat: 'png' }) },
-        { label: 'WebP…', raw: true, action: () => tools.convertTool({ title: 'Export', defaultFormat: 'webp' }) },
+        ...(canWebp() ? [{ label: 'WebP…', raw: true, action: () => tools.convertTool({ title: 'Export', defaultFormat: 'webp' }) }] : []),
         { label: 'ICO…', raw: true, action: () => tools.convertTool({ title: 'Export', defaultFormat: 'ico' }) },
       ] },
       { label: 'Batch convert…', icon: 'batch', action: () => runTool('batch') },
@@ -1489,7 +1489,7 @@ registerExport({
     { header: 'Export as' },
     { label: 'JPG…', raw: true, icon: 'image', action: () => tools.convertTool({ title: 'Export', defaultFormat: 'jpeg' }) },
     { label: 'PNG…', raw: true, icon: 'image', action: () => tools.convertTool({ title: 'Export', defaultFormat: 'png' }) },
-    { label: 'WebP…', raw: true, icon: 'image', action: () => tools.convertTool({ title: 'Export', defaultFormat: 'webp' }) },
+    ...(canWebp() ? [{ label: 'WebP…', raw: true, icon: 'image', action: () => tools.convertTool({ title: 'Export', defaultFormat: 'webp' }) }] : []),
     { label: 'ICO…', raw: true, icon: 'image', action: () => tools.convertTool({ title: 'Export', defaultFormat: 'ico' }) },
     '-',
     { label: 'Compress image…', icon: 'compress', action: () => runTool('compress') },

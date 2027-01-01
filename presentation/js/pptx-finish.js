@@ -10,6 +10,9 @@ import { slideSteps } from './anim.js';
 import { NUM_ID, TEXT_ID } from './footer.js';
 import { chartXml, chartWorkbook } from './pptx-chart.js';
 import { timingXml } from './pptx-timing.js';
+import { mergeKept, packagesOf } from './pptx-keep.js';
+import { outlineXml } from './pptx-outline.js';
+import { gradientOf } from './shapes.js';
 import { picXml, packPptx } from './pptx-video.js';
 
 const P = 'http://schemas.openxmlformats.org/presentationml/2006/main';
@@ -20,13 +23,14 @@ const TRANSITIONS = { fade: '<p:fade/>', slide: '<p:push dir="l"/>', zoom: '<p:z
 const NAMES = { text: 'Text', shape: 'Shape', image: 'Picture', video: 'Video', table: 'Table', chart: 'Chart' };
 
 /** marks: the objects by the number in their name; slides: the deck's slides in file order. */
-export async function finishPptx(bytes, { marks, slides, videos, theme, type }) {
+export async function finishPptx(bytes, { marks, slides, videos, theme, type, deck }) {
+  const kept = packagesOf(slides).length > 0, built = [];
   const { unzipSync, zipSync } = await fflate();
   const zip = unzipSync(bytes);
   const enc = new TextEncoder(), dec = new TextDecoder();
   const read = p => dec.decode(zip[p]);
   const files = new Map(); // video file → path in the package
-  for (const v of videos) if (!files.has(v.media)) files.set(v.media, `ppt/media/video${files.size + 1}.${v.ext}`);
+  for (const v of videos) if (!files.has(v.media)) files.set(v.media, `ppt/media/${kept ? 'clip_ef' : 'video'}${files.size + 1}.${v.ext}`);
 
   slides.forEach((slide, k) => {
     const path = `ppt/slides/slide${k + 1}.xml`, relPath = `ppt/slides/_rels/slide${k + 1}.xml.rels`;
@@ -42,7 +46,11 @@ export async function finishPptx(bytes, { marks, slides, videos, theme, type }) 
       if (!o) continue;
       let el = c;
       while (el.parentElement !== tree) el = el.parentElement;
-      at.set(o.id, { o, el, spid: String(id) });
+      at.set(o.id, { o, el, spid: String(id), own: String(id) });
+      const spPr = [...el.children].find(n => n.localName === 'spPr'), put = (names, x) => [...(spPr?.children || [])].find(n => names.includes(n.localName))?.replaceWith(doc.importNode(new DOMParser().parseFromString(x, 'application/xml').documentElement, true));
+      if (o.shape === 'outline' && o.outline) put(['prstGeom'], outlineXml(o.outline));
+      const gr = gradientOf(o);
+      if (gr) put(['solidFill'], `<a:gradFill xmlns:a="${A}" rotWithShape="1"><a:gsLst>${gr.stops.map(([p, c]) => `<a:gs pos="${Math.round(p * 100000)}"><a:srgbClr val="${c.slice(1).toUpperCase()}"/></a:gs>`).join('')}</a:gsLst><a:lin ang="${gr.angle * 60000}" scaled="0"/></a:gradFill>`);
       c.setAttribute('name', o.id === NUM_ID ? 'Slide Number' : o.id === TEXT_ID ? 'Footer' : `${NAMES[o.type] || 'Object'} ${id - 1}`);
       if (o.type === 'image') c.setAttribute('descr', o.alt || '');
       if (o.id === NUM_ID) {
@@ -95,6 +103,7 @@ export async function finishPptx(bytes, { marks, slides, videos, theme, type }) 
     xml = xml.replace(/<\/p:sld>\s*$/, `${tr ? `<p:transition spd="med">${tr}</p:transition>` : ''}${steps.length || clips.length ? timingXml(steps, clips, texts) : ''}</p:sld>`);
     zip[path] = enc.encode(xml);
     zip[relPath] = enc.encode(rels);
+    built.push(new Map([...at].map(([oid, e]) => [oid, { id: e.own, top: e.spid }])));
   });
 
   // Entries for parts that do not exist, and the wrong name for JPEG
@@ -103,5 +112,9 @@ export async function finishPptx(bytes, { marks, slides, videos, theme, type }) 
     if (!new RegExp(`Extension="${ext}"`, 'i').test(types)) types = types.replace(/<Default /, `<Default Extension="${ext}" ContentType="${VIDEO_MIME[ext]}"/><Default `);
   }
   zip['[Content_Types].xml'] = enc.encode(types);
-  return packPptx(zip, files, type);
+  // A deck from a PowerPoint file goes back into that file
+  if (!kept) return packPptx(zip, files, type);
+  const whole = mergeKept(zip, deck, built, unzipSync, [...files.values()]) || zip;
+  const named = Object.entries(whole).filter(([p]) => p.endsWith('.rels')).map(([, d]) => dec.decode(d)).join('');
+  return packPptx(whole, new Map([...files].filter(([, p]) => named.includes(p.split('/').pop()))), type);
 }

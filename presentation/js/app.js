@@ -20,6 +20,7 @@ import { present, isPresenting } from './presenter.js';
 import { slidePNG } from './render.js';
 import { resolveColor } from './themes.js';
 import { isVideoFile, releaseUnused } from './media.js';
+import { packagesOf, addPackage } from './pptx-keep.js';
 import { SHAPES } from './shapes.js';
 import { EFFECTS, animated, nextOrder } from './anim.js';
 import * as tools from './tools.js';
@@ -110,11 +111,12 @@ function renderTabs() {
 
 // A copy of unsaved work stays in this browser until it is saved or closed
 const keeper = unsaved('slidestudio', {
-  write: async (doc, live) => (doc.undoStack.length || doc.restored || live ? { aspect: doc.aspect, theme: doc.theme, footer: doc.footer, slides: doc.slides, media: [...new Set(doc.slides.flatMap(s => s.objects.filter(o => o.type === 'video').map(o => o.media)))].map(id => [id, getMedia(id)]).filter(m => m[1]).map(([id, m]) => ({ id, name: m.name, blob: m.blob })) } : null), typing: () => !!viewer.editing, active: () => state.active, extra: doc => doc.format,
+  write: async (doc, live) => (doc.undoStack.length || doc.restored || live ? { aspect: doc.aspect, theme: doc.theme, footer: doc.footer, slides: doc.slides, packages: packagesOf(doc.slides), media: [...new Set(doc.slides.flatMap(s => s.objects.filter(o => o.type === 'video').map(o => o.media)))].map(id => [id, getMedia(id)]).filter(m => m[1]).map(([id, m]) => ({ id, name: m.name, blob: m.blob })) } : null), typing: () => !!viewer.editing, active: () => state.active, extra: doc => doc.format,
 });
 async function openUnsaved(r) {
   try {
     for (const m of r.bytes.media) addMedia(m.blob, m.name, m.id);
+    r.bytes.packages?.forEach(addPackage);   // the PowerPoint file the deck came from
     const doc = new DeckDoc(r.name, r.bytes);
     doc.format = r.extra || 'pptx';
     doc.dirty = true;
@@ -562,6 +564,8 @@ function setAspect(a) {
   if (doc.aspect === a) return;
   doc.change('Slide size', () => { doc.aspect = a; });
   viewer.zoomFit();
+  const kept = packagesOf(doc.slides);
+  if (kept.length && !kept.some(p => p.aspect === a)) toast(t('With another slide size, the PowerPoint file is built anew: layouts and effects that this editor does not know are left out.'), { kind: 'warn', timeout: 8000 });
 }
 function slideStep(dir) {
   const doc = D();

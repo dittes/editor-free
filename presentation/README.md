@@ -25,6 +25,16 @@ Chrome or Edge give the best experience. There, Ctrl/Cmd+S saves straight back t
 - **Languages:** English, German, French, Spanish, Czech and Polish.
 - **Phones and tablets:** below 760 px wide the menus move into a menu button, the slide list becomes a drawer and the format panel a bottom sheet. Larger handles, pinch to zoom, swipe in the slideshow.
 
+## Files from PowerPoint
+
+An opened .pptx is kept as it is, and saving writes into it: what nobody edited goes back unchanged, also what this editor does not show (layouts, sections, SmartArt, effects).
+
+- `js/pptx-keep.js` holds the opened file and puts it together again on saving. Every slide and object from it carries `xl`, the place it came from. New and heavily changed objects are written by PptxGenJS and copied in.
+- `js/pptx-patch.js` changes only what was edited in a shape's XML (place, text, fill, line, table cells).
+- `js/pptx-outline.js` turns PowerPoint shapes without a counterpart here into an outline, so they show and can be recoloured.
+
+With another slide size (16:9 or 4:3) the file is built anew, and the app says so.
+
 ## Tests
 
 `tests/run.mjs` drives the app with Playwright on desktop and a Pixel 7, in light and dark mode and in all six languages. The video tests make their clips with ffmpeg. Every exported file is checked independently with Python (`tests/verify.py`: python-pptx for slides, text, tables, charts and notes; pypdf for PDF pages, text and fonts; zipfile and Pillow for images).

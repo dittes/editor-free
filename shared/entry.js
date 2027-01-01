@@ -4,7 +4,7 @@
 // The files stay in this browser (IndexedDB) and are deleted once the editor has them.
 
 const DB = 'editorfree-entry', STORE = 'files';
-const IN_MEMORY = 100 * 1024 * 1024; // up to here files are copied to memory and deleted at once
+const IN_MEMORY = 100 * 1024 * 1024; // up to here files are kept as plain bytes, copied to memory and deleted at once
 const STALE = 60 * 60 * 1000;
 
 function open() {
@@ -50,22 +50,27 @@ export async function sweep() {
 /** Keeps the files for the editor and returns their id, or null when the browser cannot store them. */
 export async function send(files) {
   await sweep();
+  files = [...files];
   const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   try {
-    await run('readwrite', s => s.put({ id, date: Date.now(), files: [...files] }));
+    // Private windows in Safari store bytes, but no File. Larger files stay Files, to spare the memory.
+    if (total(files) <= IN_MEMORY) files = await Promise.all(files.map(async f => ({ name: f.name, type: f.type, lastModified: f.lastModified, size: f.size, bytes: await f.arrayBuffer() })));
+    await run('readwrite', s => s.put({ id, date: Date.now(), files }));
     return id;
   } catch (err) { console.warn('entry', err); return null; }
 }
 
+const total = files => files.reduce((n, f) => n + f.size, 0);
+
 async function take(id) {
   try {
     const files = (await run('readonly', s => s.get(id)))?.files || [];
-    if (files.reduce((n, f) => n + f.size, 0) > IN_MEMORY) {
+    if (total(files) > IN_MEMORY) {
       // Too big to copy: the editor reads from the stored file, so keep it until the page closes.
       addEventListener('pagehide', e => { if (!e.persisted) remove(id); });
       return files;
     }
-    const copies = await Promise.all(files.map(async f => new File([await f.arrayBuffer()], f.name, { type: f.type, lastModified: f.lastModified })));
+    const copies = await Promise.all(files.map(async f => new File([f.bytes || await f.arrayBuffer()], f.name, { type: f.type, lastModified: f.lastModified })));
     await remove(id);
     return copies;
   } catch (err) { console.warn('entry', err); return []; }

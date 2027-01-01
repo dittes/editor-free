@@ -499,7 +499,7 @@ export default {
   "Speech bubble": "Bublina",
   "Block arrow": "Bloková šipka",
   "Double arrow": "Dvojitá šipka",
-  "Arrow box": "Rámeček se šipkou",
+  "Arrow box": "Rámeček se šipkou", "With another slide size, the PowerPoint file is built anew: layouts and effects that this editor does not know are left out.": "S jinou velikostí snímku se soubor PowerPointu vytvoří znovu: rozložení a efekty, které tento editor nezná, se vynechají.", 'From PowerPoint': 'Z PowerPointu',
   "Company, date or topic": "Firma, datum nebo téma",
   "Show slide numbers": "Zobrazit čísla snímků",
   "Footer text": "Text zápatí",

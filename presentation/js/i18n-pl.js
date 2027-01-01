@@ -499,7 +499,7 @@ export default {
   "Speech bubble": "Dymek",
   "Block arrow": "Strzałka blokowa",
   "Double arrow": "Podwójna strzałka",
-  "Arrow box": "Ramka ze strzałką",
+  "Arrow box": "Ramka ze strzałką", "With another slide size, the PowerPoint file is built anew: layouts and effects that this editor does not know are left out.": "Przy innym rozmiarze slajdu plik PowerPointa jest tworzony od nowa: układy i efekty, których ten edytor nie zna, zostaną pominięte.", 'From PowerPoint': 'Z PowerPointa',
   "Company, date or topic": "Firma, data lub temat",
   "Show slide numbers": "Pokaż numery slajdów",
   "Footer text": "Tekst stopki",

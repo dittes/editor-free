@@ -9,7 +9,7 @@ import { PLACEHOLDER_TEXT } from './layouts.js';
 import { t } from './i18n.js';
 import { fontDataUrl, FONT_FILES } from './lib.js';
 import { videoRect } from './media.js';
-import { shapePath, DASHES } from './shapes.js';
+import { shapePath, formOf, gradientOf, DASHES } from './shapes.js';
 import { footerObjects } from './footer.js';
 
 export const PX = 4 / 3; // points → design pixels
@@ -122,8 +122,11 @@ function shapeSVG(obj, theme, W, H) {
     }
     return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="position:absolute;left:0;top:0;overflow:visible"><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${lw}" ${dash ? `stroke-dasharray="${dash.map(v => v * lw).join(' ')}"` : 'stroke-linecap="round"'}/>${head}</svg>`;
   }
-  const d = shapePath(obj.shape, w, h, sw, obj.radius ?? (obj.shape === 'roundRect' ? 0.15 : 0));
-  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="position:absolute;left:0;top:0;overflow:visible"><path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="${obj.shape === 'rect' ? 'miter' : 'round'}"${dash && sw ? ` stroke-dasharray="${dash.map(v => v * sw).join(' ')}"` : ''}/></svg>`;
+  const gr = gradientOf(obj), id = `g${obj.id}`;
+  const a = gr ? gr.angle * Math.PI / 180 : 0, L = gr ? (Math.abs(w * Math.cos(a)) + Math.abs(h * Math.sin(a))) / 2 : 0;
+  const defs = gr ? `<defs><linearGradient id="${esc(id)}" gradientUnits="userSpaceOnUse" x1="${(w / 2 - L * Math.cos(a)).toFixed(2)}" y1="${(h / 2 - L * Math.sin(a)).toFixed(2)}" x2="${(w / 2 + L * Math.cos(a)).toFixed(2)}" y2="${(h / 2 + L * Math.sin(a)).toFixed(2)}">${gr.stops.map(([at, c]) => `<stop offset="${at}" stop-color="${esc(c)}"/>`).join('')}</linearGradient></defs>` : '';
+  const d = shapePath(formOf(obj), w, h, sw, obj.radius ?? (obj.shape === 'roundRect' ? 0.15 : 0));
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="position:absolute;left:0;top:0;overflow:visible">${defs}<path d="${d}" fill="${gr ? `url(#${esc(id)})` : fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="${obj.shape === 'rect' ? 'miter' : 'round'}"${dash && sw ? ` stroke-dasharray="${dash.map(v => v * sw).join(' ')}"` : ''}/></svg>`;
 }
 
 /** Heads of an arrow ([tip, side, side] each) and the line shortened to end inside them. */
@@ -133,6 +136,14 @@ export function arrowHeads(o, x1, y1, x2, y2, lw) {
   const heads = [head(x2, y2, a)], back = L * 0.7, dx = back * Math.cos(a), dy = back * Math.sin(a);
   if (o.heads === 'both') { heads.push(head(x1, y1, a + Math.PI)); x1 += dx; y1 += dy; }
   return { heads, line: [x1, y1, x2 - dx, y2 - dy] };
+}
+
+/** Merged cells of a table: which cells lie under another, and the attributes of those that reach over several. */
+export function tableSpans(obj) {
+  const covered = new Set(), R = obj.rows?.length || 0, K = obj.rows?.[0]?.length || 0, fit = (obj.merges || []).filter(([r, c, rs, cs]) => r + rs <= R && c + cs <= K);
+  for (const [r, c, rs, cs] of fit) for (let i = r; i < r + rs; i++) for (let j = c; j < c + cs; j++) if (i !== r || j !== c) covered.add(`${i},${j}`);
+  const of = (r, c) => fit.find(m => m[0] === r && m[1] === c);
+  return { covered, of, at: (r, c) => { const m = of(r, c); return m ? `${m[2] > 1 ? ` rowspan="${m[2]}"` : ''}${m[3] > 1 ? ` colspan="${m[3]}"` : ''}` : ''; } };
 }
 
 // ─── Tables ───────────────────────────────────────────────────────────────────
@@ -146,10 +157,11 @@ function tableHTML(obj, theme) {
   const rows = obj.rows || [];
   const colW = obj.colW && obj.colW.length === (rows[0]?.length || 0) ? obj.colW : null;
   const cols = colW ? `<colgroup>${colW.map(w => `<col style="width:${(w * 100).toFixed(2)}%">`).join('')}</colgroup>` : '';
+  const spans = tableSpans(obj);
   const body = rows.map((r, i) => {
     const isHead = obj.header && i === 0;
     const bg = isHead ? head : (obj.banded && i % 2 === (obj.header ? 0 : 1) ? band : 'transparent');
-    return `<tr>${r.map((c, j) => `<td data-r="${i}" data-c="${j}" style="${esc(css({ background: bg, color: isHead ? headText : theme.colors.text, fontWeight: isHead ? 700 : null, padding: '0.35em 0.6em', borderBottom: `1px solid ${line}`, textAlign: /^[-+$€£]?\d[\d.,]*%?$/.test(String(c).trim()) && !isHead ? 'right' : 'left', verticalAlign: 'middle', whiteSpace: 'pre-wrap' }))}">${esc(c)}</td>`).join('')}</tr>`;
+    return `<tr>${r.map((c, j) => (spans.covered.has(`${i},${j}`) ? '' : `<td data-r="${i}" data-c="${j}"${spans.at(i, j)} style="${esc(css({ background: bg, color: isHead ? headText : theme.colors.text, fontWeight: isHead ? 700 : null, padding: '0.35em 0.6em', borderBottom: `1px solid ${line}`, textAlign: /^[-+$€£]?\d[\d.,]*%?$/.test(String(c).trim()) && !isHead ? 'right' : 'left', verticalAlign: 'middle', whiteSpace: 'pre-wrap' }))}">${esc(c)}</td>`)).join('')}</tr>`;
   }).join('');
   return `<table style="${esc(css({ width: '100%', height: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', fontFamily: fam, fontSize: `${((obj.size || 16) * PX).toFixed(2)}px`, lineHeight: 1.25, color: theme.colors.text }))}">${cols}<tbody>${body}</tbody></table>`;
 }
@@ -169,7 +181,8 @@ export function objectHTML(obj, theme, size, { edit = false } = {}) {
   if (obj.type === 'text') {
     const fill = resolveColor(obj.fill, theme);
     const stroke = resolveColor(obj.stroke, theme);
-    Object.assign(box, { background: fill || null, border: stroke && obj.strokeW ? `${obj.strokeW}px solid ${stroke}` : null, borderRadius: obj.radius ? `${obj.radius * Math.min(W, H) / 2}px` : null });
+    const gr = gradientOf(obj);
+    Object.assign(box, { background: gr ? `linear-gradient(${gr.angle + 90}deg, ${gr.stops.map(([at, c]) => `${c} ${at * 100}%`).join(', ')})` : fill || null, border: stroke && obj.strokeW ? `${obj.strokeW}px solid ${stroke}` : null, borderRadius: obj.radius ? `${obj.radius * Math.min(W, H) / 2}px` : null });
     inner = textBlock(obj, theme, { edit, W, H });
   } else if (obj.type === 'shape') {
     inner = shapeSVG(obj, theme, W, H);

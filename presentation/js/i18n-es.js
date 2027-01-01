@@ -499,7 +499,7 @@ export default {
   "Speech bubble": "Bocadillo",
   "Block arrow": "Flecha de bloque",
   "Double arrow": "Flecha doble",
-  "Arrow box": "Cuadro con flecha",
+  "Arrow box": "Cuadro con flecha", "With another slide size, the PowerPoint file is built anew: layouts and effects that this editor does not know are left out.": "Con otro tamaño de diapositiva, el archivo de PowerPoint se crea de nuevo: se omiten los diseños y efectos que este editor no conoce.", 'From PowerPoint': 'De PowerPoint',
   "Company, date or topic": "Empresa, fecha o tema",
   "Show slide numbers": "Mostrar números",
   "Footer text": "Texto del pie",

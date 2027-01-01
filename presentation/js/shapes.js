@@ -3,6 +3,8 @@
 // screen, the image exports and the PDF; `preset` is PowerPoint's name for the shape,
 // and the proportions follow PowerPoint's defaults so both look the same.
 
+import { scaleOutline } from './pptx-outline.js';
+
 /** [id, label, icon, PowerPoint preset] */
 export const SHAPES = [
   ['rect', 'Rectangle', 'rect', 'rect'],
@@ -35,6 +37,7 @@ const PENTAGON = [[0.5, 0], [1, 0.382], [0.809, 1], [0.191, 1], [0, 0.382]];
 
 /** Outline as an SVG path (y down, origin top left) for a w × h box with an outline sw wide drawn inside it. */
 export function shapePath(shape, w, h, sw = 0, radius = 0) {
+  if (shape[0] === 'M') return scaleOutline(shape, w, h, sw);   // an outline from a PowerPoint file
   const i = sw / 2, W = Math.max(0.1, w - sw), H = Math.max(0.1, h - sw), ss = Math.min(W, H);
   const n = v => +(v + i).toFixed(2);
   const poly = pts => `${pts.map(([x, y], k) => `${k ? 'L' : 'M'}${n(x)},${n(y)}`).join(' ')} Z`;
@@ -77,6 +80,11 @@ export function shapePath(shape, w, h, sw = 0, radius = 0) {
     }
   }
 }
+
+/** What shapePath draws for an object. */
+export const formOf = o => (o.shape === 'outline' ? o.outline || 'rect' : o.shape);
+/** The object's gradient, as long as nobody gave it another fill. */
+export const gradientOf = o => (o.grad && o.grad.of === o.fill ? o.grad : null);
 
 /** Dash pattern of an outline, in multiples of its width. */
 export const DASHES = { dash: [4, 3], dot: [1, 2] };

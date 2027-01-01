@@ -7,14 +7,16 @@
 import { pptxgen, fflate, pdfLib, fontkit, fontBytes, FONT_FILES } from './lib.js';
 import { ASPECTS, PT, newSlide, newText, newShape, newImage, newVideo, newTable, newChart, uid } from './doc.js';
 import { resolveColor, contrastOn, fontStack, cloneTheme, themeById, tint, FONTS } from './themes.js';
-import { chartSVG, slideHTML, arrowHeads, slideSVG, slidePNG, fontFaceCSS, PX } from './render.js';
+import { chartSVG, slideHTML, arrowHeads, tableSpans, slideSVG, slidePNG, fontFaceCSS, PX } from './render.js';
 import { svgToPng } from './charts.js';
 import { addMedia, getMedia, mediaExt, probeVideo, blankPoster, videoRect, cropFromShares, VIDEO_MIME } from './media.js';
 import { videoTiming } from './pptx-video.js';
 import { readAnims } from './pptx-timing.js';
 import { finishPptx } from './pptx-finish.js';
 import { unitOf } from './pptx-chart.js';
-import { shapePath, presetOf, shapeOfPreset, DASHES } from './shapes.js';
+import { rememberPackage, packagesOf } from './pptx-keep.js';
+import { outlineOf } from './pptx-outline.js';
+import { shapePath, formOf, presetOf, shapeOfPreset, DASHES } from './shapes.js';
 import { footerObjects } from './footer.js';
 import { slideSteps, createSteps } from './anim.js';
 import { createPlayer, playerOptions, isPlayerKey, PLAYER_CSS } from './player.js';
@@ -43,7 +45,13 @@ export async function readDeck(file) {
   const { unzipSync } = await fflate();
   const zip = unzipSync(bytes);
   if (zip['content.xml'] || ext === 'odp') { const d = readOdp(zip); await finishVideos(d); return { ...d, format: 'odp' }; }
-  if (zip['ppt/presentation.xml']) { const d = readPptx(zip); await finishVideos(d); return { ...d, format: 'pptx' }; }
+  if (zip['ppt/presentation.xml']) {
+    const { kept, ...d } = readPptx(zip);
+    await finishVideos(d);
+    await cropPictures(d);
+    rememberPackage(bytes, d, kept);
+    return { ...d, format: 'pptx' };
+  }
   throw new Error(t('This is not a presentation file.'));
 }
 
@@ -66,6 +74,21 @@ async function finishVideos({ aspect, slides }) {
       Object.assign(o, { playable: false, vw: w || 16, vh: h || 9, start, tail });
     }
     Object.assign(o, cropFromShares(o, shares, o.w * size.w, o.h * size.h));
+  }
+}
+
+/** Pictures PowerPoint shows only a part of: here they are cut to that part. The file keeps the whole one. */
+async function cropPictures({ slides }) {
+  for (const s of slides) for (const o of s.objects) {
+    if (o.type !== 'image' || !o.cut) continue;
+    const { l, t, r, b } = o.cut;
+    delete o.cut;
+    try {
+      const img = await loadImage(o.src), W = img.naturalWidth, H = img.naturalHeight, c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(W * (1 - l - r))); c.height = Math.max(1, Math.round(H * (1 - t - b)));
+      c.getContext('2d').drawImage(img, -l * W, -t * H);
+      o.src = /^data:image\/jpe?g/.test(o.src) && Math.min(l, t, r, b) >= 0 ? c.toDataURL('image/jpeg', 0.92) : c.toDataURL('image/png');
+    } catch { /* stays whole */ }
   }
 }
 
@@ -141,7 +164,7 @@ function readPptx(zip) {
   theme.headingFont = mapFont(major) || 'Inter';
   theme.bodyFont = mapFont(minor) || 'Inter';
 
-  const C = { cx, cy, ptScale, scheme, zip, mapFont, footer: { num: false, text: '', on: new Set() } };
+  const C = { cx, cy, ptScale, scheme, zip, mapFont, footer: { num: false, text: '', on: new Set() }, info: [] };
   const slides = [];
   for (const id of find(find1(pres, 'sldIdLst'), 'sldId')) {
     const rid = id.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id') || attr(id, 'r:id');
@@ -153,7 +176,7 @@ function readPptx(zip) {
   // Slide numbers and footer lines this app wrote become the deck's setting again
   const f = C.footer;
   const footer = f.on.size ? { num: f.num, text: f.text, skipTitle: slides.length > 1 && !f.on.has(slides[0]) } : null;
-  return { aspect, theme, footer, slides };
+  return { aspect, theme, footer, slides, kept: { cx, cy, scale: ptScale, info: C.info } };
 }
 
 function colorOf(node, C) {
@@ -179,6 +202,13 @@ function colorOf(node, C) {
     if (tnt) c = tint(c, 1 - (+attr(tnt, 'val')) / 100000);
   }
   return c;
+}
+
+/** A gradient of two or more colours: { of: the plain colour it stands for, angle, stops: [[share, colour]] }. */
+function gradOf(spPr, C, fill) {
+  const gf = fill && kid(spPr, 'gradFill');
+  const stops = gf && find(gf, 'gs').map(g => [(+attr(g, 'pos') || 0) / 100000, colorOf(g, C)]).filter(s => s[1]).sort((a, b) => a[0] - b[0]);
+  return stops?.length > 1 ? { of: fill, angle: Math.round((+attr(kid(gf, 'lin'), 'ang') || 0) / 60000), stops } : null;
 }
 
 /** Fill colour from an spPr-like node (solidFill only; gradients use their first stop). */
@@ -287,7 +317,13 @@ function readPptxSlide(zip, path, C) {
   const tree = find1(doc, 'spTree');
   const ident = { ox: 0, oy: 0, sx: 1, sy: 1, cox: 0, coy: 0 };
   const ids = new Map();
-  walkTree(tree, ident, slide.objects, { zip, rels, layoutPath, C, doc, ids, slide });
+  const leaves = new Map(), hidden = [], skip = new Set();
+  walkTree(tree, ident, slide.objects, { zip, rels, layoutPath, C, doc, ids, slide, leaves, skip }, []);
+  // Which child of the tree each object came from; children that show nothing here are only kept
+  const units = [];
+  for (const [o, { top, path }] of leaves) { if (units.at(-1)?.at !== top) units.push({ at: top, leaves: [] }); units.at(-1).leaves.push({ path, o }); }
+  [...tree.children].forEach((n, i) => { if (!/^(nvGrpSpPr|grpSpPr|extLst)$/.test(n.localName) && !skip.has(i) && !units.some(u => u.at === i)) hidden.push(i); });
+  C.info.push({ path, slide, units, hidden });
   readAnims(doc, ids);
   // Notes
   const notesRel = Object.values(rels).find(r => r.type.endsWith('/notesSlide'));
@@ -306,19 +342,29 @@ function xfrmBox(x, g, C) {
   return { x: X / C.cx, y: Y / C.cy, w: W / C.cx, h: H / C.cy, rot: Math.round((+attr(x, 'rot') || 0) / 60000), flipH: attr(x, 'flipH') === '1', flipV: attr(x, 'flipV') === '1' };
 }
 
-function walkTree(tree, g, out, ctx) {
+function walkTree(tree, g, out, ctx, path = null) {
   const { C } = ctx;
-  for (const n of tree?.children || []) {
-    const from = out.length;
+  for (const [i, n] of [...(tree?.children || [])].entries()) {
+    const from = out.length, way = path && [...path, i];
     try {
       if (n.localName === 'grpSp') {
         const x = find1(kid(n, 'grpSpPr'), 'xfrm');
-        if (!x) { walkTree(n, g, out, ctx); continue; }
+        if (!x) { walkTree(n, g, out, ctx, way); continue; }
         const off = kid(x, 'off'), ext = kid(x, 'ext'), chOff = kid(x, 'chOff'), chExt = kid(x, 'chExt');
         const sx = (+attr(ext, 'cx') || 1) / (+attr(chExt, 'cx') || +attr(ext, 'cx') || 1) * g.sx;
         const sy = (+attr(ext, 'cy') || 1) / (+attr(chExt, 'cy') || +attr(ext, 'cy') || 1) * g.sy;
         const ng = { ox: (+attr(off, 'x') - g.cox) * g.sx + g.ox, oy: (+attr(off, 'y') - g.coy) * g.sy + g.oy, sx, sy, cox: +attr(chOff, 'x') || 0, coy: +attr(chOff, 'y') || 0 };
-        walkTree(n, ng, out, ctx);
+        walkTree(n, ng, out, ctx, way);
+        // A turned group turns its shapes around its middle
+        const turn = Math.round((+attr(x, 'rot') || 0) / 60000), a = turn * Math.PI / 180;
+        if (turn) {
+          const b = xfrmBox(x, g, C), mx = (b.x + b.w / 2) * C.cx, my = (b.y + b.h / 2) * C.cy;
+          for (const o of out.slice(from)) {
+            const dx = (o.x + o.w / 2) * C.cx - mx, dy = (o.y + o.h / 2) * C.cy - my;
+            o.x = (mx + dx * Math.cos(a) - dy * Math.sin(a)) / C.cx - o.w / 2; o.y = (my + dx * Math.sin(a) + dy * Math.cos(a)) / C.cy - o.h / 2;
+            o.rot = ((o.rot || 0) + turn) % 360;
+          }
+        }
       } else if (n.localName === 'sp' || n.localName === 'cxnSp') readSp(n, g, out, ctx);
       else if (n.localName === 'pic') readPic(n, g, out, ctx);
       else if (n.localName === 'graphicFrame') readFrame(n, g, out, ctx);
@@ -326,16 +372,20 @@ function walkTree(tree, g, out, ctx) {
     } catch (err) { console.warn('shape', err); }
     const spid = attr([...n.children].map(c => kid(c, 'cNvPr')).find(Boolean), 'id'), made = out.slice(from);
     if (spid && made.length) ctx.ids.set(spid, made);
+    if (way && n.localName !== 'grpSp') for (const o of made) ctx.leaves.set(o, { top: way[0], path: made.length === 1 ? way : null });
+    if (way?.length === 1 && ctx.ours) ctx.skip.add(i);
+    ctx.ours = false;
     if (n.localName === 'grpSp' && made.length > 1) { const group = uid('g'); made.forEach(o => { o.group = group; }); }
   }
   void C;
 }
 
-function readSp(sp, g, out, { zip, layoutPath, C, slide }) {
+function readSp(sp, g, out, ctx) {
+  const { zip, layoutPath, C, slide } = ctx;
   const spPr = kid(sp, 'spPr');
   const label = attr(kid(kid(sp, 'nvSpPr'), 'cNvPr'), 'name');
-  if (label === 'Footer' && !find1(sp, 'ph')) { C.footer.text = find(sp, 't').map(n => n.textContent).join(''); C.footer.on.add(slide); return; }
-  if (label === 'Slide Number' && !find1(sp, 'ph') && attr(find1(sp, 'fld'), 'type') === 'slidenum') { C.footer.num = true; C.footer.on.add(slide); return; }
+  if (label === 'Footer' && !find1(sp, 'ph')) { C.footer.text = find(sp, 't').map(n => n.textContent).join(''); C.footer.on.add(slide); ctx.ours = true; return; }
+  if (label === 'Slide Number' && !find1(sp, 'ph') && attr(find1(sp, 'fld'), 'type') === 'slidenum') { C.footer.num = true; C.footer.on.add(slide); ctx.ours = true; return; }
   const ph = find1(kid(sp, 'nvSpPr') || kid(sp, 'nvCxnSpPr'), 'ph');
   let x = find1(spPr, 'xfrm');
   let inherited = null;
@@ -345,17 +395,22 @@ function readSp(sp, g, out, { zip, layoutPath, C, slide }) {
   const box = xfrmBox(x, inherited ? { ox: 0, oy: 0, sx: 1, sy: 1, cox: 0, coy: 0 } : g, C);
   const prst = attr(find1(spPr, 'prstGeom'), 'prst') || (sp.localName === 'cxnSp' ? 'line' : 'rect');
   let fill = fillOf(spPr, C);
-  const styleFill = fill === undefined ? colorOf(find1(find1(sp, 'style'), 'fillRef'), C) : null;
-  if (fill === undefined) fill = sp.localName === 'sp' && !ph && styleFill && !find1(sp, 'txBody') ? styleFill : null;
-  const line = lineOf(spPr || sp, C);
+  // Shapes drawn in PowerPoint take fill, outline and text colour from the theme by reference; 0 means none
+  const style = ph ? null : kid(sp, 'style'), ref = name => { const n = kid(style, name); return n && attr(n, 'idx') !== '0' ? colorOf(n, C) : null; };
+  if (fill === undefined) fill = sp.localName === 'sp' ? ref('fillRef') : null;
+  const line = lineOf(spPr || sp, C), styleLine = !line.stroke && !kid(kid(spPr, 'ln'), 'noFill') ? ref('lnRef') : null;
+  if (styleLine) Object.assign(line, { stroke: styleLine, strokeW: line.strokeW || 1.33 });
   const phType = ph ? (attr(ph, 'type') || (attr(ph, 'idx') ? 'obj' : 'body')) : null;
   const isTitle = phType === 'title' || phType === 'ctrTitle';
   const bulletDefault = (phType === 'body' || phType === 'obj') && phInfo?.bulletNone !== true;
   const defSize = isTitle ? 40 : phType === 'subTitle' ? 22 : phType ? 22 : 18;
   const txBody = kid(sp, 'txBody');
-  const { paras, size, valign, color, font } = txBody ? readTxBody(txBody, C, { bulletDefault, defSize, defAlign: phInfo?.align, defAnchor: phInfo?.valign }) : { paras: null };
+  const { paras, size, valign, color = null, font } = txBody ? readTxBody(txBody, C, { bulletDefault, defSize, defAlign: phInfo?.align, defAnchor: phInfo?.valign }) : { paras: null };
+  const styleText = (style && colorOf(kid(style, 'fontRef'), C)) || null;
   const hasText = paras && paras.some(p => p.runs.some(r => r.t.trim()));
   const geo = { line: 'line', straightConnector1: 'line', bentConnector3: 'line', bentConnector2: 'line', curvedConnector3: 'line' }[prst] || shapeOfPreset(prst);
+  const own = geo === 'rect' && prst !== 'rect' || kid(spPr, 'custGeom') ? outlineOf(spPr, box.w * C.cx, box.h * C.cy) : null;   // a shape we have no name for
+  const grad = gradOf(spPr, C, fill);
   if (geo === 'line') {
     // An arrow head at the start only: the same line drawn the other way round
     const turn = line.start ? { flipH: !box.flipH, flipV: !box.flipV } : {};
@@ -363,11 +418,11 @@ function readSp(sp, g, out, { zip, layoutPath, C, slide }) {
     return;
   }
   if (!hasText && !fill && !line.stroke) return; // empty placeholder or invisible box
-  if ((fill || line.stroke) && (geo !== 'rect' || !hasText)) {
-    out.push(newShape(geo, { ...box, fill, stroke: line.stroke || null, strokeW: line.stroke ? line.strokeW : 0, ...(line.stroke && line.dash ? { dash: line.dash } : {}), paras: hasText ? paras : null, size, color, valign: valign || 'middle', font: isTitle ? 'heading' : font || 'body' }));
+  if ((fill || line.stroke) && (geo !== 'rect' || own || !hasText)) {
+    out.push(newShape(own ? 'outline' : geo, { ...box, ...(own ? { outline: own } : {}), ...(grad ? { grad } : {}), fill, stroke: line.stroke || null, strokeW: line.stroke ? line.strokeW : 0, ...(line.stroke && line.dash ? { dash: line.dash } : {}), paras: hasText ? paras : null, size, color: color || styleText, valign: valign || 'middle', font: isTitle ? 'heading' : font || 'body' }));
     return;
   }
-  out.push(newText({ ...box, fill: fill || null, stroke: line.stroke || null, strokeW: line.stroke ? line.strokeW : 0, paras, size, color: color || 'text', valign: valign || (isTitle ? 'middle' : 'top'), font: isTitle ? 'heading' : font || 'body' }));
+  out.push(newText({ ...box, ...(grad ? { grad } : {}), fill: fill || null, stroke: line.stroke || null, strokeW: line.stroke ? line.strokeW : 0, paras, size, color: color || styleText || 'text', valign: valign || (isTitle ? 'middle' : 'top'), font: isTitle ? 'heading' : font || 'body' }));
 }
 
 function readTxBody(tx, C, { bulletDefault, defSize, defAlign = null, defAnchor = null }) {
@@ -434,7 +489,9 @@ function readPic(pic, g, out, { zip, rels, C, doc }) {
   const video = readPicVideo(pic, { zip, rels, C, doc });
   if (video) { out.push(newVideo({ ...video, ...xfrmBox(x, g, C), poster: src || null })); return; }
   if (!src) return;
-  out.push(newImage(src, { ...xfrmBox(x, g, C), fit: 'fill' }));
+  const sr = kid(kid(pic, 'blipFill'), 'srcRect'), cut = Object.fromEntries(['l', 't', 'r', 'b'].map(a => [a, (+attr(sr, a) || 0) / 100000]));
+  const alt = attr(kid(kid(pic, 'nvPicPr'), 'cNvPr'), 'descr');
+  out.push(newImage(src, { ...xfrmBox(x, g, C), fit: 'fill', ...(alt ? { alt } : {}), ...(Object.values(cut).some(Boolean) && cut.l + cut.r < 1 && cut.t + cut.b < 1 ? { cut } : {}) }));
 }
 
 /** The video inside a picture frame. Linked files and online videos are not in the file: only their picture is. */
@@ -463,7 +520,8 @@ function readPicVideo(pic, { zip, rels, C, doc }) {
   };
 }
 
-function readFrame(fr, g, out, { zip, rels, C }) {
+function readFrame(fr, g, out, ctx) {
+  const { zip, rels, C } = ctx;
   const x = kid(fr, 'xfrm');
   if (!x) return;
   const box = xfrmBox(x, g, C);
@@ -475,9 +533,19 @@ function readFrame(fr, g, out, { zip, rels, C }) {
     const grid = find(find1(tbl, 'tblGrid'), 'gridCol').map(c => +attr(c, 'w'));
     const sum = grid.reduce((a, b) => a + b, 0);
     const sz = find(tbl, 'rPr').map(r => +attr(r, 'sz')).find(Boolean);
-    out.push(newTable(rows.length, cols, { ...box, rows, colW: sum && grid.length === cols ? grid.map(w => w / sum) : null, size: sz ? Math.round(sz / 100 * C.ptScale) : 14, header: true, banded: true }));
+    out.push(newTable(rows.length, cols, { ...box, rows, colW: sum && grid.length === cols ? grid.map(w => w / sum) : null, size: sz ? Math.round(sz / 100 * C.ptScale) : 14, header: true, banded: true, ...mergesOf(tbl) }));
     return;
   }
+  // SmartArt: PowerPoint stores its last drawing beside it
+  if (find1(fr, 'relIds')) {
+    const drawing = Object.values(rels).find(r => /diagramDrawing$/.test(r.type)), tree = drawing && find1(xml(zip, drawing.target), 'spTree');
+    const X = box.x * C.cx, Y = box.y * C.cy;
+    if (tree) walkTree(tree, { ox: X, oy: Y, sx: g.sx, sy: g.sy, cox: 0, coy: 0 }, out, { ...ctx, rels: relsOf(zip, drawing.target) });
+    return;
+  }
+  // An embedded file shows its picture
+  const pic = find1(fr, 'pic');
+  if (pic && !find1(fr, 'chart')) { readPic(pic, g, out, ctx); return; }
   const chartRef = find1(fr, 'chart');
   if (chartRef) {
     const rid = chartRef.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id');
@@ -494,14 +562,21 @@ function readFrame(fr, g, out, { zip, rels, C }) {
     const pts = node => { const arr = []; for (const pt of find(node, 'pt')) arr[+attr(pt, 'idx')] = find1(pt, 'v')?.textContent ?? ''; return arr; };
     const series = kids(typeNode, 'ser').map((ser, k) => ({
       name: find1(kid(ser, 'tx'), 'v')?.textContent || `${t('Series')} ${k + 1}`,
-      values: pts(kid(ser, 'val') || kid(ser, 'yVal')).map(v => +v || 0),
-      cats: pts(kid(ser, 'cat') || kid(ser, 'xVal')),
+      values: Array.from(pts(kid(ser, 'val') || kid(ser, 'yVal')), v => +v || 0),   // a missing point leaves a hole
+      cats: Array.from(pts(kid(ser, 'cat') || kid(ser, 'xVal')), v => v ?? ''),
     }));
     if (!series.length) return;
     const categories = series[0].cats.length ? series[0].cats.map(String) : series[0].values.map((_, i) => String(i + 1));
     const title = find(find1(cd, 'title'), 't').map(n => n.textContent).join('');
     out.push(newChart({ ...box, chart, title, stacked: grouping === 'stacked' || grouping === 'percentStacked', legend: !!find1(cd, 'legend'), labels: [...find(typeNode, 'showVal'), ...find(typeNode, 'showPercent')].some(n => attr(n, 'val') === '1'), data: { categories, series: series.map(s => ({ name: s.name, values: s.values })), fmt: unitOf(find1(kid(typeNode, 'ser'), 'formatCode')?.textContent) } }));
   }
+}
+
+/** Cells of a table that are one: [[row, column, rows, columns]]. */
+function mergesOf(tbl) {
+  const merges = [];
+  find(tbl, 'tr').forEach((tr, r) => kids(tr, 'tc').forEach((tc, c) => { const rs = +attr(tc, 'rowSpan') || 1, cs = +attr(tc, 'gridSpan') || 1; if (rs > 1 || cs > 1) merges.push([r, c, rs, cs]); }));
+  return merges.length ? { merges } : {};
 }
 
 // ─── OpenDocument ─────────────────────────────────────────────────────────────
@@ -753,7 +828,7 @@ export async function writePptx(deck, { onProgress } = {}) {
   }
   const out = await pptx.write({ outputType: 'uint8array', compression: true });
   const type = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
-  return finishPptx(out, { marks, slides: deck.slides, videos, theme, type });
+  return finishPptx(out, { marks, slides: deck.slides, videos, theme, type, deck });
 }
 
 async function addPptxObject(pptx, s, o, theme, inX, inY, videos, objectName) {
@@ -818,12 +893,15 @@ async function addPptxObject(pptx, s, o, theme, inX, inY, videos, objectName) {
   }
   if (o.type === 'table') {
     const head = resolveColor(o.headerFill || 'accent', theme);
-    const rows = (o.rows || []).map((r, i) => r.map(c => {
+    const spans = tableSpans(o);
+    const rows = (o.rows || []).map((r, i) => r.map((c, j) => {
+      if (spans.covered.has(`${i},${j}`)) return null;
+      const [, , rowspan, colspan] = spans.of(i, j) || [];
       const isHead = o.header && i === 0;
       const band = o.banded && i % 2 === (o.header ? 0 : 1);
-      return { text: String(c ?? ''), options: { bold: isHead || undefined, color: noHash(isHead ? contrastOn(head) : theme.colors.text), fill: isHead ? { color: noHash(head) } : band ? { color: noHash(theme.colors.surface) } : undefined, align: /^[-+$€£]?\d[\d.,]*%?$/.test(String(c).trim()) && !isHead ? 'right' : 'left' } };
-    }));
-    const cols = rows[0]?.length || 1;
+      return { text: String(c ?? ''), options: { rowspan: rowspan > 1 ? rowspan : undefined, colspan: colspan > 1 ? colspan : undefined, bold: isHead || undefined, color: noHash(isHead ? contrastOn(head) : theme.colors.text), fill: isHead ? { color: noHash(head) } : band ? { color: noHash(theme.colors.surface) } : undefined, align: /^[-+$€£]?\d[\d.,]*%?$/.test(String(c).trim()) && !isHead ? 'right' : 'left' } };
+    }).filter(Boolean));
+    const cols = o.rows?.[0]?.length || 1;
     const colW = (o.colW && o.colW.length === cols ? o.colW : Array(cols).fill(1 / cols)).map(f => +(f * geo.w).toFixed(4));
     s.addTable(rows, { objectName, x: geo.x, y: geo.y, w: geo.w, colW, rowH: +(geo.h / Math.max(1, rows.length)).toFixed(4), fontFace: fam, fontSize: o.size || 14, valign: 'middle', border: { type: 'solid', pt: 0.5, color: noHash(tint(theme.colors.muted, 0.55)) }, margin: 0.05 });
     return;
@@ -970,7 +1048,7 @@ export async function writePdf(deck, { notes = false, hidden = false, onProgress
       const boxStroke = (o.type === 'shape' || o.type === 'text') && o.strokeW ? resolveColor(o.stroke, theme) : null;
       if (boxFill || boxStroke) {
         const sw = boxStroke ? o.strokeW : 0;
-        const path = shapePath(o.type === 'text' ? (o.radius ? 'roundRect' : 'rect') : o.shape, ow * PT, oh * PT, sw * PT, o.radius ?? (o.shape === 'roundRect' ? 0.15 : 0));
+        const path = shapePath(o.type === 'text' ? (o.radius ? 'roundRect' : 'rect') : formOf(o), ow * PT, oh * PT, sw * PT, o.radius ?? (o.shape === 'roundRect' ? 0.15 : 0));
         if (o.shadow) page.drawSvgPath(path, { x: origin.x + 0, y: origin.y - 4, rotate: rot, color: rgb(0, 0, 0), opacity: 0.12 });
         page.drawSvgPath(path, { x: origin.x, y: origin.y, rotate: rot, color: boxFill ? C(boxFill) : undefined, borderColor: boxStroke ? C(boxStroke) : undefined, borderWidth: sw * PT || undefined, borderDashArray: sw ? DASHES[o.dash]?.map(v => v * sw * PT) : undefined, opacity, borderOpacity: opacity });
       }
@@ -1008,7 +1086,7 @@ export async function writePdf(deck, { notes = false, hidden = false, onProgress
       const line = C(tint(theme.colors.muted, 0.55));
       const fam = o.font === 'heading' ? theme.headingFont : theme.bodyFont;
       const sizePx = (o.size || 16) * PX;
-      const rot = degrees(-(o.rot || 0));
+      const rot = degrees(-(o.rot || 0)), spans = tableSpans(o);
       for (let r = 0; r < rows.length; r++) {
         let x = 0;
         const isHead = o.header && r === 0;
@@ -1017,18 +1095,20 @@ export async function writePdf(deck, { notes = false, hidden = false, onProgress
         const pl = tf(o, 0, (r + 1) * rh);
         page.drawRectangle({ x: pl.x, y: pl.y, width: ow * PT, height: 0.75, color: line, rotate: rot });
         for (let c = 0; c < cols; c++) {
+          if (spans.covered.has(`${r},${c}`)) { x += colW[c]; continue; }
+          const [, , rs = 1, cs = 1] = spans.of(r, c) || [], cw = colW.slice(c, c + cs).reduce((a, b) => a + b, 0);
           const text = String(rows[r][c] ?? '');
           const f = await font(fam, isHead, false);
           const pad = 0.6 * sizePx;
-          const maxW = colW[c] - pad * 2;
+          const maxW = cw - pad * 2;
           const lines = wrapPlain(text, f, sizePx * PT, maxW * PT);
           const lh = sizePx * 1.25;
           const total = lines.length * lh;
           const numeric = /^[-+$€£]?\d[\d.,]*%?$/.test(text.trim()) && !isHead;
           lines.forEach((ln, k) => {
             const tw = f.widthOfTextAtSize(ln, sizePx * PT) / PT;
-            const lx = numeric ? x + colW[c] - pad - tw : x + pad;
-            const ly = r * rh + (rh - total) / 2 + k * lh + sizePx * 0.95;
+            const lx = numeric ? x + cw - pad - tw : x + pad;
+            const ly = r * rh + (rh * rs - total) / 2 + k * lh + sizePx * 0.95;
             const p = tf(o, lx, ly);
             page.drawText(ln, { x: p.x, y: p.y, size: sizePx * PT, font: f, color: C(isHead ? contrastOn(head) : theme.colors.text), rotate: rot });
           });
