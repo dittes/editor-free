@@ -104,6 +104,7 @@ export function normalize(raw) {
   d.taxReason = String(d.taxReason || '');
   d.splitPay = d.splitPay === true; d.cashAcc = d.cashAcc === true;
   d.series = /^\w{4,40}$/.test(d.series) ? d.series : '';   // the repeating invoice it was made from
+  d.planned = d.series && /^\d{4}-\d\d-\d\d$/.test(d.planned) ? d.planned : '';   // and the day it was due, which its texts follow
   // Only pictures stored inside the document, never addresses on the network
   d.logo = /^data:image\/(png|jpeg);base64,/.test(d.logo) ? d.logo : '';
   d.discount = { type: d.discount?.type === 'amount' ? 'amount' : 'percent', value: finite(d.discount?.value) };

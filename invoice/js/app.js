@@ -154,10 +154,11 @@ function scheduleAutosave(doc, delay = 1200) {
 }
 const waiting = new Map(); // document → since when it has changes that are not stored yet
 let full = 0;              // when the storage was found full
+/** Resolves true once the document is stored. */
 async function autosave(doc) {
   clearTimeout(timers.get(doc.id));
   waiting.delete(doc);
-  if (!state.docs.includes(doc)) return;
+  if (!state.docs.includes(doc)) return false;
   const bytes = new TextEncoder().encode(JSON.stringify(doc.data));
   doc.recentId ||= doc.id;
   try {
@@ -166,7 +167,7 @@ async function autosave(doc) {
     stored();
   } catch (err) {
     if (isFull(err)) { full = Date.now(); notKept(doc.name); scheduleAutosave(doc); }
-    return;
+    return false;
   }
   try {
     const res = await prepareLayout(doc.data), svg = pageSvg(res.pages[0], { thumb: true });
@@ -175,6 +176,7 @@ async function autosave(doc) {
     await recent.setThumb(doc.recentId, `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg.outerHTML.replace(/font-family="[^"]*"/g, 'font-family="sans-serif"'))}`, res.pages.length);
   } catch { /* the list works without a picture */ }
   recentCache = await recent.list();
+  return true;
 }
 onLeave(() => { for (const doc of [...waiting.keys()]) autosave(doc); });
 
@@ -213,7 +215,7 @@ function derive(kind) {
   const src = state.active; if (!src) return null;
   settle();
   const d = structuredClone(src.data), date = today(), was = d.kind;
-  d.kind = kind; d.docId = uid(); d.series = '';
+  d.kind = kind; d.docId = uid(); d.series = ''; d.planned = '';
   if (d.origin) d.origin = { ...d.origin, notes: [], derived: true };
   const ksef = kind === 'credit' ? src.data.meta.ksefNo : '';
   Object.assign(d.meta, { ksefNo: '', refKsef: ksef });
@@ -277,8 +279,8 @@ async function createRepeats(list) {
     doc.suggested.add(number);
     addDoc(doc);
     doc.savedSnap = ''; doc.emitChange({});
-    // The date counts as done once the new invoice is in the recent list
-    await autosave(doc);
+    // The date counts as done only once the new invoice is stored; otherwise it stays due
+    if (!(await autosave(doc))) { toast(t('This browser could not store the repeating invoice. Free some space or leave private browsing, then try again.'), { kind: 'error', timeout: 9000 }); break; }
     repeat.advance(id);
     made.push(doc);
   }

@@ -131,17 +131,17 @@ export function shiftText(text, from, to, { lang = 'en', unit = 'month' } = {}) 
 /** The invoice for one date. date: the day printed on it, today when the planned day has passed.
     @returns { data, changes } */
 export function invoiceFor(template, e, planned, { number = '', now = today() } = {}) {
-  const d = normalize(template), m = d.meta, from = DAY.test(m.date) ? m.date : planned, changes = [], opts = { lang: d.lang, unit: e.unit };
+  const d = normalize(template), m = d.meta, printed = DAY.test(m.date) ? m.date : planned, from = d.planned || printed, changes = [], opts = { lang: d.lang, unit: e.unit };
   const months = monthNo(planned) - monthNo(from), days = daysBetween(from, planned), move = x => (!DAY.test(x) ? x : e.unit === 'week' ? addDays(x, days) : addMonths(x, months));
-  const date = planned < now ? now : planned, due = DAY.test(m.due) ? daysBetween(from, m.due) : null;
-  Object.assign(m, { number, due: due === null ? '' : addDays(date, due), delivery: m.delivery === from ? planned : move(m.delivery), from: move(m.from), to: move(m.to), date, ksefNo: '', refKsef: '', rate: 0 });
+  const date = planned < now ? now : planned, due = DAY.test(m.due) ? daysBetween(printed, m.due) : null;
+  Object.assign(m, { number, due: due === null ? '' : addDays(date, due), delivery: m.delivery === from || m.delivery === printed ? planned : move(m.delivery), from: move(m.from), to: move(m.to), date, ksefNo: '', refKsef: '', rate: 0 });
   if (e.shift) {
     const text = s => { const r = shiftText(s, from, planned, opts); changes.push(...r.changes); return r.text; };
     for (const it of d.items) { it.name = text(it.name); it.desc = text(it.desc); }
     for (const k of ['title', 'intro', 'outro', 'terms']) d.text[k] = text(d.text[k]);
   }
   d.items.forEach(i => { i.id = uid(); });
-  Object.assign(d, { kind: 'invoice', docId: uid(), series: e.id, paid: 0 });
+  Object.assign(d, { kind: 'invoice', docId: uid(), series: e.id, planned, paid: 0 });
   // A new address or bank account of your company counts for the next invoice as well
   const co = company(), same = s => String(s || '').trim().toLowerCase();
   if (!d.origin && co?.party && same(co.party.name) === same(d.seller.name)) {
@@ -156,8 +156,8 @@ export function invoiceFor(template, e, planned, { number = '', now = today() } 
 
 /** An entry for any calendar program, which reminds you even while the app is closed. */
 export function toIcs(e, { title, text }) {
-  const d = nextDate(e), day = +d.slice(8), plain = s => s.replace(/-/g, ''), esc = s => String(s).replace(/([\\;,])/g, '\\$1').replace(/\r?\n/g, '\\n');
-  const every = (e.unit === 'year' ? 12 : 1) * e.every, last = +addMonths(d, 0).slice(8) === day && addDays(d, 1).endsWith('-01');
+  const d = nextDate(e), day = +e.first.slice(8), plain = s => s.replace(/-/g, ''), esc = s => String(s).replace(/([\\;,])/g, '\\$1').replace(/\r?\n/g, '\\n');
+  const every = (e.unit === 'year' ? 12 : 1) * e.every, last = addDays(e.first, 1).endsWith('-01');
   const on = e.unit === 'week' ? '' : last ? ';BYMONTHDAY=-1' : day > 28 ? `;BYMONTHDAY=${Array.from({ length: day - 27 }, (_, i) => 28 + i).join(',')};BYSETPOS=-1` : '';
   const end = e.left !== null ? `;COUNT=${e.left}` : e.until ? `;UNTIL=${plain(e.until)}` : '';
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//editor-free.com//Invoice Studio//EN', 'BEGIN:VEVENT', `UID:${e.id}@editor-free.com`, `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d+/g, '')}`,

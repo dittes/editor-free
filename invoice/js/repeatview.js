@@ -20,7 +20,7 @@ const failed = err => { console.error(err); toast(t('This browser could not stor
  * Resolves with the stored entry or null.
  */
 export async function repeatDialog(data, old = null, { fresh = true } = {}) {
-  const e = { id: uid(), unit: 'month', every: 1, n: 0, left: null, until: '', shift: true, paused: false, ...old }, from = data.meta.date || today(), now = today();
+  const e = { id: uid(), unit: 'month', every: 1, n: 0, left: null, until: '', shift: true, paused: false, ...old }, from = data.planned || data.meta.date || today(), now = today();
   const suggest = () => { for (let i = 1; i < 600; i++) { const d = R.dateAt({ ...e, first: from }, i); if (d >= now) return d; } return now; };
   let own = !!old, end = e.left !== null ? 'count' : e.until ? 'date' : 'never';
   const every = el('input.input', { type: 'number', min: 1, max: 99, value: e.every, 'aria-label': t('Number') });

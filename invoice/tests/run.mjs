@@ -264,6 +264,17 @@ async function repeating() {
   const made = await p.evaluate(() => invoiceStudio.state.docs.map(x => x.data)), today = iso(now);
   eq('two invoices with new numbers and months', made.map(d => [d.meta.number, d.items[0].name, d.meta.date, d.meta.delivery, d.meta.due, d.paid, d.series]), [1, 0].map((k, i) => [`R-${8 + i}`, `Service ${name(back(k))}`, today, iso(back(k)), today, 0, series]));
   ok('nothing is due twice', await p.evaluate(async () => !(await import('./js/repeat.js')).dueList().length));
+  // Made late: the next one still counts from the planned day, and the calendar from the first date
+  eq('a late invoice as the pattern', await p.evaluate(async () => {
+    const R = await import('./js/repeat.js'), d = invoiceStudio.blankData('invoice'), e = { id: 'abcd', unit: 'month', every: 1, first: '2026-11-20', shift: true }; Object.assign(d.meta, { date: '2026-11-20', delivery: '2026-11-20', due: '2026-12-04' }); d.items[0].name = 'Service November 2026';
+    const a = R.invoiceFor(d, e, '2026-12-20', { now: '2027-01-10' }).data, b = R.invoiceFor(a, e, '2027-01-20', { now: '2027-01-20' }).data; return [a, b].map(x => [x.items[0].name, x.meta.date, x.meta.delivery, x.meta.due]);
+  }), [['Service December 2026', '2027-01-10', '2026-12-20', '2027-01-24'], ['Service January 2027', '2027-01-20', '2027-01-20', '2027-02-03']]);
+  ok('calendar after February', await p.evaluate(async () => /DTSTART;VALUE=DATE:20270228[^]*BYMONTHDAY=28,29,30;BYSETPOS=-1/.test((await import('./js/repeat.js')).toIcs({ id: 'abcd', unit: 'month', every: 1, first: '2027-01-30', n: 1, left: null, until: '' }, { title: 'x', text: 'x' }))));
+  ok('an invoice that could not be stored stays due', await p.evaluate(async id => {
+    const R = await import('./js/repeat.js'), put = IDBObjectStore.prototype.put, before = R.repeatOf(id).n, n = invoiceStudio.state.docs.length; IDBObjectStore.prototype.put = () => { throw new DOMException('full', 'QuotaExceededError'); };
+    try { void invoiceStudio.actions.repeats(); await new Promise(r => setTimeout(r, 200)); document.querySelector('.rp-make').click(); await new Promise(r => setTimeout(r, 900)); return R.repeatOf(id).n === before && invoiceStudio.state.docs.length === n + 1; }
+    finally { IDBObjectStore.prototype.put = put; void invoiceStudio.closeDoc(invoiceStudio.state.active, { force: true }); await new Promise(r => setTimeout(r, 300)); }
+  }, series));
   // Change the price in the newest one and repeat again: the next one follows it, and keeps its place
   await p.evaluate(() => { invoiceStudio.state.active.change('x', d => { d.items[0].price = 60; }); void invoiceStudio.actions.repeatInvoice(); }); await p.waitForSelector('.rp-dialog'); await p.locator('.rp-dialog .primary').click(); await wait(p, 400);
   await p.evaluate(() => { void invoiceStudio.actions.repeats(); }); await p.waitForSelector('.rp-row'); eq('still one series', await p.locator('.rp-row').count(), 1); ok('new amount', /71\.40/.test(await p.locator('.rp-row').innerText()));
