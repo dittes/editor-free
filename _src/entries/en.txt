@@ -294,6 +294,74 @@ A: Switch the trim window from keeping the selection to cutting it out. The two 
 Q: Is there a length limit?
 A: No fixed one. Long videos need more memory and time on your device.
 
+== add-subtitles | add-subtitles-to-video | Add subtitles to video
+T: Add Subtitles to a Video Free – No Watermark, No Upload
+D: Put SRT or VTT subtitles into the picture of your video, in 32 styles. Saves MP4 or WebM in your browser. Free, no watermark, nothing uploaded.
+H: Add subtitles to a video
+L: Write subtitles into the picture, so that they show everywhere, even where nobody can switch them on.
+S: Choose the video and its subtitle file together.
+S: Pick a style: classic white, a black box, big letters for Reels or word by word. The preview shows exactly what you get.
+S: Press "Create video" and save it as MP4 or WebM.
+F: Font, size, colours, outline, box and position can all be changed.
+F: The size of the video can stay as it is or be made smaller.
+F: Your browser does the work, so a long film takes a while. Keep the tab open.
+F: No watermark and no limit on the length.
+Q: I have no subtitles yet. What now?
+A: Choose only the video. Under Tools, "Subtitles from the sound" recognises the speech on your device, or you type the text yourself.
+Q: Can viewers switch these subtitles off?
+A: No, they are part of the picture. For subtitles that can be switched off, save them as SRT and upload them next to the video, for example on YouTube.
+
+== shift-subtitles | shift-subtitles | Shift subtitles
+T: Shift Subtitles Online Free – Fix SRT Out of Sync
+D: Subtitles too early or too late? Move all times of an SRT or VTT file, or stretch them when they drift. Free, in your browser, nothing uploaded.
+H: Shift subtitles that are out of sync
+L: Move all subtitles earlier or later, or stretch them when they drift further and further away.
+S: Choose the subtitle file.
+S: Enter the seconds, for example -1.5, and see right away where the first subtitle moves.
+S: Save the file again in the same format.
+F: Add your video and press P the moment a subtitle should start. Everything moves to fit.
+F: Subtitles that drift are stretched between two points, or converted from 25 to 23.976 frames per second and similar.
+F: You can also move only the part after a certain subtitle, for example after a cut.
+F: Works with SRT, VTT, ASS, SBV, SUB, LRC and TTML.
+Q: They fit at the beginning but not at the end. Why?
+A: The file was probably made for a version with another frame rate. Use "Stretch to fit" and say when one subtitle near the beginning and one near the end should start.
+Q: Is my video uploaded when I add it?
+A: No. It only plays in your browser and stays on your device.
+
+== srt-to-vtt | srt-to-vtt | SRT to VTT
+T: SRT to VTT Converter Free – and VTT to SRT, No Upload
+D: Convert SRT to VTT and back, or to ASS, SBV, SUB, LRC, TTML, text and CSV. Letters stay right. Free, in your browser, nothing uploaded.
+H: Convert SRT to VTT, or VTT to SRT
+L: Turn a subtitle file into the format your player or website needs.
+S: Choose an SRT or VTT file, or another subtitle format.
+S: The export window opens with the other format selected. The preview shows the new file.
+S: Press "Download".
+F: Opens SRT, VTT, ASS, SBV, SUB, LRC and TTML, and also writes plain text and CSV.
+F: Older files with wrong-looking letters can be read again in the right script.
+F: Bold, italics and positions are kept where the new format has them.
+F: You can correct the text and the times before you save.
+Q: Which format do I need?
+A: SRT works almost everywhere: VLC, YouTube, TVs and video editors. Videos on websites need VTT.
+Q: Does the conversion change the times?
+A: No. SUB counts frames and LRC hundredths of a second, so those two round slightly. All others keep the times as they are or to the hundredth.
+
+== translate-subtitles | translate-subtitles | Translate subtitles
+T: Translate Subtitles Free – SRT and VTT Side by Side
+D: Translate an SRT or VTT file line by line with the original next to it. The times stay as they are. Free, in your browser, nothing uploaded.
+H: Translate subtitles
+L: See the original and your translation side by side, with the picture above and the times untouched.
+S: Choose the subtitle file and the two languages.
+S: Translate line by line, or let your browser do the first version if it has a translator.
+S: Save the translation, the original or both below each other as SRT, VTT or another format.
+F: Chrome and Edge on a computer have a translator of their own. It works on your device, and the text is not sent anywhere.
+F: With any other browser, copy the numbered text into a translator you trust and paste the result. Every line finds its place.
+F: The reading speed shows where a translation has become too long.
+F: A translated file you already have can be placed next to the original.
+Q: How good is the automatic translation?
+A: Good enough for a first version. Names, jokes and short answers often need a person, so read everything through once.
+Q: Is my text sent to a translation service?
+A: Not by us. If you use an online translator yourself, that service sees the text you give it.
+
 == mp4-to-gif | mp4-to-gif | MP4 to GIF
 T: MP4 to GIF Free – Turn a Video into an Animated GIF
 D: Turn MP4, MOV or WebM clips into animated GIFs. Set width and frames per second. Free, no watermark, no upload.

@@ -290,6 +290,74 @@ A: Stelle das Schnittfenster von Behalten auf Herausschneiden um. Die beiden üb
 Q: Gibt es eine Höchstlänge?
 A: Keine feste. Lange Videos brauchen mehr Speicher und Zeit auf deinem Gerät.
 
+== add-subtitles | untertitel-in-video-einfuegen | Untertitel in ein Video einfügen
+T: Untertitel in Video einfügen – kostenlos, ohne Wasserzeichen
+D: SRT- oder VTT-Untertitel ins Bild deines Videos schreiben, in 32 Stilen. Speichert MP4 oder WebM im Browser. Kostenlos, ohne Wasserzeichen und Upload.
+H: Untertitel in ein Video einfügen
+L: Schreibe die Untertitel ins Bild, damit sie überall zu sehen sind, auch dort, wo niemand sie einschalten kann.
+S: Wähle das Video und die Untertiteldatei zusammen aus.
+S: Such dir einen Stil aus: klassisch weiß, schwarzer Kasten, große Buchstaben für Reels oder Wort für Wort. Die Vorschau zeigt genau das Ergebnis.
+S: Klicke auf „Video erstellen“ und speichere es als MP4 oder WebM.
+F: Schrift, Größe, Farben, Kontur, Kasten und Position lassen sich ändern.
+F: Die Größe des Videos kann bleiben oder kleiner werden.
+F: Dein Browser erledigt die Arbeit, deshalb dauert ein langer Film eine Weile. Lass den Tab offen.
+F: Kein Wasserzeichen und keine Begrenzung der Länge.
+Q: Ich habe noch keine Untertitel. Was nun?
+A: Wähle nur das Video. Unter Werkzeuge erkennt „Untertitel aus dem Ton“ die Sprache auf deinem Gerät, oder du tippst den Text selbst.
+Q: Kann man diese Untertitel ausschalten?
+A: Nein, sie gehören zum Bild. Für Untertitel zum Ausschalten speicherst du sie als SRT und lädst sie neben dem Video hoch, zum Beispiel bei YouTube.
+
+== shift-subtitles | untertitel-verschieben | Untertitel verschieben
+T: Untertitel verschieben – SRT synchronisieren, kostenlos
+D: Untertitel zu früh oder zu spät? Verschiebe alle Zeiten einer SRT- oder VTT-Datei oder strecke sie passend. Kostenlos, im Browser, ohne Upload.
+H: Untertitel verschieben, die nicht synchron sind
+L: Verschiebe alle Untertitel nach vorn oder hinten oder strecke sie, wenn sie immer weiter abweichen.
+S: Wähle die Untertiteldatei.
+S: Gib die Sekunden ein, zum Beispiel -1,5, und sieh sofort, wohin der erste Untertitel rückt.
+S: Speichere die Datei wieder im selben Format.
+F: Füge dein Video hinzu und drücke P in dem Moment, in dem ein Untertitel beginnen soll. Alles rückt passend nach.
+F: Untertitel, die auseinanderlaufen, werden zwischen zwei Punkten gestreckt oder zum Beispiel von 25 auf 23,976 Bilder pro Sekunde umgerechnet.
+F: Du kannst auch nur den Teil ab einem bestimmten Untertitel verschieben, etwa nach einem Schnitt.
+F: Geht mit SRT, VTT, ASS, SBV, SUB, LRC und TTML.
+Q: Am Anfang passt es, am Ende nicht. Warum?
+A: Die Datei gehört wahrscheinlich zu einer Fassung mit anderer Bildrate. Nimm „Passend strecken“ und gib an, wann ein Untertitel am Anfang und einer am Ende beginnen soll.
+Q: Wird mein Video hochgeladen, wenn ich es hinzufüge?
+A: Nein. Es läuft nur in deinem Browser und bleibt auf deinem Gerät.
+
+== srt-to-vtt | srt-in-vtt | SRT in VTT
+T: SRT in VTT umwandeln – kostenlos, auch VTT in SRT
+D: SRT in VTT umwandeln und zurück, oder in ASS, SBV, SUB, LRC, TTML, Text und CSV. Umlaute bleiben richtig. Kostenlos, im Browser, ohne Upload.
+H: SRT in VTT umwandeln oder VTT in SRT
+L: Bring eine Untertiteldatei in das Format, das dein Player oder deine Website braucht.
+S: Wähle eine SRT- oder VTT-Datei oder ein anderes Untertitelformat.
+S: Das Exportfenster öffnet sich mit dem anderen Format. Die Vorschau zeigt die neue Datei.
+S: Klicke auf „Herunterladen“.
+F: Öffnet SRT, VTT, ASS, SBV, SUB, LRC und TTML und schreibt auch reinen Text und CSV.
+F: Ältere Dateien mit falschen Umlauten lassen sich in der richtigen Schrift neu einlesen.
+F: Fett, kursiv und Positionen bleiben, wo das neue Format sie kennt.
+F: Vor dem Speichern kannst du Text und Zeiten noch korrigieren.
+Q: Welches Format brauche ich?
+A: SRT geht fast überall: VLC, YouTube, Fernseher und Videoeditoren. Videos auf Webseiten brauchen VTT.
+Q: Ändert die Umwandlung die Zeiten?
+A: Nein. SUB zählt Bilder und LRC Hundertstelsekunden, deshalb runden diese beiden leicht. Alle anderen behalten die Zeiten genau oder auf die Hundertstel.
+
+== translate-subtitles | untertitel-uebersetzen | Untertitel übersetzen
+T: Untertitel übersetzen – SRT und VTT nebeneinander, kostenlos
+D: Eine SRT- oder VTT-Datei Zeile für Zeile übersetzen, das Original steht daneben. Die Zeiten bleiben. Kostenlos, im Browser, ohne Upload.
+H: Untertitel übersetzen
+L: Sieh Original und Übersetzung nebeneinander, mit dem Bild dazu und unveränderten Zeiten.
+S: Wähle die Untertiteldatei und die beiden Sprachen.
+S: Übersetze Zeile für Zeile, oder lass deinen Browser die erste Fassung machen, wenn er einen Übersetzer hat.
+S: Speichere die Übersetzung, das Original oder beide untereinander als SRT, VTT oder in einem anderen Format.
+F: Chrome und Edge auf einem Computer haben einen eigenen Übersetzer. Er arbeitet auf deinem Gerät, der Text wird nirgendwohin gesendet.
+F: In jedem anderen Browser kopierst du den nummerierten Text in einen Übersetzer deiner Wahl und fügst das Ergebnis ein. Jede Zeile findet ihren Platz.
+F: Das Lesetempo zeigt, wo eine Übersetzung zu lang geworden ist.
+F: Eine schon übersetzte Datei lässt sich neben das Original legen.
+Q: Wie gut ist die automatische Übersetzung?
+A: Gut genug für eine erste Fassung. Namen, Witze und kurze Antworten brauchen oft einen Menschen, lies also alles einmal durch.
+Q: Wird mein Text an einen Übersetzungsdienst gesendet?
+A: Nicht von uns. Wenn du selbst einen Online-Übersetzer nutzt, sieht dieser Dienst den Text, den du ihm gibst.
+
 == mp4-to-gif | mp4-in-gif | MP4 in GIF
 T: MP4 in GIF umwandeln kostenlos – Video zu GIF
 D: MP4-, MOV- oder WebM-Clips in animierte GIFs umwandeln, Breite und Bilder pro Sekunde wählen. Kostenlos, ohne Upload.

@@ -323,7 +323,8 @@ async function openFiles(files, handles = []) {
       if (doc && handles[files.indexOf(media[0])]) doc.recentHandle = handles[files.indexOf(media[0])];
     }
   }
-  for (const f of subs) if (state.active) await loadSubtitles(f);
+  if (subs.length && !state.active) newProject();   // subtitles alone start a project
+  for (const f of subs) await loadSubtitles(f);
   if (!projects.length && !media.length && !subs.length && files.length) toast(t('These files cannot be opened here.'), { kind: 'error' });
 }
 

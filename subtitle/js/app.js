@@ -105,9 +105,9 @@ function renderTabs() {
 
 // A copy of unsaved work stays in this browser until it is saved or closed. The video is not part of it.
 const keeper = unsaved('subtitlestudio', { write: doc => (doc.undoStack.length || doc.rescued || doc.fresh ? nativeBytes(doc) : null), thumb });
-async function thumb(doc) {
+/** A small picture for the lists. The font is there once the document was shown; the copy of unsaved work must not wait. */
+function thumb(doc) {
   const c = el('canvas', { width: 320, height: 180 });
-  await loadFont(doc.style.font);
   styleThumb(c, doc.style, doc.cues.find(x => plain(x.text).trim())?.text || doc.name, { back: (ctx, W, H) => drawBackdrop(ctx, doc.setup.back, W, H, 2) });
   return c.toDataURL('image/jpeg', 0.8);
 }

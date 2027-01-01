@@ -290,6 +290,74 @@ A: En la ventana de recorte, cambia de conservar la selección a quitarla. Los d
 Q: ¿Hay un límite de duración?
 A: Ninguno fijo. Los vídeos largos necesitan más memoria y tiempo en tu dispositivo.
 
+== add-subtitles | poner-subtitulos-a-video | Poner subtítulos a un vídeo
+T: Poner subtítulos a un vídeo gratis – sin marca de agua
+D: Escribe subtítulos SRT o VTT en la imagen de tu vídeo, en 32 estilos. Guarda MP4 o WebM en el navegador. Gratis, sin marca de agua, sin subir nada.
+H: Poner subtítulos a un vídeo
+L: Escribe los subtítulos en la imagen para que se vean en todas partes, incluso donde nadie puede activarlos.
+S: Elige juntos el vídeo y su archivo de subtítulos.
+S: Escoge un estilo: blanco clásico, recuadro negro, letras grandes para Reels o palabra por palabra. La vista previa muestra exactamente el resultado.
+S: Pulsa «Crear vídeo» y guárdalo como MP4 o WebM.
+F: Puedes cambiar la fuente, el tamaño, los colores, el contorno, el recuadro y la posición.
+F: El tamaño del vídeo puede quedarse igual o hacerse más pequeño.
+F: El trabajo lo hace tu navegador, así que una película larga tarda un rato. Deja la pestaña abierta.
+F: Sin marca de agua y sin límite de duración.
+Q: Aún no tengo subtítulos. ¿Qué hago?
+A: Elige solo el vídeo. En Herramientas, «Subtítulos desde el sonido» reconoce la voz en tu dispositivo, o escribes el texto tú.
+Q: ¿Se pueden desactivar estos subtítulos?
+A: No, forman parte de la imagen. Si quieres que se puedan desactivar, guárdalos como SRT y súbelos junto al vídeo, por ejemplo en YouTube.
+
+== shift-subtitles | sincronizar-subtitulos | Sincronizar subtítulos
+T: Sincronizar subtítulos online gratis – desplazar un SRT
+D: ¿Subtítulos adelantados o atrasados? Mueve todos los tiempos de un archivo SRT o VTT, o estíralos. Gratis, en el navegador, sin subir nada.
+H: Sincronizar subtítulos desfasados
+L: Adelanta o atrasa todos los subtítulos, o estíralos cuando se desvían cada vez más.
+S: Elige el archivo de subtítulos.
+S: Escribe los segundos, por ejemplo -1,5, y mira enseguida dónde queda el primer subtítulo.
+S: Guarda el archivo en el mismo formato.
+F: Añade tu vídeo y pulsa P en el momento en que debe empezar un subtítulo. Todo se mueve para encajar.
+F: Los subtítulos que se desvían se estiran entre dos puntos, o se convierten por ejemplo de 25 a 23,976 fotogramas por segundo.
+F: También puedes mover solo la parte a partir de un subtítulo, por ejemplo después de un corte.
+F: Funciona con SRT, VTT, ASS, SBV, SUB, LRC y TTML.
+Q: Al principio encajan, pero al final no. ¿Por qué?
+A: Seguramente el archivo es de una versión con otros fotogramas por segundo. Usa «Estirar para ajustar» e indica cuándo deben empezar un subtítulo del principio y otro del final.
+Q: ¿Se sube mi vídeo cuando lo añado?
+A: No. Solo se reproduce en tu navegador y se queda en tu dispositivo.
+
+== srt-to-vtt | srt-a-vtt | SRT a VTT
+T: Convertir SRT a VTT gratis – y VTT a SRT, sin subir nada
+D: Convierte SRT a VTT y al revés, o a ASS, SBV, SUB, LRC, TTML, texto y CSV. Los acentos quedan bien. Gratis, en el navegador, sin subir nada.
+H: Convertir SRT a VTT, o VTT a SRT
+L: Pasa un archivo de subtítulos al formato que necesita tu reproductor o tu web.
+S: Elige un archivo SRT o VTT, u otro formato de subtítulos.
+S: La ventana de exportación se abre con el otro formato elegido. La vista previa muestra el archivo nuevo.
+S: Pulsa «Descargar».
+F: Abre SRT, VTT, ASS, SBV, SUB, LRC y TTML, y también escribe texto simple y CSV.
+F: Los archivos antiguos con acentos mal mostrados se pueden leer de nuevo con la escritura correcta.
+F: La negrita, la cursiva y las posiciones se conservan donde el formato nuevo las admite.
+F: Puedes corregir el texto y los tiempos antes de guardar.
+Q: ¿Qué formato necesito?
+A: SRT funciona casi en todas partes: VLC, YouTube, televisores y editores de vídeo. Los vídeos en páginas web necesitan VTT.
+Q: ¿La conversión cambia los tiempos?
+A: No. SUB cuenta fotogramas y LRC centésimas de segundo, así que esos dos redondean un poco. Todos los demás conservan los tiempos exactos o a la centésima.
+
+== translate-subtitles | traducir-subtitulos | Traducir subtítulos
+T: Traducir subtítulos gratis – SRT y VTT lado a lado
+D: Traduce un archivo SRT o VTT línea a línea con el original al lado. Los tiempos no cambian. Gratis, en el navegador, sin subir nada.
+H: Traducir subtítulos
+L: Mira el original y tu traducción lado a lado, con la imagen y los tiempos intactos.
+S: Elige el archivo de subtítulos y los dos idiomas.
+S: Traduce línea a línea, o deja que tu navegador haga la primera versión si tiene traductor.
+S: Guarda la traducción, el original o ambos uno debajo del otro como SRT, VTT u otro formato.
+F: Chrome y Edge en un ordenador tienen su propio traductor. Funciona en tu dispositivo y el texto no se envía a ninguna parte.
+F: Con cualquier otro navegador, copia el texto numerado en un traductor de tu confianza y pega el resultado. Cada línea encuentra su sitio.
+F: La velocidad de lectura muestra dónde una traducción se ha alargado demasiado.
+F: Un archivo ya traducido se puede colocar junto al original.
+Q: ¿Qué tal es la traducción automática?
+A: Sirve para una primera versión. Los nombres, los chistes y las respuestas cortas suelen necesitar a una persona, así que léelo todo una vez.
+Q: ¿Se envía mi texto a un servicio de traducción?
+A: Nosotros no lo enviamos. Si usas tú un traductor en línea, ese servicio ve el texto que le das.
+
 == mp4-to-gif | mp4-a-gif | MP4 a GIF
 T: MP4 a GIF gratis – convierte un vídeo en GIF animado
 D: Convierte clips MP4, MOV o WebM en GIF animados. Ajusta el ancho y los fotogramas por segundo. Gratis y sin subir nada.

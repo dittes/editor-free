@@ -20,6 +20,8 @@ export function strings() {
     // Lists of [key, 'Label', …]
     for (const m of src.matchAll(new RegExp(`\\[(?:'[^']*'|\\d+|[a-z.]+), ${Q}`, 'g'))) m.slice(1).filter(s => /^[A-Z]/.test(s || '')).forEach(add);
   }
+  // The shared parts that speak with this editor's table
+  for (const f of ['ui', 'unsaved', 'speech']) for (const m of read(`../../shared/${f}.js`).matchAll(new RegExp(`(?:\\bt\\(|'data-tip': )${Q}`, 'g'))) m.slice(1).forEach(add);
   return out;
 }
 if (process.argv[1]?.endsWith('strings.mjs')) {

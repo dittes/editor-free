@@ -68,6 +68,16 @@ A free online video editor for Windows, Mac and Linux, with no watermark and no 
 - Unsaved work is kept in the browser and offered again after a crash.
 - Save as PDF and Print produce a storyboard of 12 frames with timecodes.
 
+### [Subtitle Studio: free online subtitle editor](https://editor-free.com/subtitle/)
+A free online subtitle editor for opening, repairing, timing, translating and styling subtitles next to the video, with no account, no watermark and no upload.
+- Opens and saves SRT, WebVTT, ASS/SSA, SBV (YouTube), MicroDVD SUB, LRC and TTML; also exports plain text and CSV. Older files with wrong-looking letters can be read again in another encoding.
+- Finds overlaps, lines that are too long, texts that are too fast to read and more, with limits for online videos, films, children's programmes and Reels, and repairs them with one click.
+- Times: shift everything or a part, stretch between two points when subtitles drift, convert frame rates such as 25 to 23.976, or tap along while the video plays. A timeline shows the waveform.
+- Translation: original and translation side by side. Chrome and Edge on a computer can translate with their own built-in translator on the device; with any browser the numbered text can be copied to another translator and pasted back. Subtitle Studio itself sends no text anywhere.
+- Subtitles from a pasted text, or from the sound of the video with speech recognition on the visitor's own device (the same speech model as in Video Studio, about 90 MB, downloaded once).
+- 32 styles, among them word-by-word styles for Reels, TikTok and Shorts. The subtitles can be drawn into an MP4 or WebM, or the style can be saved as ASS.
+- 18 samples and 6 templates in English, German, French, Spanish, Czech and Polish.
+
 ### [Screen Recorder: free online screen recorder with webcam and voice](https://editor-free.com/screen-recorder/)
 A free online screen recorder for tutorials, demos and video messages, with no watermark, no account, no time limit and no upload.
 - Record a browser tab, a window or the whole screen, the camera and the microphone, together or on their own; pause and resume; countdown.
@@ -317,6 +327,10 @@ Most pages take a file and open the right editor and tool with it; the others op
 - [Remove background](https://editor-free.com/remove-background/): Cut out people, animals and products and save a transparent PNG in full size. Free, no account, no watermark, the photo stays on your device.
 - [Compress video](https://editor-free.com/compress-video/): Make MP4, MOV and WebM videos smaller for e-mail, Discord and WhatsApp. Pick a size or quality. Free, no watermark, no upload.
 - [Trim video](https://editor-free.com/trim-video/): Cut the beginning, end or a middle part out of a video, frame by frame or without re-encoding. Free, no watermark, no upload.
+- [Add subtitles to video](https://editor-free.com/add-subtitles-to-video/): Put SRT or VTT subtitles into the picture of your video, in 32 styles. Saves MP4 or WebM in your browser. Free, no watermark, nothing uploaded.
+- [Shift subtitles](https://editor-free.com/shift-subtitles/): Subtitles too early or too late? Move all times of an SRT or VTT file, or stretch them when they drift. Free, in your browser, nothing uploaded.
+- [SRT to VTT](https://editor-free.com/srt-to-vtt/): Convert SRT to VTT and back, or to ASS, SBV, SUB, LRC, TTML, text and CSV. Letters stay right. Free, in your browser, nothing uploaded.
+- [Translate subtitles](https://editor-free.com/translate-subtitles/): Translate an SRT or VTT file line by line with the original next to it. The times stay as they are. Free, in your browser, nothing uploaded.
 - [MP4 to GIF](https://editor-free.com/mp4-to-gif/): Turn MP4, MOV or WebM clips into animated GIFs. Set width and frames per second. Free, no watermark, no upload.
 - [MP4 to MP3](https://editor-free.com/mp4-to-mp3/): Save the sound of an MP4, MOV or WebM video as MP3 or WAV. Choose 128, 192 or 320 kbps. Free, in your browser, no upload.
 - [MP3 editor](https://editor-free.com/mp3/): Cut MP3 files, fade in and out, make them louder, join them and save as MP3 or WAV. Free, in your browser, no upload, no sign-up.
@@ -353,7 +367,7 @@ Most pages take a file and open the right editor and tool with it; the others op
 Yes. Every editor is free to use, with unlimited exports, no watermarks, no account and no payment.
 
 **Are my files uploaded to a server?**
-No. All 26 editors process files on the user's device inside the browser. PDFs, resumes, spreadsheets and photos never leave the computer or phone.
+No. All 27 editors process files on the user's device inside the browser. PDFs, resumes, spreadsheets and photos never leave the computer or phone.
 
 **Does it work on Windows, Mac, Linux and phones?**
 Yes. It runs in current versions of Chrome, Edge, Firefox and Safari on Windows 10/11, macOS, Linux (for example Ubuntu), Android and iOS, and each editor can be installed as an offline app without an installer.

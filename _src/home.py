@@ -7,7 +7,7 @@ Every language needs the same keys. Which editor opens what is in /shared/filety
 GROUPS = [
     ("office", ["pdf", "document", "spreadsheet", "presentation", "chart", "invoice", "resume", "ebook"]),
     ("design", ["photo", "drawing", "meme", "logo", "color", "font", "diagram", "qr-code"]),
-    ("media", ["video", "screen-recorder", "animation", "audio", "music", "midi"]),
+    ("media", ["video", "subtitle", "screen-recorder", "animation", "audio", "music", "midi"]),
     ("files", ["website", "text", "hex", "archive"]),
 ]
 
@@ -18,9 +18,10 @@ TASKS_FOR = {
     "image": ["compress-image", "resize-image", "images-to-gif"],
     "heic": ["heic-to-jpg", "compress-image", "resize-image"],
     "gif": ["compress-gif", "gif-caption"], "apng": ["compress-gif", "gif-caption"],
-    "video": ["compress-video", "trim-video", "mp4-to-gif", "mp4-to-mp3"], "mkv": ["compress-video", "trim-video", "mp4-to-gif", "mp4-to-mp3"],
+    "video": ["compress-video", "trim-video", "mp4-to-gif", "mp4-to-mp3", "add-subtitles"], "mkv": ["compress-video", "trim-video", "mp4-to-gif", "mp4-to-mp3", "add-subtitles"],
     "json": ["json-formatter", "compare-text"],
-    **{k: ["compare-text"] for k in ("text", "log", "markdown", "html", "xml", "csv", "tab", "code", "typescript", "style", "subtitles")},
+    **{k: ["compare-text"] for k in ("text", "log", "markdown", "html", "xml", "csv", "tab", "code", "typescript", "style")},
+    "subtitles": ["srt-to-vtt", "shift-subtitles", "translate-subtitles", "add-subtitles"], "subtitles2": ["srt-to-vtt", "shift-subtitles", "translate-subtitles", "add-subtitles"],
     "zip": ["zip-password"],
     "*": ["create-zip"],
 }
@@ -47,6 +48,7 @@ WORDS = {
     "diagram": "visio lucidchart draw.io flowchart flussdiagramm mindmap mind map organigramm organigramme organigrama schéma schemat mermaid",
     "qr-code": "qr wifi wlan barcode vcard",
     "video": "premiere capcut imovie film cut schneiden trim untertitel subtitles sous-titres subtítulos titulky napisy reel tiktok youtube montage",
+    "subtitle": "subtitles captions caption srt vtt untertitel sous-titres subtítulos titulky napisy lyrics songtext sync synchron synchronisieren décaler desfasados translate übersetzen traduire traducir přeložit tłumaczyć transcript transkript karaoke closed captions cc",
     "screen-recorder": "loom obs bildschirm aufnehmen aufnahme screencast webcam écran enregistrer pantalla grabar obrazovka nahrávat ekran nagrywanie",
     "animation": "gif animated animiert sticker whatsapp telegram animé animado animovaný animacja after effects",
     "audio": "audacity mp3 podcast sound ton son sonido zvuk dźwięk voice stimme record aufnehmen cut schneiden",

@@ -290,6 +290,74 @@ A: W oknie przycinania zmień zachowanie zaznaczenia na jego wycięcie. Dwie poz
 Q: Czy jest limit długości?
 A: Nie ma stałego limitu. Długie filmy potrzebują więcej pamięci i czasu na Twoim urządzeniu.
 
+== add-subtitles | dodaj-napisy-do-filmu | Dodaj napisy do filmu
+T: Dodaj napisy do filmu za darmo – bez znaku wodnego
+D: Zapisz napisy SRT lub VTT na obrazie filmu, w 32 stylach. Zapisuje MP4 lub WebM w przeglądarce. Za darmo, bez znaku wodnego i wysyłania.
+H: Dodaj napisy do filmu
+L: Zapisz napisy na obrazie, aby były widoczne wszędzie, także tam, gdzie nikt nie może ich włączyć.
+S: Wybierz razem film i plik z napisami.
+S: Wybierz styl: klasyczną biel, czarną ramkę, duże litery do Reels albo słowo po słowie. Podgląd pokazuje dokładnie to, co otrzymasz.
+S: Kliknij „Utwórz film” i zapisz go jako MP4 lub WebM.
+F: Czcionkę, rozmiar, kolory, kontur, ramkę i położenie można zmienić.
+F: Rozmiar filmu może zostać taki sam albo być mniejszy.
+F: Pracę wykonuje Twoja przeglądarka, więc długi film zajmuje chwilę. Zostaw kartę otwartą.
+F: Bez znaku wodnego i bez limitu długości.
+Q: Nie mam jeszcze napisów. Co teraz?
+A: Wybierz sam film. W menu Narzędzia „Napisy z dźwięku” rozpoznaje mowę na Twoim urządzeniu, albo wpisz tekst samodzielnie.
+Q: Czy te napisy można wyłączyć?
+A: Nie, są częścią obrazu. Jeśli mają się dać wyłączyć, zapisz je jako SRT i prześlij obok filmu, na przykład na YouTube.
+
+== shift-subtitles | przesun-napisy | Przesuń napisy
+T: Przesuń napisy online za darmo – synchronizacja SRT
+D: Napisy za wcześnie lub za późno? Przesuń wszystkie czasy pliku SRT lub VTT albo je rozciągnij. Za darmo, w przeglądarce, bez wysyłania.
+H: Przesuń napisy, które się rozjechały
+L: Przesuń wszystkie napisy wcześniej lub później albo rozciągnij je, gdy rozjeżdżają się coraz bardziej.
+S: Wybierz plik z napisami.
+S: Wpisz sekundy, na przykład -1,5, i od razu zobacz, gdzie trafi pierwszy napis.
+S: Zapisz plik w tym samym formacie.
+F: Dodaj film i naciśnij P w chwili, gdy napis ma się zacząć. Wszystko przesunie się tak, by pasowało.
+F: Napisy, które się rozjeżdżają, są rozciągane między dwoma punktami albo przeliczane na przykład z 25 na 23,976 klatki na sekundę.
+F: Możesz też przesunąć tylko część od wybranego napisu, na przykład po cięciu.
+F: Działa z SRT, VTT, ASS, SBV, SUB, LRC i TTML.
+Q: Na początku pasują, a na końcu nie. Dlaczego?
+A: Plik pochodzi pewnie z wersji o innej liczbie klatek. Użyj „Rozciągnij do dopasowania” i podaj, kiedy ma się zacząć jeden napis z początku i jeden z końca.
+Q: Czy mój film zostanie wysłany, gdy go dodam?
+A: Nie. Jest tylko odtwarzany w Twojej przeglądarce i zostaje na Twoim urządzeniu.
+
+== srt-to-vtt | srt-na-vtt | SRT na VTT
+T: Konwersja SRT na VTT za darmo – i VTT na SRT
+D: Zamień SRT na VTT i z powrotem albo na ASS, SBV, SUB, LRC, TTML, tekst i CSV. Polskie litery zostają. Za darmo, bez wysyłania.
+H: Zamień SRT na VTT lub VTT na SRT
+L: Zapisz plik z napisami w formacie, którego potrzebuje Twój odtwarzacz lub strona.
+S: Wybierz plik SRT lub VTT albo inny format napisów.
+S: Okno eksportu otworzy się z drugim formatem. Podgląd pokazuje nowy plik.
+S: Kliknij „Pobierz”.
+F: Otwiera SRT, VTT, ASS, SBV, SUB, LRC i TTML, a zapisuje też zwykły tekst i CSV.
+F: Starsze pliki ze złymi polskimi literami można odczytać ponownie we właściwym piśmie.
+F: Pogrubienie, kursywa i położenie zostają tam, gdzie nowy format je zna.
+F: Przed zapisaniem możesz poprawić tekst i czasy.
+Q: Którego formatu potrzebuję?
+A: SRT działa prawie wszędzie: VLC, YouTube, telewizory i edytory wideo. Filmy na stronach internetowych potrzebują VTT.
+Q: Czy konwersja zmienia czasy?
+A: Nie. SUB liczy klatki, a LRC setne części sekundy, więc te dwa formaty lekko zaokrąglają. Pozostałe zachowują czasy dokładnie lub do setnych.
+
+== translate-subtitles | przetlumacz-napisy | Przetłumacz napisy
+T: Przetłumacz napisy za darmo – SRT i VTT obok siebie
+D: Tłumacz plik SRT lub VTT linia po linii z oryginałem obok. Czasy się nie zmieniają. Za darmo, w przeglądarce, bez wysyłania.
+H: Przetłumacz napisy
+L: Zobacz oryginał i tłumaczenie obok siebie, z obrazem i bez zmiany czasów.
+S: Wybierz plik z napisami i oba języki.
+S: Tłumacz linia po linii albo pozwól przeglądarce przygotować pierwszą wersję, jeśli ma tłumacza.
+S: Zapisz tłumaczenie, oryginał lub oba jeden pod drugim jako SRT, VTT albo w innym formacie.
+F: Chrome i Edge na komputerze mają własnego tłumacza. Działa na Twoim urządzeniu, a tekst nie jest nigdzie wysyłany.
+F: W innej przeglądarce skopiuj ponumerowany tekst do zaufanego tłumacza i wklej wynik. Każda linia trafi na swoje miejsce.
+F: Tempo czytania pokazuje, gdzie tłumaczenie zrobiło się za długie.
+F: Gotowy przetłumaczony plik można położyć obok oryginału.
+Q: Jak dobre jest automatyczne tłumaczenie?
+A: Wystarcza na pierwszą wersję. Imiona, żarty i krótkie odpowiedzi często wymagają człowieka, więc przeczytaj wszystko raz.
+Q: Czy mój tekst trafia do serwisu tłumaczeniowego?
+A: My go nie wysyłamy. Jeśli użyjesz tłumacza internetowego, ten serwis zobaczy tekst, który mu podasz.
+
 == mp4-to-gif | mp4-na-gif | MP4 na GIF
 T: MP4 na GIF za darmo – zrób animowany GIF z filmu
 D: Zamień klipy MP4, MOV lub WebM na animowany GIF. Ustaw szerokość i liczbę klatek na sekundę. Za darmo, bez wysyłania.

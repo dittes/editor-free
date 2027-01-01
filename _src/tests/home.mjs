@@ -44,7 +44,7 @@ const quick = page => page.$$eval('.quick .task span', n => n.map(x => x.textCon
 const CASES = [
   [['a.pdf'], ['pdf', 'resume?', 'invoice?']], [['w.docx'], ['document', 'ebook', 'resume?']], [['d.csv'], ['spreadsheet', 'chart', 'text', 'diagram']],
   [['d.json'], ['text', 'spreadsheet', 'chart', 'resume?']], [['x.jpg'], ['photo', 'pdf', 'drawing', 'meme', 'logo', 'animation', 'color', 'video', 'qr-code?']], [['p.heic'], ['photo']],
-  [['g.gif'], ['animation', 'meme', 'photo', 'drawing']], [['v.webm'], ['video', 'animation', 'audio', 'meme']], [['s.mp3'], ['audio', 'music', 'video']],
+  [['g.gif'], ['animation', 'meme', 'photo', 'drawing']], [['v.webm'], ['video', 'animation', 'audio', 'meme', 'subtitle']], [['s.mp3'], ['audio', 'music', 'video', 'subtitle']], [['s.srt'], ['subtitle', 'text', 'video']],
   [['icon.svg'], ['logo', 'drawing', 'text', 'color']], [['Inter.ttf'], ['font']], [['song.mid'], ['midi', 'music']], [['z.zip'], ['archive', 'website?']],
   [['h.html'], ['website', 'text', 'document', 'ebook']], [['xr.xml'], ['text', 'invoice', 'diagram?']], [['flow.mmd'], ['diagram', 'text']], [['data.bin'], ['hex']], [['notes'], ['text', 'document', 'ebook']],
   [['a.pdf', 'x.jpg'], ['pdf']], [['x.jpg', 'y.jpg'], ['photo', 'pdf', 'drawing', 'meme', 'logo', 'animation', 'color', 'video', 'qr-code?']],

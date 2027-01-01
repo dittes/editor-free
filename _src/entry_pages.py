@@ -22,6 +22,7 @@ AUDIO = "audio/*,.mp3,.wav,.flac,.ogg,.m4a,.opus"
 # Order = order in the lists. task = name in the editor's registerEntry() call.
 # blank = address for starting without a file, needs a B line in the texts.
 # start = address of a page that needs no file at all; its B line is the label of the button.
+SUBS = ".srt,.vtt,.ass,.ssa,.sbv,.sub,.lrc,.ttml,.dfxp"
 ENTRIES = [
     {"id": "merge-pdf", "app": "pdf", "task": "merge", "accept": "application/pdf,.pdf,.jpg,.jpeg,.png", "multiple": True, "related": ["split-pdf", "compress-pdf", "jpg-to-pdf", "sign-pdf"]},
     {"id": "compress-pdf", "app": "pdf", "task": "compress", "accept": "application/pdf,.pdf", "related": ["merge-pdf", "split-pdf", "compress-image", "pdf-to-jpg"]},
@@ -39,6 +40,10 @@ ENTRIES = [
     {"id": "remove-background", "app": "photo", "task": "cutout", "accept": IMG, "related": ["resize-image", "compress-image", "jpg", "heic-to-jpg"]},
     {"id": "compress-video", "app": "video", "task": "compress", "accept": VIDEO, "related": ["trim-video", "mp4-to-gif", "mp4-to-mp3", "compress-image"]},
     {"id": "trim-video", "app": "video", "task": "trim", "accept": VIDEO, "related": ["compress-video", "mp4-to-gif", "mp4-to-mp3", "mp3"]},
+    {"id": "add-subtitles", "app": "subtitle", "task": "burn", "accept": VIDEO + "," + SUBS, "multiple": True, "related": ["translate-subtitles", "shift-subtitles", "srt-to-vtt", "trim-video"]},
+    {"id": "shift-subtitles", "app": "subtitle", "task": "shift", "accept": SUBS, "related": ["translate-subtitles", "srt-to-vtt", "add-subtitles", "trim-video"]},
+    {"id": "srt-to-vtt", "app": "subtitle", "task": "convert", "accept": SUBS, "related": ["shift-subtitles", "translate-subtitles", "add-subtitles", "compare-text"]},
+    {"id": "translate-subtitles", "app": "subtitle", "task": "translate", "accept": SUBS, "related": ["add-subtitles", "shift-subtitles", "srt-to-vtt", "compare-text"]},
     {"id": "mp4-to-gif", "app": "video", "task": "gif", "accept": VIDEO, "related": ["gif-editor", "compress-gif", "trim-video", "images-to-gif"]},
     {"id": "mp4-to-mp3", "app": "audio", "task": "from-video", "accept": VIDEO, "related": ["mp3", "trim-video", "compress-video", "mp4-to-gif"]},
     {"id": "mp3", "app": "audio", "task": "open", "accept": AUDIO, "multiple": True, "related": ["mp4-to-mp3", "song-generator", "trim-video", "compress-video"]},
