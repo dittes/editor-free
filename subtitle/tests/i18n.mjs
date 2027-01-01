@@ -7,7 +7,6 @@ const { chromium } = process.env.PLAYWRIGHT ? await import(process.env.PLAYWRIGH
 const url = process.argv[2] || 'http://localhost:8123/subtitle/', langs = (process.argv[3] || 'de,fr,es,cs,pl').split(','), shots = process.argv[4];
 if (shots) fs.mkdirSync(shots, { recursive: true });
 const browser = await chromium.launch(), all = [...strings()];
-const FONTS = /^(Inter|Poppins|Anton|Bebas Neue|Comic Neue|Bangers|Permanent Marker|Libre Caslon|Righteous|Special Elite|Space Mono|Press Start 2P)$/;
 let fail = 0;
 await Promise.all(langs.map(async lang => {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 }, locale: lang });
@@ -32,7 +31,7 @@ await Promise.all(langs.map(async lang => {
   const tops = page.locator('#menubar .menubar-item');
   for (let i = 0; i < await tops.count(); i++) { await tops.nth(i).click(); await wait(80); await shot(`menu-${i}`); await page.keyboard.press('Escape'); await page.keyboard.press('Escape'); }
   // What only shows up now and then comes from the sources
-  const missing = await page.evaluate(async list => { const { t } = await import(new URL('./js/i18n.js', location.href)); list.forEach(s => t(s)); return window.__missingStrings(); }, all).then(l => l.filter(x => !FONTS.test(x)));
+  const missing = await page.evaluate(async list => { const { t } = await import(new URL('./js/i18n.js', location.href)); list.forEach(s => t(s)); return window.__missingStrings(); }, all);
   if (missing.length || errors.length || cut.size) fail++;
   console.log(`${lang}: ${missing.length} missing, ${cut.size} cut off, ${errors.length} errors${[...missing.map(s => `missing ${JSON.stringify(s)}`), ...[...cut].map(s => `cut off ${s}`), ...new Set(errors)].map(s => `\n  ${s}`).join('')}`);
   await ctx.close();
