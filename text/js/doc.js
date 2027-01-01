@@ -79,9 +79,11 @@ export class TextDoc extends EventTarget {
    * opts.coalesce: a key; consecutive changes with the same key within a
    * short time become one undo step (used for typing).
    * opts.selection: the selection after the change.
+   * opts.splice: { start, end, insert } when fn replaced just that part of the text. The lists of
+   * lines are then patched instead of built again, which keeps typing fast in large files.
    * Returns fn's result, or undefined when nothing changed.
    */
-  change(label, fn, { coalesce = null, selection = null, selBefore = null, reason = 'edit' } = {}) {
+  change(label, fn, { coalesce = null, selection = null, selBefore = null, reason = 'edit', splice = null } = {}) {
     const before = this.snapshot();
     const sel0 = selBefore || { ...this.selection };
     const res = fn(this);
@@ -89,7 +91,10 @@ export class TextDoc extends EventTarget {
     const now = Date.now();
     const top = this.undoStack[this.undoStack.length - 1];
     const merge = coalesce && top && top.coalesce === coalesce && now - top.time < 1500 && !this._breakCoalesce;
+    const fresh = splice && this._lines && this._linesVersion === this.version && this.lineStarts();
+    this.beforeSplice = this.version;
     this.version = ++versionCounter;
+    if (fresh) this.spliceLines(splice);
     if (merge) { top.time = now; top.after = selection || { ...this.selection }; }
     else {
       this.undoStack.push({ label, before, sel: sel0, after: selection, coalesce, time: now });
@@ -153,6 +158,26 @@ export class TextDoc extends EventTarget {
     for (let i = t.indexOf('\n'); i >= 0; i = t.indexOf('\n', i + 1)) starts.push(i + 1);
     this._starts = starts; this._startsVersion = this.version;
     return starts;
+  }
+
+  /** Bring the cached lines and line starts up to date after one replacement. */
+  spliceLines({ start, end, insert }) {
+    const starts = this._starts, lines = this._lines;
+    this._startsVersion = this.version;                 // still the old ones: that is what posAt needs here
+    const a = this.posAt(start).line, b = this.posAt(end).line;
+    const shift = insert.length - (end - start), removed = b - a + 1;
+    const fresh = (lines[a].slice(0, start - starts[a]) + insert + lines[b].slice(end - starts[b])).split('\n');
+    const add = fresh.length - removed;
+    if (add === 0) for (let i = 0; i < removed; i++) lines[a + i] = fresh[i];
+    else this._lines = lines.slice(0, a).concat(fresh, lines.slice(b + 1));
+    const next = add === 0 ? starts : new Array(starts.length + add);
+    if (next !== starts) for (let i = 0; i <= a; i++) next[i] = starts[i];
+    if (add > 0) for (let i = starts.length - 1; i > b; i--) next[i + add] = starts[i] + shift;
+    else for (let i = b + 1; i < starts.length; i++) next[i + add] = starts[i] + shift;
+    for (let i = 1, at = starts[a]; i < fresh.length; i++) { at += fresh[i - 1].length + 1; next[a + i] = at; }
+    this._starts = next;
+    this._linesVersion = this._startsVersion = this.version;
+    this.lastSplice = { version: this.version, line: a, removed, added: fresh.length };
   }
 
   /** { line, col } (0-based) of a text offset. */

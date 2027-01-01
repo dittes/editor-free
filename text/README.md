@@ -32,10 +32,14 @@ Shared shell modules (`ui.js`, `store.js`, `i18n.js`, `icons.js`, `recent.js`, `
 copies from PDF Studio; `css/text.css` holds the sky theme and editor layout.
 Vendored: `vendor/marked` (Markdown, MIT) and `vendor/js-yaml` (YAML, MIT), loaded on first use.
 
+Large files (over 4,000 lines without word wrap): browsers lay out a whole text field again for each key, so the field
+holds only the lines around the visible ones (`win` in `js/viewer.js`) and the real selection is kept in `vsel`.
+`change(…, { splice })` patches the cached lines instead of building them again.
+
 ## Tests
 ```
 python3 -m http.server 8130 &
-CHROME=/path/to/chrome node tests/run.mjs     # SECTIONS=desktop,dark,phone,lang to run parts
+CHROME=/path/to/chrome node tests/run.mjs     # SECTIONS=desktop,large,dark,phone,lang to run parts
 ```
 `tests/run.mjs` (Playwright: desktop + Pixel 7, light + dark, all six languages, zero console errors,
 no missing translations) writes exports to `tests/out/`; `tests/verify.py` checks them independently

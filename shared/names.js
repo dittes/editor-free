@@ -108,11 +108,11 @@ function fromHidden(n) {
   give(n, n.textContent.replace(/\s+/g, ' ').trim());
   hidden.add(n);
 }
-/** The layout changed: words may be back, or gone. */
-function relayout() {
+/** The layout changed: words may be back, or gone. ui.js also calls this when a toolbar hides words. */
+export function relayout() {
   for (const n of hidden) if (n.getAttribute('aria-label') === given.get(n)) n.removeAttribute('aria-label');
   hidden.clear();
-  if (small.matches) for (const n of document.querySelectorAll(BUTTON)) if (!inText(n)) fromHidden(n);
+  for (const n of document.querySelectorAll(small.matches ? BUTTON : '.toolbar button')) if (!inText(n)) fromHidden(n);
 }
 
 const HEX = /^#([\da-f]{3}|[\da-f]{6})$/i;
