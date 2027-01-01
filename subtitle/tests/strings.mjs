@@ -6,7 +6,7 @@ const Q = `(?:'((?:[^'\\\\\\n]|\\\\.)+)'|"((?:[^"\\\\\\n]|\\\\.)+)")`;
 /** Texts that are the same in every language. */
 const SAME = /^(SRT|MP4|WebM|[a-z-]+|[\d.×:]+|#|UTF-8|\{.*\}|\W+)$/;
 /** Words in the sources that nobody sees: keys, fonts, names of fields and errors. */
-const NOT = /^(Mod\+|Alt\+|Arrow|Key[A-Z]|Bracket|(Abort|Ctrl|Shift|Insert|Enter|Escape|Esc|Space|Backspace|Layer|Name|Effect|Default|Margin[LRV]|VideoEncoder|Translator|Arial|AbortError|XML|LibreCaslon|SpaceMono|BebasNeue|PermanentMarker|SpecialElite|PressStart2P|ComicNeue|Subtitle Studio|Inter|Poppins|Anton|Bebas Neue|Comic Neue|Bangers|Permanent Marker|Libre Caslon|Righteous|Special Elite|Space Mono|Press Start 2P|chevronLeft|chevronRight)$)|serif|monospace|cursive|žłš/;
+const NOT = /^(Mod\+|Name, Fontname, |Alt\+|Arrow|Key[A-Z]|Bracket|(Abort|Ctrl|Shift|Insert|Enter|Escape|Esc|Space|Backspace|Layer|Name|Effect|Default|Margin[LRV]|VideoEncoder|Translator|Arial|AbortError|XML|LibreCaslon|SpaceMono|BebasNeue|PermanentMarker|SpecialElite|PressStart2P|ComicNeue|Subtitle Studio|Inter|Poppins|Anton|Bebas Neue|Comic Neue|Bangers|Permanent Marker|Libre Caslon|Righteous|Special Elite|Space Mono|Press Start 2P|chevronLeft|chevronRight)$)|serif|monospace|cursive|žłš/;
 
 export function strings() {
   const out = new Set(), add = s => { s = s?.replace(/\\(.)/g, '$1'); if (s && /[A-Za-z]/.test(s) && !SAME.test(s) && !NOT.test(s)) out.add(s); };
