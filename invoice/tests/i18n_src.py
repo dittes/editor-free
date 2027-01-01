@@ -459,6 +459,7 @@ Export table (CSV)…|Tabelle exportieren (CSV)…|Exporter le tableau (CSV)…|
 {n} are overdue|{n} sind überfällig|{n} en retard|{n} vencidas|Po splatnosti: {n}|Po terminie: {n}
 Show|Anzeigen|Afficher|Mostrar|Zobrazit|Pokaż
 Custom colour|Eigene Farbe|Couleur personnalisée|Color personalizado|Vlastní barva|Własny kolor
+Logo|Logo|Logo|Logo|Logo|Logo
 # Poland and Belgium
 Enter the exchange rate, so that the VAT can be stated in {cur}.|Gib den Wechselkurs ein, damit die Umsatzsteuer in {cur} angegeben werden kann.|Saisissez le taux de change pour indiquer la TVA en {cur}.|Introduce el tipo de cambio para indicar el IVA en {cur}.|Zadejte směnný kurz, aby bylo možné uvést DPH v {cur}.|Podaj kurs waluty, aby można było wykazać VAT w {cur}.
 KSeF is for companies in Poland. Your country is set to another one.|KSeF ist für Firmen in Polen. Bei dir ist ein anderes Land eingestellt.|KSeF est destiné aux entreprises en Pologne. Votre pays est différent.|KSeF es para empresas de Polonia. Tienes configurado otro país.|KSeF je pro firmy v Polsku. Vy máte nastavenou jinou zemi.|KSeF jest dla firm w Polsce. U Ciebie ustawiony jest inny kraj.

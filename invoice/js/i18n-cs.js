@@ -435,6 +435,7 @@ export default {
   "{n} are overdue": "Po splatnosti: {n}",
   "Show": "Zobrazit",
   "Custom colour": "Vlastní barva",
+  "Logo": "Logo",
   "Enter the exchange rate, so that the VAT can be stated in {cur}.": "Zadejte směnný kurz, aby bylo možné uvést DPH v {cur}.",
   "KSeF is for companies in Poland. Your country is set to another one.": "KSeF je pro firmy v Polsku. Vy máte nastavenou jinou zemi.",
   "KSeF needs your NIP, ten digits with a correct check digit.": "KSeF vyžaduje vaše NIP, deset číslic se správnou kontrolní číslicí.",

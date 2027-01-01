@@ -435,6 +435,7 @@ export default {
   "{n} are overdue": "{n} sind überfällig",
   "Show": "Anzeigen",
   "Custom colour": "Eigene Farbe",
+  "Logo": "Logo",
   "Enter the exchange rate, so that the VAT can be stated in {cur}.": "Gib den Wechselkurs ein, damit die Umsatzsteuer in {cur} angegeben werden kann.",
   "KSeF is for companies in Poland. Your country is set to another one.": "KSeF ist für Firmen in Polen. Bei dir ist ein anderes Land eingestellt.",
   "KSeF needs your NIP, ten digits with a correct check digit.": "KSeF braucht deine NIP, zehn Ziffern mit richtiger Prüfziffer.",
