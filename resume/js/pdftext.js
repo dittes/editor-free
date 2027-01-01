@@ -3,6 +3,7 @@
 // understand a resume: size, bold and italic, position, gaps, drawn bullet points and columns.
 // parse.js turns these lines into resume data.
 
+import { pdfjs } from './lib.js';
 import { isHeading, isLabel, endsOpen } from './parse.js';
 
 const SPLIT = 1.1;           // a gap wider than this (in font sizes) separates two pieces of a row
@@ -27,7 +28,7 @@ export async function readLines(pdf, onProgress) {
 
 /** Real font names (they tell bold and italic) and the small filled shapes that serve as bullet points. */
 async function appearance(page, items) {
-  const { OPS } = await import('../vendor/pdfjs/pdf.min.mjs');
+  const { OPS } = await pdfjs(); // through lib.js: the publish step cannot bundle a literal path to it
   const list = await page.getOperatorList();
   const names = new Map(), dots = [], stack = [];
   for (const it of items) {
