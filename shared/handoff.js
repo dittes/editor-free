@@ -62,7 +62,7 @@ export async function takeHandoff(id, timeout = 120000) {
     if (item) {
       await tx('readwrite', s => s.delete(id));
       const p = item.payload;
-      return p?.files ? { ...p, files: p.files.map(f => (f.bytes ? new File([f.bytes], f.name, { type: f.type }) : f)) } : p;
+      return p?.files ? { ...p, files: p.files.map(f => (f instanceof Blob ? f : new File([f.bytes], f.name, { type: f.type }))) } : p;
     }
     if (Date.now() > end) return null;
     await new Promise(r => setTimeout(r, 250));

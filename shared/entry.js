@@ -70,7 +70,7 @@ async function take(id) {
       addEventListener('pagehide', e => { if (!e.persisted) remove(id); });
       return files;
     }
-    const copies = await Promise.all(files.map(async f => new File([f.bytes || await f.arrayBuffer()], f.name, { type: f.type, lastModified: f.lastModified })));
+    const copies = await Promise.all(files.map(async f => new File([f instanceof Blob ? await f.arrayBuffer() : f.bytes], f.name, { type: f.type, lastModified: f.lastModified })));
     await remove(id);
     return copies;
   } catch (err) { console.warn('entry', err); return []; }
