@@ -69,6 +69,10 @@ z = zipfile.ZipFile(D / "own.design")
 j = json.loads(z.read("design.json"))
 check(".design: one picture and one font inside", len(j["pictures"]) == 1 and len(j["fonts"]) == 1 and z.testzip() is None, z.namelist())
 
+one, two = (pdf_image(D / "letters.pdf", i, 400) for i in (0, 1))
+ink = [im.convert("L").point(lambda v: 255 * (v < 128)).getbbox() for im in (one, two)]
+check("every page has its own letters", all(ink) and ink[1][2] > ink[0][2] * 1.5, ink)
+
 try:
     from pyzbar.pyzbar import decode
     got = [x.data.decode() for x in decode(Image.open(D / "qr.png").convert("RGB"))]

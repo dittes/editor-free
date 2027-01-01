@@ -184,6 +184,15 @@ const sections = {
     const size = i => list[i].find(x => /Jiří|Maxi|^Bo$/.test(x[0]));
     ok('long names get smaller and stay on the badge', size(1)[1] < size(2)[1] && list.flat().every(x => x[2]), list);
     await S(page, async app => { const p = document.createElement('p'); p.id = 'busy'; document.body.append(p); const f = await app.tools.make(app.state.active, app.state.active.pages, { type: 'pdf' }); window.__pdf = f; await app.app.saveFile?.(f.blob, f.name); }).catch(() => {});
+    // letters no font has are written as pictures: every page needs its own
+    const own = await S(page, async app => {
+      const word = text => ({ id: `p${text.length}`, bg: '#ffffff', objects: [{ id: 'o', type: 'text', x: 20, y: 20, w: 360, h: 60, rot: 0, op: 1, text, font: 'Inter', wt: 400, size: 40, lh: 1.2, ls: 0, align: 'left', fill: '#000000' }] });
+      const d = new app.DesignDoc('x', { w: 400, h: 100, unit: 'px', pages: [word('日本'), word('山田太郎')] });
+      const b = new Uint8Array(await (await app.tools.make(d, d.pages, { type: 'pdf' })).blob.arrayBuffer()); let t = ''; for (const c of b) t += String.fromCharCode(c); return btoa(t);
+    });
+    fs.writeFileSync(F('letters.pdf'), Buffer.from(own, 'base64'));
+    const big = await S(page, async () => { const { DesignDoc } = window.designStudio, { rasterBlob } = await import('./js/export.js'), { toUnits } = await import('./js/formats.js'); const d = new DesignDoc('x', { w: toUnits(420, 'mm'), h: toUnits(594, 'mm'), unit: 'mm', pages: [{ id: 'p', bg: '#ffffff', objects: [] }] }); const b = new DataView(await (await rasterBlob(d, d.page, { type: 'png', scale: d.exportScale * 2 })).arrayBuffer()); let i = 8; while (i < b.byteLength && b.getUint32(i + 4) !== 0x70485973) i += 12 + b.getUint32(i); return [b.getUint32(16) / b.getUint32(i + 8) * 1000, b.getUint32(20) / b.getUint32(i + 12) * 1000]; });
+    ok('a picture too large to make still has the size in mm', Math.abs(big[0] - 420) < 1 && Math.abs(big[1] - 594) < 1, big);
     ok('quotes and semicolons in CSV', await S(page, app => JSON.stringify(app.tools.parseTable('a;b\n"x;""1""";2\n\n')) === '[["a","b"],["x;\\"1\\"","2"]]'));
     // another size
     await S(page, app => app.newFrom('fl-summer')); await page.waitForFunction(() => window.designStudio.state.active?.name.includes('Summer'));

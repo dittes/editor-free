@@ -30,9 +30,9 @@ export const safeScale = (doc, scale) => Math.min(scale, MAX_SIDE / Math.max(doc
 
 export async function rasterBlob(doc, page, { type = 'png', scale = doc.exportScale, quality = 0.92, transparent = false } = {}) {
   await prepare(doc, [page]);
-  const clear = transparent && type !== 'jpg', c = pageCanvas(doc, page, safeScale(doc, scale), { q: 'full', bg: !clear, paper: clear ? null : '#ffffff' });
+  const k = safeScale(doc, scale), clear = transparent && type !== 'jpg', c = pageCanvas(doc, page, k, { q: 'full', bg: !clear, paper: clear ? null : '#ffffff' });
   let blob = await blobOf(c, { png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp' }[type], quality);
-  if (type === 'png' && doc.print) blob = await withDpi(blob, scale * 96);
+  if (type === 'png' && doc.print) blob = await withDpi(blob, k * 96);
   return blob;
 }
 /** Tells other programs how large a print picture is meant to be. */
@@ -172,7 +172,7 @@ class Writer {
           const k = Math.min(picturesOnly ? 300 / 96 * (doc.print ? 1 : 0.7) : 1.5, 5000 / Math.max(r.w, r.h)), c = makeCanvas(r.w * k, r.h * k), x = c.getContext('2d');
           x.setTransform(k, 0, 0, k, -r.x * k, -r.y * k);
           drawObject(x, o, doc, 'full', { shadowOnly: !picturesOnly });
-          out += `q\n${n3(r.w)} 0 0 ${n3(-r.h)} ${n3(r.x)} ${n3(r.y + r.h)} cm\n/${name('XObject', await this.image(c, `s${++n}`))} Do\nQ\n`;
+          out += `q\n${n3(r.w)} 0 0 ${n3(-r.h)} ${n3(r.x)} ${n3(r.y + r.h)} cm\n/${name('XObject', await this.image(c, c))} Do\nQ\n`;
         }
         if (picturesOnly) continue;
       }
