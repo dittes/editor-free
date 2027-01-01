@@ -1174,11 +1174,11 @@ function placeTogether(doc, list) {
   for (const c of list) doc.resolveOverlaps(c, group);
 }
 
-let clipboard = null;      // {clips, kinds: track id → kind, sources}
+let clipboard = null;      // {clips, kinds: track id → kind (lowest track first), sources}
 function copyClip(cut = false) {
   const doc = state.active, list = doc ? (cut ? picked() : state.selected.map(id => doc.clip(id)).filter(Boolean)) : [];
   if (!list.length) return;
-  clipboard = { clips: doc.copies(list), kinds: new Map(list.map(c => [c.trackId, { kind: doc.track(c.trackId).kind, role: doc.track(c.trackId).role }])), sources: doc.sources.filter(s => list.some(c => c.sourceId === s.id)) };
+  clipboard = { clips: doc.copies(list), kinds: new Map(doc.tracks.filter(tr => list.some(c => c.trackId === tr.id)).reverse().map(tr => [tr.id, { kind: tr.kind, role: tr.role }])), sources: doc.sources.filter(s => list.some(c => c.sourceId === s.id)) };
   if (cut) { doc.change('Cut', () => doc.removeClips(list)); select(null); }
   else toastStatus(t('Copied'));
 }
@@ -1191,9 +1191,12 @@ function pasteClip() {
   let list;
   doc.change('Paste', () => {
     const before = clipboard.clips, first = Math.min(...before.map(c => c.timelineStart)), to = new Map();
+    const level = id => doc.tracks.findIndex(x => x.id === id);
+    let below = Infinity;                                       // what lay on top stays on top: each picture track goes above the one before
     for (const [id, { kind, role }] of clipboard.kinds) {       // each track they came from needs one of its own
-      const same = doc.track(id), free = tr => tr.kind === kind && !tr.locked && ![...to.values()].includes(tr.id);
-      const tr = (same && free(same) ? same : null) || (role === 'subs' && doc.subtitleTrack()) || doc.tracks.find(x => free(x) && !x.role) || doc.addTrack(kind, role ? { role, name: 'Subtitles' } : {});
+      const taken = [...to.values()], free = x => x.kind === kind && !x.locked && !taken.includes(x.id) && (kind === 'audio' || level(x.id) < below);
+      const same = doc.track(id), tr = (same && free(same) ? same : null) || (role === 'subs' && doc.subtitleTrack()) || doc.tracks.findLast(x => free(x) && !x.role && !clipboard.kinds.has(x.id)) || doc.addTrack(kind, role ? { role, name: 'Subtitles' } : {});
+      if (kind !== 'audio' && !role) below = level(tr.id);
       to.set(id, tr.id);
     }
     list = before.map(c => { const copy = structuredClone(c); copy.id = uid(); copy.timelineStart += player.time - first; copy.trackId = to.get(c.trackId); return copy; });

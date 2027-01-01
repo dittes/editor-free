@@ -190,6 +190,20 @@ if (sections.includes('several')) {
   await page.evaluate(() => { const d = D(); d.track(d.clips[0].trackId).locked = true; });
   await page.keyboard.press('Delete');
   check('clips on a locked track stay', await page.evaluate(() => D().clips.length === 1 && D().clips[0].kind === 'video'));
+  // What lay on top is on top in the other project too, whichever clip was chosen first
+  const order = await page.evaluate(() => {
+    const V = videoStudio, stack = () => { const d = D(); return d.tracks.flatMap(tr => d.clips.filter(c => c.trackId === tr.id).map(c => c.name)).join(); };
+    const file = D().sources.find(s => s.name === 'yellow.png') || D().sources[0];
+    V.newProject(); const d = D(); d.sources.push(file);
+    d.change('x', () => { const low = d.tracks.find(x => x.kind === 'video').id, up = d.addTrack('video').id; d.clips.push({ ...d.makeClip(file, { trackId: up }), name: 'upper' }, { ...d.makeClip(file, { trackId: low }), name: 'lower' }); });
+    return stack();
+  });
+  await page.keyboard.press('Control+a');
+  await page.keyboard.press('Control+c');
+  await page.evaluate(() => { videoStudio.newProject(); videoStudio.player.seek(0); });
+  await page.keyboard.press('Control+v');
+  const pasted = await page.evaluate(() => { const d = D(); return d.tracks.flatMap(tr => d.clips.filter(c => c.trackId === tr.id).map(c => c.name)).join(); });
+  check('pasted clips keep what lies on top', order === 'upper,lower' && pasted === order, [order, pasted]);
   await close('several');
 }
 
