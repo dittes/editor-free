@@ -403,6 +403,7 @@ export default {
   "Resume (PDF, Word or JSON)": "Životopis (PDF, Word nebo JSON)",
   "Word (.docx)": "Word (.docx)",
   "This Word file has no text.": "Tento soubor Word neobsahuje žádný text.",
+  "This PDF has no text, it is probably a scan. Open it in PDF Studio first and recognise the text there.": "Toto PDF neobsahuje žádný text, pravděpodobně jde o sken. Otevřete ho nejprve v PDF Studiu a nechte text rozpoznat.",
   "This is not a Word document (.docx).": "Toto není dokument Word (.docx).",
   "Save it as .docx or PDF first.": "Nejprve ho uložte jako .docx nebo PDF.",
 };
