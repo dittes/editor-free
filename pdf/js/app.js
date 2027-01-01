@@ -27,7 +27,7 @@ import { missingLetters, ensureFaces } from './faces.js';
 import { bounds, move, measureText, fitText, describe } from './objects.js';
 import * as recent from './recent.js';
 import { fflate } from './lib.js';
-import { pt } from '../../shared/phone.js';
+import '../../shared/phone.js';
 
 // ─── Boot ─────────────────────────────────────────────────────────────────────
 
@@ -1036,7 +1036,7 @@ const TOOLBAR = [
   '|',
   { tool: 'whiteout', icon: 'whiteout', tip: 'Whiteout', key: 'W', phone: false },
   { tool: 'redact', icon: 'redact', tip: 'Redact', key: 'X', phone: false },
-  { id: 'more', icon: 'plus', tip: pt('More tools'), menu: moreItems, mobile: true },
+  { id: 'more', icon: 'plus', tip: 'More', menu: moreItems, mobile: true },
   '~',
   { id: 'compress', icon: 'compress', tip: 'Compress PDF', run: () => runTool('compress'), label: 'Compress', phone: false },
   { id: 'organize', icon: 'pages', tip: 'Page organiser', key: 'Mod+Alt+O', run: () => toggleOrganize(), label: 'Pages', phone: false },

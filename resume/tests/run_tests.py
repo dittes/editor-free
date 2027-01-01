@@ -51,7 +51,8 @@ def active(pg, expr):
 
 
 def export_pdf(pg, mobile, name):
-    press(pg, mobile, pg.locator('#toolbar .tb-btn[data-id="export"]'))
+    if mobile: pg.evaluate('void window.resumeStudio.exportPdf()')  # in the menu on phones
+    else: pg.click('#toolbar .tb-btn[data-id="export"]')
     pg.wait_for_selector('.dlg-footer .btn.primary'); pg.wait_for_timeout(1200)
     with pg.expect_download() as dl:
         press(pg, mobile, pg.locator('.dlg-footer .btn.primary'))
