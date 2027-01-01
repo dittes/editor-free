@@ -132,7 +132,7 @@ function prepare(lines) {
     const last = list[list.length - 1];
     if (FILLER.test(l.text) || ALONE.test(l.text)) continue;
     // Start and end year below each other
-    if (last && /^(?:19|20)\d{2}$/.test(last.text) && /^(?:19|20)\d{2}$/.test(l.text) && l.text >= last.text && l.x === last.x) { list.pop(); const text = `${last.text} – ${l.text}`; list.push({ ...last, text, segs: [{ ...last.segs[0], text, runs: [{ ...last.segs[0].runs[0], text }] }] }); } else list.push(l);
+    if (last && /^(?:19|20)\d{2}$/.test(last.text) && /^(?:19|20)\d{2}$/.test(l.text) && l.text >= last.text && l.x === last.x) { list.pop(); const text = `${last.text} – ${l.text}`; list.push({ ...last, text, segs: last.segs && [{ ...last.segs[0], text, runs: [{ ...last.segs[0].runs[0], text }] }] }); } else list.push(l);
   }
   return list.map(l => {
     const o = { ...l };

@@ -226,6 +226,14 @@ def word(browser):
     sec = [(s['type'], [i['title'] for i in s['items']]) for s in r['sections']]
     check('typical Word resume: name, contact and sections', r['profile']['fullName'] == 'Jana Králová' and r['profile']['email'] and r['profile']['phone'] and [s[0] for s in sec] == ['experience', 'skills', 'custom'] and sec[1][1] == ['SQL', 'Python', 'Excel'], (r['profile'], sec))
     check('typical Word resume: bullets', 'Cut costs by 12 %' in sum([i.get('bullets', []) for i in r['sections'][0]['items']], []), r['sections'][0]['items'])
+    # Start and end year in paragraphs of their own
+    y = Document(); y.add_heading('Anna Example', 0); y.add_heading('Experience', 1)
+    for a, b, title, org in (('2019', '2021', 'Project Manager', 'Example GmbH'), ('2015', '2018', 'Engineer', 'Sample AG')):
+        for s in (a, b, title, org): y.add_paragraph(s)
+    buf = io.BytesIO(); y.save(buf)
+    r = pg.evaluate("""async a => { const { fromDocx } = await import('./js/importers.js');
+      try { return (await fromDocx(new Uint8Array(a))).sections.filter(s => s.type === 'experience').flatMap(s => s.items.map(i => [i.start, i.end, i.title, i.org])); } catch (e) { return String(e); } }""", list(buf.getvalue()))
+    check('Word: years below each other become one period', r == [['2019', '2021', 'Project Manager', 'Example GmbH'], ['2015', '2018', 'Engineer', 'Sample AG']], r)
     pg.evaluate("window.resumeStudio.openBytes(new Uint8Array([80, 75, 3, 4, 0, 0]), 'x.docx')"); pg.wait_for_timeout(400)
     check('a broken Word file gives a clear message', 'not a Word document' in pg.inner_text('body'))
     ctx.close()
