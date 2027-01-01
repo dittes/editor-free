@@ -165,12 +165,15 @@ export function mergeKept(made, deck, built, unzip, extraParts = []) {
         if (unit && !used.has(unit) && (unit.leaves.length > 1 || !unit.leaves[0].path || unit.leaves[0].path.length > 1)) {
           const run = slide.objects.slice(i, i + unit.leaves.length);
           const whole = run.length === unit.leaves.length && run.every((x, l) => x.xl === `${slide.xl}/${u}/${l}` && !changedKeys(unit.leaves[l].o, x).length && !(newTheme && usesTheme(x)));
-          const moved = whole && shiftOf(unit.leaves.map(l => l.o), run);
+          // Ungrouped, or grouped in another way: each shape goes back by itself
+          const asRead = whole && run.every((x, l) => !x.group === !unit.leaves[l].o.group && (x.group === run[0].group) === (unit.leaves[l].o.group === unit.leaves[0].o.group));
+          const outer = asRead && run[0].group && run.every(x => x.group === run[0].group) && slide.objects.some(x => x.group === run[0].group && !run.includes(x)) ? run[0].group : null;
+          const moved = asRead && shiftOf(unit.leaves.map(l => l.o), run);
           if (moved) {
             const node = from([unit.at]);
             if ((moved.dx || moved.dy) && !shiftNode(node, moved.dx * base.cx, moved.dy * base.cy)) { /* no place of its own: below */ } else {
               used.add(unit);
-              list.push({ node, unit, group: null, keep: true });
+              list.push({ node, unit, group: outer, keep: true });
               run.forEach(x => note(x, node));
               i += run.length - 1;
               continue;
@@ -362,7 +365,7 @@ function hasPlaceholder(base, zip, slide, leaf) {
 
 /** Shapes that were gathered in a group get its frame. */
 function wrapGroup(el, id) {
-  const boxes = [...el.children].map(n => { const x = kid(kid(n, 'spPr'), 'xfrm') || kid(n, 'xfrm'), o = kid(x, 'off'), e = kid(x, 'ext'); return o && e && [+o.getAttribute('x'), +o.getAttribute('y'), +e.getAttribute('cx'), +e.getAttribute('cy')]; }).filter(Boolean);
+  const boxes = [...el.children].map(n => { const x = kid(kid(n, 'spPr') || kid(n, 'grpSpPr'), 'xfrm') || kid(n, 'xfrm'), o = kid(x, 'off'), e = kid(x, 'ext'); return o && e && [+o.getAttribute('x'), +o.getAttribute('y'), +e.getAttribute('cx'), +e.getAttribute('cy')]; }).filter(Boolean);
   const x = Math.min(...boxes.map(b => b[0])), y = Math.min(...boxes.map(b => b[1]));
   const cx = Math.max(...boxes.map(b => b[0] + b[2])) - x, cy = Math.max(...boxes.map(b => b[1] + b[3])) - y;
   const head = parse(`<p:g xmlns:p="${P}" xmlns:a="${A}"><p:nvGrpSpPr><p:cNvPr id="${id}" name="Group ${id - 1}"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="${x}" y="${y}"/><a:ext cx="${cx}" cy="${cy}"/><a:chOff x="${x}" y="${y}"/><a:chExt cx="${cx}" cy="${cy}"/></a:xfrm></p:grpSpPr></p:g>`).documentElement;

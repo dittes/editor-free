@@ -10,7 +10,7 @@ import { Engine, colName, key, unkey, parseInput, shiftFormula, adjustForInsert,
 import { render, isDateFormat } from './format.js';
 import { LOC, typing, guessDecimal, toLocal, fromLocal, localText } from './locale.js';
 import { t } from './i18n.js';
-import { adjustKept } from './keep.js';
+import { adjustKept, tableFormulas } from './keep.js';
 import { refreshPivot, clonePivot, remapFields, newId } from './pivot.js';
 
 let counter = 0;
@@ -125,6 +125,7 @@ export class WorkbookDoc extends EventTarget {
 
   /** Every formula in the workbook through fn(formula, cell's sheet, r, c). */
   eachFormula(fn, sheets = this.sheets) {
+    for (const s of sheets) for (const tb of s.tables || []) tableFormulas(tb, f => fn(f, s, tb.r1 + (tb.header ? 1 : 0), tb.c1));
     for (const s of sheets) for (const [k, cell] of s.cells) {
       if (cell.formula == null) continue;
       const [r, c] = unkey(k), f = fn(cell.formula, s, r, c);

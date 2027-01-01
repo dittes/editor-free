@@ -468,6 +468,20 @@ if (SECTIONS.includes('kept')) {
     eq(JSON.stringify(r), '[1008,1015,"SUM(Costs[Cost])",5]', 'table');
     verify('xlsx', await save(page, 'kept-table.xlsx'), 'Table!E1==SUM(Costs[Cost])');
   });
+  await step('kept: the formulas of a table follow a new header and a new sheet name', async () => {
+    await open(page, `
+      const s = d.sheetByName('Table'), tb = s.tables[0];
+      tb.xml = tb.xml.replace('name="Y"/>', 'name="Y"><calculatedColumnFormula>Costs[[#This Row],[X]]*Table!$G$1</calculatedColumnFormula></tableColumn>');
+      d.change('Typing', () => d.input(0, 1, 'Cost', s));
+      d.change('Rename', () => d.renameSheet(s, 'Prices'));
+    `);
+    const part = file => execFileSync('python3', ['-c', 'import sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); print(*[z.read(n).decode() for n in z.namelist() if "xl/tables/" in n])', file], { encoding: 'utf8' });
+    const xml = part(await save(page, 'kept-column.xlsx'));
+    assert(xml.includes('<calculatedColumnFormula>Costs[[#This Row],[Cost]]*Prices!$G$1</calculatedColumnFormula>'), xml);
+    await S(page, () => { const d = window.sheetStudio.state.active; d.undo(); d.undo(); });
+    const back = part(await save(page, 'kept-column.xlsx'));
+    assert(back.includes('Costs[[#This Row],[X]]*Table!$G$1'), back);
+  });
   await step('kept: charts, sparklines and rules follow new rows and a new sheet name; undo brings all back', async () => {
     await open(page, `
       const s = d.sheets[0];

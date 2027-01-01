@@ -615,6 +615,16 @@ if (SECTIONS.includes('kept')) {
     eq((names.slides[0].match(/prst="can"/g) || []).length, 2, 'copied shape');
     has(names.slides[0], 'rot="5400000"', '00AA00', 'gradFill');
   });
+  await step('kept: an ungrouped group is saved ungrouped, a group in a larger group stays whole', async () => {
+    await open(`d.ungroup(s.filter(o => o.group).map(o => o.id), d.slides[1]);`);
+    let x = (await save('kept-ungrouped.pptx')).slides[1];
+    assert(!x.includes('<p:grpSp>'), 'still a group');
+    eq((x.match(/<p:sp>/g) || []).length, 6, 'shapes');
+    await open(`d.group([s[1].id, ...s.filter(o => o.group).map(o => o.id)], d.slides[1]);`);
+    x = (await save('kept-regrouped.pptx')).slides[1];
+    eq((x.match(/<p:grpSp>/g) || []).length, 2, 'groups');
+    has(x, 'rot="5400000"', 'prst="can"');
+  });
   await step('kept: another theme recolours text and tables in the file too', async () => {
     await open(`d.theme = { ...JSON.parse(JSON.stringify(d.theme)), id: 'x', colors: { ...d.theme.colors, text: '#aa0011' } };`);
     const r = await save('kept-theme.pptx');

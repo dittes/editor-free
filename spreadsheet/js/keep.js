@@ -23,6 +23,11 @@ export const untouched = ch => {
 /** Every formula in a piece of XML through fn: <c:f>, <xm:f> and the like. */
 const formulas = (xml, fn) => xml.replace(/<((?:\w+:)?f)>([^<]+)<\/\1>/g, (m, tag, f) => { const g = fn(unesc(f)); return `<${tag}>${esc(g)}</${tag}>`; });
 
+/** The formulas a table gives to new rows and to its totals, through fn. */
+export function tableFormulas(tb, fn) {
+  if (tb.xml?.includes('Formula')) tb.xml = tb.xml.replace(/(<(?:\w+:)?(?:calculatedColumn|totalsRow)Formula\b[^>]*>)([^<]+)(?=<)/g, (m, tag, f) => tag + esc(fn(unesc(f))));
+}
+
 /**
  * Cells moved or a sheet got a new name: everything that is kept follows.
  * fixF(formula, own sheet's name) → formula; fixRange(range, sheet) → range or null; only: just this sheet.
@@ -37,6 +42,7 @@ export function adjustKept(doc, fixF, fixRange = rg => rg, only = null) {
       const next = { ...e, chart, rels: e.rels.map(r => (r.part === e.chart ? { ...r, part: chart } : r)), range: e.range && f(e.range), values: e.values && f(e.values) };
       if (chart.xml !== e.chart.xml || next.range !== e.range || next.values !== e.values) ch.xl = remember(next);
     }
+    for (const tb of s.tables || []) tableFormulas(tb, f);
     if (!s.keep) continue;
     const areas = (x, sep = ' ') => x.split(/\s+/).map(a => moveArea(a, s, fixRange)).filter(Boolean).join(sep);
     const ext = s.keep.ext.map(x => formulas(x, f)
