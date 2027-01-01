@@ -13,6 +13,7 @@ browser: nothing is uploaded, no account, works offline (service worker `subtitl
 - **Translate**: side by side; with the browser's own translator (Chrome and Edge, on the device) or by copy and paste of numbered lines.
 - **From the sound**: speech recognition on the device (`shared/speech.js`, shared with Video Studio).
 - **Style**: 32 looks, also word by word; exported as ASS or drawn into an MP4/WebM.
+  An opened ASS file shows the style most of its subtitles use; changes under Style go into that one, other styles stay as they are.
 - 18 samples and 6 templates, in the six languages of the interface.
 - Start with `?task=write|text|style` or `?new=<sample id>`.
 

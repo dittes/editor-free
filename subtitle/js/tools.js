@@ -7,7 +7,7 @@ import { icon } from './icons.js';
 import { t } from './i18n.js';
 import { parseTime, plain } from './markup.js';
 import { CLEAN, cleanUp, mergeShort, fix, problems } from './checks.js';
-import { FORMATS, ENCODINGS, decode, parse, fromText, write, balance } from './formats.js';
+import { FORMATS, ENCODINGS, decode, parse, fromText, write, balance, restyleASS } from './formats.js';
 import { assStyle } from './styles.js';
 import { burn, fit, speechSamples } from './media.js';
 import { clock, langName } from './viewer.js';
@@ -227,7 +227,7 @@ export function swapTool() { doc()?.change('Swap original and translation', d =>
 
 // ─── Export ───────────────────────────────────────────────────────────────────
 
-export const textFile = (d, id, opts = {}) => write({ cues: d.cues, head: d.head, tail: d.tail, ass: d.ass, format: d.format, title: stem(d.name), lang: d.setup.lang, trLang: d.setup.trLang }, id, { fps: d.fps, style: id === 'ass' ? assStyle(d.style, d.size) : null, ...opts });
+export const textFile = (d, id, opts = {}) => write({ cues: d.cues, head: d.head, tail: d.tail, ass: id === 'ass' && d.ass ? { ...d.ass, before: restyleASS(d.ass.before, d.cues, d.ass.look, d.style) } : d.ass, format: d.format, title: stem(d.name), lang: d.setup.lang, trLang: d.setup.trLang }, id, { fps: d.fps, style: id === 'ass' ? assStyle(d.style, d.size) : null, ...opts });
 export function buildExport(id, opts = {}) {
   const d = doc(), f = FORMATS[id], lang = opts.which === 'tr' ? d.setup.trLang : '';
   return { blob: new Blob([textFile(d, id, opts)], { type: f.mime }), name: `${safe(stem(d.name))}${lang ? `.${lang}` : ''}.${f.ext}` };

@@ -73,6 +73,23 @@ jobs.formats = async () => {
   const ass = '[Script Info]\nTitle: T\nPlayResX: 640\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour\nStyle: Sign,Arial,20,&H00FFFFFF\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\nDialogue: 0,0:00:01.00,0:00:02.00,Sign,Bob,0,0,0,,{\\pos(10,20)}Hi, you\nComment: 0,0:00:03.00,0:00:04.00,Sign,,0,0,0,,note\n';
   await S.open('s.ass', ass); const back = await page.evaluate(() => subtitleStudio.tools.textFile(subtitleStudio.state.active, 'ass'));
   check('ass: own styles, names, positions and comments stay', /Style: Sign,Arial/.test(back) && /Sign,Bob/.test(back) && /\\pos\(10,20\)\}Hi, you/.test(back) && /Comment: .*note/.test(back), back);
+  // The look of an .ass file: shown, kept, and changed only where the user changed it
+  const styled = ass.replace('PlayResX: 640', 'PlayResX: 640\nPlayResY: 360').replace(/Format: Name.*\nStyle.*/, 'Format: Name, Fontname, Fontsize, PrimaryColour, OutlineColour, Bold, BorderStyle, Outline, Alignment\nStyle: Title,Verdana,40,&H00FFFFFF,&H00000000,0,1,2,8\nStyle: Sign,Georgia,20,&H000000FF,&H4000FF00,-1,3,2,2');
+  await S.open('red.ass', styled); const look = await S.get('d.style');
+  check('ass: colours and box of the style in use are shown', look.color === '#ff0000' && look.box === 'line' && look.boxColor === '#00ff00' && look.boxOpacity === 0.75 && look.bold && look.place === 2, look);
+  const write = () => page.evaluate(() => subtitleStudio.tools.textFile(subtitleStudio.state.active, 'ass')), paint = o => page.evaluate(x => subtitleStudio.state.active.change('Style', d => { d.style = { ...d.style, ...x }; }), o);
+  check('ass: an untouched style is written as it was', (await write()).includes('Style: Sign,Georgia,20,&H000000FF,&H4000FF00,-1,3,2,2\n'), await write());
+  await paint({ color: '#00ff00', italic: true }); const green = await write();
+  check('ass: a changed colour is written, the rest stays', green.includes('Style: Title,Verdana,40,&H00FFFFFF,&H00000000,0,1,2,8,0\nStyle: Sign,Georgia,20,&H0000FF00,&H4000FF00,-1,3,2,2,-1\n') && /Alignment, Italic\n/.test(green), green);
+  await S.open('again.ass', green); check('ass: and is read back', await S.get('d.style.color === "#00ff00" && d.style.italic'));
+  await S.open('bare.ass', ass.replace(/\[V4\+[\s\S]*?\n\n/, '')); await paint({ color: '#00ff00' });
+  check('ass: a file without styles gets one', /\[V4\+ Styles\]\nFormat: Name.*\nStyle: Default,.*&H0000FF00/.test(await write()), await write());
+  await S.open('old.ssa', '[Script Info]\nScriptType: v4.00\nPlayResY: 480\n\n[V4 Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, TertiaryColour, BackColour, Bold, Italic, BorderStyle, Outline, Shadow, Alignment\nStyle: Default,Arial,28,255,0,0,16711680,0,0,1,2,0,6\n\n[Events]\nFormat: Marked, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\nDialogue: Marked=0,0:00:01.00,0:00:02.00,*Default,,0,0,0,,Old\n');
+  check('ssa: numbers as colours and the old places', await S.get('d.style.color === "#ff0000" && d.style.outlineColor === "#0000ff" && d.style.place === 8'), await S.get('d.style'));
+  await paint({ color: '#00ff00', place: 5 }); check('ssa: changes are written the old way', (await write()).includes('Style: Default,Arial,28,65280,0,0,16711680,0,0,1,2,0,10'), await write());
+  // MicroDVD: a number is only a frame rate on the line made for it
+  await S.open('n.sub', '{100}{150}42\n{200}{250}Hello\n'); check('sub: a number as first subtitle stays', (await S.cues())[0]?.[2] === '42' && Math.abs((await S.cues())[0][0] - 4171) < 2, await S.cues());
+  await S.open('r.sub', '{1}{1}25\n{100}{150}Hello\n'); check('sub: the frame rate line is used', (await S.cues()).length === 1 && (await S.cues())[0][0] === 4000, await S.cues());
   // Export dialog
   await S.sample('travel'); await page.keyboard.press('Control+e'); await page.click('[data-exp="vtt"]');
   check('export shows the file', /^WEBVTT/.test(await page.textContent('.exp-prev pre')));

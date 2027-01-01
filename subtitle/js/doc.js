@@ -42,7 +42,7 @@ export class SubDoc extends EventTarget {
     // What only the file's own format knows
     this.format = data.format || 'project';
     this.head = String(data.head || ''); this.tail = String(data.tail || '');
-    this.ass = data.ass || null;
+    this.ass = data.ass ? { ...data.ass, look: cleanStyle(data.ass.look || this.style) } : null;   // look: the style as opened
     this.fps = +data.fps || 25;
     this.encoding = data.encoding || 'utf-8';
     this.media = null;                     // { file, url, kind, duration, width, height, peaks } set by app.js, not part of undo

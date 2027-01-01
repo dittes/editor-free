@@ -3,6 +3,7 @@
 // parse(text, name) → { format, cues: [{ start, end, text, … }] in ms, fps?, head?, tail?, ass?, project?, warning? }
 
 import { parseTime, stamp, convert, plain, voice } from './markup.js';
+import { FONTS, assStyle } from './styles.js';
 
 // ─── Bytes → text ─────────────────────────────────────────────────────────────
 
@@ -113,16 +114,67 @@ function fromASS(text) {
     cues.push({ start: parseTime(start || ''), end: parseTime(end || ''), text: body.replace(/\\N/g, '\n').replace(/\\h/g, '\u00a0').replace(/\\n/g, ' '), ass: rest });
   }
   const bad = cues.filter(c => !Number.isFinite(c.start + c.end)).length;
-  return { format: 'ass', cues: cues.filter(c => Number.isFinite(c.start + c.end)), ass: { before: before.join('\n').trimEnd(), after: after.join('\n').trim(), comments, fields }, look: assLook(before), ...(bad ? { warning: bad } : {}) };
+  return { format: 'ass', cues: cues.filter(c => Number.isFinite(c.start + c.end)), ass: { before: before.join('\n').trimEnd(), after: after.join('\n').trim(), comments, fields }, look: assLook(before.join('\n'), cues), ...(bad ? { warning: bad } : {}) };
 }
-/** Colours and font of the first style, so that the preview comes close. */
-function assLook(lines) {
-  const f = lines.findLast(l => /^Format:.*Fontname/i.test(l))?.replace(/^Format:/i, '').split(',').map(x => x.trim().toLowerCase());
-  const v = lines.find(l => /^Style:/i.test(l))?.replace(/^Style:/i, '').split(',').map(x => x.trim());
-  if (!f || !v) return null;
-  const s = Object.fromEntries(f.map((k, i) => [k, v[i]])), H = +/PlayResY:\s*(\d+)/i.exec(lines.join('\n'))?.[1] || 288;
-  const colour = x => { const h = /&H([0-9a-f]+)/i.exec(x || '')?.[1].padStart(8, '0'); return h ? `#${h.slice(6)}${h.slice(4, 6)}${h.slice(2, 4)}`.toLowerCase() : null; };
-  return { colour: colour(s.primarycolour), outlineColour: colour(s.outlinecolour), outline: Math.min(14, (+s.outline || 0) / H * 1000), size: Math.min(14, Math.max(3, +s.fontsize / H * 76)), bold: s.bold !== '0', italic: s.italic !== '0' && !!s.italic, box: s.borderstyle === '3' };
+/** The style most subtitles use (its line, its fields by name) and the size of the picture the file counts in. */
+function mainStyle(before, cues) {
+  const lines = before.split('\n'), legacy = !/^\s*\[V4\+/im.test(before) && /^\s*\[V4 /im.test(before), count = {};
+  const X = +/^PlayResX:\s*(\d+)/im.exec(before)?.[1] || 0, Y = +/^PlayResY:\s*(\d+)/im.exec(before)?.[1] || 0;
+  const size = [X || Math.round((Y || 288) * 4 / 3), Y || (X ? Math.round(X * 3 / 4) : 288)];
+  const names = lines.findLast(l => /^Format:.*Fontname/i.test(l))?.replace(/^Format:/i, '').split(',').map(x => x.trim().toLowerCase());
+  for (const c of cues) { const n = (c.ass?.style || 'Default').replace(/^\*/, ''); count[n] = (count[n] || 0) + 1; }
+  let best = null;
+  if (names) lines.forEach((l, at) => {
+    const values = /^Style:(.*)$/i.exec(l)?.[1].split(',').map(x => x.trim());
+    if (!values) return;
+    const n = count[values[names.indexOf('name')]] || 0;
+    if (!best || n > best.n) best = { at, n, values };
+  });
+  return { lines, legacy, size, names, ...best };
+}
+// The old [V4 Styles] count the nine places differently and write colours as plain numbers
+const toOld = n => [0, 1, 2, 3, 9, 10, 11, 5, 6, 7][n], fromOld = n => Math.max(0, [1, 2, 3, 9, 10, 11, 5, 6, 7].indexOf(n)) + 1;
+const assColour = x => {
+  const h = /^&H([0-9a-f]+)/i.exec(x || '')?.[1] ?? (/^-?\d+$/.test(x || '') ? (+x >>> 0).toString(16) : null);
+  if (h === null) return null;
+  const v = h.padStart(8, '0').slice(-8);
+  return { hex: `#${v.slice(6)}${v.slice(4, 6)}${v.slice(2, 4)}`.toLowerCase(), opacity: Math.round((1 - parseInt(v.slice(0, 2), 16) / 255) * 100) / 100 };
+};
+/** That style in this editor's own terms (see cleanStyle), so that the preview comes close. */
+function assLook(before, cues) {
+  const { names, values, size, legacy } = mainStyle(before, cues);
+  if (!values) return null;
+  const s = Object.fromEntries(names.map((k, i) => [k, values[i]])), m = Math.min(...size) / 100, r = (n, lo, hi) => Math.min(hi, Math.max(lo, Math.round(n * 10) / 10));
+  const px = (+s.fontsize || 20) / 1.2, on = v => !!v && v !== '0', edge = assColour(s.outlinecolour ?? s.backcolour), boxed = s.borderstyle === '3', name = (s.fontname || '').toLowerCase();
+  const font = Object.keys(FONTS).find(k => k.toLowerCase() === name || FONTS[k].label.toLowerCase() === name) || (/^(arial|helvetica)/.test(name) ? 'system' : 'Inter');
+  return {
+    font, size: r(px / m, 3, 14), bold: on(s.bold), italic: on(s.italic), color: assColour(s.primarycolour)?.hex,
+    ...(boxed ? { box: 'line', radius: 0, boxColor: edge?.hex, boxOpacity: edge?.opacity } : { outline: r((+s.outline || 0) / px * 100, 0, 20), outlineColor: edge?.hex, shadow: r((+s.shadow || 0) / px * 200, 0, 10) }),
+    ...(+s.alignment ? { place: legacy ? fromOld(+s.alignment) : +s.alignment } : {}), ...(s.marginv ? { margin: r(+s.marginv / m, 0, 40) } : {}),
+  };
+}
+const ASS_STYLE = 'Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding';
+/** The head of an opened .ass file with what was changed under Style. Only the changed values of the main style are replaced. */
+export function restyleASS(before, cues, from, to) {
+  const { lines, legacy, size, names, values, at } = mainStyle(before, cues), fields = ASS_STYLE.toLowerCase().split(', ');
+  const was = assStyle(from, size).line.slice(7).split(','), now = assStyle(to, size).line.slice(7).split(',');
+  if (was.join() === now.join()) return before;
+  if (!values) return `${before}\n\n[V4+ Styles]\nFormat: ${ASS_STYLE}\nStyle: ${now.join(',')}`;
+  const v = [...values];
+  fields.forEach((f, i) => {
+    if (was[i] === now[i] || (legacy && f === 'backcolour')) return;
+    const k = names.indexOf(legacy && f === 'outlinecolour' ? 'backcolour' : f), x = now[i];
+    if (k >= 0) v[k] = legacy && /colour$/.test(f) ? String(parseInt(x.slice(4), 16)) : legacy && f === 'alignment' ? String(toOld(+x)) : x;
+  });
+  // Files may leave fields out: what was changed is added to the list, for every style
+  const extra = legacy ? [] : fields.filter((f, i) => was[i] !== now[i] && !names.includes(f));
+  const usual = f => was[fields.indexOf(f)], label = f => ASS_STYLE.split(', ')[fields.indexOf(f)];
+  return lines.map((l, i) => {
+    if (i === at) return `Style: ${[...v, ...extra.map(f => now[fields.indexOf(f)])].join(',')}`;
+    if (!extra.length) return l;
+    if (/^Format:.*Fontname/i.test(l)) return `${l.trimEnd()}, ${extra.map(label).join(', ')}`;
+    return /^Style:/i.test(l) ? `${l.trimEnd()},${extra.map(usual).join(',')}` : l;
+  }).join('\n');
 }
 
 function fromPairs(text, ext) {
@@ -139,7 +191,8 @@ function fromMicroDVD(text) {
   const rows = [...text.matchAll(/^\{(\d+)\}\{(\d*)\}(.*)$/gm)];
   let fps = 0;
   const first = rows[0]?.[3].trim();
-  if (/^\d{2}(?:[.,]\d+)?(?:\s*fps)?$/.test(first)) { fps = parseFloat(first.replace(',', '.')); rows.shift(); }
+  // Only {1}{1} or {0}{0} announces the frame rate; a subtitle may be a number too
+  if (/^[01]$/.test(rows[0]?.[1]) && rows[0][1] === rows[0][2] && /^\d{2}(?:[.,]\d+)?(?:\s*fps)?$/.test(first)) { fps = parseFloat(first.replace(',', '.')); rows.shift(); }
   const rate = fps || 23.976, ms = f => Math.round(f / rate * 1000);
   const cues = rows.map((m, i) => ({ start: ms(+m[1]), end: ms(+m[2] || Math.min(+m[1] + rate * 3, +(rows[i + 1]?.[1] ?? Infinity))), text: m[3].split('|').map(l => (/\{y:[^}]*i/i.test(l) || /^\//.test(l) ? `<i>${l.replace(/^\//, '')}</i>` : l).replace(/\{[a-z]:[^}]*\}/gi, '')).join('\n').trim() }));
   return { format: 'sub', cues, fps: rate, guessed: !fps };
@@ -286,7 +339,7 @@ export function write(doc, id, { which = 'text', fps = 25, speakers = false, sty
   const out = {
     srt: () => rows.map((c, i) => `${i + 1}\n${stamp(c.start, { sep: ',' })} --> ${stamp(c.end, { sep: ',' })}\n${anchored(c)}${named(c)}${convert(c.text, 'srt').replace(/\n{2,}/g, '\n')}\n`).join('\n'),
     vtt: () => `${own && doc.head ? doc.head : 'WEBVTT'}\n\n${rows.map(c => `${own && c.pre ? `${c.pre}\n\n` : ''}${c.cid ? `${c.cid}\n` : ''}${stamp(c.start)} --> ${stamp(c.end)}${place(c)}\n${convert(c.text, 'vtt').replace(/\n{2,}/g, '\n')}\n`).join('\n')}${own && doc.tail ? `\n${doc.tail}\n` : ''}`,
-    ass: () => toASS(doc, rows, style, doc.format === 'ass'),
+    ass: () => toASS(doc, rows, style),
     sbv: () => rows.map(c => `${stamp(c.start, { hourDigits: 1 })},${stamp(c.end, { hourDigits: 1 })}\n${named(c)}${plain(c.text)}\n`).join('\n'),
     sub: () => `{1}{1}${fps.toFixed(3)}\n${rows.map(c => `{${Math.round(c.start / 1000 * fps)}}{${Math.round(c.end / 1000 * fps)}}${named(c)}${plain(c.text).replace(/\n/g, '|')}`).join('\n')}\n`,
     lrc: () => `${own && doc.head ? `${doc.head}\n` : ''}${rows.map((c, i) => { const t = ms => `[${lrcTime(ms)}]`; const next = rows[i + 1]?.start ?? Infinity; return `${t(c.start)}${plain(c.text.replace(/<((?:\d+:)?\d{1,2}:\d{2}[.,]\d{1,3})>/g, (_, x) => `\u0001${lrcTime(parseTime(x))}\u0002`)).replace(/\u0001/g, '<').replace(/\u0002/g, '>').replace(/\n/g, ' ')}${next - c.end > 1500 ? `\n${t(c.end)}` : ''}`; }).join('\n')}\n`,
@@ -310,10 +363,10 @@ function place(c) {
 }
 const ttmlText = s => s.split(/(<\/?[ibu]>)/).map(p => { const m = /^<(\/?)([ibu])>$/.exec(p); return m ? (m[1] ? '</span>' : `<span ${{ i: 'tts:fontStyle="italic"', b: 'tts:fontWeight="bold"', u: 'tts:textDecoration="underline"' }[m[2]]}>`) : xml(p); }).join('').replace(/\n/g, '<br/>');
 
-function toASS(doc, rows, style, keep) {
-  const own = keep && doc.ass, fields = ASS_EVENTS, names = { layer: 'Layer', start: 'Start', end: 'End', style: 'Style', name: 'Name', marginl: 'MarginL', marginr: 'MarginR', marginv: 'MarginV', effect: 'Effect', text: 'Text' };
+function toASS(doc, rows, style) {
+  const own = doc.ass, fields = ASS_EVENTS, names = { layer: 'Layer', start: 'Start', end: 'End', style: 'Style', name: 'Name', marginl: 'MarginL', marginr: 'MarginR', marginv: 'MarginV', effect: 'Effect', text: 'Text' };
   const time = ms => stamp(ms, { digits: 2, hourDigits: 1 });
   const line = c => `Dialogue: ${fields.map(f => ({ start: time(c.start), end: time(c.end), text: convert(c.text, 'ass'), style: c.ass?.style || 'Default', layer: c.ass?.layer ?? '0', name: c.ass?.name || voice(c.text).replace(/,/g, ' '), effect: c.ass?.effect || '' })[f] ?? c.ass?.[f] ?? '0').join(',')}`;
-  const head = own ? doc.ass.before : `[Script Info]\nTitle: ${doc.title || 'Subtitles'}\nScriptType: v4.00+\nWrapStyle: 0\nScaledBorderAndShadow: yes\nPlayResX: ${style.W}\nPlayResY: ${style.H}\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n${style.line}`;
+  const head = own ? doc.ass.before : `[Script Info]\nTitle: ${doc.title || 'Subtitles'}\nScriptType: v4.00+\nWrapStyle: 0\nScaledBorderAndShadow: yes\nPlayResX: ${style.W}\nPlayResY: ${style.H}\n\n[V4+ Styles]\nFormat: ${ASS_STYLE}\n${style.line}`;
   return `${head}\n\n[Events]\nFormat: ${fields.map(f => names[f]).join(', ')}\n${rows.map(line).join('\n')}\n${own && doc.ass.comments.length ? `${doc.ass.comments.join('\n')}\n` : ''}${own && doc.ass.after ? `\n${doc.ass.after}\n` : ''}`;
 }
