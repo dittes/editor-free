@@ -93,7 +93,7 @@ class ClipFeeder {
     const track = await this.input.getPrimaryVideoTrack();
     if (!track || !(await track.canDecode())) throw new Error(`Cannot decode the video in "${this.src.name}"`);
     // Decode no larger than needed (the clip's crop region drawn at most at frame size)
-    const zoom = this.clip.motion ? 0.86 : 1;
+    const zoom = (this.clip.motion ? 0.86 : 1) / Math.max(1, this.clip.path?.size || 1);
     const cw = (this.clip.crop?.w || 1) * zoom, ch = (this.clip.crop?.h || 1) * zoom;
     const dw = await track.getDisplayWidth(), dh = await track.getDisplayHeight();
     const scale = Math.min(1, Math.max((maxW * (this.clip.transform?.w || 1)) / (dw * cw), (maxH * (this.clip.transform?.h || 1)) / (dh * ch)) * 1.05);
@@ -129,7 +129,7 @@ async function frameProvider(doc, times, W, H) {
       feeders.set(c.id, f);
     } else if (c.kind === 'image' && !images.has(src.id)) {
       // As sharp as the closest crop of this picture needs
-      const zoom = Math.min(...doc.clips.filter(x => x.sourceId === src.id && x.crop).map(x => Math.min(x.crop.w, x.crop.h) * (x.motion ? 0.86 : 1) / Math.max(0.2, x.transform.w, x.transform.h)));
+      const zoom = Math.min(...doc.clips.filter(x => x.sourceId === src.id && x.crop).map(x => Math.min(x.crop.w, x.crop.h) * (x.motion ? 0.86 : 1) / Math.max(1, x.path?.size || 1) / Math.max(0.2, x.transform.w, x.transform.h)));
       images.set(src.id, await stillBitmap(src.file, Math.max(W, H) * 1.3 / Math.min(1, Math.max(0.05, zoom))));
     }
   }
@@ -480,12 +480,16 @@ export async function renderGif(doc, { width, fps = 12, start = 0, end = doc.dur
   return new Blob([bytes], { type: 'image/gif' });
 }
 
-/** Make a file the browser cannot decode editable: H.264/AAC MP4 via ffmpeg.wasm. */
+/**
+ * Make a file the browser cannot decode editable: H.264/AAC MP4 via ffmpeg.wasm. At most Full HD: the
+ * single-threaded converter needs more than twice as long for 4K. Only the first sound track is taken,
+ * because newer iPhones add a second one (spatial sound) that ffmpeg cannot read.
+ */
 export async function transcodeForEditing(file, onProgress, signal) {
   const ext = (file.name.match(/\.[a-z0-9]+$/i)?.[0] || '.bin').toLowerCase();
-  const name = `in${ext}`;
-  const bytes = await runFfmpeg([{ name, data: new Uint8Array(await file.arrayBuffer()) }],
-    ['-i', name, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', '-y', 'out.mp4'],
+  const name = `in${ext}`, size = "scale='if(gt(iw,ih),min(1920,trunc(iw/2)*2),-2)':'if(gt(iw,ih),-2,min(1920,trunc(ih/2)*2))'";
+  const bytes = await runFfmpeg([{ name, file }],
+    ['-i', `/files/${name}`, '-map', '0:v:0?', '-map', '0:a:0?', '-vf', size, '-c:v', 'libx264', '-preset', 'superfast', '-crf', '20', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', '-y', 'out.mp4'],
     'out.mp4', onProgress, signal);
   return new File([bytes], file.name.replace(/\.[^.]+$/, '') + '.mp4', { type: 'video/mp4' });
 }

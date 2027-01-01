@@ -1,6 +1,6 @@
 // End-to-end tests for Video Studio. Needs ffmpeg and ffprobe.
 //   sh tests/fixtures.sh /tmp/video-fx && node tests/run.mjs [url] [outDir] [fixtureDir]
-// SECTIONS=edit,export,cuts,effects,sound,kept,templates,slots,lower,speech,phone picks parts. Fails on any console error
+// SECTIONS=edit,several,path,convert,export,cuts,effects,sound,kept,templates,slots,lower,speech,phone picks parts. Fails on any console error
 // or warning, any request to another server and any failed check.
 import { chromium, devices } from '/opt/node22/lib/node_modules/playwright/index.mjs';
 import { execFileSync } from 'node:child_process';
@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const url = process.argv[2] || 'http://localhost:8140/video/', out = process.argv[3] || '/tmp/video-out', fx = process.argv[4] || '/tmp/video-fx';
-const sections = (process.env.SECTIONS || 'edit,export,cuts,effects,sound,kept,templates,slots,lower,speech,phone').split(',');
+const sections = (process.env.SECTIONS || 'edit,several,path,convert,export,cuts,effects,sound,kept,templates,slots,lower,speech,phone').split(',');
 const own = new URL('./fixtures/', import.meta.url).pathname, engine = process.env.BROWSER || 'chromium';
 fs.mkdirSync(out, { recursive: true });
 let failed = 0, passed = 0;
@@ -110,6 +110,210 @@ if (sections.includes('edit')) {
   check('playing moves on', await page.evaluate(() => videoStudio.player.time) > 0.6, await page.evaluate(() => +videoStudio.player.time.toFixed(2)));
   await page.evaluate(() => videoStudio.player.pause());
   await close('edit');
+}
+
+// ─── Several clips at once ────────────────────────────────────────────────────
+if (sections.includes('several')) {
+  const { page, close } = await session();
+  await open(page, 'red.mp4', 'blue.mp4', 'short.mp4', 'yellow.png');
+  const spot = (i, x = 0.5) => page.evaluate(([n, q]) => { const r = document.querySelector(`[data-clip="${D().clips[n].id}"]`).getBoundingClientRect(); return [r.left + r.width * q, r.top + r.height / 2]; }, [i, x]);
+  const picked = () => page.evaluate(() => videoStudio.state.selected.map(id => D().clips.findIndex(c => c.id === id)).sort().join());
+  const starts = () => page.evaluate(() => D().clips.map(c => +c.timelineStart.toFixed(2)));
+  const click = async (i, keys = []) => { for (const k of keys) await page.keyboard.down(k); await page.mouse.click(...await spot(i)); for (const k of keys) await page.keyboard.up(k); };
+  await page.waitForTimeout(300);
+  await click(0); await click(1, ['Shift']); await click(3, ['Control']);
+  check('Shift and Ctrl add clips to the selection', await picked() === '0,1,3', await picked());
+  check('the panel says how many', /3 clips selected/.test(await page.locator('#inspector').innerText()));
+  await click(1, ['Shift']);
+  check('a second click takes one out', await picked() === '0,3');
+  await click(3);
+  check('a plain click keeps only that clip', await picked() === '3');
+  // A frame drawn with the mouse, from below the tracks
+  const [ax, ay] = await spot(1, 0.9), [bx, by] = await spot(3, 0.3), low = await page.evaluate(() => { const r = document.querySelector('.tl-drop-row .tl-lane').getBoundingClientRect(); return Math.min(r.top + 10, document.querySelector('.tl-scroll').getBoundingClientRect().bottom - 8); });
+  await page.evaluate(() => videoStudio.player.seek(1));
+  await page.mouse.move(ax, low); await page.mouse.down(); await page.mouse.move(bx - 20, by, { steps: 4 }); await page.mouse.move(bx, by);
+  await page.screenshot({ path: path.join(out, 'several-frame.png') });
+  await page.mouse.up();
+  check('a frame selects what it touches and leaves the playhead alone', await picked() === '1,2,3' && await page.evaluate(() => videoStudio.player.time) === 1, [await picked(), ay]);
+  const was = await starts(), pps = await page.evaluate(() => videoStudio.viewer.timeline.pps);
+  await page.evaluate(() => { videoStudio.viewer.timeline.snapBtn.click(); });
+  const [cx, cy] = await spot(2);
+  await page.mouse.move(cx, cy); await page.mouse.down(); await page.mouse.move(cx + 30, cy, { steps: 3 }); await page.mouse.move(cx + pps, cy); await page.mouse.up();
+  let now = await starts();
+  check('dragging one moves them all and nothing is cut', now[0] === 0 && [1, 2, 3].every(i => Math.abs(now[i] - was[i] - 1) < 0.05) && (await page.evaluate(() => T.clips().map(c => c.dur))).join() === '6,6,1,5', now);
+  await page.keyboard.press('Control+z');
+  check('one undo brings them all back', (await starts()).join() === was.join());
+  // To the left they stop together at the start
+  await page.evaluate(() => { D().change('x', () => { for (const c of D().clips) c.timelineStart += 1; }); });
+  await page.keyboard.press('Control+a');
+  const [dx, dy] = await spot(1);
+  await page.mouse.move(dx, dy); await page.mouse.down(); await page.mouse.move(dx - 30, dy, { steps: 2 }); await page.mouse.move(dx - 3 * pps, dy); await page.mouse.up();
+  check('at the start of the video they keep their distances', (await starts()).join() === was.join(), await starts());
+  // Another track
+  await page.evaluate(() => videoStudio.actions.addTrack('video'));
+  const up = await page.evaluate(() => { const r = document.querySelectorAll('.tl-lane[data-kind=video]')[0].getBoundingClientRect(); return r.top + r.height / 2; });
+  const [ex, ey] = await spot(1);
+  await page.mouse.move(ex, ey); await page.mouse.down(); await page.mouse.move(ex, ey - 10, { steps: 2 }); await page.mouse.move(ex, up); await page.mouse.up();
+  check('they change tracks together', await page.evaluate(() => { const tr = D().tracks.filter(t => t.kind === 'video')[0].id; return D().clips.length === 4 && D().clips.every(c => c.trackId === tr); }));
+  await page.keyboard.press('Control+z'); await page.keyboard.press('Control+z');
+  // Copies, speed, mute, ripple delete
+  await click(0); await click(1, ['Shift']);
+  await page.keyboard.press('Control+d');
+  let list = await page.evaluate(() => T.clips().sort((a, b) => a.start - b.start).map(c => [c.start, c.dur].map(Math.round).join('+')).join(' '));
+  check('duplicates follow as a group, the rest moves along', list === '0+6 6+6 12+6 18+6 24+1 25+5', list);
+  await page.keyboard.press('Shift+Delete');
+  check('ripple delete takes the group out again', (await starts()).join() === was.join(), await starts());
+  await page.keyboard.press('Control+a');
+  await page.evaluate(() => videoStudio.actions.setSpeed(2));
+  list = await page.evaluate(() => T.clips().map(c => [c.start, c.dur].join('+')).join(' '));
+  check('one speed for all videos, without gaps', list === '0+3 3+3 6+0.5 6.5+5', list);
+  await page.keyboard.press('m');
+  check('M mutes all', await page.evaluate(() => D().clips.filter(c => c.kind === 'video').every(c => c.muted)));
+  await page.locator('#inspector .prop', { hasText: 'Look' }).locator('select').selectOption('mono');
+  check('a look for all pictures', await page.evaluate(() => D().clips.every(c => c.fx?.look === 'mono')));
+  await page.evaluate(() => { videoStudio.player.seek(1); });
+  await page.screenshot({ path: path.join(out, 'several.png') });
+  // Copy into another project: the files go along
+  await page.keyboard.press('Control+c');
+  await page.evaluate(() => { videoStudio.newProject(); videoStudio.player.seek(0); });
+  await page.keyboard.press('Control+v');
+  check('pasting into another project brings the files', await page.evaluate(() => D().clips.length === 4 && D().clips.every(c => D().source(c.sourceId))) && (await starts()).join() === '0,3,6,6.5', await starts());
+  const p = mid(await page.evaluate(() => T.frame(1)));
+  check('and they can be seen', p[0] > 30 && Math.abs(p[0] - p[1]) < 4, p);
+  // On the video: two pictures and a text move together
+  await page.evaluate(() => { const V = videoStudio, d = D(); d.change('x', () => { d.clips.splice(1); Object.assign(d.clips[0], { fit: 'custom' }); Object.assign(d.clips[0].transform, { x: 0.1, y: 0.1, w: 0.3, h: 0.3 }); }); V.player.seek(1); V.actions.addText({}); V.viewer.finishEditing(); });
+  await page.keyboard.press('Control+a');
+  const st = await page.locator('.vs-stage').boundingBox(), before = await page.evaluate(() => D().clips.map(c => [c.transform.x, c.transform.y]));
+  await page.mouse.move(st.x + st.width * 0.25, st.y + st.height * 0.25); await page.mouse.down(); await page.mouse.move(st.x + st.width * 0.3, st.y + st.height * 0.3, { steps: 2 }); await page.mouse.move(st.x + st.width * 0.38, st.y + st.height * 0.34); await page.mouse.up();
+  const after = await page.evaluate(() => D().clips.map(c => [c.transform.x, c.transform.y]));
+  check('on the video they move together', after.length === 2 && after.every((a, i) => Math.abs(a[0] - before[i][0] - 0.13) < 0.02 && Math.abs(a[1] - before[i][1] - 0.09) < 0.02), [before, after]);
+  await page.evaluate(() => { const d = D(); d.track(d.clips[0].trackId).locked = true; });
+  await page.keyboard.press('Delete');
+  check('clips on a locked track stay', await page.evaluate(() => D().clips.length === 1 && D().clips[0].kind === 'video'));
+  await close('several');
+}
+
+// ─── Movement along a path ────────────────────────────────────────────────────
+if (sections.includes('path')) {
+  const { page, close } = await session();
+  await open(page, 'red.mp4', 'yellow.png');
+  // The yellow picture, small, above the video for 4 seconds
+  await page.evaluate(() => { const d = D(); d.change('x', () => { const c = d.clips[1], tr = d.addTrack('video'); Object.assign(c, { trackId: tr.id, timelineStart: 0, outSec: 4, fit: 'custom' }); Object.assign(c.transform, { x: 0.1, y: 0.4, w: 0.15, h: 0.2 }); }); });
+  const YELLOW = [224, 160, 16];
+  /** Middle of everything yellow in a 64 × 36 picture, as fractions. */
+  const where = p => { let n = 0, x = 0, y = 0; for (let i = 0; i < p.length; i += 3) if (p[i + 1] > 90 && p[i + 2] < 90) { n++; x += (i / 3) % 64 + 0.5; y += Math.floor(i / 3 / 64) + 0.5; } return n ? [x / n / 64, y / n / 36, n] : null; };
+  const at = async t => where(await page.evaluate(s => T.frame(s), t));
+  const close2 = (a, b, d = 0.02) => !!a && Math.abs(a[0] - b[0]) < d && Math.abs(a[1] - b[1]) < d;
+  const choose1 = () => page.evaluate(() => { const c = D().clips[1]; document.querySelector(`[data-clip="${c.id}"]`).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerId: 1 })); dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 1 })); });
+  await choose1();
+  check('without a path it stays in its place', close2(await at(0.1), [0.175, 0.5]) && close2(await at(3.8), [0.175, 0.5]), await at(3.8));
+  await page.evaluate(() => videoStudio.player.seek(0));
+  await page.locator('[data-act="path"]').click();
+  const st = await page.locator('.vs-stage').boundingBox(), P = (x, y) => [st.x + st.width * x, st.y + st.height * y];
+  await page.mouse.click(...P(0.5, 0.2)); await page.mouse.click(...P(0.8, 0.5));
+  await page.screenshot({ path: path.join(out, 'path.png') });
+  const pts = await page.evaluate(() => D().clips[1].path.pts);
+  check('two clicks make a path that begins at the clip', pts.length === 3 && pts[0].join() === '0,0' && Math.abs(pts[2][0] - 0.625) < 0.01, pts);
+  await page.keyboard.press('Escape');
+  await page.locator('#inspector .prop', { hasText: 'Pace' }).locator('select').selectOption('');
+  const seen = []; for (const t of [0, 1, 2, 3, 3.96]) seen.push(await at(t));
+  check('it goes from the first to the last point', close2(seen[0], [0.175, 0.5]) && close2(seen[2], [0.5, 0.2], 0.03) && close2(seen[4], [0.8, 0.5], 0.03), seen);
+  check('on a round line, at an even pace', seen[1][1] < 0.34 && Math.abs(seen[1][0] - 0.175 - (0.8 - seen[3][0])) < 0.04, seen);
+  const f = await render(page, 'path.mp4', { audio: false });
+  for (const [i, t] of [[1, 1], [3, 3]]) check(`the file shows it at the same place after ${t} s`, close2(where(still(f, t)), seen[i], 0.015), [where(still(f, t)), seen[i]]);
+  // Points: drag, add between, remove, keyboard
+  await page.evaluate(() => videoStudio.player.seek(0));
+  const spot = sel => page.evaluate(q => { const b = [...document.querySelectorAll(q)].at(-1).getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; }, sel), dot = i => spot(`.vs-dot[data-i="${i}"]`);
+  const pull = async (from, to) => { await page.mouse.move(...from); await page.mouse.down(); await page.mouse.move((from[0] + to[0]) / 2, (from[1] + to[1]) / 2); await page.mouse.move(...to); await page.mouse.up(); };
+  await pull(await dot(2), P(0.8, 0.8));
+  check('a point can be dragged', close2(await at(3.98), [0.8, 0.8], 0.03), await at(3.98));
+  await page.evaluate(() => videoStudio.player.seek(0));
+  await pull(await spot('.vs-dot.mid'), P(0.9, 0.4));
+  check('a point can be added between two others', await page.evaluate(() => D().clips[1].path.pts.length) === 4);
+  await page.mouse.dblclick(...await dot(2));
+  check('a double-click removes it', await page.evaluate(() => D().clips[1].path.pts.length) === 3);
+  await page.locator('.vs-dot[data-i="1"]').focus();
+  await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowRight');
+  check('arrow keys move a point and stay on it', await page.evaluate(() => Math.abs(D().clips[1].path.pts[1][0] - 0.345) < 0.006 && document.activeElement.dataset.i === '1' && videoStudio.player.time === 0), await page.evaluate(() => D().clips[1].path.pts[1]));
+  // Moving the clip moves its path
+  const b0 = await at(2);
+  await page.evaluate(() => videoStudio.player.seek(0));
+  await pull(P(0.13, 0.44), P(0.13, 0.54));
+  check('moving the clip takes the path along', close2(await at(2), [b0[0], b0[1] + 0.1], 0.025), [b0, await at(2)]);
+  // A cut in the middle changes nothing in the movement
+  const whole = []; for (const t of [0.5, 1.5, 2.5, 3.5]) whole.push(await at(t));
+  await page.evaluate(() => { videoStudio.player.seek(1.8); });
+  await page.keyboard.press('s');
+  const halves = []; for (const t of [0.5, 1.5, 2.5, 3.5]) halves.push(await at(t));
+  check('a cut clip goes on along its path', await page.evaluate(() => D().clips.length) === 3 && whole.every((w, i) => close2(w, halves[i], 0.01)), [whole, halves]);
+  await page.keyboard.press('Control+z');
+  await choose1();
+  // Size, direction, time
+  await page.evaluate(() => { const c = D().clips[1]; D().change('x', () => { Object.assign(c.path, { size: 2, start: 1, dur: 1 }); }); });
+  const a = await at(0.9), z = await at(2.5);
+  check('it waits, goes and grows', close2(a, [0.175, 0.6], 0.02) && z[2] > a[2] * 2.6 && z[2] < a[2] * 4.6, [a, z]);
+  const g = await render(page, 'path-size.mp4', { audio: false });
+  check('and so does the file', close2(where(still(g, 2.5)), z, 0.015) && Math.abs(where(still(g, 2.5))[2] - z[2]) < z[2] * 0.08);
+  // A hand-drawn line, ready-made paths, text
+  await page.locator('[data-act="path-remove"]').click();
+  check('the path can be removed', await page.evaluate(() => !D().clips[1].path));
+  await page.evaluate(() => videoStudio.player.seek(0));
+  await page.keyboard.press('p');
+  await page.mouse.move(...P(0.15, 0.62)); await page.mouse.down();
+  for (let i = 1; i <= 24; i++) await page.mouse.move(...P(0.15 + i * 0.025, 0.62 - Math.sin(i / 24 * Math.PI) * 0.4));
+  await page.mouse.up();
+  const drawn = await page.evaluate(() => D().clips[1].path.pts);
+  check('a drawn line becomes a few points, from where the clip is', drawn.length >= 3 && drawn.length <= 12 && Math.hypot(...drawn[0]) < 0.01 && Math.abs(drawn.at(-1)[0] - 0.6) < 0.02, drawn.length);
+  await page.keyboard.press('Escape');
+  for (const id of ['left', 'circle']) {
+    await page.locator('[data-act="path-remove"]').click();
+    await page.locator(`[data-path="${id}"]`).click();
+    const s = [await at(0), await at(id === 'left' ? 1.5 : 2), await at(3.98)];
+    check(`ready-made: ${id}`, id === 'left' ? !s[0] && close2(s[1], [0.175, 0.6], 0.02) : close2(s[0], s[2], 0.02) && !close2(s[0], s[1], 0.1), s);
+  }
+  await page.evaluate(() => { const V = videoStudio; V.player.seek(1); V.actions.addText({}); V.viewer.finishEditing(); D().change('x', () => { const c = D().clips.at(-1); c.style.size = 0.2; c.style.look = undefined; }); });
+  const t0 = await page.evaluate(() => T.frame(1.2)), moved = await page.evaluate(async () => { D().change('x', () => { D().clips.at(-1).path = { pts: [[0, 0], [0, -0.4]], curve: true, ease: '', turn: true, size: 1, start: 0, dur: 0.1 }; }); return T.frame(1.2); });
+  check('texts can move as well', diff(t0, moved) > 2, diff(t0, moved).toFixed(1));
+  const keep = await save(page, 'path.vstudio', () => page.evaluate(() => { void videoStudio.saveProject(); }));
+  const json = await page.evaluate(() => JSON.stringify(D().clips));
+  await page.evaluate(async x => { await T.open([x]); }, data(keep.to));
+  await page.waitForFunction(() => videoStudio.state.docs.length === 2);
+  check('paths are saved in the project', await page.evaluate(j => JSON.stringify(D().clips) === j, json));
+  await close('path');
+}
+
+// ─── Videos the browser cannot play (HEVC) ────────────────────────────────────
+if (sections.includes('convert')) {
+  const { page, close } = await session();
+  const can = await page.evaluate(() => document.createElement('video').canPlayType('video/mp4; codecs="hvc1.2.4.L120.B0"'));
+  if (can) console.log('– this browser plays HEVC: nothing to convert');
+  else {
+    const opening = open(page, 'iphone.mov', 'red.mp4');
+    await page.waitForSelector('.dialog');
+    check('opening an HEVC video offers to convert it', /iphone\.mov/.test(await page.locator('.dialog').innerText()));
+    await page.screenshot({ path: path.join(out, 'convert.png') });
+    await page.click('.dialog .btn:not(.primary)');
+    await opening;
+    await page.evaluate(() => videoStudio.player.seek(0.5));
+    check('after a No the picture says why it is black', await page.locator('.vs-notice [data-act="convert"]').isVisible());
+    await page.screenshot({ path: path.join(out, 'notice.png') });
+    await page.click('.vs-notice [data-act="convert"]');
+    await page.waitForFunction(() => D().sources[0].playable && !document.querySelector('.progress-backdrop'), null, { timeout: 90000 });
+    const s = await page.evaluate(() => { const s = D().sources[0]; return { w: s.width, h: s.height, dur: s.duration, sound: s.hasAudio, dirty: D().dirty }; });
+    check('it is converted upright, with its sound', s.w === 360 && s.h === 640 && Math.abs(s.dur - 1) < 0.1 && s.sound && s.dirty, s);
+    const p = await page.evaluate(() => T.frame(0.5));
+    check('the picture is there, in the right colours', near(mid(p, 0.5, 0.25), RED) && near(mid(p, 0.5, 0.75), BLUE) && await page.locator('.vs-notice').isHidden(), [mid(p, 0.5, 0.25), mid(p, 0.5, 0.75)]);
+    const f = still(await render(page, 'iphone.mp4', { width: 360, height: 640, end: 1 }), 0.5);
+    check('and it can be exported', diff(f, p) < 6, diff(f, p).toFixed(1));
+    // Into an open project, two at once: one question
+    void page.evaluate(l => { void videoStudio.actions.importFiles(l.map(T.file), {}); }, [data('iphone.mov'), ['second.mov', data('iphone.mov')[1]]]);
+    await page.waitForSelector('.dialog');
+    check('several videos are asked about once', /2 of these videos/.test(await page.locator('.dialog').innerText()));
+    await page.click('.dialog .btn.primary');
+    await page.waitForFunction(() => D().sources.length === 4 && D().sources.every(s => s.playable), null, { timeout: 90000 });
+    check('and both are converted', true);
+  }
+  await close('convert');
 }
 
 // ─── Every export format ──────────────────────────────────────────────────────

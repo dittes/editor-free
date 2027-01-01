@@ -9,6 +9,7 @@ import { drawText, roundRect } from './titles.js';
 import { drawBackdrop } from './backdrops.js';
 import { compose, makeLayer } from './transitions.js';
 import { applyEffects, hasFx } from './effects.js';
+import { placed } from './path.js';
 
 export { FONTS, layoutText, textBox, loadFonts } from './titles.js';
 export { fadeFactor };
@@ -45,7 +46,7 @@ export function drawFrame(ctx, doc, t, W, H, getFrame, { skipId = null, hints = 
     if (hidden.has(c.trackId) || c.kind === 'audio') continue;
     if (c.kind === 'text') {
       const alpha = (c.transform?.opacity ?? 1) * fadeFactor(c, t);
-      if (c.id !== skipId && alpha > 0.001) drawText(ctx, c, W, H, alpha, t);
+      if (c.id !== skipId && alpha > 0.001) drawText(ctx, placed(c, t, W / H), W, H, alpha, t);
       continue;
     }
     const tr = c.transition ? doc.transitionInto(c) : null;
@@ -73,8 +74,9 @@ function drawPicture(ctx, doc, c, t, W, H, getFrame, hints) {
   const alpha = (c.transform?.opacity ?? 1) * fadeFactor(c, t);
   if (alpha <= 0.001) return;
   if (c.kind === 'color') {
-    drawVisual(ctx, c, null, W, H, W, H, alpha, 0, t - c.timelineStart);
-    if (hints && c.slot) drawSlotHint(ctx, c, W, H, alpha);
+    const at = placed(c, t, W / H);
+    drawVisual(ctx, at, null, W, H, W, H, alpha, 0, t - c.timelineStart);
+    if (hints && c.slot) drawSlotHint(ctx, at, W, H, alpha);
     return;
   }
   const f = getFrame(c, doc.sourceTime(c, t));
@@ -82,7 +84,7 @@ function drawPicture(ctx, doc, c, t, W, H, getFrame, hints) {
   const img = f.img || f, iw = f.w || img.displayWidth || img.videoWidth || img.naturalWidth || img.width, ih = f.h || img.displayHeight || img.videoHeight || img.naturalHeight || img.height;
   if (!iw || !ih) return;
   const moved = c.motion ? Math.max(0, Math.min(1, (t - c.timelineStart) / (clipDur(c) + doc.tailOf(c)))) : 0;
-  drawVisual(ctx, c, img, iw, ih, W, H, alpha, moved);
+  drawVisual(ctx, placed(c, t, W / H), img, iw, ih, W, H, alpha, moved);
 }
 
 /** A picture sign on an empty template slot. Only the preview shows it, exports do not. */
