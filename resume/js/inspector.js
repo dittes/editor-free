@@ -9,14 +9,16 @@ import { icon } from './icons.js';
 import { t } from './i18n.js';
 import { FAMILIES } from './fonts.js';
 import { TEMPLATES, ACCENTS, template } from './templates.js';
-import { SECTION_TYPES, FIELDS, HAS_BULLETS, PROFILE_FIELDS, LETTER_FIELDS } from './doc.js';
+import { SECTION_TYPES, FIELDS, HAS_BULLETS, PROFILE_FIELDS, LETTER_FIELDS, parseBind } from './doc.js';
 import { stats } from './ops.js';
+import { pt, enterGoesOn } from '../../shared/phone.js';
 
 export class Inspector {
   constructor(root, viewer, actions) {
     this.root = root; this.viewer = viewer; this.actions = actions;
     this.doc = null;
-    on('selection', () => this.render());
+    enterGoesOn(root);
+    on('selection', s => { this.render(); if (!this.inForm?.()) return; const from = this.shown; this.shown = s; this.root.scrollTop = 0; if (!s?.item && from) this.root.querySelector(`.m-row[data-key="${CSS.escape(from.item || from.sec)}"]`)?.scrollIntoView({ block: 'center' }); });
     on('rendered', () => this.renderInfo());
   }
 
@@ -29,8 +31,9 @@ export class Inspector {
   }
 
   /** An input that edits the document live and records one undo step when it loses focus. */
-  bindText(input, get, set, label = 'Edit text') {
+  bindText(input, get, set, label = 'Edit text', bind = null) {
     const doc = this.doc;
+    if (bind) input.dataset.bind = bind;
     input.value = get();
     let before = null;
     input.addEventListener('focus', () => { before = doc.snapshot(); });
@@ -60,6 +63,7 @@ export class Inspector {
     this.root.replaceChildren();
     if (!doc) return;
     const s = state.selection;
+    if (!s && this.inForm?.()) return this.renderHome();
     if (s?.sec === 'profile') return this.renderProfile();
     if (s?.item) {
       const sec = doc.section(s.sec), item = doc.item(s.sec, s.item);
@@ -71,8 +75,38 @@ export class Inspector {
   }
 
   title(ic, text, back = true, raw = false) {
+    if (this.inForm?.()) {
+      // One step back: from an entry to its section, from there to the list of everything
+      const s = state.selection, up = () => select(s?.item && this.doc.section(s.sec)?.type !== 'summary' ? s.sec : null);
+      return el('div.insp-title.m-back', el('button.icon-btn', { type: 'button', 'aria-label': pt('Back'), html: icon('chevronLeft', 22), onclick: up }), el('span', raw ? text : t(text)), el('div.grow'), el('button.btn', { type: 'button', onclick: up }, pt('Done')));
+    }
     return el('div.insp-title', el('span', { html: icon(ic, 18) }), el('span', raw ? text : t(text)), el('div.grow'),
       back ? el('button.icon-btn.sm', { 'data-tip': 'Back to design', 'aria-label': t('Back to design'), html: icon('close', 15), onclick: () => select(null) }) : null);
+  }
+
+  // ─── Phones: everything there is to fill in ─────────────────────────
+
+  row(key, ic, title, note, go, off = false) {
+    return el(`button.m-row${off ? '.off' : ''}`, { type: 'button', dataset: { key }, onclick: go }, el('span', { html: icon(ic, 20) }), el('span.m-main', el('b', title), note ? el('small', note) : null), el('span', { html: icon('chevronRight', 16) }));
+  }
+  renderHome() {
+    const doc = this.doc, p = doc.profile, letter = doc.kind === 'coverLetter', first = s => s.split('\n')[0].slice(0, 80);
+    this.root.append(el('div.m-list', this.row('profile', 'user', t('Personal details'), [p.fullName, p.title].filter(Boolean).join(' · '), () => select('profile')),
+      letter ? this.row('letter', 'letter', t('Cover letter'), first(doc.data.letter?.subject || doc.data.letter?.body || ''), () => select('letter')) : null,
+      ...(letter ? [] : doc.sections.map(s => this.row(s.id, (SECTION_TYPES[s.type] || SECTION_TYPES.custom).icon, s.title || t('Untitled'),
+        !s.visible ? pt('Hidden') : s.type === 'summary' ? first(s.items[0]?.text || '') : s.items.map(i => i.title).filter(Boolean).join(', '),
+        () => (s.type === 'summary' && s.items.length === 1 ? select(s.id, s.items[0].id) : select(s.id)), !s.visible))),
+      this.row('design', 'palette', t('Design'), t(template(doc.style.templateId).name), () => select('design'))));
+    if (!letter) this.root.append(el('div.m-pad', el('button.btn', { type: 'button', 'data-menu-trigger': '', onclick: e => this.actions.sectionMenu(e.currentTarget) }, el('span', { html: icon('plus', 16) }), t('Add section'))));
+  }
+  /** Opens the form with this field and puts the cursor into it. */
+  focusBind(bind) {
+    const b = parseBind(bind);
+    if (b.kind === 'item' || b.kind === 'bullet') select(b.sec, b.item); else select(b.kind === 'sectionTitle' ? b.sec : b.kind);
+    this.render();
+    const n = this.root.querySelector(`[data-bind="${CSS.escape(bind)}"]`);
+    n?.focus({ preventScroll: true });
+    n?.scrollIntoView({ block: 'center' });
   }
 
   sec(title, ...children) { return el('div.insp-sec', title ? el('h3', t(title)) : null, ...children); }
@@ -152,13 +186,13 @@ export class Inspector {
 
   renderProfile() {
     const doc = this.doc;
-    const inputs = PROFILE_FIELDS.map(([k, label]) => field(label, this.bindText(el('input.input', { type: k === 'email' ? 'email' : k === 'phone' ? 'tel' : 'text', autocomplete: { fullName: 'name', email: 'email', phone: 'tel', title: 'organization-title' }[k] || 'off' }), () => doc.profile[k], v => { doc.data.profile[k] = v; }, 'Edit personal details')));
+    const inputs = PROFILE_FIELDS.map(([k, label]) => field(label, this.bindText(el('input.input', { type: k === 'email' ? 'email' : k === 'phone' ? 'tel' : 'text', autocomplete: { fullName: 'name', email: 'email', phone: 'tel', title: 'organization-title' }[k] || 'off' }), () => doc.profile[k], v => { doc.data.profile[k] = v; }, 'Edit personal details', `p:${k}`)));
     this.root.append(this.title('user', 'Personal details'), this.sec(null, ...inputs), this.photoSection());
   }
 
   renderLetter() {
     const doc = this.doc;
-    const inputs = LETTER_FIELDS.map(([k, label, kind]) => field(label, this.bindText(kind === 'multi' ? el('textarea.input', { rows: k === 'body' ? 10 : 4 }) : el('input.input', { type: 'text' }), () => doc.data.letter?.[k] || '', v => { doc.data.letter[k] = v; }, 'Edit letter')));
+    const inputs = LETTER_FIELDS.map(([k, label, kind]) => field(label, this.bindText(kind === 'multi' ? el('textarea.input', { rows: k === 'body' ? 10 : 4 }) : el('input.input', { type: 'text' }), () => doc.data.letter?.[k] || '', v => { doc.data.letter[k] = v; }, 'Edit letter', `l:${k}`)));
     this.root.append(this.title('letter', 'Cover letter'), this.sec(null, ...inputs));
   }
 
@@ -169,7 +203,7 @@ export class Inspector {
     const def = SECTION_TYPES[sec.type] || SECTION_TYPES.custom;
     const tp = template(doc.style.templateId);
     const parts = [
-      field('Title', this.bindText(el('input.input', { type: 'text' }), () => sec.title, v => { doc.section(sec.id).title = v; }, 'Rename section')),
+      field('Title', this.bindText(el('input.input', { type: 'text' }), () => sec.title, v => { doc.section(sec.id).title = v; }, 'Rename section', `s:${sec.id}`)),
       checkboxEl('Show this section', sec.visible, v => this.change(v ? 'Show section' : 'Hide section', () => { doc.section(sec.id).visible = v; })),
     ];
     if (tp.layout !== 'single' && sec.type !== 'summary') {
@@ -202,7 +236,7 @@ export class Inspector {
         return field(label, segmented([[0, '–'], [1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5']], item.level || 0, v => this.change('Change level', () => { doc.item(sec.id, item.id).level = v; })));
       }
       const input = kind === 'multi' ? el('textarea.input', { rows: 6, placeholder: t(ph || '') }) : el('input.input', { type: 'text', placeholder: k === 'end' && ['experience', 'education', 'projects', 'custom'].includes(sec.type) ? t('Present') : '' });
-      return field(label, this.bindText(input, () => doc.item(sec.id, item.id)?.[k] ?? '', v => { const it = doc.item(sec.id, item.id); if (it) it[k] = v; }, 'Edit entry'));
+      return field(label, this.bindText(input, () => doc.item(sec.id, item.id)?.[k] ?? '', v => { const it = doc.item(sec.id, item.id); if (it) it[k] = v; }, 'Edit entry', `i:${sec.id}:${item.id}:${k}`));
     });
     const dates = fields.filter((_, i) => ['start', 'end'].includes((FIELDS[sec.type] || [])[i]?.[0]));
     const rest = fields.filter(f => !dates.includes(f));
@@ -213,9 +247,11 @@ export class Inspector {
     if (HAS_BULLETS.has(sec.type)) {
       const list = el('div.bullets');
       (item.bullets || []).forEach((b, n) => {
-        const ta = this.bindText(el('textarea.input', { rows: 2 }), () => doc.item(sec.id, item.id)?.bullets?.[n] ?? '', v => { const it = doc.item(sec.id, item.id); if (it) it.bullets[n] = v; }, 'Edit bullet');
+        const ta = this.bindText(el('textarea.input', { rows: 2 }), () => doc.item(sec.id, item.id)?.bullets?.[n] ?? '', v => { const it = doc.item(sec.id, item.id); if (it) it.bullets[n] = v; }, 'Edit bullet', `b:${sec.id}:${item.id}:${n}`);
+        // Phones: Enter starts the next bullet point, as on the page
+        ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && this.inForm?.()) { e.preventDefault(); this.viewer.addBullet(sec.id, item.id, n + 1); } });
         list.append(el('div.bullet-row', el('span.bullet-dot', '•'), ta,
-          el('button.icon-btn.xs', { 'data-tip': 'Remove bullet', 'aria-label': t('Remove bullet'), html: icon('close', 13), onclick: () => this.change('Delete bullet', () => doc.item(sec.id, item.id).bullets.splice(n, 1)) })));
+          el('button.icon-btn.xs', { 'data-tip': 'Remove bullet', 'aria-label': t('Remove bullet'), html: icon('close', 13), onclick: () => { this.change('Delete bullet', () => doc.item(sec.id, item.id).bullets.splice(n, 1)); this.render(); } })));
       });
       this.root.append(this.sec('Bullet points', list,
         el('button.btn.block', { onclick: () => this.viewer.addBullet(sec.id, item.id, (item.bullets || []).length) }, el('span', { html: icon('plus', 16) }), t('Add bullet')),

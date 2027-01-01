@@ -23,6 +23,7 @@ import { MENU_FONTS, cssFamily } from './fonts.js';
 import { LIST_KINDS, isBullet } from './lists.js';
 import { insertToc, updateToc, target } from './toc.js';
 import { thumbnail } from './thumb.js';
+import { phoneViews } from '../../shared/phone.js';
 import * as T from './tables.js';
 import * as tools from './tools.js';
 import * as recent from './recent.js';
@@ -56,7 +57,10 @@ function applyMobile() {
   document.body.classList.remove('side-open', 'insp-open');
   if ($('#toolbar').childElementCount) updateToolbar();
 }
-mobileQuery.addEventListener('change', applyMobile);
+// Phones show the text as wide as the screen; the real pages are one tap away
+const views = phoneViews([['text', 'Text'], ['pages', 'Pages']], () => { closeSheets(); showView(); });
+function showView() { editor.flush(); editor.setTextView(views.current === 'text'); renderStatus(); updateToolbar(); }
+mobileQuery.addEventListener('change', () => { applyMobile(); showView(); });
 applyMobile();
 function closeSheets() {
   if (!document.body.classList.contains('side-open') && !document.body.classList.contains('insp-open')) return;
@@ -346,7 +350,7 @@ async function saveFile(data, name, mime = 'application/octet-stream') {
 
 function remember(doc, file, bytes, handle) {
   recent.remember({ id: doc.recentId || uid('r'), name: file?.name || doc.name, size: bytes.length, handle: handle || null, bytes: handle || bytes.length > 6e7 ? null : bytes })
-    .then(async id => { doc.recentId = id; await editor.job; setTimeout(() => { if (state.active !== doc) return; const url = thumbnail(editor); if (url) recent.setThumb(id, url, editor.pager.pages.length); }, 500); }).catch(err => console.warn(err));
+    .then(async id => { doc.recentId = id; await editor.job; setTimeout(() => { if (state.active !== doc) return; const [url, pages] = editor.paged(() => [thumbnail(editor), editor.pager.pages.length]); if (url) recent.setThumb(id, url, pages); }, 500); }).catch(err => console.warn(err));
 }
 
 // ─── Actions ──────────────────────────────────────────────────────────────────
@@ -387,10 +391,13 @@ Object.assign(actions, {
   },
 
   // Page
-  hf(kind) { closeSheets(); editor.editHf(kind); },
-  pageNumberItems: () => [['ftr', 'Page numbers at the bottom'], ['hdr', 'Page numbers at the top']].flatMap(([w, label]) => [{ header: label }, { label: 'Left', action: () => tools.pageNumbers('n', 'left', w) }, { label: 'Centred', action: () => tools.pageNumbers('n', 'center', w) }, { label: 'Right', action: () => tools.pageNumbers('n', 'right', w) }, { label: 'Page 1 of 9', action: () => tools.pageNumbers('of', 'center', w) }]).concat(['-', { label: 'Remove page numbers', action: () => tools.removePageNumbers() }]),
+  hf(kind) { closeSheets(); if (views.current) views.set('pages'); editor.editHf(kind); },
+  pageNumberItems: () => [['ftr', 'Page numbers at the bottom'], ['hdr', 'Page numbers at the top']].flatMap(([w, label]) => [{ header: label }, { label: 'Left', action: () => numbers('n', 'left', w) }, { label: 'Centred', action: () => numbers('n', 'center', w) }, { label: 'Right', action: () => numbers('n', 'right', w) }, { label: 'Page 1 of 9', action: () => numbers('of', 'center', w) }]).concat(['-', { label: 'Remove page numbers', action: () => tools.removePageNumbers() }]),
   borderItems: () => [['all', 'All lines'], ['outside', 'Outer border'], ['inside', 'Inner lines'], ['none', 'No borders']].map(([k, label]) => ({ label, action: () => T.borders(editor, k) })),
 });
+
+/** Headers and footers are only on the real pages. */
+function numbers(...a) { if (views.current) views.set('pages'); return tools.pageNumbers(...a); }
 
 // ─── Undo / redo ──────────────────────────────────────────────────────────────
 
@@ -588,35 +595,35 @@ const TOOLBAR = [
   { id: 'sidebar', icon: 'panelLeft', tip: 'Sidebar', run: () => toggleSidebar(), mobile: true },
   { id: 'inspector', icon: 'panelRight', tip: 'Properties panel', run: () => toggleInspector(), mobile: true },
   '|m',
-  { id: 'new', icon: 'filePlus', tip: 'New document', key: 'Mod+Alt+N', run: () => tools.newTool(), always: true },
-  { id: 'open', icon: 'open', tip: 'Open', key: 'Mod+O', run: () => openDialog(), always: true },
+  { id: 'new', icon: 'filePlus', tip: 'New document', key: 'Mod+Alt+N', run: () => tools.newTool(), always: true, phone: false },
+  { id: 'open', icon: 'open', tip: 'Open', key: 'Mod+O', run: () => openDialog(), always: true, phone: false },
   { id: 'save', icon: 'save', tip: 'Save', key: 'Mod+S', run: () => save() },
   '|',
   { id: 'undo', icon: 'undo', tip: 'Undo', key: 'Mod+Z', run: undo },
   { id: 'redo', icon: 'redo', tip: 'Redo', key: isMac ? 'Mod+Shift+Z' : 'Mod+Y', run: redo },
   '|',
-  { id: 'style', tip: 'Paragraph style', select: 128, menu: styleItems },
-  { id: 'font', tip: 'Font', select: 118, menu: fontItems },
-  { id: 'size', tip: 'Font size', size: true },
+  { id: 'style', tip: 'Paragraph style', select: 128, menu: styleItems, phone: false },
+  { id: 'font', tip: 'Font', select: 118, menu: fontItems, phone: false },
+  { id: 'size', tip: 'Font size', size: true, phone: false },
   '|',
   { id: 'bold', icon: 'bold', tip: 'Bold', key: 'Mod+B', run: () => editor.toggle('b') },
   { id: 'italic', icon: 'italic', tip: 'Italic', key: 'Mod+I', run: () => editor.toggle('i') },
   { id: 'underline', icon: 'underline', tip: 'Underline', key: 'Mod+U', run: () => editor.toggle('u') },
   { id: 'color', icon: 'textColor', tip: 'Text colour', colors: 'color' },
-  { id: 'hl', icon: 'highlight', tip: 'Highlight', colors: 'hl' },
+  { id: 'hl', icon: 'highlight', tip: 'Highlight', colors: 'hl', phone: false },
   '|',
-  { id: 'align', icon: 'alignLeft', tip: 'Alignment', menu: alignItems },
+  { id: 'align', icon: 'alignLeft', tip: 'Alignment', menu: alignItems, phone: false },
   { id: 'ul', icon: 'list', tip: 'Bulleted list', key: 'Mod+Shift+8', run: () => editor.list(isBullet(sel.list) ? sel.list : 'bullet') },
-  { id: 'ol', icon: 'numbered', tip: 'Numbered list', key: 'Mod+Shift+7', run: () => editor.list(sel.list && !isBullet(sel.list) ? sel.list : 'decimal') },
+  { id: 'ol', icon: 'numbered', tip: 'Numbered list', key: 'Mod+Shift+7', run: () => editor.list(sel.list && !isBullet(sel.list) ? sel.list : 'decimal'), phone: false },
   '|',
-  { id: 'image', icon: 'image', tip: 'Insert picture', run: () => actions.addPictures() },
-  { id: 'table', icon: 'table', tip: 'Insert table', run: () => (inTable() ? actions.inspector('text') : tools.tableTool()) },
-  { id: 'link', icon: 'link', tip: 'Link', key: 'Mod+K', run: () => tools.linkTool() },
-  { id: 'comment', icon: 'commentAdd', tip: 'Add comment', key: 'Mod+Alt+M', run: () => actions.comment() },
+  { id: 'image', icon: 'image', tip: 'Insert picture', run: () => actions.addPictures(), phone: false },
+  { id: 'table', icon: 'table', tip: 'Insert table', run: () => (inTable() ? actions.inspector('text') : tools.tableTool()), phone: false },
+  { id: 'link', icon: 'link', tip: 'Link', key: 'Mod+K', run: () => tools.linkTool(), phone: false },
+  { id: 'comment', icon: 'commentAdd', tip: 'Add comment', key: 'Mod+Alt+M', run: () => actions.comment(), phone: false },
   { id: 'insert', icon: 'plus', tip: 'Insert', menu: insertItems },
   '~',
-  { id: 'track', icon: 'track', tip: 'Track changes', run: () => actions.track() },
-  { id: 'marks', icon: 'marks', tip: 'Formatting marks', key: 'F8', run: () => toggleMarks() },
+  { id: 'track', icon: 'track', tip: 'Track changes', run: () => actions.track(), phone: false },
+  { id: 'marks', icon: 'marks', tip: 'Formatting marks', key: 'F8', run: () => toggleMarks(), phone: false },
   { id: 'inspector', icon: 'panelRight', tip: 'Properties panel', key: 'F6', run: () => toggleInspector() },
 ];
 
@@ -633,6 +640,7 @@ function buildToolbar() {
       n.addEventListener('focus', () => n.select());
       n.addEventListener('change', set);
       n.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); n.blur(); editor.focus(); } if (e.key === 'Escape') { n.value = sel.rp?.size || ''; editor.focus(); } if (/^Arrow(Up|Down)$/.test(e.key)) { e.preventDefault(); bigger(e.key === 'ArrowUp' ? 1 : -1); n.focus(); } });
+      if (item.phone === false) n.classList.add('p-hide');
       nodes.push(n);
       continue;
     }
@@ -648,6 +656,7 @@ function buildToolbar() {
       if (item.menu) { const m = showMenu(item.menu(), r.left, r.bottom + 4); if (item.id === 'font') m.querySelectorAll('.menu-item, [role=menuitem]').forEach(x => { x.style.fontFamily = cssFamily(x.textContent.trim()); }); return; }
       item.run();
     });
+    if (item.phone === false) b.classList.add('p-hide');
     nodes.push(b);
   }
   $('#toolbar').replaceChildren(...nodes);
@@ -727,12 +736,12 @@ $('#viewer').addEventListener('contextmenu', e => {
 
 function buildStatus() {
   $('#statusbar').replaceChildren(
-    el('div.sb-group.sb-info', { id: 'sbInfo' }),
+    views.control, el('div.sb-group.sb-info', { id: 'sbInfo' }),
     el('div.sb-msg', { id: 'statusMsg' }),
     el('div.grow'),
     el('a.sb-privacy', { ...checkLink(), 'data-tip': 'Your files are processed on this computer and are never uploaded.' }, el('span', { html: icon('shield', 14) }), t('Offline · private')),
     el('div.sb-group', { id: 'sbZoom' },
-      el('button.icon-btn.sm', { 'data-tip': 'Fit width', 'data-key': 'Mod+9', html: icon('fitWidth', 16), onclick: () => editor.fitWidth() }),
+      el('button.icon-btn.sm.v-page', { 'data-tip': 'Fit width', 'data-key': 'Mod+9', html: icon('fitWidth', 16), onclick: () => editor.fitWidth() }),
       el('button.icon-btn.sm', { 'data-tip': 'Zoom out', 'data-key': 'Mod+-', html: icon('zoomOut', 16), onclick: () => editor.zoomStep(-1) }),
       el('button.zoom-val', { id: 'zoomVal', 'data-tip': 'Actual size', onclick: () => editor.zoomTo(1) }),
       el('button.icon-btn.sm', { 'data-tip': 'Zoom in', 'data-key': 'Mod+=', html: icon('zoomIn', 16), onclick: () => editor.zoomStep(1) })));
@@ -748,7 +757,7 @@ function renderStatus() {
   if (!d || !page) { info.textContent = ''; return; }
   if (words?.body !== d.body) words = { body: d.body, n: d.counts().words };
   const n = page.i + 1, m = editor.pager.pages.length;
-  info.textContent = isMobile() ? `${n} / ${m} · ${t('{n} words', { n: words.n.toLocaleString(LANG) })}` : `${t('Page {n} of {m}', { n, m })} · ${t('{n} words', { n: words.n.toLocaleString(LANG) })}`;
+  info.textContent = isMobile() ? (views.current === 'text' ? '' : `${n} / ${m}`) : `${t('Page {n} of {m}', { n, m })} · ${t('{n} words', { n: words.n.toLocaleString(LANG) })}`;
 }
 
 // ─── Layout toggles ───────────────────────────────────────────────────────────
@@ -1001,6 +1010,7 @@ buildToolbar();
 $('#mBackdrop').addEventListener('click', closeSheets);
 buildStatus();
 document.body.classList.add('no-doc');
+showView();
 activate(null);
 
 // Shared title-bar Export button (Save as PDF and Print in every app)

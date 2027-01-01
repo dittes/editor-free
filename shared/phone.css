@@ -1,0 +1,88 @@
+/* phone.css: comfortable editing on small screens, see phone.js. Everything is below body.mobile. */
+
+/* ─── Above the keyboard ─────────────────────────────────────────────── */
+.mobile.kb .app { position: fixed; left: 0; right: 0; top: var(--vvt, 0); height: var(--vvh, 100dvh); display: flex; flex-direction: column; }
+.mobile.kb .app > * { flex: none; }
+.mobile.kb .app > .workspace { flex: 1; min-height: 0; }
+.mobile.kb .app > :is(.statusbar, .tabstrip), .mobile.short .app > .titlebar, .mobile.short.docked .app > .toolbar { display: none; }
+.mobile.kb .titlebar { height: 44px; }
+.mobile.kb .toolbar { height: 48px; }
+.mobile.kb .backdrop { top: var(--vvt, 0); bottom: auto; height: var(--vvh, 100dvh); }
+.mobile.kb .dialog { max-height: var(--vvh, 92dvh); }
+.mobile.kb.insp-open .inspector { max-height: 100%; }
+
+/* ─── Bars ───────────────────────────────────────────────────────────── */
+.mobile .app { grid-template-rows: 44px auto 48px 1fr 48px; }
+.mobile .statusbar { padding: 0 8px calc(env(safe-area-inset-bottom) * .5); }
+.mobile .statusbar .icon-btn.sm { width: 38px; height: 38px; }
+.mobile .statusbar { white-space: nowrap; }
+.mobile .zoom-val { min-width: 44px; height: 38px; padding: 0; }
+.mobile .toolbar .tb-btn { flex: 1 0 auto; min-width: 36px; padding: 0 4px; justify-content: center; }
+.mobile .toolbar .tb-sep { display: none !important; }
+.mobile .toolbar .p-hide { display: none !important; }
+.mobile .tb-caret { display: none; }
+.mobile .page-input { font-size: 16px; }
+.m-views { flex: none; gap: 2px; padding: 3px; border-radius: 11px; background: var(--hover); }
+.m-views button { height: 34px; min-width: 62px; padding: 0 12px; border: 0; border-radius: 8px; background: none; color: var(--text-2); font: inherit; font-size: 14px; font-weight: 500; }
+.m-views button[aria-checked="true"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0, 0, 0, .18); }
+.no-doc .m-views { display: none !important; }
+.mobile .viewer { bottom: 0; }
+.mobile.docked .viewer { bottom: var(--dock, 0); }
+
+/* ─── Large fields in forms, sheets and dialogs ──────────────────────── */
+.mobile :is(.inspector, .dialog, .sidebar) :is(.input:not(textarea), .btn) { min-height: 44px; }
+.mobile :is(.inspector, .dialog) .input { font-size: 16px; padding-inline: 11px; border-radius: 9px; }
+.mobile :is(.inspector, .dialog) textarea.input { padding-block: 10px; line-height: 1.4; field-sizing: content; max-height: 50vh; }
+.mobile .inspector .btn { font-size: 15px; padding-inline: 14px; }
+.mobile .inspector .field-label, .mobile .inspector .prop-label { font-size: 13.5px; }
+.mobile .inspector .field-hint, .mobile .inspector .insp-help { font-size: 13px; }
+.mobile .inspector .segmented { min-height: 42px; }
+.mobile .inspector .segmented button { height: auto; min-height: 38px; font-size: 14px; }
+.mobile .inspector .sw { width: 34px; height: 34px; }
+.mobile .inspector .insp-title { height: 52px; font-size: 16px; position: sticky; top: 0; z-index: 2; background: var(--surface); }
+.mobile .inspector .insp-title .icon-btn { width: 44px; height: 44px; }
+.mobile .inspector .insp-sec h3 { font-size: 12px; }
+.mobile .inspector input[type="range"] { height: 34px; }
+.mobile .inspector label.check, .mobile .dialog label.check { min-height: 42px; align-items: center; font-size: 15px; }
+
+/* The form takes the place of the page */
+.mobile.has-doc.v-form .inspector {
+  display: block; inset: 0; max-height: none; transform: none; visibility: visible; transition: none; z-index: 30;
+  border: 0; border-radius: 0; box-shadow: none; padding-bottom: 40px; overflow-y: auto; overscroll-behavior: contain;
+}
+.mobile.v-form .inspector::before { display: none; }
+.mobile.has-doc.v-form :is(.tb-btn[data-id="inspector"], .statusbar .p-page) { display: none !important; }
+.mobile:not(.v-form) .statusbar .p-form { display: none !important; }
+.m-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 58px; padding: 8px 12px 8px 16px; border: 0; border-bottom: 1px solid var(--border-soft); background: none; color: inherit; font: inherit; font-size: 16px; text-align: left; }
+.m-row:active { background: var(--hover); }
+.m-row > span:first-child:has(svg) { display: grid; color: var(--accent-text); }
+.m-row > span:last-child:has(svg) { display: grid; color: var(--text-3); }
+.m-row .m-main { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.m-row .m-main > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.m-row .m-main b { font-weight: 600; }
+.m-row .m-main small, .m-row .m-end { font-size: 13.5px; color: var(--text-2); }
+.m-row .m-end { flex: none; font-variant-numeric: tabular-nums; }
+.m-row.off { opacity: .55; }
+.m-pad { padding: 12px 16px; display: grid; gap: 10px; }
+
+/* ─── One field of the page ──────────────────────────────────────────── */
+.dock { position: absolute; left: 0; right: 0; bottom: 0; z-index: 43; background: var(--surface); border-top: 1px solid var(--border); border-radius: 14px 14px 0 0; box-shadow: 0 -8px 26px rgba(0, 0, 0, .16); animation: dock-in .16s ease; }
+.dock.still { animation: none; }
+@keyframes dock-in { from { transform: translateY(30px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .dock { animation: none; } }
+.dock-head { display: flex; align-items: center; gap: 2px; padding: 6px 10px 2px 6px; }
+.dock-head .icon-btn { width: 44px !important; height: 40px !important; flex: none; }
+.dock-label { flex: 1; min-width: 0; padding-left: 6px; font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dock .btn { min-height: 40px; padding: 0 16px; font-size: 15px; }
+.dock-body { padding: 4px 12px calc(12px + env(safe-area-inset-bottom)); }
+.kb .dock-body { padding-bottom: 10px; }
+.dock .dock-field { position: static; margin: 0; display: block; width: 100%; box-sizing: border-box; min-height: 46px; max-height: min(34vh, 220px); overflow: auto; padding: 10px 12px; border: 1.5px solid var(--accent); border-radius: 10px; background: var(--bg); color: var(--text); font: 17px/1.4 var(--font); outline: none; resize: none; box-shadow: 0 0 0 3px var(--accent-soft); -webkit-user-select: text; user-select: text; }
+.dock input.dock-field { height: 46px; }
+.short .dock .dock-field { max-height: 84px; }
+.mobile.docked .rb-field.editing { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 1px; background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.insp-title.m-back { padding: 0 10px 0 2px; gap: 2px; }
+.insp-title.m-back .btn { min-height: 38px !important; }
+.m-total { padding-right: 8px; font-size: 15px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; align-items: center; }
+.mobile.docked .toasts { bottom: calc(var(--dock, 0px) + 58px); }
+.mobile.kb.docked .toasts { display: none; }
+@media (max-width: 359px) { .mobile .toolbar .tb-btn { flex: 1 1 28px !important; min-width: 28px; padding: 0 2px; } .mobile .statusbar :is(#fitW, [data-id="fitW"]) { display: none; } .m-views button { min-width: 0; padding: 0 9px; } }

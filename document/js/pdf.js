@@ -13,7 +13,8 @@ const K = 0.75; // px → pt
 const NOFEAT = { liga: false, clig: false, dlig: false, hlig: false, calt: false, kern: false, rlig: false };
 const rgba = c => { const m = c?.match(/rgba?\(([\d.]+), ([\d.]+), ([\d.]+)(?:, ([\d.]+))?/); return m ? [m[1] / 255, m[2] / 255, m[3] / 255, m[4] === undefined ? 1 : +m[4]] : [0, 0, 0, 1]; };
 
-export async function exportPdf(ed, { progress = null } = {}) {
+export const exportPdf = (ed, opts) => ed.paged(() => make(ed, opts));
+async function make(ed, { progress = null } = {}) {
   const { stage } = ed;
   ed.flush(); ed.leaveHf(); ed.pickImage(null);
   const markup = !!stage.querySelector('[data-tc], [data-cm]');

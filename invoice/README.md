@@ -18,6 +18,8 @@ Everything runs in the browser; the app uses the shared shell in `/shared/`.
 | `js/overview.js` | The window “Open and paid invoices”: filters, sums, payments |
 | `js/giro.js` | Payment QR code (EPC069-12) |
 
+On phones (`shared/phone.js`) the panel fills the screen as a form; a field tapped on the page is edited in a large field above the keyboard.
+
 ## Formats (as of December 2026)
 
 - XRechnung 3.0.x. Version 4.0 is expected for 2027: the identifier is `XRECHNUNG` in `einvoice.js`.

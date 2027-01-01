@@ -12,6 +12,8 @@ import { FAMILIES, loadFor, measure, missingLetters } from './fonts.js';
 import { VAT_RATES } from './doc.js';
 import { UNITS, unitName, countryList, words, pct, countryName } from './labels.js';
 import { qrReady } from './giro.js';
+import { dock, isPhone, bringIntoView } from '../../shared/phone.js';
+import { fieldLabel } from './labels-form.js';
 
 const PX = 4 / 3;            // CSS pixels per point at 100 %
 const SVGNS = 'http://www.w3.org/2000/svg';
@@ -105,6 +107,9 @@ export class Viewer {
   get pageCount() { return this.result?.pages.length || 0; }
   get isEditing() { return !!this.editor; }
 
+  /** The text stays visible on the page while it is edited below it. */
+  get hidden() { return this.editor && !this.editor.docked ? this.editor.bind : null; }
+
   draw() {
     const res = this.result;
     if (!res) return;
@@ -114,7 +119,7 @@ export class Viewer {
       if (!pe) { pe = el('div.rpage', el('div.rp-ui')); this.pagesEl.append(pe); }
       pe.style.width = `${page.w * s}px`;
       pe.style.height = `${page.h * s}px`;
-      const svg = pageSvg(page, { hideBind: this.editor?.bind }), old = pe.querySelector('svg.rp-svg');
+      const svg = pageSvg(page, { hideBind: this.hidden }), old = pe.querySelector('svg.rp-svg');
       if (old) old.replaceWith(svg); else pe.prepend(svg);
       this.drawUi(pe.querySelector('.rp-ui'), page, i);
     });
@@ -317,14 +322,15 @@ export class Viewer {
     const doc = this.doc;
     if (!doc || this.preview) return;
     if (this.editor?.bind === bind) return;
+    if (this.inForm?.()) { emit('formfield', bind); return; }
     const caret = at ? this.caretAt(bind, page, at) : null;
-    this.finishEditing();
+    this.finishEditing({ next: true });
     const found = this.fieldBlock(bind, page);
-    if (!found) return;
+    if (!found) { dock.close(); return; }
     const type = found.block.type;
     if (bind.startsWith('item.')) select('item', bind.split('.')[1]);
     if (type === 'choice') { this.choose(bind, node || this.pagesEl.querySelector(`.rb-field[data-bind="${bind}"]`)); return; }
-    if (bind === 'meta.from') { emit('focusfield', { sec: 'doc', bind }); return; }
+    if (bind === 'meta.from') { dock.close(); emit('focusfield', { sec: 'doc', bind }); return; }
     const multi = type === 'text' && found.block.multi;
     const input = el(multi ? 'textarea.inline-ed' : 'input.inline-ed', { spellcheck: type === 'text', autocomplete: 'off', 'aria-label': t('Edit text') });
     if (!multi) input.type = type === 'date' ? 'date' : 'text';
@@ -332,10 +338,16 @@ export class Viewer {
     if (type === 'date') input.classList.add('date');
     const value = doc.inputValue(bind);
     input.value = value;
-    this.editor = { bind, input, before: doc.snapshot(), page: found.page, multi, type, value };
+    const docked = isPhone();
+    this.editor = { bind, input, before: doc.snapshot(), page: found.page, multi, type, value, docked };
     state.editing = bind;
-    this.pagesEl.append(input);
-    this.pagesEl.querySelectorAll(`text[data-bind="${bind}"]`).forEach(n => n.setAttribute('visibility', 'hidden'));
+    if (docked) {
+      const go = dir => { const order = this.fieldOrder(), to = order[order.indexOf(bind) + dir]; if (to) this.startEditing(to); };
+      dock.open({ label: fieldLabel(bind), node: input, prev: () => go(-1), next: () => go(1), all: () => emit('openform', bind), done: () => this.finishEditing() });
+    } else {
+      this.pagesEl.append(input);
+      this.pagesEl.querySelectorAll(`text[data-bind="${bind}"]`).forEach(n => n.setAttribute('visibility', 'hidden'));
+    }
     this.pagesEl.querySelectorAll(`.rb-field[data-bind="${bind}"]`).forEach(n => n.classList.add('editing'));
     this.positionEditor();
     input.focus({ preventScroll: true });
@@ -346,7 +358,7 @@ export class Viewer {
     input.addEventListener('input', () => { doc.live(() => doc.set(bind, input.value)); this.positionEditor(); });
     input.addEventListener('keydown', e => this.editorKey(e));
     input.addEventListener('blur', () => setTimeout(() => { if (this.editor?.input === input && document.activeElement !== input && document.hasFocus()) this.finishEditing(); }, 0));
-    input.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    if (!docked) input.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
   }
 
   /** Start editing a field that exists only after the next render. */
@@ -354,6 +366,7 @@ export class Viewer {
 
   /** Units, VAT rates and countries are picked from a menu. */
   choose(bind, node) {
+    dock.close();
     const doc = this.doc, lang = doc.data.lang, cur = doc.get(bind);
     const pick = v => () => { doc.change('Edit field', () => doc.set(bind, v)); emit('edited', bind); };
     let items;
@@ -371,6 +384,7 @@ export class Viewer {
     if (!ed || !this.result) return;
     const found = this.fieldBlock(ed.bind, ed.page);
     if (!found) return;
+    if (ed.docked) { ed.page = found.page; if (!ed.shown) { ed.shown = true; requestAnimationFrame(() => bringIntoView(this.root, this.pagesEl.querySelector('.rb-field.editing'))); } return; }
     const { block: b, page } = found, pe = this.pagesEl.querySelectorAll('.rpage')[page];
     if (!pe) return;
     ed.page = page;
@@ -411,13 +425,14 @@ export class Viewer {
     }
   }
 
-  finishEditing() {
+  /** `next`: another field follows at once, so the dock and the keyboard stay. */
+  finishEditing({ next = false } = {}) {
     const ed = this.editor;
     if (!ed) return;
     this.editor = null;
     state.editing = null;
     const v = ed.input.value;
-    ed.input.remove();
+    if (!ed.docked) ed.input.remove(); else if (!next) dock.close();
     if (this.doc) {
       if (v !== ed.value) this.doc.live(() => this.doc.set(ed.bind, v));
       this.doc.commitFrom('Edit text', ed.before);

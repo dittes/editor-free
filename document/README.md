@@ -28,6 +28,7 @@ Plain ES modules, no build step.
 - `js/editor.js`: all editing, always through `edit(label, fn)`; `js/tables.js`, `js/clip.js` (clipboard), `js/search.js`.
 - `js/pdf.js`: PDF from the page as laid out on screen; `js/importers.js`, `js/exporters.js`, `js/templates.js`.
 - `js/sidebar.js`, `js/inspector.js`, `js/tools.js` (dialogs), `js/drafts.js`, `js/app.js` (shell, menus, shortcuts).
+- On phones (`shared/phone.js`) the text flows at the width of the screen (`setTextView` in `js/view.js`); `paged(job)` lays out real pages for exports, thumbnails and the table of contents.
 
 Shared shell modules, pdf-lib and fontkit come from `/shared/`. Vendored: fflate (MIT), marked (MIT) and fonts (OFL, DejaVu).
 `lib.js` pads the glyphs of the fonts before pdf-lib makes subsets of them; without it letters are missing in PDFs.

@@ -11,10 +11,18 @@ import { uid, LINE_HEIGHT } from './doc.js';
 import { pageImages } from './content.js';
 import { groupBlocks, richBlock, cutRects, readRuns, trimEnd } from './rich.js';
 import { missingLetters } from './faces.js';
+import { dock, isPhone, pt, bringIntoView } from '../../shared/phone.js';
 
 export const CSS_UNITS = 96 / 72;
 const ZOOMS = [0.1, 0.25, 0.33, 0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4, 5, 6.4];
 const PAD = 28, GAP = 18;
+const FIELD = 'input:not([type=checkbox], [type=radio], [type=button], [type=file]), textarea';
+const caretAt = (x, y) => {
+  const at = document.caretPositionFromPoint?.(x, y);
+  if (at) return { node: at.offsetNode, offset: at.offset };
+  const r = document.caretRangeFromPoint?.(x, y);
+  return r ? { node: r.startContainer, offset: r.startOffset } : null;
+};
 const MAX_CANVAS_PIXELS = 16_000_000;
 
 // ─── Rendering helpers shared with the sidebar ────────────────────────────────
@@ -160,6 +168,7 @@ export class Viewer {
     this.initPinch(root);
     root.addEventListener('pointerdown', e => this.onPointerDown(e));
     root.addEventListener('pointermove', e => this.onHover(e));
+    root.addEventListener('click', e => this.onTapNear(e));
     root.addEventListener('dblclick', e => this.onDblClick(e));
     root.addEventListener('contextmenu', e => this.onContextMenu(e));
     document.addEventListener('pointerup', e => this.onTextSelectionEnd(e));
@@ -244,6 +253,7 @@ export class Viewer {
     const label = el('div.page-num');
     const slot = el('div.slot', { dataset: { id: page.id } }, inner, label);
     ann.addEventListener('input', () => this.markFormDirty(page));
+    ann.addEventListener('focusin', e => { if (isPhone() && e.target.matches(FIELD) && !e.target.readOnly) this.dockField(e.target); });
     ann.addEventListener('change', () => this.markFormDirty(page));
     return { page, el: slot, inner, canvas, text, ann, objs, hits, ui, label, visible: false, renderedScale: 0, key: `${page.src}:${page.index}` };
   }
@@ -344,7 +354,9 @@ export class Viewer {
   renderObjects(rec) {
     const { page } = rec;
     const editing = state.editingId;
-    const keep = editing ? rec.objs.querySelector(`.t-text[data-id="${editing}"]`) : null;
+    const docked = this.editing?.docked;
+    if (docked) this.dockLook();
+    const keep = editing && !docked ? rec.objs.querySelector(`.t-text[data-id="${editing}"]`) : null;
     const nodes = [];
     for (const o of page.objects) if (o.cover) nodes.push(renderCover(o));
     for (const o of page.objects) {
@@ -354,6 +366,7 @@ export class Viewer {
         nodes.push(keep);
       } else nodes.push(renderObject(o, page, { assets: this.doc.assets }));
     }
+    if (docked) nodes.find(n => n.dataset.id === editing && n.matches('.t-text'))?.classList.add('docked');
     rec.objs.replaceChildren(...nodes);
     this.renderHits(rec);
     if (this.activeTool() === 'editText') this.renderEditTargets(rec);
@@ -413,7 +426,8 @@ export class Viewer {
 
   applyFit(keepPage = true) {
     if (!this.doc?.pages.length || this.root.clientWidth < 50) return;
-    const avail = this.root.clientWidth - PAD * 2 - 4;
+    if (dock.isOpen && this.mode === 'fit-page') return;   // the page must not shrink while someone types
+    const avail = this.root.clientWidth - (isPhone() ? 16 : PAD * 2 + 4);
     const availH = this.root.clientHeight - PAD * 2;
     const sizes = this.doc.pages.map(p => this.doc.displaySize(p));
     // Fit the most common page width, so a single landscape page does not shrink everything
@@ -573,6 +587,7 @@ export class Viewer {
     const rec = this.slotByEl(e.target);
     const tool = this.activeTool();
     if (this.spaceDown || tool === 'hand') return this.startPan(e);
+    if (this.field && !e.target.matches(FIELD)) this.leaveField();
     if (state.editingId && !e.target.closest(`[data-id="${state.editingId}"]`)) this.finishEditing();
     if (!rec) { if (tool === 'select' && !e.target.closest('.obj')) select(null); return; }
     const p = this.local(rec, e.clientX, e.clientY);
@@ -585,8 +600,9 @@ export class Viewer {
         if (objEl) {
           if (state.editingId === objEl.dataset.id) return;
           e.preventDefault();
+          const again = state.selection?.objId === objEl.dataset.id;
           select(rec.page.id, objEl.dataset.id);
-          return this.startMove(e, rec, objEl.dataset.id);
+          return this.startMove(e, rec, objEl.dataset.id, again);
         }
         if (e.target.closest('.annotationLayer a, .annotationLayer input, .annotationLayer textarea, .annotationLayer select, .annotationLayer button')) return;
         select(null);
@@ -598,8 +614,9 @@ export class Viewer {
         const objEl = e.target.closest('.obj');
         if (objEl) {
           if (state.editingId === objEl.dataset.id) return;
+          const again = state.selection?.objId === objEl.dataset.id;
           select(rec.page.id, objEl.dataset.id);
-          return this.startMove(e, rec, objEl.dataset.id);
+          return this.startMove(e, rec, objEl.dataset.id, again);
         }
         return this.editAt(e, rec, p);
       }
@@ -666,7 +683,7 @@ export class Viewer {
   }
 
   // Move a selected object
-  startMove(e, rec, id) {
+  startMove(e, rec, id, again = false) {
     const found = this.doc.findObject(id);
     if (!found) return;
     const { obj } = found;
@@ -684,7 +701,11 @@ export class Viewer {
         applied = { du: ddu, dv: ddv };
         this.renderObjects(rec); this.drawSelection();
       },
-      up: () => { if (moved) this.doc.commitFrom('Move', before); },
+      up: () => {
+        if (moved) this.doc.commitFrom('Move', before);
+        // On phones a tap on selected text opens it, there is no double-click
+        else if (again && isPhone() && obj.type === 'text') this.startEditing(id, before);
+      },
     });
   }
 
@@ -1205,6 +1226,7 @@ export class Viewer {
     state.editingId = id;
     emit('editing', id);
     const node = rec.objs.querySelector(`.t-text[data-id="${id}"]`);
+    if (isPhone()) return this.editDocked({ id, before, isNew, fresh, ...found }, rec, node, selectAll, caret);
     const content = node.querySelector('.text-content');
     node.classList.add('editing');
     content.contentEditable = 'plaintext-only';
@@ -1254,14 +1276,132 @@ export class Viewer {
     this.drawSelection();
   }
 
+  // ─── Phones: one field at a readable size above the keyboard ───────────────
+
+  /** Text of the page is typed in the dock; the page shows the result while typing. */
+  editDocked({ id, before, isNew, fresh, obj, page }, rec, node, selectAll, caret) {
+    // The caret goes where the page was tapped
+    let at = null;
+    if (caret) {
+      this.clearHover();
+      node.classList.add('editing');
+      const c = caretAt(caret.x, caret.y), box = node.querySelector('.text-content');
+      if (c && box.contains(c.node)) { const r = document.createRange(); r.selectNodeContents(box); r.setEnd(c.node, c.offset); at = r.toString().length; }
+      node.classList.remove('editing');
+    }
+    const content = renderObject(obj, page, { assets: this.doc.assets }).querySelector('.text-content');
+    content.contentEditable = 'plaintext-only';
+    if (content.contentEditable !== 'plaintext-only') content.contentEditable = 'true';
+    content.spellcheck = false;
+    content.setAttribute('role', 'textbox');
+    content.setAttribute('aria-multiline', 'true');
+    content.setAttribute('aria-label', pt('Edit text'));
+    content.addEventListener('input', () => {
+      if (obj.runs) readRuns(content, obj); else obj.text = content.innerText.replace(/\n$/, '');
+      fitText(obj, page);
+      this.renderObjects(rec); this.drawSelection();
+      this.doc.dirty = true;
+      emit('typing', this.doc);
+    });
+    content.addEventListener('paste', ev => { ev.preventDefault(); document.execCommand('insertText', false, ev.clipboardData.getData('text/plain')); });
+    content.addEventListener('keydown', ev => { if (ev.key === 'Escape' || (ev.key === 'Enter' && (ev.metaKey || ev.ctrlKey))) { ev.preventDefault(); this.finishEditing(); } });
+    this.leaveField();
+    this.editing = { id, before, isNew, fresh, content, obj, docked: true, cleanup: () => dock.close() };
+    this.dockLook();
+    dock.open({ label: pt(isNew ? 'Text' : 'Edit text'), node: content, done: () => this.finishEditing() });
+    content.focus({ preventScroll: true });
+    const range = document.createRange();
+    range.selectNodeContents(content);
+    if (at !== null) {
+      const walk = document.createTreeWalker(content, NodeFilter.SHOW_TEXT);
+      for (let n, left = at; (n = walk.nextNode()); left -= n.length) if (left <= n.length) { range.setStart(n, left); range.collapse(true); break; }
+    } else if (!selectAll) range.collapse(false);
+    getSelection().removeAllRanges();
+    getSelection().addRange(range);
+    this.renderObjects(rec); this.drawSelection();
+    requestAnimationFrame(() => bringIntoView(this.root, rec.ui.querySelector('.sel')));
+  }
+
+  /** The letters of the page, large enough to read, on a ground they can be read on. */
+  dockLook() {
+    const { content, obj } = this.editing;
+    const { style } = renderObject(obj, { w: 1000, h: 1000 }), s = content.style, main = obj.styles?.[0] || obj;
+    if (!obj.runs) s.fontFamily = style.fontFamily;
+    s.setProperty('--scale-factor', String(17 / obj.size));
+    Object.assign(s, { fontSize: style.fontSize, fontWeight: style.fontWeight, fontStyle: style.fontStyle, lineHeight: '1.4', whiteSpace: 'pre-wrap', overflowWrap: 'break-word', textIndent: '', paddingLeft: '' });
+    const n = parseInt(/^#[\da-f]{6}$/i.test(main.color) ? main.color.slice(1) : '0', 16), light = ((n >> 16) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11) > 170;
+    const ground = obj.fill && obj.fill !== 'transparent' ? obj.fill : obj.cover?.fill;
+    s.color = s.caretColor = main.color || '#000';
+    s.background = ground || (light ? '#3a3a40' : '#fff');
+  }
+
+  /** A field of a PDF form: its text is typed in the dock and written back at once. */
+  dockField(field) {
+    if (this.field?.field === field) return;
+    this.finishEditing();
+    const multi = field.localName === 'textarea';
+    const input = el(multi ? 'textarea' : 'input', { type: multi ? null : field.type === 'password' ? 'password' : 'text', rows: multi ? 2 : null, autocomplete: 'off', enterkeyhint: multi ? null : 'next' });
+    const name = field.title || field.getAttribute('aria-label') || field.name?.split('.').pop().replace(/\[\d+\]/g, '').replace(/_+/g, ' ').trim() || pt('Form field');
+    input.value = field.value;
+    input.setAttribute('aria-label', name);
+    if (field.maxLength > 0) input.maxLength = field.maxLength;
+    if (field.inputMode) input.inputMode = field.inputMode;
+    this.field?.field.classList.remove('docked');
+    const was = input.value, put = type => field.dispatchEvent(new Event(type, { bubbles: true }));
+    this.field = { field, done: () => { if (field.isConnected && input.value !== was) put('change'); } };
+    field.classList.add('docked');
+    input.addEventListener('input', () => { if (field.isConnected) { field.value = input.value; put('input'); } });
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Escape') { e.preventDefault(); this.leaveField(); }
+      if (e.key === 'Enter' && !multi && !e.isComposing) { e.preventDefault(); this.nextField(1); }
+    });
+    dock.open({ label: name, node: input, prev: () => this.nextField(-1), next: () => this.nextField(1), done: () => this.leaveField() });
+    input.focus({ preventScroll: true });
+    input.setSelectionRange(input.value.length, input.value.length);
+    requestAnimationFrame(() => bringIntoView(this.root, field));
+  }
+
+  nextField(step) {
+    const all = [...this.slots.values()].flatMap(r => [...r.ann.querySelectorAll(FIELD)]).filter(f => !f.readOnly && !f.disabled && f.getClientRects().length);
+    const next = all[all.indexOf(this.field?.field) + step];
+    if (!next) return this.leaveField();
+    this.field.done();
+    this.dockField(next);
+  }
+
+  leaveField() {
+    const f = this.field;
+    if (!f) return;
+    this.field = null;
+    f.field.classList.remove('docked');
+    f.done();
+    dock.close();
+  }
+
+  /** Small boxes of a form are hard to hit with a finger: a tap close by counts. */
+  onTapNear(e) {
+    if (!isPhone() || this.activeTool() !== 'select' || e.target.closest('.obj, .handle, .annotationLayer :is(a, input, textarea, select, button)')) return;
+    const rec = this.slotByEl(e.target);
+    if (!rec) return;
+    let best = null, min = 16;
+    for (const f of rec.ann.querySelectorAll('input, textarea, select')) {
+      const r = f.getBoundingClientRect(), d = Math.hypot(Math.max(r.left - e.clientX, 0, e.clientX - r.right), Math.max(r.top - e.clientY, 0, e.clientY - r.bottom));
+      if (r.width && d < min && !f.disabled) { min = d; best = f; }
+    }
+    if (!best) return;
+    if (/^(checkbox|radio)$/.test(best.type)) best.click(); else best.focus({ preventScroll: true });
+  }
+
   finishEditing() {
     const ed = this.editing;
     if (!ed) return;
     this.editing = null;
     state.editingId = null;
     ed.cleanup();
-    ed.content.contentEditable = 'false';
-    ed.node.classList.remove('editing');
+    if (!ed.docked) {
+      ed.content.contentEditable = 'false';
+      ed.node.classList.remove('editing');
+    }
     getSelection()?.removeAllRanges();
     const found = this.doc?.findObject(ed.id);
     if (found) {

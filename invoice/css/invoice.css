@@ -103,6 +103,14 @@ input.inline-ed { white-space: pre; }
   .hov-btn { width: 34px; height: 32px; }
 }
 .mobile .sb-words { display: none; }
+.mobile .acc-head { height: 54px; padding: 0 16px; gap: 12px; }
+.mobile .acc-title { font-size: 16px; }
+.mobile .acc-sum { font-size: 14px; }
+.mobile .insp-body { padding: 6px 16px 20px; gap: 14px; }
+.mobile .insp-body .chip { height: 40px; font-size: 15px; border-radius: 20px; padding: 0 15px; }
+.mobile .chk-item { font-size: 15px; min-height: 44px; align-items: center; }
+.m-items { margin: -6px -16px 0; }
+.m-items .m-row { padding-left: 16px; }
 
 /* ─── Page: areas, buttons on the page ───────────────────────────────── */
 

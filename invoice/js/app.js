@@ -14,13 +14,14 @@ import { InvoiceDoc, blankData, newItem, uid, taxNote, hasEinvoice, introKey, re
 import { Viewer, prepareLayout, pageSvg } from './viewer.js';
 import { Sidebar, findings } from './sidebar.js';
 import { Inspector } from './inspector.js';
+import { phoneViews } from '../../shared/phone.js';
 import { TEMPLATES, template } from './templates.js';
 import { FAMILIES, loadFamily } from './fonts.js';
 import { sampleData } from './samples.js';
 import { newDialog, exportDialog, output, autoFormat, rateDialog, numbersDialog } from './tools.js';
 import { readLogo, buildPdf } from './ops.js';
 import { toCii, toUbl } from './einvoice.js';
-import { check, blockers } from './check.js';
+import { check, blockers, secOf } from './check.js';
 import { openAny } from './eimport.js';
 import { word, words, money, today, addDays } from './labels.js';
 import * as contacts from './contacts.js';
@@ -38,6 +39,11 @@ const viewer = new Viewer($('#viewer'));
 const actions = {};
 const sidebar = new Sidebar({ rail: $('#rail'), panel: $('#sidePanel'), viewer, actions });
 const inspector = new Inspector($('#inspector'), viewer, actions);
+// Phones start with large fields; the page is one tap away
+const views = phoneViews([['form', 'Fill in'], ['page', 'Page']], v => { settle(); document.body.classList.remove('side-open', 'insp-open'); if (viewer.preview) viewer.setPreview(false); inspector.start(); if (v === 'page') select(null); updateToolbar(); emit('layout'); });
+viewer.inForm = inspector.inForm = () => views.current === 'form';
+on('openform', bind => { viewer.finishEditing(); views.set('form'); actions.goTo({ sec: secOf(bind), bind }); });
+on('formfield', bind => actions.goTo({ sec: secOf(bind), bind }));
 
 applyTheme(getTheme());
 if (!prefs('sideWidth')) document.documentElement.style.setProperty('--side-w', '264px');
@@ -54,7 +60,7 @@ function applyMobile() {
   document.body.classList.remove('side-open', 'insp-open');
   if ($('#toolbar').childElementCount) updateToolbar();
 }
-mobileQuery.addEventListener('change', () => { applyMobile(); emit('layout'); });
+mobileQuery.addEventListener('change', () => { viewer.finishEditing(); applyMobile(); inspector.render(); emit('layout'); });
 applyMobile();
 function closeSheets() {
   if (!document.body.classList.contains('side-open') && !document.body.classList.contains('insp-open')) return;
@@ -693,8 +699,8 @@ const TOOLBAR = [
   { id: 'sidebar', icon: 'panelLeft', tip: 'Sidebar', run: () => toggleSidebar(), mobile: true },
   { id: 'inspector', icon: 'panelRight', tip: 'Properties panel', run: () => toggleInspector(), mobile: true },
   '|m',
-  { id: 'new', icon: 'filePlus', tip: 'New document', menu: newItems, always: true },
-  { id: 'open', icon: 'open', tip: 'Open', key: 'Mod+O', run: openDialog, always: true },
+  { id: 'new', icon: 'filePlus', tip: 'New document', menu: newItems, always: true, phone: false },
+  { id: 'open', icon: 'open', tip: 'Open', key: 'Mod+O', run: openDialog, always: true, phone: false },
   { id: 'overview', icon: 'list', tip: 'Open and paid invoices', run: openOverview, always: true },
   { id: 'save', icon: 'save', tip: 'Save', key: 'Mod+S', run: save },
   { id: 'print', icon: 'print', tip: 'Print', key: 'Mod+P', run: printDoc },
@@ -703,11 +709,11 @@ const TOOLBAR = [
   { id: 'redo', icon: 'redo', tip: 'Redo', key: isMac ? 'Mod+Shift+Z' : 'Mod+Y', run: redo },
   '|',
   { id: 'item', icon: 'plus', tip: 'Add item', key: 'Mod+Enter', label: 'Item', run: () => actions.addItem(selItem()) },
-  { id: 'customer', icon: 'user', tip: 'Customer', label: 'Customer', run: () => actions.goTo({ sec: 'buyer', bind: 'buyer.name' }) },
+  { id: 'customer', icon: 'user', tip: 'Customer', label: 'Customer', run: () => actions.goTo({ sec: 'buyer', bind: 'buyer.name' }), phone: false },
   { id: 'template', icon: 'template', tip: 'Template', label: 'Template', menu: templateItems },
-  { id: 'logo', icon: 'image', tip: 'Logo', run: () => actions.pickLogo() },
+  { id: 'logo', icon: 'image', tip: 'Logo', run: () => actions.pickLogo(), phone: false },
   '|',
-  { id: 'preview', icon: 'preview', tip: 'Preview', key: 'Mod+Shift+P', run: () => togglePreview() },
+  { id: 'preview', icon: 'preview', tip: 'Preview', key: 'Mod+Shift+P', run: () => togglePreview(), phone: false },
   '~',
   { id: 'einvoice', icon: 'code', tip: 'Export e-invoice', key: 'Mod+E', label: 'E-invoice', run: () => exportAs() },
   { id: 'check', icon: 'okCircle', tip: 'Check', label: 'Check', run: () => showSidebarTab('check') },
@@ -723,6 +729,7 @@ function buildToolbar() {
     if (item === '|m') { nodes.push(el('div.tb-sep.m-only.m-first')); continue; }
     const b = el('button.tb-btn', { 'data-tip': item.tip, 'data-key': item.key || null, 'aria-label': t(item.tip), dataset: { id: item.id } });
     b.innerHTML = icon(item.icon, 20);
+    if (item.phone === false) b.classList.add('p-hide');
     if (item.mobile) b.classList.add('m-only');
     else if (item.id === 'inspector') b.classList.add('d-only');
     if (item.primary) b.classList.add('tb-primary');
@@ -782,8 +789,8 @@ function buildStatus() {
       ...[0.5, 0.75, 1, 1.25, 1.5, 2, 3].map(z => ({ label: `${Math.round(z * 100)} %`, raw: true, action: () => viewer.zoomTo(z), checked: viewer.mode === 'custom' && Math.abs(viewer.zoom - z) < 0.01 })),
     ], r.left, r.top - 8 - 300);
   });
-  bar.replaceChildren(
-    el('div.sb-group',
+  bar.replaceChildren(views.control,
+    el('div.sb-group.d-only',
       el('button.icon-btn.sm', { 'data-tip': 'Previous page', 'data-key': 'PageUp', 'aria-label': t('Previous page'), html: icon('chevronLeft', 16), onclick: () => viewer.scrollToIndex(Math.max(0, viewer.current - 1)) }),
       el('span.sb-pages', { id: 'pageInfo' }),
       el('button.icon-btn.sm', { 'data-tip': 'Next page', 'data-key': 'PageDown', 'aria-label': t('Next page'), html: icon('chevronRight', 16), onclick: () => viewer.scrollToIndex(Math.min(viewer.pageCount - 1, viewer.current + 1)) })),
@@ -791,7 +798,8 @@ function buildStatus() {
     el('div.sb-msg', { id: 'statusMsg' }),
     el('div.grow'),
     el('a.sb-privacy', { ...checkLink(), 'data-tip': 'Your files are processed on this computer and are never uploaded.' }, el('span', { html: icon('shield', 14) }), t('Offline · private')),
-    el('div.sb-group',
+    el('div.p-form.m-total.m-only', { id: 'phoneSum' }),
+    el('div.sb-group.p-page',
       el('button.icon-btn.sm', { 'data-tip': 'Zoom out', 'data-key': 'Mod+-', 'aria-label': t('Zoom out'), html: icon('zoomOut', 16), onclick: () => viewer.zoomStep(-1) }),
       zoomSel,
       el('button.icon-btn.sm', { 'data-tip': 'Zoom in', 'data-key': 'Mod+=', 'aria-label': t('Zoom in'), html: icon('zoomIn', 16), onclick: () => viewer.zoomStep(1) }),
@@ -809,7 +817,7 @@ function renderStatus() {
   if (!doc) { info.textContent = ''; $('#zoomVal').textContent = ''; $('#sumInfo').textContent = ''; return; }
   info.textContent = t('Page {n} of {total}', { n: viewer.current + 1, total: Math.max(1, viewer.pageCount) });
   $('#zoomVal').textContent = `${Math.round(viewer.zoom * 100)} %`;
-  $('#sumInfo').textContent = t('Total {sum}', { sum: money(doc.totals().gross, doc.data.currency, LANG) });
+  $('#sumInfo').textContent = $('#phoneSum').textContent = t('Total {sum}', { sum: money(doc.totals().gross, doc.data.currency, LANG) });
   $('#fitW')?.classList.toggle('on', viewer.mode === 'fit-width');
   $('#fitP')?.classList.toggle('on', viewer.mode === 'fit-page');
 }
@@ -831,6 +839,7 @@ function toggleSidebar() {
 }
 
 function toggleInspector() {
+  if (views.current === 'form') return;
   if (isMobile()) {
     const open = !document.body.classList.contains('insp-open');
     document.body.classList.remove('side-open');
@@ -845,6 +854,7 @@ function toggleInspector() {
 }
 
 function showInspector() {
+  if (views.current === 'form') { closeSheets(); return; }
   if (isMobile()) { document.body.classList.add('insp-open'); document.body.classList.remove('side-open'); updateToolbar(); return; }
   if (document.body.classList.contains('insp-collapsed')) toggleInspector();
 }
@@ -857,6 +867,7 @@ function showSidebarTab(tab) {
 
 function togglePreview() {
   if (!state.active) return;
+  if (views.current === 'form') views.set('page');
   viewer.setPreview(!viewer.preview);
   select(null);
   updateToolbar();

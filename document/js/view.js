@@ -23,7 +23,13 @@ export class View {
     this.zoom = 1; this.fit = true;
     this.hf = null;                     // header or footer being edited: { el, part, kind, page }
     this.busy = 0;
-    new ResizeObserver(() => { if (this.fit) this.fitWidth(); else this.place(); }).observe(host);
+    let tall = 0;
+    new ResizeObserver(() => {
+      if (this.fit || this.textView) this.fitWidth(); else this.place();
+      // The keyboard of a phone has come up: keep the cursor in sight
+      if (host.clientHeight < tall - 100 && this.stage.contains(document.activeElement)) requestAnimationFrame(() => this.reveal(this.caretRect()));
+      tall = host.clientHeight;
+    }).observe(host);
   }
 
   // ─── Document → page ───────────────────────────────────────────────────────
@@ -143,8 +149,33 @@ export class View {
 
   // ─── Layout and zoom ───────────────────────────────────────────────────────
 
+  /** Phones: show the text as wide as the screen instead of whole pages. */
+  setTextView(on) {
+    if (this.textView === on) return;
+    this.textView = on;
+    this.leaveHf?.();
+    if (on) this.zoom = this.textZoom ||= 1.1; else this.fit = true;
+    this.pager.heights.clear(); this.pager.tabCache?.clear();
+    this.layout();
+    this.host.scrollTo(0, 0);
+    if (!on) this.fitWidth(); else emit('zoom');
+  }
+  /** Runs `job` with real pages, whatever is on the screen. */
+  paged(job) {
+    if (!this.textView || this.inPages) return job();
+    const top = this.host.scrollTop, back = () => { this.inPages = false; this.pager.heights.clear(); this.layout(); this.host.scrollTop = top; };
+    this.inPages = true; this.pager.heights.clear(); this.layout();
+    let r;
+    try { r = job(); } catch (err) { back(); throw err; }
+    if (r?.then) return r.finally(back);
+    back();
+    return r;
+  }
+
   layout() {
     if (!this.doc || !this.flow.firstElementChild) return;
+    this.pager.textWidth = this.textView && !this.inPages ? Math.max(200, this.host.clientWidth / this.zoom) : 0;
+    this.pager.textHeight = this.host.clientHeight / this.zoom;
     clearTimeout(this.timer); this.timer = 0;
     const t = performance.now();
     this.pager.zoom = this.zoom;
@@ -173,6 +204,14 @@ export class View {
   }
   setZoom(z, keep = true) {
     z = Math.max(0.25, Math.min(4, z));
+    if (this.textView) {
+      // Larger letters, and the lines break again at the edge of the screen
+      const { host } = this, at = host.scrollTop / Math.max(1, host.scrollHeight);
+      this.zoom = this.textZoom = Math.max(0.6, Math.min(3, z));
+      this.layout(); host.scrollTop = at * host.scrollHeight;
+      emit('zoom');
+      return;
+    }
     const { host } = this, mid = (host.scrollTop + host.clientHeight / 2 - 22) / this.zoom, midX = (host.scrollLeft + host.clientWidth / 2) / this.zoom;
     this.zoom = z; this.pager.zoom = z;
     this.place();
@@ -184,11 +223,12 @@ export class View {
   fitWidth() {
     this.fit = true;
     if (!this.doc) return;
+    if (this.textView) { if (!this.inPages && Math.abs(this.pager.textWidth - Math.max(200, this.host.clientWidth / this.zoom)) > 0.5) this.layout(); return; }
     const page = this.currentPage(), w = page?.w || this.pager.width || 794, room = this.host.clientWidth - (this.host.clientWidth < 700 ? 16 : 56);
     if (room > 100) this.setZoom(Math.min(room / w, this.host.clientWidth < 700 ? 1.5 : 1));
     if (page && this.pager.width > w + 2) this.host.scrollLeft = (page.x + w / 2) * this.zoom + this.stage.parentElement.offsetLeft + this.stage.offsetLeft - this.host.clientWidth / 2;
   }
-  fitPage() { this.fit = false; const p = this.currentPage(); if (p) { this.setZoom(Math.min((this.host.clientHeight - 40) / p.h, (this.host.clientWidth - 40) / p.w)); this.goPage(p.i); } }
+  fitPage() { if (this.textView) return; this.fit = false; const p = this.currentPage(); if (p) { this.setZoom(Math.min((this.host.clientHeight - 40) / p.h, (this.host.clientWidth - 40) / p.w)); this.goPage(p.i); } }
 
   currentPage() {
     const y = (this.host.scrollTop + this.host.clientHeight * 0.4 - 22) / this.zoom;
