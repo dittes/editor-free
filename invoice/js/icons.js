@@ -2,6 +2,8 @@
 // A small stroke icon set drawn for this editor (24×24 grid, currentColor).
 
 const P = {
+  repeat: '<path d="M4 11V9.5A3.5 3.5 0 017.5 6H20M16.5 2.5L20 6l-3.5 3.5M20 13v1.5a3.5 3.5 0 01-3.5 3.5H4M7.5 21.5L4 18l3.5-3.5"/>',
+  pause: '<path d="M8.5 5v14M15.5 5v14"/>',
   select: '<path d="M5 3.5l13 7.2-5.6 1.4 3.4 6.1-2.3 1.3-3.4-6.1L6 17.6z"/>',
   hand: '<path d="M8 13V5.5a1.5 1.5 0 013 0V12m0-7.5v-1a1.5 1.5 0 013 0V12m0-7a1.5 1.5 0 013 0v7m0-4.5a1.5 1.5 0 013 0V15a6 6 0 01-6 6h-1.5a6 6 0 01-4.9-2.6L3.8 14a1.5 1.5 0 012.4-1.8L8 14.5"/>',
   editText: '<path d="M4 7V5h11v2M9.5 5v14M7.5 19h4"/><path d="M15 21l1-3.5 5-5a1.4 1.4 0 012 2l-5 5z"/>',

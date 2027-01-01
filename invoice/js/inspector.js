@@ -12,10 +12,15 @@ import { fieldType, KINDS, hasEinvoice, VAT_RATES, taxNote } from './doc.js';
 import { DOC_LANGS, CURRENCIES, UNITS, unitName, countryList, num, pct, money } from './labels.js';
 import { ibanOk, blockers } from './check.js';
 import { findings } from './sidebar.js';
-import { FORMATS } from './tools.js';
+import { FORMATS, formatsFor } from './tools.js';
+import { needsRate, peppolOf } from './ids.js';
 import { saveCustomer, saveProduct } from './contacts.js';
 
-const TAX_LABELS = [['standard', 'Normal VAT'], ['small', 'Small business (§ 19 UStG)'], ['reverse', 'Reverse charge'], ['intra', 'Supply within the EU'], ['export', 'Export outside the EU'], ['exempt', 'Exempt for another reason']];
+/** The paragraph is the one of German law. */
+const taxLabels = d => TAX_LABELS.map(([k, l]) => [k, k === 'small' && d.seller.country === 'DE' ? 'Small business (§ 19 UStG)' : l]);
+const TAX_LABELS = [['standard', 'Normal VAT'], ['small', 'Small business'], ['reverse', 'Reverse charge'], ['intra', 'Supply within the EU'], ['export', 'Export outside the EU'], ['exempt', 'Exempt for another reason']];
+
+const VAT_HINT = { PL: 'In Poland this is the NIP, ten digits.', BE: 'In Belgium this is the enterprise number, for example BE 0123.456.749.' };
 
 export class Inspector {
   constructor(root, viewer, actions) {
@@ -115,7 +120,7 @@ export class Inspector {
     if (!d) return;
     const next = this.root.querySelector('.num-next');
     if (next) next.textContent = t({ invoice: 'Next invoice: {no}', quote: 'Next quote: {no}', credit: 'Next credit note: {no}' }[d.kind], { no: this.actions.nextNumber(d.kind).replace(/-/g, '\u2011') });
-    const text = { doc: d.kind === 'reminder' ? d.meta.refNo : d.meta.number, einv: d.eformat === 'pdf' ? t('None') : FORMATS.find(f => f[0] === d.eformat)[1], buyer: d.buyer.name, seller: d.seller.name, tax: d.taxMode === 'standard' ? '' : t(TAX_LABELS.find(x => x[0] === d.taxMode)[1]), pay: d.pay.iban ? `… ${d.pay.iban.replace(/\s/g, '').slice(-4)}` : '', design: t(TEMPLATES.find(x => x.id === d.style.template).name) };
+    const text = { doc: d.kind === 'reminder' ? d.meta.refNo : d.meta.number, einv: d.eformat === 'pdf' ? t('None') : FORMATS.find(f => f[0] === d.eformat)[1], buyer: d.buyer.name, seller: d.seller.name, tax: d.taxMode === 'standard' ? '' : t(taxLabels(d).find(x => x[0] === d.taxMode)[1]), pay: d.pay.iban ? `… ${d.pay.iban.replace(/\s/g, '').slice(-4)}` : '', design: t(TEMPLATES.find(x => x.id === d.style.template).name) };
     for (const h of this.root.querySelectorAll('.acc-head')) h.querySelector('.acc-sum').textContent = h.getAttribute('aria-expanded') === 'true' ? '' : text[h.dataset.sec];
   }
 
@@ -126,6 +131,7 @@ export class Inspector {
     const langs = this.pair(
       field('Language', selectEl(DOC_LANGS, d.lang, v => this.actions.setDocLang(v))),
       field('Currency', selectEl([...new Set([...CURRENCIES, d.currency])].map(c => [c, c]), d.currency, v => this.change('Change currency', x => { x.currency = v; }))));
+    const rate = needsRate(d) ? field(d.seller.country === 'PL' ? 'Exchange rate to PLN' : 'Exchange rate to EUR', this.input('meta.rate'), d.seller.country === 'PL' ? 'Average rate of the NBP from the last working day before the tax point or the invoice date.' : 'The VAT also has to be stated in euros.') : null;
     const texts = [this.area('Introduction', 'text.intro'), this.area('Terms', 'text.terms'), this.area('Closing text', 'text.outro')];
     if (d.kind === 'reminder') return [
       el('div.kind-seg', field('Reminder', segmented([[1, 'First'], [2, 'Second'], [3, 'Last']], d.level, v => this.actions.setLevel(v)))),
@@ -145,18 +151,25 @@ export class Inspector {
       this.f('Order number', 'meta.orderNo'),
       this.f('Contract number', 'meta.contractNo'),
       this.f('Leitweg-ID or customer’s reference', 'meta.buyerRef', { spellcheck: false }, 'German public authorities give you a Leitweg-ID, for example 04011000-12345-03.'),
-      langs, ...texts,
+      langs, rate, ...texts,
     ];
   }
 
   // ─── E-invoice ──────────────────────────────────────────────────────
 
   einvForm() {
-    const d = this.doc.data;
-    const cards = FORMATS.map(([id, label, desc]) => el('button.fmt-card', { type: 'button', role: 'radio', 'aria-checked': String(d.eformat === id), dataset: { eformat: id }, onclick: () => { this.change('Change e-invoice format', x => { x.eformat = id; }); this.root.querySelector(`[data-eformat="${id}"]`)?.focus(); } }, el('strong', id === 'pdf' ? t('PDF without e-invoice') : label), el('span', t(desc))));
+    const d = this.doc.data, credit = d.kind === 'credit', tick = (label, k) => checkboxEl(label, d[k], v => { this.change('Edit field', x => { x[k] = v; }); emit('edited', k); });
+    const ids = ['seller', 'buyer'].map(p => { const n = this.input(`${p}.peppol`, { spellcheck: false }); n.placeholder = peppolOf({ ...d[p], peppol: '' }); return field(p === 'seller' ? 'Your Peppol ID' : 'The customer’s Peppol ID', n); });
+    const cards = formatsFor(d).map(([id, label, desc]) => el('button.fmt-card', { type: 'button', role: 'radio', 'aria-checked': String(d.eformat === id), dataset: { eformat: id }, onclick: () => { this.change('Change e-invoice format', x => { x.eformat = id; }); this.root.querySelector(`[data-eformat="${id}"]`)?.focus(); } }, el('strong', id === 'pdf' ? t('PDF without e-invoice') : label), el('span', t(desc))));
     return [
       el('div.einv-cards', { role: 'radiogroup', 'aria-label': t('E-invoice') }, ...cards),
       d.eformat === 'xrechnung' ? this.f('Leitweg-ID or customer’s reference', 'meta.buyerRef', { spellcheck: false }, 'German public authorities give you a Leitweg-ID, for example 04011000-12345-03.') : null,
+      ...(d.eformat === 'ksef' ? [
+        credit ? this.f('KSeF number of the corrected invoice', 'meta.refKsef', { spellcheck: false }) : tick('Split payment (mechanizm podzielonej płatności)', 'splitPay'),
+        credit ? null : el('p.field-hint', t('Needed above 15,000 zloty for goods and services of annex 15 of the Polish VAT act.')),
+        tick('Cash accounting (metoda kasowa)', 'cashAcc'),
+        this.f('KSeF number', 'meta.ksefNo', { spellcheck: false }, 'You get it once the file is in KSeF. It is printed on the page and carried over to a credit note.')] : []),
+      ...(d.eformat === 'peppol' ? [...ids, el('p.field-hint', t('In Belgium the ID follows from the VAT number. Enter one only if it differs.'))] : []),
       el('div.einv-status'),
       el('button.btn.primary', { type: 'button', onclick: () => this.actions.exportEinvoice() }, t(d.eformat === 'pdf' ? 'Export PDF…' : 'Export e-invoice…')),
     ];
@@ -185,7 +198,7 @@ export class Inspector {
       el('div.row', el('button.btn.sm', { type: 'button', 'data-menu-trigger': '', onclick: e => this.actions.customerMenu(e.currentTarget) }, el('span', { html: icon('user', 14) }), t('Choose customer…')),
         el('button.btn.sm', { type: 'button', onclick: () => { const r = saveCustomer(this.doc.data.buyer); toast(r ? t(r.updated ? 'Customer updated' : 'Customer saved') : t('Enter a name first.'), { kind: r ? 'success' : 'warn' }); emit('book'); } }, el('span', { html: icon('save', 14) }), t('Save customer'))),
       ...this.address('buyer'),
-      this.f('E-mail', 'buyer.email', { type: 'email' }), this.f('VAT ID', 'buyer.vatId', { spellcheck: false }), this.f('Customer number', 'buyer.customerNo'),
+      this.f('E-mail', 'buyer.email', { type: 'email' }), this.f('VAT ID', 'buyer.vatId', { spellcheck: false }, VAT_HINT[this.doc.data.buyer.country]), this.f('Customer number', 'buyer.customerNo'),
     ];
   }
 
@@ -195,6 +208,7 @@ export class Inspector {
       ...this.address('seller'),
       this.f('Phone', 'seller.phone', { type: 'tel' }), this.f('E-mail', 'seller.email', { type: 'email' }), this.f('Website', 'seller.web', { spellcheck: false }),
       this.pair(this.f('VAT ID', 'seller.vatId', { spellcheck: false }), this.f('Tax number', 'seller.taxNo', { spellcheck: false })),
+      VAT_HINT[this.doc.data.seller.country] ? el('p.field-hint', t(VAT_HINT[this.doc.data.seller.country])) : null,
       this.f('Register number', 'seller.regNo', { placeholder: 'e.g. HRB 12345' }), this.f('Register court', 'seller.court'), this.f('Management', 'seller.ceo'),
     ];
   }
@@ -203,7 +217,7 @@ export class Inspector {
 
   taxForm() {
     const doc = this.doc, d = doc.data, rates = VAT_RATES[d.seller.country] || [20, 10, 5, 0], rate = r => pct(r, LANG);
-    const mode = selectEl(TAX_LABELS, d.taxMode, v => { this.change('Change VAT', x => { x.taxMode = v; x.taxReason = ''; }); emit('edited', 'taxMode'); });
+    const mode = selectEl(taxLabels(d), d.taxMode, v => { this.change('Change VAT', x => { x.taxMode = v; x.taxReason = ''; }); emit('edited', 'taxMode'); });
     mode.dataset.bind = 'taxMode';
     const unit = segmented([['percent', '%'], ['amount', d.currency]], d.discount.type, v => this.change('Edit field', x => { x.discount.type = v; }));
     return [

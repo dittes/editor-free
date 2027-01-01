@@ -1,7 +1,7 @@
 {
   "name": "Invoice Studio",
   "short_name": "Invoice Studio",
-  "description": "Write invoices and quotes with your logo and export them as PDF, ZUGFeRD or XRechnung, entirely in your browser.",
+  "description": "Write invoices and quotes with your logo and export them as PDF, ZUGFeRD, XRechnung, KSeF or Peppol file, entirely in your browser.",
   "id": "./",
   "start_url": "./",
   "scope": "./",

@@ -11,7 +11,7 @@
 import { measure, pieces } from './fonts.js';
 import { template } from './templates.js';
 import { totals } from './calc.js';
-import { textOf, taxNote, fieldType, MULTI } from './doc.js';
+import { textOf, taxNote, legalNotes, fieldType, MULTI } from './doc.js';
 import { word, money, price, num, pct, dateText, unitName, countryName } from './labels.js';
 import { giroCode, qrPath } from './giro.js';
 import { t } from './i18n.js';
@@ -234,6 +234,7 @@ export function layout(data, { edit = false, style = null, logo = null, maxPages
   if (isQuote) info(word(lang, 'valid'), 'meta.valid', dateText(m.valid, lang), { ph: 'Date' });
   else if (!isCredit) info(word(lang, isReminder ? 'payBy' : 'due'), 'meta.due', dateText(m.due, lang), { ph: 'Date' });
   if (m.refNo || isCredit || isReminder) info(word(lang, 'refNo'), 'meta.refNo', m.refNo, { ph: 'Invoice number' });
+  info(word(lang, 'ksefNo'), 'meta.ksefNo', m.ksefNo);
   info(word(lang, 'customerNo'), 'buyer.customerNo', buyer.customerNo);
   info(word(lang, 'orderNo'), 'meta.orderNo', m.orderNo);
   info(word(lang, 'contractNo'), 'meta.contractNo', m.contractNo);
@@ -388,6 +389,7 @@ export function layout(data, { edit = false, style = null, logo = null, maxPages
 
   const note = taxNote(data);
   if (note) { para(null, note, st(), { after: S.size * 0.5 }); page(p).blocks.push({ kind: 'area', sec: 'tax', x: X, y: y - S.size * 2, w: CW, h: S.size * 1.5 }); }
+  for (const s of legalNotes(data)) para(null, s, st(), { after: S.size * 0.5 });
   para('text.terms', textOf(data, 'terms'), st(), { ph: 'Payment terms', after: S.size * 0.8 });
 
   const bankRows = (data.kind === 'invoice' || isReminder) && data.pay.means === 'transfer' && sum.due > 0 && data.pay.iban ? [

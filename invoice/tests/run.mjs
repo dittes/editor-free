@@ -232,7 +232,79 @@ async function overview() {
   ok('hostile entries do no harm', await q.evaluate(async () => { localStorage['invoicestudio.ledger'] = JSON.stringify([null, 5, { id: 'x' }, { id: 'abcd', kind: 'invoice', no: '=1+1', buyer: '<img src=x onerror="window.pwned=1">', gross: 'x', payments: 3 }]); void invoiceStudio.openOverview(); await new Promise(r => setTimeout(r, 300)); return invoiceStudio.ledger.entries().length === 1 && !window.pwned && invoiceStudio.ledger.toCsv(invoiceStudio.ledger.overview(), { heads: ['a'], words: {} }).includes("'=1+1"); }));
   await q.context().close();
 }
-await Promise.all([desk, overview, kinds, origin, numbers, einvoice, rest].map(f => f().catch(e => ok(f.name, false, e.stack.slice(0, 600)))));
+// ─── Repeating invoices ─────────────────────────────────────────────────────
+async function repeating() {
+  const p = await open(), iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  // The logic: dates, texts, calendar
+  const r = await p.evaluate(async () => {
+    const R = await import('./js/repeat.js'), T = [
+      ['Wartung Januar 2027', '2027-01-31', '2027-02-28', 'month'], ['01.01.2027 bis 31.01.2027', '2027-01-31', '2027-02-28', 'month'], ['1. bis 31. Januar 2027', '2027-01-01', '2027-02-01', 'month'],
+      ['1st to 31st January 2027, for A-2027-01-003', '2027-01-01', '2027-02-01', 'month'], ['Dezember 2026', '2026-12-01', '2027-01-01', 'month'], ['Januar bis März 2027', '2027-01-01', '2027-04-01', 'month'], ['Q4 2026 / 4. Quartal 2026', '2026-10-01', '2027-01-01', 'month'],
+      ['za styczeń 2027, od 1 stycznia 2027', '2027-01-01', '2027-02-01', 'month'], ['leden 2027, 1. 1. 2027', '2027-01-01', '2027-02-01', 'month'], ['enero de 2027', '2027-01-01', '2027-02-01', 'month'], ['01/2027, 2027-01-05', '2027-01-05', '2027-02-05', 'month'],
+      ['Hosting 2027, Lizenz 2026/27', '2027-01-01', '2028-01-01', 'year'], ['Hosting 2027', '2027-01-01', '2027-02-01', 'month'], ['11.01.2027 – 17.01.2027', '2027-01-11', '2027-01-18', 'week']];
+    const e = { id: 'abcd1234', unit: 'month', every: 1, first: '2027-01-31', n: 0, left: null, until: '' };
+    return { texts: T.map(([s, a, b, unit]) => R.shiftText(s, a, b, { lang: 'de', unit }).text), dates: [R.dates(e, 4), R.dates({ ...e, first: '2027-01-30', left: 3 }, 9), R.dates({ ...e, unit: 'week', every: 2, until: '2027-02-28' }, 9)], ics: R.toIcs({ ...e, left: 3 }, { title: 'A; b', text: 'x' }) };
+  });
+  eq('months and dates in texts move on', r.texts, ['Wartung Februar 2027', '01.02.2027 bis 28.02.2027', '1. bis 28. Februar 2027', '1st to 28th February 2027, for A-2027-01-003', 'Januar 2027', 'April bis Juni 2027', 'Q1 2027 / 1. Quartal 2027', 'za luty 2027, od 1 lutego 2027', 'únor 2027, 1. 2. 2027', 'febrero de 2027', '02/2027, 2027-02-05', 'Hosting 2028, Lizenz 2027/28', 'Hosting 2027', '18.01.2027 – 24.01.2027']);
+  eq('dates of a series', r.dates, [['2027-01-31', '2027-02-28', '2027-03-31', '2027-04-30'], ['2027-01-30', '2027-02-28', '2027-03-30'], ['2027-01-31', '2027-02-14', '2027-02-28']]);
+  ok('calendar entry', /RRULE:FREQ=MONTHLY;INTERVAL=1;BYMONTHDAY=-1;COUNT=3\r\nSUMMARY:A\\; b/.test(r.ics), r.ics);
+  // Like a person: an invoice of two months ago, repeated every month
+  const now = new Date(), back = n => new Date(now.getFullYear(), now.getMonth() - n, 1), name = d => d.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }), start = iso(back(2));
+  await p.evaluate(([date, text]) => { const I = invoiceStudio; I.create({}).change('x', d => { Object.assign(d.seller, { name: 'Me', street: 'S 1', zip: '1', city: 'B', taxNo: '1' }); d.pay.iban = 'DE02120300000000202051'; Object.assign(d.buyer, { name: 'Ann & Co', street: 'W', zip: '2', city: 'C' }); Object.assign(d.items[0], { name: text, price: 50, vat: 19 }); Object.assign(d.meta, { number: 'R-7', date, delivery: date, due: date }); d.paid = 10; }); }, [start, `Service ${name(back(2))}`]);
+  await wait(p); await save(p);
+  await p.locator('#menubar .menubar-item', { hasText: 'Document' }).click(); await p.locator('.menu-item', { hasText: 'Repeat this invoice' }).click(); await p.waitForSelector('.rp-dialog');
+  ok('the preview names the new month', (await p.locator('.rp-preview').innerText()).includes(`Service`) || (await p.locator('.rp-preview').innerText()).includes('→'), await p.locator('.rp-preview').innerText());
+  await p.locator('.rp-dialog input[type=date]').first().fill(''); await p.locator('.rp-dialog .primary').click(); ok('a date is needed', await p.locator('.rp-preview.bad').count() === 1);
+  await p.locator('.rp-dialog input[type=date]').first().fill(iso(back(1))); if (shots) await p.screenshot({ path: `${shots}/repeat.png` });
+  await p.locator('.rp-dialog .primary').click(); await wait(p, 400); ok('saving a series does not change the invoice', !(await p.evaluate(() => invoiceStudio.state.active.dirty)));
+  const series = (await D(p)).series; ok('the invoice knows its series', /^\w{8}$/.test(series));
+  p.on('dialog', x => x.accept()); await wait(p, 1400); await p.reload(); await p.waitForSelector('.start-due.repeat'); eq('the start screen reminds', await p.locator('.start-due.repeat strong').innerText(), '2 repeating invoices are due');
+  await p.click('.start-due.repeat'); await p.waitForSelector('.rp-row'); ok('the list', /Ann & Co\s+Every month/.test(await p.locator('.rp-row').innerText()), await p.locator('.rp-row').innerText()); if (shots) await p.screenshot({ path: `${shots}/repeats.png` });
+  await p.click('.rp-all'); await p.waitForFunction(() => invoiceStudio.state.docs.length === 2); await wait(p, 400);
+  const made = await p.evaluate(() => invoiceStudio.state.docs.map(x => x.data)), today = iso(now);
+  eq('two invoices with new numbers and months', made.map(d => [d.meta.number, d.items[0].name, d.meta.date, d.meta.delivery, d.meta.due, d.paid, d.series]), [1, 0].map((k, i) => [`R-${8 + i}`, `Service ${name(back(k))}`, today, iso(back(k)), today, 0, series]));
+  ok('nothing is due twice', await p.evaluate(async () => !(await import('./js/repeat.js')).dueList().length));
+  // Change the price in the newest one and repeat again: the next one follows it, and keeps its place
+  await p.evaluate(() => { invoiceStudio.state.active.change('x', d => { d.items[0].price = 60; }); void invoiceStudio.actions.repeatInvoice(); }); await p.waitForSelector('.rp-dialog'); await p.locator('.rp-dialog .primary').click(); await wait(p, 400);
+  await p.evaluate(() => { void invoiceStudio.actions.repeats(); }); await p.waitForSelector('.rp-row'); eq('still one series', await p.locator('.rp-row').count(), 1); ok('new amount', /71\.40/.test(await p.locator('.rp-row').innerText()));
+  const menu = async text => { await p.locator('.rp-row .icon-btn').click(); await p.locator('.menu-item', { hasText: text }).click(); await wait(p, 200); };
+  await menu('Pause'); eq('paused', [await p.locator('.rp-row .ov-badge').innerText(), await p.locator('.rp-make').count()], ['Paused', 0]); await menu('Continue');
+  const next = () => p.evaluate(async id => { const R = await import('./js/repeat.js'); return R.nextDate(R.repeatOf(id)); }, series), a = await next(); await menu('Skip'); ok('one skipped', await next() > a);
+  const [ics] = await Promise.all([p.waitForEvent('download'), menu('calendar')]); ok('calendar file', ics.suggestedFilename().endsWith('.ics') && /BEGIN:VEVENT/.test(fs.readFileSync(await ics.path(), 'utf8')));
+  await menu('Delete'); eq('deleted', await p.locator('.rp-row').count(), 0); await p.locator('.toast button', { hasText: 'Undo' }).first().click(); await wait(p, 300); eq('and back', await p.locator('.rp-row').count(), 1); await p.keyboard.press('Escape');
+  const [bk] = await Promise.all([p.waitForEvent('download'), p.evaluate(() => { void invoiceStudio.actions.saveBook(); })]), json = fs.readFileSync(await bk.path(), 'utf8');
+  // A browser that stores nothing says so and keeps no half series
+  ok('a full storage is told', await p.evaluate(async () => { const put = IDBObjectStore.prototype.put; IDBObjectStore.prototype.put = () => { throw new DOMException('full', 'QuotaExceededError'); }; const R = await import('./js/repeat.js'); try { await R.save({ id: 'zzzz', unit: 'month', every: 1, first: '2027-01-01' }, invoiceStudio.state.active.data); return false; } catch { return !R.repeatOf('zzzz'); } finally { IDBObjectStore.prototype.put = put; } }));
+  await p.context().close();
+  const q = await open(); await q.evaluate(async s => { await invoiceStudio.openBytes(new TextEncoder().encode(s), 'b.json'); }, json); await wait(q, 300);
+  await q.evaluate(() => { void invoiceStudio.actions.repeats(); }); await q.click('.rp-make'); await q.waitForFunction(() => invoiceStudio.state.docs.length === 1); eq('a backup brings them back', [(await D(q)).buyer.name, (await D(q)).items[0].price], ['Ann & Co', 60]);
+  await q.context().close();
+}
+
+// ─── Poland and Belgium ─────────────────────────────────────────────────────
+async function abroad() {
+  const p = await open({}, 'pl');
+  eq('the format of the own country comes first', await p.locator('.start-card strong', { hasText: /KSeF \(|ZUGFeRD/ }).first().innerText(), 'Faktura KSeF (Polska)');
+  await p.locator('.start-card', { hasText: 'KSeF (' }).click(); await p.click('.dlg-footer .primary'); await wait(p, 500);
+  let d = await D(p); eq('a Polish invoice', [d.seller.country, d.buyer.country, d.currency, d.eformat, d.items[0].vat], ['PL', 'PL', 'PLN', 'ksef', 23]);
+  await p.evaluate(() => { document.activeElement?.blur?.(); invoiceStudio.state.active.change('x', d => { d.seller.vatId = '5251234560'; }); invoiceStudio.actions.goTo({ sec: 'seller', bind: 'seller.country' }); }); await p.locator('.insp-body [data-bind="seller.country"]').selectOption('BE'); await wait(p);
+  d = await D(p); eq('the country brings currency, rate and format', [d.currency, d.eformat, d.items[0].vat], ['EUR', 'peppol', 21]);
+  for (const [fmt, lang, re] of [['ksef', 'pl', /<Faktura xmlns="http:\/\/crd\.gov\.pl\/wzor\/2025\/06\/25\/13775\/"/], ['peppol', 'nl', /urn:fdc:peppol\.eu:2017:poacc:billing:3\.0/]]) {
+    await p.evaluate(([format, lang]) => { invoiceStudio.create({ sample: true, format, lang }); }, [fmt, lang]); await wait(p, 500);
+    ok(`${fmt}: nothing is missing in the example`, !(await p.evaluate(f => invoiceStudio.blockers(invoiceStudio.findings(invoiceStudio.state.active), f).length, fmt)));
+    await p.keyboard.press('Escape'); await p.keyboard.press('Control+e'); await p.waitForFunction(() => { const b = document.querySelector('.exp-dialog .primary'); return b && !b.disabled; }); ok(`${fmt}: says what to do next`, await p.locator('.exp-next').isVisible()); if (shots) await p.screenshot({ path: `${shots}/export-${fmt}.png` });
+    const want = await D(p), [dl] = await Promise.all([p.waitForEvent('download'), p.click('.exp-dialog .primary')]), xml = fs.readFileSync(await dl.path(), 'utf8'); ok(`${fmt}: file`, re.test(xml) && dl.suggestedFilename().endsWith('.xml')); if (fmt === 'peppol') ok('page inside', /EmbeddedDocumentBinaryObject[^>]+application\/pdf/.test(xml));
+    await p.evaluate(async x => { await invoiceStudio.openBytes(new TextEncoder().encode(x), 'a.xml'); }, xml); await wait(p, 400); if (await p.locator('.note-list').count()) await p.keyboard.press('Escape'); await wait(p); const got = await D(p);
+    eq(`${fmt}: opens again`, [got.sum.gross, got.buyer.name, got.meta.number, got.seller.vatId, got.eformat], [want.sum.gross, want.buyer.name, want.meta.number, want.seller.vatId, fmt]);
+  }
+  eq('check digits', await p.evaluate(async () => { const i = await import('./js/ids.js'); return [i.nipOk('5251234560'), i.nipOk('5251234561'), i.beOk('0123456749'), i.beOk('0123456740'), i.peppolOk('0208:0123456740'), i.ksefNoOk('5251234560-20270115-0100A0C1D2E3-5F'), i.ksefNoOk('5251234560-20271315-0100A0C1D2E3-5F')]; }), [true, false, true, false, false, true, false]);
+  eq('wrong numbers stop the export', await p.evaluate(() => { const I = invoiceStudio, f = (format, fn) => { const d = I.sampleData('invoice', { format }); fn(d); return I.blockers(I.findings(new I.InvoiceDoc(d)), format).length; }; return [f('ksef', d => { d.seller.vatId = 'PL5251234561'; }), f('ksef', d => { d.items[0].vat = 19; }), f('peppol', d => { d.buyer.vatId = 'BE0412589690'; }) > 0]; }), [1, 1, true]);
+  // The KSeF number goes into the credit note
+  await p.evaluate(() => { const I = invoiceStudio; I.create({ sample: true, format: 'ksef' }); I.state.active.change('x', d => { d.meta.ksefNo = '5251234560-20270115-0100A0C1D2E3-5F'; }); I.derive('credit'); }); await wait(p, 400); d = await D(p); eq('credit note names the KSeF number', [d.meta.ksefNo, d.meta.refKsef], ['', '5251234560-20270115-0100A0C1D2E3-5F']);
+  await p.context().close();
+}
+
+await Promise.all([desk, overview, kinds, origin, numbers, einvoice, rest, repeating, abroad].filter(f => !process.env.ONLY || process.env.ONLY.split(',').includes(f.name)).map(f => f().catch(e => ok(f.name, false, e.stack.slice(0, 600)))));
 await browser.close();
 console.log(`${n - bad} of ${n} checks passed`);
 process.exit(bad ? 1 : 0);
