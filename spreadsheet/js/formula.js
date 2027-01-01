@@ -119,6 +119,11 @@ export function tokenize(src, loose = false) {
       const m = RE_NUM.exec(rest);
       if (m) { out.push({ t: 'num', v: parseFloat(m[0]), s: i, e: i + m[0].length }); i += m[0].length; continue; }
     }
+    // [@Price] and [Price] inside a table
+    if (ch === '[' && !afterValue) {
+      const e = bracketEnd(src, i);
+      if (e > 0 && !/^[\w'!.À-ɏ]/.test(src.slice(e))) { out.push({ t: 'table', v: '', spec: src.slice(i, e), s: i, e }); i = e; continue; }
+    }
     if (loose && (ch === "'" || ch === '\\')) { out.push({ t: 'op', v: ch, s: i, e: i + 1 }); i++; continue; }
     if (ch === "'" ) {
       // a quoted sheet name with a reference failed above: invalid
@@ -129,6 +134,10 @@ export function tokenize(src, loose = false) {
       const name = nm[0];
       let j = i + name.length;
       while (src[j] === ' ') j++;
+      if (src[i + name.length] === '[') {
+        const e = bracketEnd(src, i + name.length);
+        if (e > 0) { out.push({ t: 'table', v: name, spec: src.slice(i + name.length, e), s: i, e }); i = e; continue; }
+      }
       if (src[j] === '(') { out.push({ t: 'fn', v: name.toUpperCase(), s: i, e: i + name.length }); i += name.length; continue; }
       if (/^(TRUE|FALSE)$/i.test(name)) { out.push({ t: 'bool', v: name.toUpperCase() === 'TRUE', s: i, e: i + name.length }); i += name.length; continue; }
       out.push({ t: 'name', v: name, s: i, e: i + name.length }); i += name.length; continue;
@@ -140,6 +149,116 @@ export function tokenize(src, loose = false) {
     throw new SyntaxError(`Unexpected "${ch}"`);
   }
   return out;
+}
+
+// ─── References to tables: Sales[Price], Sales[[#Totals],[Price]], [@Price] ───
+
+/** Position after the bracket that closes the one at i, or -1. An apostrophe takes the next sign as it is. */
+export function bracketEnd(src, i) {
+  let depth = 0;
+  for (; i < src.length; i++) {
+    const ch = src[i];
+    if (ch === "'") i++;
+    else if (ch === '[') depth++;
+    else if (ch === ']' && !--depth) return i + 1;
+  }
+  return -1;
+}
+const PARTS = { '#all': 'all', '#data': 'data', '#headers': 'headers', '#totals': 'totals', '#this row': 'this' };
+const unquote = s => s.replace(/'(.)/g, '$1');
+const quoteCol = s => s.replace(/['[\]#@]/g, "'$&");
+
+/** "[[#Totals],[Price]:[Tax]]" → { parts: Set, from, to }, or null when it can't be read. */
+export function tableSpec(spec) {
+  let inner = spec.slice(1, -1).trim();
+  const out = { parts: new Set(), from: null, to: null };
+  const at = /^@/.test(inner);
+  if (at) { out.parts.add('this'); inner = inner.slice(1).trim(); }
+  if (!inner) return out;
+  if (!/^\[/.test(inner)) {
+    if (PARTS[inner.toLowerCase()]) { out.parts.add(PARTS[inner.toLowerCase()]); return out; }
+    out.from = out.to = unquote(inner);
+    return out;
+  }
+  let i = 0, range = false;
+  while (i < inner.length) {
+    if (/[\s,;]/.test(inner[i])) { i++; continue; }
+    if (inner[i] === ':') { range = true; i++; continue; }
+    const e = inner[i] === '[' ? bracketEnd(inner, i) : -1;
+    if (e < 0) return null;
+    const x = inner.slice(i + 1, e - 1);
+    if (PARTS[x.trim().toLowerCase()]) out.parts.add(PARTS[x.trim().toLowerCase()]);
+    else if (range) { out.to = unquote(x); range = false; }
+    else if (out.from === null) out.from = out.to = unquote(x);
+    else return null;
+    i = e;
+  }
+  return out;
+}
+
+/** The cells a table reference stands for: { sheet, r1, c1, r2, c2 }, or an error code. ctx: { sheet, r, c }. */
+export function tableArea(wb, name, spec, ctx) {
+  let sheet = null, tb = null;
+  for (const s of wb.sheets) {
+    const hit = s.tables?.find(x => (name ? x.name.toLowerCase() === name.toLowerCase() : s === ctx.sheet && ctx.r >= x.r1 && ctx.r <= x.r2 && ctx.c >= x.c1 && ctx.c <= x.c2));
+    if (hit) { sheet = s; tb = hit; break; }
+  }
+  if (!tb) return '#NAME?';
+  const x = spec ? tableSpec(spec) : { parts: new Set(), from: null };
+  if (!x) return '#NAME?';
+  const find = n => tb.cols.findIndex(c => c.toLowerCase() === n.toLowerCase());
+  const a = x.from === null ? 0 : find(x.from), b = x.from === null ? tb.cols.length - 1 : find(x.to);
+  if (a < 0 || b < 0) return '#REF!';
+  const first = tb.r1 + (tb.header ? 1 : 0), last = tb.r2 - (tb.totals ? 1 : 0), p = x.parts;
+  let r1 = first, r2 = last;
+  if (p.has('this')) { if (ctx.r < first || ctx.r > last) return '#VALUE!'; r1 = r2 = ctx.r; }
+  else if (p.has('all')) { r1 = tb.r1; r2 = tb.r2; }
+  else if (p.size) {
+    if ((p.has('headers') && !tb.header) || (p.has('totals') && !tb.totals)) return '#REF!';
+    r1 = p.has('headers') ? tb.r1 : p.has('data') ? first : tb.r2;
+    r2 = p.has('totals') ? tb.r2 : p.has('data') ? last : tb.r1;
+  }
+  return { sheet, r1, r2, c1: tb.c1 + Math.min(a, b), c2: tb.c1 + Math.max(a, b) };
+}
+
+/** Changes table and column names in a formula. names: old name (lower case) → new; cols: table → old column → new. */
+export function renameTableRefs(formula, { names = {}, cols = {}, own = null }) {
+  if (!/[[]/.test(formula) && !Object.keys(names).length) return formula;
+  let toks;
+  try { toks = tokenize(formula); } catch { return formula; }
+  let out = '', last = 0;
+  for (const tk of toks) {
+    const plain = tk.t === 'name' && names[tk.v.toLowerCase()];
+    if (tk.t !== 'table' && !plain) continue;
+    const from = (tk.v || own || '').toLowerCase(), map = cols[from];
+    let spec = tk.spec || '';
+    if (map && spec) {
+      const swap = c => { const to = map[unquote(c).toLowerCase()]; return to === undefined ? c : quoteCol(to); };
+      const head = /^\[(@?)([^[\]]|'.)+\]$/.test(spec) && !/^\[#/.test(spec);
+      spec = head ? spec.replace(/^\[(@?)([\s\S]+)\]$/, (m, a, c) => { const n = swap(c); return n !== c && a && /[^\w]/.test(n) ? `[@[${n}]]` : `[${a}${n}]`; })
+        : spec.replace(/\[((?:[^[\]']|'.)+)\]/g, (m, c) => (/^#/.test(c) ? m : `[${swap(c)}]`));
+    }
+    out += formula.slice(last, tk.s) + (tk.v ? names[from] ?? tk.v : '') + spec;
+    last = tk.e;
+  }
+  return out + formula.slice(last);
+}
+
+/** Files name the table in every reference, also inside it: [@Price] → Sales[[#This Row],[Price]]. */
+export function fullTableRefs(formula, own) {
+  if (!formula.includes('[')) return formula;
+  let toks;
+  try { toks = tokenize(formula); } catch { return formula; }
+  let out = '', last = 0;
+  for (const tk of toks) {
+    if (tk.t !== 'table') continue;
+    let spec = tk.spec;
+    const at = /^\[@\s*([\s\S]*)\]$/.exec(spec);
+    if (at) spec = !at[1] ? '[#This Row]' : `[[#This Row],${/^\[/.test(at[1]) ? at[1] : `[${at[1]}]`}]`;
+    out += formula.slice(last, tk.s) + (tk.v || own || '') + spec;
+    last = tk.e;
+  }
+  return out + formula.slice(last);
 }
 
 // ─── Parser ───────────────────────────────────────────────────────────────────
@@ -184,6 +303,7 @@ export function parse(src) {
         return node;
       }
       case 'name': return { k: 'name', v: tok.v };
+      case 'table': return { k: 'table', v: tok.v, spec: tok.spec };
       case 'fn': {
         expect('(');
         const args = [];
@@ -1306,9 +1426,19 @@ export class Engine {
       case 'name': {
         if (ctx.vars && n.v.toUpperCase() in ctx.vars) return ctx.vars[n.v.toUpperCase()];
         const def = this.wb.names?.[n.v.toUpperCase()];
-        if (!def) return NAME;
+        if (!def) {
+          const own = this.wb.book?.formulas?.[n.v.toUpperCase()];   // a name for a constant or a formula
+          if (own) { const tree = this.ast(own); return tree.k === 'syntax' ? NAME : this.ev(tree, ctx); }
+          return this.ev({ k: 'table', v: n.v, spec: '' }, ctx);
+        }
         const s = this.sheetByName(def.sheet) || ctx.sheet;
         return new Rng(this, s.id, def.r1, def.c1, def.r2, def.c2);
+      }
+      case 'table': {
+        const x = tableArea(this.wb, n.v, n.spec, ctx);
+        if (typeof x === 'string') return errOf(x);
+        if (x.sheet === ctx.sheet && ctx.r >= x.r1 && ctx.r <= x.r2 && ctx.c >= x.c1 && ctx.c <= x.c2) throw CYCLE;
+        return new Rng(this, x.sheet.id, x.r1, x.c1, x.r2, x.c2);
       }
       case 'neg': return mapUnary(this.ev(n.a, ctx), x => -num(x));
       case 'pct': return mapUnary(this.ev(n.a, ctx), x => num(x) / 100);
@@ -1330,11 +1460,19 @@ export class Engine {
 
   // ─── Dependencies ───────────────────────────────────────────────────────────
 
-  collectDeps(tree, sheet, out = []) {
+  collectDeps(tree, sheet, out = [], at = {}) {
+    let depth = 0;
     const walk = n => {
       if (!n || typeof n !== 'object') return;
       if (n.k === 'ref') { const s = this.resolveSheet(n.sheet, { sheet }); if (s) out.push({ sheet: s.id, r1: n.r, c1: n.c, r2: n.r, c2: n.c }); return; }
       if (n.k === 'range') { const s = this.resolveSheet(n.sheet, { sheet }); if (s) out.push({ sheet: s.id, r1: Math.min(n.a.r, n.b.r), c1: Math.min(n.a.c, n.b.c), r2: Math.max(n.a.r, n.b.r), c2: Math.max(n.a.c, n.b.c) }); return; }
+      if (n.k === 'table' || (n.k === 'name' && !this.wb.names?.[n.v.toUpperCase()])) {
+        const own = n.k === 'name' && this.wb.book?.formulas?.[n.v.toUpperCase()];
+        if (own) { if (depth++ < 20) walk(this.ast(own)); depth--; return; }
+        const x = tableArea(this.wb, n.v, n.spec, { sheet, ...at });
+        if (typeof x !== 'string') out.push({ sheet: x.sheet.id, r1: x.r1, c1: x.c1, r2: x.r2, c2: x.c2 });
+        return;
+      }
       if (n.k === 'name') { const d = this.wb.names?.[n.v.toUpperCase()]; if (d) { const s = this.sheetByName(d.sheet) || sheet; out.push({ sheet: s.id, r1: d.r1, c1: d.c1, r2: d.r2, c2: d.c2 }); } return; }
       if (n.k === 'fn') { if (VOLATILE.has(n.name)) out.volatile = true; n.args.forEach(walk); return; }
       walk(n.a); walk(n.b);
@@ -1374,7 +1512,7 @@ export class Engine {
     this.unindex(id);
     const cell = sheet.cells.get(key(r, c));
     if (cell?.formula == null) return;
-    const deps = this.collectDeps(this.ast(cell.formula), sheet);
+    const deps = this.collectDeps(this.ast(cell.formula), sheet, [], { r, c });
     this.deps.set(id, deps);
     if (deps.volatile) this.volatile.add(id);
     this.index(id, deps);
@@ -1490,7 +1628,7 @@ export class Engine {
 
   /** Does Excel need to be told that this formula works on whole ranges at once? */
   needsArray(formula) {
-    const wide = n => !!n && (n.k === 'range' || n.k === 'arr' || (n.k === 'name' && !!this.wb.names?.[n.v.toUpperCase()]) || ((n.k === 'bin' || n.k === 'neg' || n.k === 'pct') && (wide(n.a) || wide(n.b))) || (n.k === 'fn' && SPILLS.has(n.name)));
+    const wide = n => !!n && (n.k === 'range' || n.k === 'arr' || (n.k === 'table' && !/^\[@|#this row/i.test(n.spec)) || (n.k === 'name' && !!this.wb.names?.[n.v.toUpperCase()]) || ((n.k === 'bin' || n.k === 'neg' || n.k === 'pct') && (wide(n.a) || wide(n.b))) || (n.k === 'fn' && SPILLS.has(n.name)));
     const walk = n => {
       if (!n || typeof n !== 'object') return false;
       if (n.k === 'bin' || n.k === 'neg' || n.k === 'pct') return wide(n) || walk(n.a) || walk(n.b);

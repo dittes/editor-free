@@ -6,6 +6,7 @@ import { parseRange, key, FErr } from './formula.js';
 import { render as formatCell } from './format.js';
 import { t } from './i18n.js';
 import { pivotChartData } from './pivot.js';
+import { KEPT } from './keep.js';
 
 export const CHART_TYPES = [
   ['column', 'Column', 'chartBar'],
@@ -29,9 +30,18 @@ export const paletteName = k => k[0].toUpperCase() + k.slice(1);
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-/** Reads the chart's range: {categories, series:[{name, values}], fmt} */
+/**
+ * Reads the chart's range: {categories, series:[{name, values}], fmt, refs}. refs says where they stand:
+ * { sheet, cat, names: [range or null], vals: [range] }. chart.full: all points, not only as many as fit a drawing.
+ */
 export function chartData(doc, chart) {
-  const pivot = chart.pivot && doc.pivotById(chart.pivot)?.pivot, fromPivot = pivot && pivotChartData(doc, pivot);
+  const out = readData(doc, chart);
+  if (chart.names) out.series.forEach((s, i) => { s.name = chart.names[i] || s.name; });
+  return out;
+}
+function readData(doc, chart) {
+  if (chart.type === 'object') return KEPT.get(chart.xl)?.look?.data || { categories: [], series: [] };
+  const pivot = chart.pivot && doc.pivotById(chart.pivot)?.pivot, fromPivot = pivot && !chart.full && pivotChartData(doc, pivot);
   if (fromPivot) return fromPivot;
   let sheet = doc.sheet, ref = chart.range || '';
   const bang = ref.lastIndexOf('!');
@@ -42,8 +52,8 @@ export function chartData(doc, chart) {
   } else if (chart.sheetId) sheet = doc.sheetById(chart.sheetId) || sheet;
   const rg = parseRange(ref);
   if (!rg) return { categories: [], series: [] };
-  if (chart.values) return splitData(sheet, rg, parseRange(chart.values.replace(/^.*!/, '')));
-  const R = Math.min(rg.r2, rg.r1 + 400), C = Math.min(rg.c2, rg.c1 + 60);
+  if (chart.values) return splitData(sheet, rg, parseRange(chart.values.replace(/^.*!/, '')), chart.full);
+  const R = chart.full ? rg.r2 : Math.min(rg.r2, rg.r1 + 400), C = chart.full ? rg.c2 : Math.min(rg.c2, rg.c1 + 60);
   const cell = (r, c) => sheet.cells.get(key(r, c));
   const val = (r, c) => { const v = cell(r, c)?.value; return v instanceof FErr ? null : v ?? null; };
   const text = (r, c) => { const x = cell(r, c); return x ? formatCell(x.value, x.fmt).text : ''; };
@@ -70,16 +80,18 @@ export function chartData(doc, chart) {
     series.push({ name: headRow ? getT(0, j) || t('Series {n}', { n: j - s0 + 1 }) : t('Series {n}', { n: j - s0 + 1 }), values });
   }
   const fmtCell = byRows ? cell(rg.r1 + s0, rg.c1 + start) : cell(rg.r1 + start, rg.c1 + s0);
-  return { categories, series, xs, fmt: fmtCell?.fmt || null, sheet };
+  const area = (i1, i2, j) => (byRows ? { r1: rg.r1 + j, c1: rg.c1 + i1, r2: rg.r1 + j, c2: rg.c1 + i2 } : { r1: rg.r1 + i1, c1: rg.c1 + j, r2: rg.r1 + i2, c2: rg.c1 + j });
+  const refs = { sheet, cat: catCol ? area(start, n - 1, 0) : null, names: series.map((_, k) => (headRow ? area(0, 0, k + s0) : null)), vals: series.map((_, k) => area(start, n - 1, k + s0)) };
+  return { categories, series, xs, fmt: fmtCell?.fmt || null, sheet, refs };
 }
 /** Labels in one range (a row or a column) and values in another of the same shape. */
-function splitData(sheet, L, V) {
+function splitData(sheet, L, V, full) {
   if (!V) return { categories: [], series: [] };
   const cell = (r, c) => sheet.cells.get(key(r, c));
   const val = (r, c) => { const v = cell(r, c)?.value; return v instanceof FErr ? null : v ?? null; };
   const text = (r, c) => { const x = cell(r, c); return x ? formatCell(x.value, x.fmt).text : ''; };
   const horiz = L.r1 === L.r2 && L.c2 > L.c1;
-  const len = horiz ? Math.min(L.c2 - L.c1, 400) + 1 : Math.min(L.r2 - L.r1, 400) + 1;
+  const max = full ? 1e6 : 400, len = horiz ? Math.min(L.c2 - L.c1, max) + 1 : Math.min(L.r2 - L.r1, max) + 1;
   const lab = i => (horiz ? text(L.r1, L.c1 + i) : text(L.r1 + i, L.c1));
   const firstV = horiz ? val(V.r1, V.c1) : val(V.r1, V.c1);
   const head = typeof firstV === 'string' || (lab(0) && typeof (horiz ? val(V.r1, V.c1 + 1) : val(V.r1 + 1, V.c1)) === 'number' && typeof firstV !== 'number');
@@ -88,14 +100,18 @@ function splitData(sheet, L, V) {
   for (let i = start; i < len; i++) categories.push(lab(i));
   const series = [];
   const count = horiz ? V.r2 - V.r1 + 1 : V.c2 - V.c1 + 1;
-  for (let k = 0; k < Math.min(count, 20); k++) {
+  for (let k = 0; k < Math.min(count, full ? 255 : 20); k++) {
     const values = [];
     for (let i = start; i < len; i++) { const v = horiz ? val(V.r1 + k, V.c1 + i) : val(V.r1 + i, V.c1 + k); values.push(typeof v === 'number' ? v : null); }
     const name = head ? (horiz ? text(V.r1 + k, V.c1) : text(V.r1, V.c1 + k)) : '';
     series.push({ name: name || t('Series {n}', { n: k + 1 }), values });
   }
   const fc = horiz ? cell(V.r1, V.c1 + start) : cell(V.r1 + start, V.c1);
-  return { categories, series, xs: null, fmt: fc?.fmt || null, sheet };
+  const xs = categories.map((_, i) => (horiz ? val(L.r1, L.c1 + start + i) : val(L.r1 + start + i, L.c1)));
+  const area = (r, c, i1, i2) => (horiz ? { r1: r, c1: c + i1, r2: r, c2: c + i2 } : { r1: r + i1, c1: c, r2: r + i2, c2: c });
+  const line = k => (horiz ? [V.r1 + k, V.c1] : [V.r1, V.c1 + k]);
+  const refs = { sheet, cat: area(L.r1, L.c1, start, len - 1), names: series.map((_, k) => (head ? area(...line(k), 0, 0) : null)), vals: series.map((_, k) => area(...line(k), start, len - 1)) };
+  return { categories, series, xs, fmt: fc?.fmt || null, sheet, refs };
 }
 
 const isDateFmt = c => !!c?.fmt && /[dy]/.test(c.fmt) && !/[#0]/.test(c.fmt);
@@ -124,6 +140,7 @@ function shortNum(v, fmt) {
  * opts: {type, title, w, h, legend, palette, stacked, labels, colors}
  */
 export function renderChart(data, opts = {}) {
+  if (opts.type === 'object') return renderKept(opts);
   const W = Math.max(120, opts.w || 480), H = Math.max(90, opts.h || 300);
   const type = opts.type || 'column';
   const colors = opts.colors?.length ? opts.colors : PALETTES[opts.palette] || PALETTES.forest;
@@ -251,6 +268,16 @@ export function renderChart(data, opts = {}) {
   }
   body += horiz ? `<line x1="${zero}" y1="${T}" x2="${zero}" y2="${B}" stroke="#94a3b8"/>` : `<line x1="${L}" y1="${zero}" x2="${R}" y2="${zero}" stroke="#94a3b8"/>`;
   return out(body);
+}
+
+/** A picture, shape or special chart from an Excel file: shown as well as possible and kept as it is. */
+function renderKept(o) {
+  const e = KEPT.get(o.xl), w = Math.max(1, o.w || 200), h = Math.max(1, o.h || 120);
+  if (e?.look) return renderChart(e.look.data, { ...e.look, w, h });
+  const box = inner => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" font-family='system-ui, sans-serif'>${inner}</svg>`;
+  if (e?.src) return box(`<image href="${e.src}" width="${w}" height="${h}" preserveAspectRatio="none"/>`);
+  return box(`<rect x=".5" y=".5" width="${w - 1}" height="${h - 1}" rx="4" fill="#f1f5f9" fill-opacity=".85" stroke="#94a3b8" stroke-dasharray="4 3"/>`
+    + (w > 60 && h > 20 ? `<text x="${w / 2}" y="${h / 2 + 4}" text-anchor="middle" font-size="11" fill="#475569">${esc(String(o.title || t('Shape')).slice(0, Math.floor(w / 6.5)))}</text>` : ''));
 }
 
 function legend(items, W, y, color) {

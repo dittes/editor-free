@@ -124,7 +124,7 @@ export class Sidebar {
       el('button.icon-btn.sm', { 'data-tip': 'Delete rule', 'aria-label': t('Delete rule'), html: icon('trash', 14), onclick: () => d.change('Delete rule', () => { s.conditionalRules = s.conditionalRules.filter(x => x.id !== r.id); }) })));
     const vals = s.validations.map(x => el('div.nm-item',
       el('span.nm-ic', { html: icon(x.type === 'checkbox' ? 'check' : x.type === 'list' ? 'dropdown' : 'validation', 15) }),
-      el('button.nm-body', { onclick: () => this.viewer.select(x.range) }, el('strong', t(x.type === 'list' ? 'Dropdown list' : x.type === 'checkbox' ? 'Checkbox' : 'Number range')), el('span', rangeAddr(x.range))),
+      el('button.nm-body', { onclick: () => this.viewer.select(x.range) }, el('strong', t(x.type === 'list' ? 'Dropdown list' : x.type === 'checkbox' ? 'Checkbox' : x.type === 'other' ? 'Rule from Excel' : 'Number range')), el('span', rangeAddr(x.range))),
       el('button.icon-btn.sm', { 'data-tip': 'Remove validation', 'aria-label': t('Remove validation'), html: icon('trash', 14), onclick: () => d.change('Remove validation', () => { s.validations = s.validations.filter(y => y.id !== x.id); }) })));
     if (!cf.length && !vals.length) return null;
     return el('div.side-sec', el('div.side-sub', t('Rules on this sheet')), ...cf, ...vals);
@@ -171,7 +171,7 @@ export class Sidebar {
     if (!d) { v.replaceChildren(); return; }
     const s = d.sheet;
     const quick = el('div.chq', CHART_TYPES.map(([type, label, ic]) => el('button.chq-btn', { 'data-tip': label, 'aria-label': t(label), html: icon(ic, 20), onclick: () => tools.chartDialog({ type }) })));
-    const items = s.charts.map(ch => {
+    const items = s.charts.filter(ch => ch.type !== 'object').map(ch => {
       const data = chartData(d, { ...ch, sheetId: s.id });
       const thumb = el('div.chl-thumb', { html: renderChart(data, { ...ch, w: ch.w, h: ch.h }) });
       thumb.firstChild?.setAttribute('width', '100%');

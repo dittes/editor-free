@@ -40,6 +40,22 @@ class Axis {
   }
 }
 
+/** A sign of an Excel icon set: an arrow from down (red) to up (green), or a light. */
+function drawIcon(g, x, y, r, { at, arrow, gray }) {
+  g.save();
+  g.translate(x, y);
+  g.fillStyle = gray ? '#64748b' : mix2(at);
+  g.beginPath();
+  if (arrow) {
+    g.rotate((1 - at) * Math.PI);                     // up, sideways, down
+    for (const [px, py] of [[0, r], [r, 0], [r * 0.4, 0], [r * 0.4, -r], [-r * 0.4, -r], [-r * 0.4, 0], [-r, 0]]) g.lineTo(px, -py);
+    g.closePath();
+  } else g.arc(0, 0, r, 0, Math.PI * 2);
+  g.fill();
+  g.restore();
+}
+const mix2 = at => (at < 0.34 ? '#dc2626' : at < 0.67 ? '#eab308' : '#16a34a');
+
 export class Viewer {
   constructor(root) {
     this.root = root;
@@ -325,7 +341,8 @@ export class Viewer {
         const fill = cf?.fill || cell?.style?.fill;
         if (fill) { g.fillStyle = fill; g.fillRect(Math.round(x) - 1, Math.round(y) - 1, Math.round(x + w) - Math.round(x) + 0.5, Math.round(y + h) - Math.round(y) + 0.5); }
         if (cf?.bar) { g.fillStyle = cf.bar.color; g.globalAlpha = 0.35; g.fillRect(x + 2, y + 3, Math.max(0, (w - 4) * cf.bar.frac), h - 6); g.globalAlpha = 1; }
-        if (cell && (cell.raw != null || cell.formula != null)) texts.push({ r, cc, x, y, w, h, cell, cf });
+        if (cf?.icon) drawIcon(g, x + 11 * this.zoom, y + h / 2, 5 * this.zoom, cf.icon);
+        if (cell && !cf?.icon?.only && (cell.raw != null || cell.formula != null)) texts.push({ r, cc, x, y, w, h, cell, cf });
         if (cell?.note) marks.push([x + w, y]);
       }
     }
@@ -548,7 +565,7 @@ export class Viewer {
         const rc = this.cellRect(f.r1, cc, { merged: false });
         if (rc.w < 8 || rc.y < hh - 2 || rc.y > H || rc.x + rc.w < hw || rc.x > W) continue;
         const sz = Math.min(18 * z, rc.h - 4), bx = rc.x + rc.w - sz - 3, by = rc.y + (rc.h - sz) / 2;
-        const active = f.cols?.[cc] && (f.cols[cc].hidden?.length || f.cols[cc].cond);
+        const active = f.cols?.[cc] && (f.cols[cc].hidden?.length || f.cols[cc].cond || f.cols[cc].xl);
         const sorted = f.sort?.c === cc;
         g.fillStyle = active ? '#16a34a' : '#ffffff'; g.strokeStyle = active ? '#15803d' : '#c4c8ce'; g.lineWidth = 1;
         roundRect(g, bx, by, sz, sz, 3); g.fill(); g.stroke();
@@ -584,6 +601,10 @@ export class Viewer {
         prep.threshold = sorted[Math.min(sorted.length, Math.max(1, +rule.a || 10)) - 1];
       }
       void doc;
+      if (rule.type === 'icons') {
+        const sorted = rule.levels.some(l => l.t === 'percentile') ? [...nums].sort((a, b) => a - b) : null;
+        prep.steps = rule.levels.map(l => (l.t === 'percent' ? prep.min + (prep.max - prep.min) * l.v / 100 : l.t === 'percentile' ? sorted[Math.round((sorted.length - 1) * l.v / 100)] : l.t === 'num' ? +l.v : l.t === 'min' ? prep.min : l.t === 'max' ? prep.max : NaN));
+      }
       return prep;
     });
     return this.cfList;
@@ -630,6 +651,14 @@ export class Viewer {
           out = { ...(out || {}), fill: rule.colors?.length > 2 ? (t < 0.5 ? mix(rule.colors[0], rule.colors[1], t * 2) : mix(rule.colors[1], rule.colors[2], t * 2 - 1)) : mix(rule.colors?.[0] || '#f8696b', rule.colors?.[1] || '#63be7b', t) };
           continue;
         }
+        case 'icons': {
+          if (num === null || p.steps.some(isNaN)) break;
+          const n = p.steps.length;
+          let i = 0;
+          for (let k = 1; k < n; k++) if (rule.levels[k].gt ? num > p.steps[k] : num >= p.steps[k]) i = k;
+          out = { ...(out || {}), icon: { at: (rule.reverse ? n - 1 - i : i) / (n - 1), arrow: /Arrow|Triangle/.test(rule.set), gray: /Gray/.test(rule.set), only: rule.only } };
+          continue;
+        }
         case 'bars': {
           if (num === null) break;
           const lo = Math.min(0, p.min), t = p.max === lo ? 0 : (num - lo) / (p.max - lo);
@@ -647,14 +676,22 @@ export class Viewer {
     return null;
   }
 
-  /** Allowed values of a list validation (from its list or a source range). */
-  listValues(v) {
-    if (v.list?.length) return v.list;
-    if (!v.source) return [];
+  /** Where a list takes its items from: an address or a name. */
+  listRange(v) {
+    if (!v.source) return null;
+    const name = this.doc.names[v.source.toUpperCase()];
+    if (name) { const sheet = this.doc.sheetByName(name.sheet); return sheet ? { sheet, rg: name } : null; }
     let sheet = this.sheet, ref = v.source;
     const bang = ref.lastIndexOf('!');
     if (bang > 0) { sheet = this.doc.sheetByName(ref.slice(0, bang).replace(/^'|'$/g, '')) || sheet; ref = ref.slice(bang + 1); }
     const rg = parseRange(ref.replace(/\$/g, ''));
+    return rg ? { sheet, rg } : null;
+  }
+
+  /** Allowed values of a list validation (from its list or a source range). */
+  listValues(v) {
+    if (v.list?.length) return v.list;
+    const { sheet, rg } = this.listRange(v) || {};
     if (!rg) return [];
     const out = [];
     for (let r = rg.r1; r <= Math.min(rg.r2, rg.r1 + 500); r++) for (let c = rg.c1; c <= Math.min(rg.c2, rg.c1 + 20); c++) {
@@ -1710,7 +1747,9 @@ export class Viewer {
   typedNumber(text) { const v = this.formulaMod.parseInput(text, typing()).value; return typeof v === 'number' ? v : null; }
 
   validInput(v, text) {
+    if (v.xl?.soft) return true;   // the file only gives a hint
     if (v.type === 'list') {
+      if (!v.list?.length && !this.listRange(v)) return true;   // a formula picks the list: not for us to judge
       const vals = this.listValues(v).map(x => x.toLowerCase());
       return text.startsWith('=') || vals.includes(text.toLowerCase());
     }

@@ -7,11 +7,12 @@
 // validation are read from and written into the zip with fflate.
 
 import * as lib from './lib.js';
-import { key, unkey, colName, addr, parseRange, rangeAddr, valueText, isErr, errOf, ERRORS, parseInput, FErr, numToText, FUNCTION_NAMES, tokenize, parse, shiftFormula, quoteSheet } from './formula.js';
+import { key, unkey, colName, addr, parseRange, rangeAddr, valueText, isErr, errOf, ERRORS, parseInput, FErr, numToText, FUNCTION_NAMES, tokenize, parse, shiftFormula, quoteSheet, tableArea, fullTableRefs } from './formula.js';
 import { LOC, typing, guessDecimal, localBool } from './locale.js';
-import { newSheet, DEFAULT_COL_W, DEFAULT_ROW_H } from './doc.js';
+import { matchCond, newSheet, uid, DEFAULT_COL_W, DEFAULT_ROW_H } from './doc.js';
 import { render, isDateFormat } from './format.js';
-import { writePivots, readPivots, PIVOT_PARTS } from './pivot-xlsx.js';
+import { writePivots, readPivots } from './pivot-xlsx.js';
+import { openParts, readKept, readSheetKeep, writeKept, themeColors, insertPiece } from './keep-xlsx.js';
 import { t } from './i18n.js';
 
 export const OPEN_ACCEPT = '.xlsx,.xlsm,.xls,.ods,.csv,.tsv,.tab,.txt,.json';
@@ -287,6 +288,7 @@ export async function readSpreadsheet(bytes, ext = 'xlsx') {
   const XLSX = await lib.xlsx();
   const wb = XLSX.read(bytes, { type: 'array', cellFormula: true, cellNF: true, cellStyles: true, cellDates: false, dense: false, xlfn: true });
   const extra = ext === 'xlsx' || ext === 'xlsm' ? await readXlsxExtras(bytes).catch(err => { console.warn('styles', err); return null; }) : null;
+  const odsObjects = ext === 'ods' && await hasObjects(bytes);
   const sheets = wb.SheetNames.map((name, si) => {
     const ws = wb.Sheets[name];
     const s = newSheet(name);
@@ -309,6 +311,7 @@ export async function readSpreadsheet(bytes, ext = 'xlsx') {
       if (!c.f && cell.value !== null && cell.value !== '') cell.raw = valueText(cell.value);
       if (!c.f && cell.value === '') cell.value = null;
       if (c.f && beyondUs(cell.formula)) cell.cached = cell.value;
+      if (c.t === 's' && c.r && /<r[ >]/.test(c.r) && /<rPr/.test(c.r)) cell.rich = { text: cell.value, xml: c.r };   // words of different looks in one cell
       const note = c.c?.length ? c.c.map(x => (x.t || '').replace(/\r\n?/g, '\n').trim()).filter(Boolean).join('\n\n') : '';
       if (note) cell.note = note;
       const link = cleanTarget(c.l?.Target);
@@ -324,12 +327,14 @@ export async function readSpreadsheet(bytes, ext = 'xlsx') {
       const w = col.wpx || (col.wch ? Math.round(col.wch * 7 + 5) : col.width ? Math.round(col.width * 7 + 5) : null);
       if (w && Math.abs(w - DEFAULT_COL_W) > 2) s.colWidths[i] = Math.round(w);
       if (col.hidden) s.hiddenCols[i] = true;
+      if (col.level) s.colLevels[i] = col.level;
     });
     (ws['!rows'] || []).forEach((row, i) => {
       if (!row) return;
       const h = row.hpx || (row.hpt ? row.hpt * 4 / 3 : null);
       if (h && Math.abs(h - DEFAULT_ROW_H) > 3) s.rowHeights[i] = Math.round(h);
       if (row.hidden) s.hiddenRows[i] = true;
+      if (row.level) s.rowLevels[i] = row.level;
     });
     if (ws['!autofilter']?.ref) { const rg = parseRange(ws['!autofilter'].ref); if (rg) s.filter = { ...rg, cols: {} }; }
     if (ex) {
@@ -337,6 +342,8 @@ export async function readSpreadsheet(bytes, ext = 'xlsx') {
       s.showGrid = ex.showGrid;
       s.validations = ex.validations;
       s.conditionalRules = ex.rules;
+      s.keep = ex.keep;
+      if (s.filter && ex.filter) s.filter.cols = Object.fromEntries(Object.entries(ex.filter).map(([c, v]) => [s.filter.c1 + +c, v]));
       if (ex.tabColor) s.tabColor = ex.tabColor;
     }
     return s;
@@ -346,11 +353,26 @@ export async function readSpreadsheet(bytes, ext = 'xlsx') {
     if (!n.Ref || n.Name.startsWith('_xlnm')) continue;
     const m = /^(?:'?(.+?)'?!)?(.+)$/.exec(n.Ref);
     const rg = m && parseRange(m[2].replace(/\$/g, ''));
-    if (rg) names[n.Name.toUpperCase()] = { name: n.Name, label: n.Name, sheet: m[1] || sheets[0].name, ...rg };
+    // A name may count for one sheet only; where the whole workbook has the same one, that one is used
+    const local = sheets[n.Sheet]?.id || null, k = n.Name.toUpperCase();
+    if (rg && !(names[k] && local)) names[k] = { name: n.Name, label: n.Name, sheet: m[1] || sheets[0].name, ...rg, ...(local ? { local } : {}) };
   }
+  let kept = null;
+  try { if (extra) kept = readKept(extra.zip, sheets, extra.parts, { names, uid, toFormula: fromExcelFormula, allNames: extra.all }); } catch (err) { console.warn('kept parts', err); }
+  if (kept && extra.font) kept.book.font = extra.font;
   const skipped = extra ? readPivots(sheets, extra.parts, extra.parse, extra.numFmt, names) : 0;
   const warnings = skipped ? [t('{n} pivot table(s) use Excel features that are not available here. Their values are kept, but they no longer update.', { n: skipped })] : [];
-  return { sheets, names, warnings, format: ext === 'xls' ? 'xlsx' : ext === 'ods' ? 'ods' : 'xlsx' };
+  if (kept?.lost.length) warnings.push(t('When you save here, the file loses: {list}.', { list: kept.lost.join(', ') }));
+  if (ext === 'ods' && odsObjects) warnings.push(t('Charts and pictures in .ods files are not shown here and are lost when you save.'));
+  return { sheets, names, warnings, book: kept?.book || null, format: ext === 'xls' ? 'xlsx' : ext === 'ods' ? 'ods' : 'xlsx' };
+}
+
+/** Does an .ods file hold charts or pictures? */
+async function hasObjects(bytes) {
+  const { unzipSync } = await lib.fflate();
+  let found = false;
+  try { unzipSync(bytes, { filter: f => { if (/^(Object \d+|Pictures)\/./.test(f.name)) found = true; return false; } }); } catch { /* not a zip */ }
+  return found;
 }
 
 const cleanTarget = u => (/^(https?|mailto|tel):/i.test(u || '') || u?.startsWith('#') ? u : null);
@@ -361,7 +383,8 @@ function colIndexOf(s) { let n = 0; for (const ch of s) n = n * 26 + ch.charCode
 
 const NS = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
 const BUILTIN_FMT = { 0: null, 1: '0', 2: '0.00', 3: '#,##0', 4: '#,##0.00', 9: '0%', 10: '0.00%', 11: '0.00E+00', 14: 'm/d/yy', 15: 'd-mmm-yy', 16: 'd-mmm', 17: 'mmm-yy', 18: 'h:mm AM/PM', 19: 'h:mm:ss AM/PM', 20: 'h:mm', 21: 'h:mm:ss', 22: 'm/d/yy h:mm', 37: '#,##0 ;(#,##0)', 38: '#,##0 ;[Red](#,##0)', 39: '#,##0.00;(#,##0.00)', 40: '#,##0.00;[Red](#,##0.00)', 45: 'mm:ss', 46: '[h]:mm:ss', 47: 'mmss.0', 48: '##0.0E+0', 49: '@' };
-const THEME = ['#FFFFFF', '#000000', '#E7E6E6', '#44546A', '#4472C4', '#ED7D31', '#A5A5A5', '#FFC000', '#5B9BD5', '#70AD47'];
+const OFFICE = ['#FFFFFF', '#000000', '#E7E6E6', '#44546A', '#4472C4', '#ED7D31', '#A5A5A5', '#FFC000', '#5B9BD5', '#70AD47'];
+let THEME = OFFICE;
 
 function xmlColor(node) {
   if (!node) return null;
@@ -385,6 +408,9 @@ function tintColor(hex, tint) {
 }
 
 const rid = () => `v${Math.random().toString(36).slice(2, 8)}`;
+
+/** Colour scales, data bars and icons have more settings than the app shows: as long as the colours stay, the original is written. */
+const original = cr => { const n = cr.cloneNode(true); n.removeAttribute('priority'); return { type: cr.getAttribute('type'), xml: new XMLSerializer().serializeToString(n).replaceAll(` xmlns="${NS}"`, ''), colors: JSON.stringify([...cr.getElementsByTagNameNS(NS, 'color')].map(xmlColor).filter(Boolean)) }; };
 
 /** Conditional formats of a sheet. Excel's most important rule comes first, ours last. */
 function readRules(sx, kids, dxfs) {
@@ -413,8 +439,13 @@ function readRules(sx, kids, dxfs) {
         case 'uniqueValues': r = { type: 'unique' }; break;
         case 'top10': if (attr('percent') !== '1') r = { type: attr('bottom') === '1' ? 'bottom' : 'top', a: attr('rank') || '10' }; break;
         case 'aboveAverage': r = { type: attr('aboveAverage') === '0' ? 'belowAvg' : 'aboveAvg' }; break;
-        case 'colorScale': r = { type: 'scale', colors: kids(cr, 'color').map(xmlColor).filter(Boolean) }; break;
-        case 'dataBar': r = { type: 'bars', colors: kids(cr, 'color').map(xmlColor).filter(Boolean) }; break;
+        case 'colorScale': r = { type: 'scale', colors: kids(cr, 'color').map(xmlColor).filter(Boolean), xl: original(cr) }; break;
+        case 'dataBar': r = { type: 'bars', colors: kids(cr, 'color').map(xmlColor).filter(Boolean), xl: original(cr) }; break;
+        case 'iconSet': {
+          const box = kids(cr, 'iconSet')[0];
+          r = { type: 'icons', set: box?.getAttribute('iconSet') || '3TrafficLights1', reverse: box?.getAttribute('reverse') === '1', only: box?.getAttribute('showValue') === '0', levels: kids(box, 'cfvo').map(v => ({ t: v.getAttribute('type'), v: v.getAttribute('val'), gt: v.getAttribute('gte') === '0' })), xl: original(cr) };
+          break;
+        }
         default: if (f[0]) r = own(f[0]);
       }
       if (!r || (r.colors && !r.colors.length)) continue;
@@ -427,7 +458,11 @@ function readRules(sx, kids, dxfs) {
 
 async function readXlsxExtras(bytes) {
   const { unzipSync, strFromU8 } = await lib.fflate();
-  const files = unzipSync(bytes, { filter: f => (/^xl\/(styles\.xml|workbook\.xml|_rels\/workbook\.xml\.rels|worksheets\/[^/]+\.xml)$/.test(f.name) || PIVOT_PARTS.test(f.name)) && !/pivotCacheRecords/.test(f.name) });
+  const names = [];
+  const files = unzipSync(bytes, { filter: f => { names.push(f.name); return !/sharedStrings|pivotCacheRecords|printerSettings|calcChain/.test(f.name); } });
+  const zip = openParts(files, strFromU8);
+  const themed = Object.keys(files).find(n => /^xl\/theme\/theme\d*\.xml$/.test(n));
+  THEME = (themed && themeColors(zip.xml(themed))) || OFFICE;
   const parseX = name => (files[name] ? new DOMParser().parseFromString(strFromU8(files[name]), 'application/xml') : null);
   const kids = (node, tag) => (node ? [...node.getElementsByTagNameNS(NS, tag)] : []);
   const styles = parseX('xl/styles.xml');
@@ -439,7 +474,11 @@ async function readXlsxExtras(bytes) {
     s: !!f.getElementsByTagNameNS(NS, 'strike')[0],
     color: xmlColor(f.getElementsByTagNameNS(NS, 'color')[0]),
     size: +(f.getElementsByTagNameNS(NS, 'sz')[0]?.getAttribute('val') || 11),
+    name: f.getElementsByTagNameNS(NS, 'name')[0]?.getAttribute('val') || 'Calibri',
+    double: /double/i.test(f.getElementsByTagNameNS(NS, 'u')[0]?.getAttribute('val') || ''),
+    script: f.getElementsByTagNameNS(NS, 'vertAlign')[0]?.getAttribute('val') || null,
   }));
+  const base = fonts[0] || { size: 11, name: 'Calibri' };
   const fills = kids(kids(styles, 'fills')[0], 'fill').map(f => {
     const p = f.getElementsByTagNameNS(NS, 'patternFill')[0];
     if (!p || p.getAttribute('patternType') !== 'solid') return null;
@@ -450,7 +489,7 @@ async function readXlsxExtras(bytes) {
     for (const side of ['left', 'right', 'top', 'bottom']) {
       const n = b.getElementsByTagNameNS(NS, side)[0];
       const st = n?.getAttribute('style');
-      if (st) out[side[0]] = { w: /medium|thick/.test(st) ? (st === 'thick' ? 3 : 2) : 1, c: xmlColor(n.getElementsByTagNameNS(NS, 'color')[0]) || '#000000' };
+      if (st) out[side[0]] = { w: /medium|thick/.test(st) ? (st === 'thick' ? 3 : 2) : 1, c: xmlColor(n.getElementsByTagNameNS(NS, 'color')[0]) || '#000000', ...(/^(thin|medium|thick)$/.test(st) ? {} : { s: st }) };
     }
     return Object.keys(out).length ? out : null;
   });
@@ -462,7 +501,10 @@ async function readXlsxExtras(bytes) {
     if (font.u) style.u = true;
     if (font.s) style.s = true;
     if (font.color && font.color !== '#000000') style.color = font.color;
-    if (font.size && font.size !== 11) style.size = font.size;
+    if (font.size && (font.size !== 11 || base.size !== 11)) style.size = font.size;
+    if (font.name && font.name !== 'Calibri' || base.name !== 'Calibri') style.fn = font.name;
+    if (font.double) style.uu = true;
+    if (font.script && font.script !== 'baseline') style.script = font.script;
     const fill = fills[+(x.getAttribute('fillId') || 0)];
     if (fill && fill !== '#ffffff') style.fill = fill;
     const border = borders[+(x.getAttribute('borderId') || 0)];
@@ -471,10 +513,17 @@ async function readXlsxExtras(bytes) {
     if (al) {
       const h = al.getAttribute('horizontal'), v = al.getAttribute('vertical');
       if (h && ['left', 'center', 'right'].includes(h)) style.align = h;
+      else if (h && h !== 'general') style.ha = h;
+      if (['justify', 'distributed'].includes(v)) style.va = v;
+      if (+(al.getAttribute('textRotation') || 0)) style.rot = +al.getAttribute('textRotation');
+      if (al.getAttribute('shrinkToFit') === '1') style.shrink = true;
       if (v && ['top', 'center'].includes(v)) style.valign = v === 'center' ? 'middle' : 'top';
       if (al.getAttribute('wrapText') === '1') style.wrap = true;
       if (+(al.getAttribute('indent') || 0)) style.indent = +al.getAttribute('indent');
     }
+    const pr = x.getElementsByTagNameNS(NS, 'protection')[0];
+    if (pr?.getAttribute('locked') === '0') style.unlocked = true;
+    if (pr?.getAttribute('hidden') === '1') style.hideF = true;
     const id = +(x.getAttribute('numFmtId') || 0);
     return { style, fmt: numFmts.get(id) || BUILTIN_FMT[id] || null };
   });
@@ -491,14 +540,14 @@ async function readXlsxExtras(bytes) {
   const wbx = parseX('xl/workbook.xml'), rels = parseX('xl/_rels/workbook.xml.rels');
   const relMap = new Map([...(rels?.getElementsByTagName('Relationship') || [])].map(r => [r.getAttribute('Id'), r.getAttribute('Target')]));
   const sheetEls = kids(wbx, 'sheet');
-  const out = { sheets: [], parts: [], parse: parseX, numFmt: id => numFmts.get(id) || BUILTIN_FMT[id] || null };
+  const out = { sheets: [], parts: [], zip, all: names, font: base.name !== 'Calibri' || base.size !== 11 ? { name: base.name, size: base.size } : null, parse: parseX, numFmt: id => numFmts.get(id) || BUILTIN_FMT[id] || null };
   for (const se of sheetEls) {
     const rid = se.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id') || se.getAttribute('r:id');
     let target = relMap.get(rid) || '';
     target = target.replace(/^\/?xl\//, '').replace(/^\//, '');
     const sx = parseX(`xl/${target}`);
     out.parts.push(`xl/${target}`);
-    const info = { styles: new Map(), frozen: { rows: 0, cols: 0 }, showGrid: true, validations: [], rules: [], tabColor: null };
+    const info = { styles: new Map(), frozen: { rows: 0, cols: 0 }, showGrid: true, validations: [], rules: [], tabColor: null, keep: null };
     if (sx) {
       for (const c of kids(sx, 'c')) {
         const s = +(c.getAttribute('s') || 0);
@@ -511,36 +560,76 @@ async function readXlsxExtras(bytes) {
       const tc = kids(sx, 'tabColor')[0];
       if (tc) info.tabColor = xmlColor(tc);
       info.rules = readRules(sx, kids, dxfs);
+      info.keep = readSheetKeep(sx);
+      info.filter = readFilter(kids(sx, 'autoFilter')[0]);
       // Lists that sit on another sheet are kept in an extension block
       const X14 = 'http://schemas.microsoft.com/office/spreadsheetml/2009/9/main', XM = 'http://schemas.microsoft.com/office/excel/2006/main';
-      for (const dv of sx.getElementsByTagNameNS(X14, 'dataValidation')) {
-        const source = dv.getElementsByTagNameNS(X14, 'formula1')[0]?.textContent?.replace(/\$/g, '');
-        if (dv.getAttribute('type') !== 'list' || !source) continue;
-        for (const ref of (dv.getElementsByTagNameNS(XM, 'sqref')[0]?.textContent || '').split(/\s+/)) {
-          const rg = parseRange(ref);
-          if (rg) info.validations.push({ id: rid(), range: rg, type: 'list', list: [], source });
-        }
-      }
-      for (const dv of kids(sx, 'dataValidation')) {
-        const type = dv.getAttribute('type');
-        const f1 = dv.getElementsByTagNameNS(NS, 'formula1')[0]?.textContent || '';
-        for (const ref of (dv.getAttribute('sqref') || '').split(/\s+/)) {
-          const rg = parseRange(ref);
-          if (!rg) continue;
-          if (type === 'list') {
-            const v = { id: `v${Math.random().toString(36).slice(2, 8)}`, range: rg, type: 'list', list: [], source: null };
-            if (/^".*"$/.test(f1)) v.list = f1.slice(1, -1).split(',');
-            else v.source = f1.replace(/\$/g, '');
-            info.validations.push(v);
-          } else if (type === 'whole' || type === 'decimal') {
-            info.validations.push({ id: `v${Math.random().toString(36).slice(2, 8)}`, range: rg, type: 'number', min: dv.getElementsByTagNameNS(NS, 'formula1')[0]?.textContent ?? '', max: dv.getElementsByTagNameNS(NS, 'formula2')[0]?.textContent ?? '' });
-          }
-        }
+      for (const ns of [X14, NS]) for (const dv of sx.getElementsByTagNameNS(ns, 'dataValidation')) {
+        const f = n => dv.getElementsByTagNameNS(ns, `formula${n}`)[0]?.textContent ?? '';
+        const refs = (ns === X14 ? dv.getElementsByTagNameNS(XM, 'sqref')[0]?.textContent : dv.getAttribute('sqref')) || '';
+        info.validations.push(...readValidation(dv, f(1), f(2), refs.split(/\s+/).map(x => parseRange(x)).filter(Boolean)));
       }
     }
     out.sheets.push(info);
   }
   return out;
+}
+
+/** What an autofilter picks, by column: a list of texts or one condition. Anything else is only kept (`xl`). */
+function readFilter(node) {
+  if (!node) return null;
+  const out = {};
+  for (const col of node.children) {
+    if (col.localName !== 'filterColumn') continue;
+    const xl = new XMLSerializer().serializeToString(col).replace(/ xmlns(:\w+)?="[^"]*"/g, ''), how = col.children[0], parts = [...(how?.children || [])];
+    const v = { xl };
+    if (how?.localName === 'filters' && parts.every(p => p.localName === 'filter')) { v.only = parts.map(p => p.getAttribute('val') || ''); v.blank = /^(1|true)$/.test(how.getAttribute('blank') || ''); }
+    else if (how?.localName === 'customFilters' && parts.length === 1) {
+      const op = parts[0].getAttribute('operator') || 'equal', val = parts[0].getAttribute('val') || '', num = val.trim() !== '' && !isNaN(+val);
+      const cond = op === 'notEqual' && val === ' ' ? { op: 'notEmpty', a: '' } : op === 'greaterThan' && num ? { op: 'gt', a: val } : op === 'lessThan' && num ? { op: 'lt', a: val }
+        : op === 'equal' && /^\*[^*?~]+\*$/.test(val) ? { op: 'contains', a: val.slice(1, -1) } : op === 'equal' && val && !/[*?~]/.test(val) ? { op: 'eq', a: val } : null;
+      if (cond) v.cond = cond;
+    }
+    out[col.getAttribute('colId')] = v;
+  }
+  return out;
+}
+/** The same for the file. Excel takes a list or a condition for a column, not both. */
+function filterColumns(doc, s) {
+  const f = s.filter;
+  return Object.entries(f.cols || {}).sort((a, b) => a[0] - b[0]).map(([c, v]) => {
+    if (!v || +c < f.c1 || +c > f.c2) return '';
+    const id = +c - f.c1, wrap = x => `<filterColumn colId="${id}">${x}</filterColumn>`;
+    if (!v.hidden?.length && !v.cond) return v.xl ? v.xl.replace(/colId="\d+"/, `colId="${id}"`) : '';
+    if (!v.hidden?.length) {
+      const a = xesc(String(v.cond.a ?? ''));
+      return wrap(`<customFilters><customFilter${{ gt: ' operator="greaterThan"', lt: ' operator="lessThan"', notEmpty: ' operator="notEqual"' }[v.cond.op] || ''} val="${v.cond.op === 'notEmpty' ? ' ' : v.cond.op === 'contains' ? `*${a}*` : a}"/></customFilters>`);
+    }
+    const left = doc.columnValues(+c, s).filter(x => !v.hidden.includes(x.text) && (!v.cond || matchCond(x.value, x.text, v.cond)));
+    return wrap(`<filters${left.some(x => x.text === '') ? ' blank="1"' : ''}>${left.filter(x => x.text !== '').map(x => `<filter val="${xesc(x.text)}"/>`).join('')}</filters>`);
+  }).join('');
+}
+
+/** One rule for what may be typed, for each of its ranges. `xl` holds it as the file has it; a rule the app can't check has the type 'other'. */
+function readValidation(dv, f1, f2, ranges) {
+  const kind = dv.getAttribute('type') || 'none', op = dv.getAttribute('operator') || 'between';
+  const attrs = [...dv.attributes].filter(a => a.name !== 'sqref' && !a.prefix && !/^xmlns/.test(a.name)).map(a => ` ${a.name}="${xesc(a.value)}"`).join('');
+  const soft = /^(warning|information)$/.test(dv.getAttribute('errorStyle') || '') || !/^(1|true)$/.test(dv.getAttribute('showErrorMessage') || '');
+  const fixed = x => x.trim() !== '' && !isNaN(+x);
+  return ranges.map(range => {
+    const by = f => (f ? shiftFormula(f, range.r1 - ranges[0].r1, range.c1 - ranges[0].c1) : f);
+    const v = { id: `v${Math.random().toString(36).slice(2, 8)}`, range, type: 'other', xl: { attrs, f1: by(f1), f2: by(f2), soft } };
+    if (kind === 'list') {
+      Object.assign(v, { type: 'list', list: [], source: null });
+      if (/^".*"$/.test(f1)) v.list = f1.slice(1, -1).split(',').map(x => x.trim());
+      else v.source = v.xl.f1.replace(/\$/g, '');
+    } else if (/^(whole|decimal)$/.test(kind)) {
+      if (op === 'between' && fixed(f1) && fixed(f2)) Object.assign(v, { type: 'number', min: f1, max: f2 });
+      else if (op === 'greaterThanOrEqual' && fixed(f1)) Object.assign(v, { type: 'number', min: f1, max: '' });
+      else if (op === 'lessThanOrEqual' && fixed(f1)) Object.assign(v, { type: 'number', min: '', max: f1 });
+    }
+    return v;
+  });
 }
 
 // ─── Writing .xlsx and .ods ───────────────────────────────────────────────────
@@ -562,7 +651,7 @@ function buildSheetJS(XLSX, doc, { forOds = false } = {}) {
       else if (v instanceof FErr) { o.t = 'e'; o.v = { '#NULL!': 0, '#DIV/0!': 7, '#VALUE!': 15, '#REF!': 23, '#NAME?': 29, '#NUM!': 36, '#N/A': 42 }[v.code] ?? 15; o.w = v.code; }
       else { o.t = 's'; o.v = String(v); }
       if (cell.formula != null) {
-        o.f = forOds ? toOdfFormula(cell.formula) : toExcelFormula(cell.formula);
+        o.f = forOds ? toOdfFormula(plainRefs(doc, s, r, c, cell.formula)) : toExcelFormula(tableRefs(doc, s, r, c, cell.formula));
         // Results that fill several cells, or formulas that calculate with whole ranges
         if (doc.engine?.needsArray(cell.formula)) {
           const area = doc.engine.spills.get(`${s.id}|${k}`);
@@ -575,34 +664,55 @@ function buildSheetJS(XLSX, doc, { forOds = false } = {}) {
       }
       if (cell.note) { o.c = [{ a: 'Spreadsheet Studio', t: cell.note }]; o.c.hidden = true; }
       if (cell.link) o.l = { Target: cell.link };
+      if (!forOds && o.t !== 's' && s.tables.some(tb => tb.header && r === tb.r1 && c >= tb.c1 && c <= tb.c2)) { o.t = 's'; o.v = s.tables.find(tb => r === tb.r1 && c >= tb.c1 && c <= tb.c2).cols[c - s.tables.find(tb => r === tb.r1 && c >= tb.c1 && c <= tb.c2).c1]; delete o.f; }
       if (cell.fmt) o.z = forOds ? odsFormat(cell.fmt) : xlsxFormat(cell.fmt);
       if (o.t === 'z' && !cell.fmt && !cell.note && !cell.link && !Object.keys(cell.style || {}).length) continue;
       ws[a] = o;
     }
     ws['!ref'] = rangeAddr(0, 0, Math.max(r2, 0), Math.max(c2, 0));
     if (s.merges.length) ws['!merges'] = s.merges.map(m => ({ s: { r: m.r1, c: m.c1 }, e: { r: m.r2, c: m.c2 } }));
-    const maxC = Math.max(c2, ...Object.keys(s.colWidths).map(Number), ...Object.keys(s.hiddenCols).map(Number), 0);
-    ws['!cols'] = Array.from({ length: maxC + 1 }, (_, c) => ({ wpx: s.colWidths[c] ?? DEFAULT_COL_W, ...(s.hiddenCols[c] ? { hidden: true } : {}) }));
-    const rowKeys = [...Object.keys(s.rowHeights), ...Object.keys(s.hiddenRows)].map(Number);
+    const maxC = Math.max(c2, ...Object.keys(s.colWidths).map(Number), ...Object.keys(s.hiddenCols).map(Number), ...Object.keys(s.colLevels).map(Number), 0);
+    ws['!cols'] = Array.from({ length: maxC + 1 }, (_, c) => (s.keep && s.colWidths[c] == null && !s.hiddenCols[c] && !s.colLevels[c] ? null : { wpx: s.colWidths[c] ?? DEFAULT_COL_W, ...(s.hiddenCols[c] ? { hidden: true } : {}), ...(s.colLevels[c] ? { level: s.colLevels[c] } : {}) }));
+    const hide = forOds ? s.hiddenRows : { ...s.hiddenRows, ...(s._filtered || {}) };   // Excel doesn't filter again when it opens a file
+    const rowKeys = [...Object.keys(s.rowHeights), ...Object.keys(hide), ...Object.keys(s.rowLevels)].map(Number);
     if (rowKeys.length) {
       const maxR = Math.max(...rowKeys);
-      ws['!rows'] = Array.from({ length: maxR + 1 }, (_, r) => (s.rowHeights[r] || s.hiddenRows[r] ? { hpx: s.rowHeights[r] ?? DEFAULT_ROW_H, ...(s.hiddenRows[r] ? { hidden: true } : {}) } : null));
+      ws['!rows'] = Array.from({ length: maxR + 1 }, (_, r) => (s.rowHeights[r] || hide[r] || s.rowLevels[r] ? { ...(s.rowHeights[r] || hide[r] ? { hpx: s.rowHeights[r] ?? DEFAULT_ROW_H } : {}), ...(hide[r] ? { hidden: true } : {}), ...(s.rowLevels[r] ? { level: s.rowLevels[r] } : {}) } : null));
     }
     if (s.filter) ws['!autofilter'] = { ref: rangeAddr(s.filter) };
     XLSX.utils.book_append_sheet(wb, ws, s.name.slice(0, 31));
   }
   const names = Object.values(doc.names || {});
-  if (names.length) wb.Workbook = { Names: names.map(n => ({ Name: n.name || n.label, Ref: `'${n.sheet.replace(/'/g, "''")}'!${absRange(n)}` })) };
+  if (names.length) wb.Workbook = { Names: names.map(n => ({ ...(n.local && doc.sheets.some(s => s.id === n.local) ? { Sheet: doc.sheets.findIndex(s => s.id === n.local) } : {}), Name: n.name || n.label, Ref: `'${n.sheet.replace(/'/g, "''")}'!${absRange(n)}` })) };
   return wb;
+}
+/** Table references the way files hold them. What no table answers to any more must not get into the file. */
+function tableRefs(doc, sheet, r, c, f) {
+  if (!f.includes('[')) return f;
+  const own = doc.tableAt?.(r, c, sheet)?.name;
+  return eachTable(f, tk => (tableArea(doc, tk.v, tk.spec, { sheet, r, c }) === '#NAME?' ? '#REF!' : undefined), x => fullTableRefs(x, own));
+}
+/** OpenDocument files don't have them: plain addresses. */
+function plainRefs(doc, sheet, r, c, f) {
+  if (!doc.sheets.some(s => s.tables?.length)) return f;
+  return eachTable(f, tk => { const a = tableArea(doc, tk.v, tk.spec, { sheet, r, c }); return typeof a === 'string' ? '#REF!' : `${a.sheet === sheet ? '' : `${quoteSheet(a.sheet.name)}!`}${absRange(a)}`; });
+}
+function eachTable(f, fn, after = x => x) {
+  let toks;
+  try { toks = tokenize(f); } catch { return f; }
+  let out = '', last = 0;
+  for (const tk of toks) { if (tk.t !== 'table') continue; const to = fn(tk); if (to === undefined) continue; out += f.slice(last, tk.s) + to; last = tk.e; }
+  return after(out + f.slice(last));
 }
 const absRange = rg => rangeAddr(rg).replace(/([A-Z]+)(\d+)/g, '$$$1$$$2');
 
-export async function writeXlsx(doc) {
+/** macros: for a file with the ending .xlsm, which keeps the macros it came with. */
+export async function writeXlsx(doc, { macros = false } = {}) {
   const XLSX = await lib.xlsx();
   const wb = buildSheetJS(XLSX, doc);
   const out = XLSX.write(wb, { type: 'array', bookType: 'xlsx', compression: true, sheetStubs: true });
-  const bytes = await addXlsxStyles(new Uint8Array(out), doc).catch(err => { console.warn('xlsx styles', err); return new Uint8Array(out); });
-  return new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  const bytes = await addXlsxStyles(new Uint8Array(out), doc, macros).catch(err => { console.warn('xlsx styles', err); return new Uint8Array(out); });
+  return new Blob([bytes], { type: macros ? 'application/vnd.ms-excel.sheet.macroEnabled.12' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
 }
 
 // Excel names the country of a currency sign with a number
@@ -640,10 +750,11 @@ const listSource = v => {
 };
 
 /** Writes styles.xml (fonts, fills, borders, number formats) and points every cell at its style. */
-async function addXlsxStyles(bytes, doc) {
+async function addXlsxStyles(bytes, doc, macros) {
   const { unzipSync, zipSync, strFromU8, strToU8 } = await lib.fflate();
   const files = unzipSync(bytes);
-  const fonts = ['<font><sz val="11"/><color theme="1"/><name val="Calibri"/><family val="2"/><scheme val="minor"/></font>'];
+  const std = doc.book?.font || { name: 'Calibri', size: 11 };
+  const fonts = [`<font><sz val="${std.size}"/><color theme="1"/><name val="${xesc(std.name)}"/><family val="2"/>${doc.book?.font ? '' : '<scheme val="minor"/>'}</font>`];
   const fills = ['<fill><patternFill patternType="none"/></fill>', '<fill><patternFill patternType="gray125"/></fill>'];
   const borders = ['<border><left/><right/><top/><bottom/><diagonal/></border>'];
   const numFmts = [];
@@ -663,21 +774,23 @@ async function addXlsxStyles(bytes, doc) {
     const st = cell.style || {};
     const sig = JSON.stringify([cell.fmt || null, st]);
     if (xfCache.has(sig)) return xfCache.get(sig);
-    const font = (st.b || st.i || st.u || st.s || st.color || st.size)
-      ? idx(fonts, `<font>${st.b ? '<b/>' : ''}${st.i ? '<i/>' : ''}${st.s ? '<strike/>' : ''}${st.u ? '<u/>' : ''}<sz val="${st.size || 11}"/>${st.color ? `<color rgb="${argb(st.color)}"/>` : '<color theme="1"/>'}<name val="Calibri"/><family val="2"/></font>`) : 0;
+    const font = (st.b || st.i || st.u || st.s || st.color || st.size || st.fn || st.script)
+      ? idx(fonts, `<font>${st.b ? '<b/>' : ''}${st.i ? '<i/>' : ''}${st.s ? '<strike/>' : ''}${st.u ? (st.uu ? '<u val="double"/>' : '<u/>') : ''}${st.script ? `<vertAlign val="${st.script}"/>` : ''}<sz val="${st.size || std.size}"/>${st.color ? `<color rgb="${argb(st.color)}"/>` : '<color theme="1"/>'}<name val="${xesc(st.fn || std.name)}"/><family val="2"/></font>`) : 0;
     const fill = st.fill ? idx(fills, `<fill><patternFill patternType="solid"><fgColor rgb="${argb(st.fill)}"/><bgColor indexed="64"/></patternFill></fill>`) : 0;
-    const side = (n, b) => (b ? `<${n} style="${b.w >= 3 ? 'thick' : b.w === 2 ? 'medium' : 'thin'}"><color rgb="${argb(b.c)}"/></${n}>` : `<${n}/>`);
+    const side = (n, b) => (b ? `<${n} style="${b.s ? b.s : b.w >= 3 ? 'thick' : b.w === 2 ? 'medium' : 'thin'}"><color rgb="${argb(b.c)}"/></${n}>` : `<${n}/>`);
     const bd = st.border ? idx(borders, `<border>${side('left', st.border.l)}${side('right', st.border.r)}${side('top', st.border.t)}${side('bottom', st.border.b)}<diagonal/></border>`) : 0;
     const nf = fmtId(cell.fmt);
-    const al = st.align || st.valign || st.wrap || st.indent
-      ? `<alignment${st.align || st.indent ? ` horizontal="${st.align || 'left'}"` : ''}${st.indent ? ` indent="${st.indent}"` : ''}${st.valign ? ` vertical="${st.valign === 'middle' ? 'center' : st.valign}"` : ''}${st.wrap ? ' wrapText="1"' : ''}/>` : '';
-    const xml = `<xf numFmtId="${nf}" fontId="${font}" fillId="${fill}" borderId="${bd}" xfId="0"${nf ? ' applyNumberFormat="1"' : ''}${font ? ' applyFont="1"' : ''}${fill ? ' applyFill="1"' : ''}${bd ? ' applyBorder="1"' : ''}${al ? ' applyAlignment="1">' + al + '</xf>' : '/>'}`;
+    const pr = st.unlocked || st.hideF ? `<protection${st.unlocked ? ' locked="0"' : ''}${st.hideF ? ' hidden="1"' : ''}/>` : '';
+    const ha = st.align || st.ha || (st.indent ? 'left' : '');
+    const al = ha || st.valign || st.va || st.wrap || st.rot || st.shrink
+      ? `<alignment${ha ? ` horizontal="${ha}"` : ''}${st.indent ? ` indent="${st.indent}"` : ''}${st.valign ? ` vertical="${st.valign === 'middle' ? 'center' : st.valign}"` : st.va ? ` vertical="${st.va}"` : ''}${st.rot ? ` textRotation="${st.rot}"` : ''}${st.shrink ? ' shrinkToFit="1"' : ''}${st.wrap ? ' wrapText="1"' : ''}/>` : '';
+    const xml = `<xf numFmtId="${nf}" fontId="${font}" fillId="${fill}" borderId="${bd}" xfId="0"${nf ? ' applyNumberFormat="1"' : ''}${font ? ' applyFont="1"' : ''}${fill ? ' applyFill="1"' : ''}${bd ? ' applyBorder="1"' : ''}${al ? ' applyAlignment="1"' : ''}${pr ? ' applyProtection="1"' : ''}${al || pr ? `>${al}${pr}</xf>` : '/>'}`;
     const i = idx(xfs, xml);
     xfCache.set(sig, i);
     return i;
   };
   // Which sheet file belongs to which sheet: SheetJS writes them in order as sheet1.xml, sheet2.xml, …
-  const dxfs = [];
+  const dxfs = [...(doc.book?.dxfs || [])];       // styles of tables point at these by number
   doc.sheets.forEach((s, si) => {
     const path = `xl/worksheets/sheet${si + 1}.xml`;
     if (!files[path]) return;
@@ -693,6 +806,10 @@ async function addXlsxStyles(bytes, doc) {
       const s2 = styleOf.get(a);
       return `<c r="${a}"${clean}${s2 ? ` s="${s2}"` : ''}${close}>`;
     });
+    xml = xml.replace(/<col [^>]*>/g, m => m.replace(/ level="\d+"/, ''));
+    if (s.keep?.format) xml = xml.replace(/<sheetFormatPr[^>]*\/>/, '').replace(/<cols>|<sheetData/, m => s.keep.format + m);
+    const picks = s.filter && filterColumns(doc, s);
+    if (picks) xml = xml.replace(/<autoFilter ([^>]*?)\/>/, `<autoFilter $1>${picks}</autoFilter>`);
     // Frozen panes and grid lines
     const fr = s.frozen || {};
     let view = `<sheetView workbookViewId="0"${s.showGrid === false ? ' showGridLines="0"' : ''}${si === 0 ? ' tabSelected="1"' : ''}`;
@@ -709,11 +826,12 @@ async function addXlsxStyles(bytes, doc) {
     let prio = (s.conditionalRules || []).length;
     for (const rule of s.conditionalRules || []) {
       const ref = rangeAddr(rule.range);
-      const dxf = () => { dxfs.push(`<dxf>${rule.style?.b || rule.style?.color ? `<font>${rule.style.b ? '<b/>' : ''}${rule.style.color ? `<color rgb="${argb(rule.style.color)}"/>` : ''}</font>` : ''}${rule.style?.fill ? `<fill><patternFill><bgColor rgb="${argb(rule.style.fill)}"/></patternFill></fill>` : ''}</dxf>`); return dxfs.length - 1; };
+      const dxf = () => { return idx(dxfs, `<dxf>${rule.style?.b || rule.style?.color ? `<font>${rule.style.b ? '<b/>' : ''}${rule.style.color ? `<color rgb="${argb(rule.style.color)}"/>` : ''}</font>` : ''}${rule.style?.fill ? `<fill><patternFill><bgColor rgb="${argb(rule.style.fill)}"/></patternFill></fill>` : ''}</dxf>`); };
       const ops = { gt: 'greaterThan', lt: 'lessThan', eq: 'equal', neq: 'notEqual', between: 'between' };
       const val = v => (v === '' || v == null ? '0' : isNaN(+v) ? `"${String(v).replace(/"/g, '""')}"` : String(+v));
       if (ops[rule.type]) cf += `<conditionalFormatting sqref="${ref}"><cfRule type="cellIs" dxfId="${dxf()}" priority="${prio--}" operator="${ops[rule.type]}"><formula>${xesc(val(rule.a))}</formula>${rule.type === 'between' ? `<formula>${xesc(val(rule.b))}</formula>` : ''}</cfRule></conditionalFormatting>`;
       else if (rule.type === 'contains') cf += `<conditionalFormatting sqref="${ref}"><cfRule type="containsText" dxfId="${dxf()}" priority="${prio--}" operator="containsText" text="${xesc(rule.a)}"><formula>NOT(ISERROR(SEARCH("${xesc(String(rule.a).replace(/"/g, '""'))}",${addr(rule.range.r1, rule.range.c1)})))</formula></cfRule></conditionalFormatting>`;
+      else if (rule.xl && (rule.type === 'icons' || (rule.xl.type === { scale: 'colorScale', bars: 'dataBar' }[rule.type] && rule.xl.colors === JSON.stringify(rule.colors || [])))) cf += `<conditionalFormatting sqref="${ref}">${rule.xl.xml.replace('<cfRule', `<cfRule priority="${prio--}"`)}</conditionalFormatting>`;
       else if (rule.type === 'scale') cf += `<conditionalFormatting sqref="${ref}"><cfRule type="colorScale" priority="${prio--}"><colorScale><cfvo type="min"/>${rule.colors?.length > 2 ? '<cfvo type="percentile" val="50"/>' : ''}<cfvo type="max"/>${(rule.colors?.length ? rule.colors : ['#f8696b', '#63be7b']).slice(0, 3).map(c => `<color rgb="${argb(c)}"/>`).join('')}</colorScale></cfRule></conditionalFormatting>`;
       else if (rule.type === 'bars') cf += `<conditionalFormatting sqref="${ref}"><cfRule type="dataBar" priority="${prio--}"><dataBar><cfvo type="min"/><cfvo type="max"/><color rgb="${argb(rule.colors?.[0] || '#16a34a')}"/></dataBar></cfRule></conditionalFormatting>`;
       else if (SIMPLE[rule.type]) cf += `<conditionalFormatting sqref="${ref}"><cfRule type="${SIMPLE[rule.type][0]}" dxfId="${dxf()}" priority="${prio--}"${SIMPLE[rule.type][1](rule)}>${/lanks/.test(SIMPLE[rule.type][0]) ? `<formula>LEN(TRIM(${addr(rule.range.r1, rule.range.c1)}))${rule.type === 'empty' ? '=' : '&gt;'}0</formula>` : ''}</cfRule></conditionalFormatting>`;
@@ -723,18 +841,24 @@ async function addXlsxStyles(bytes, doc) {
     // List validation and checkboxes (as TRUE/FALSE lists)
     const dv = (s.validations || []).map(v => {
       const ref = rangeAddr(v.range);
+      if (v.xl) return `<dataValidation${v.xl.attrs} sqref="${ref}">${v.xl.f1 ? `<formula1>${xesc(v.xl.f1)}</formula1>` : ''}${v.xl.f2 ? `<formula2>${xesc(v.xl.f2)}</formula2>` : ''}</dataValidation>`;
       if (v.type === 'list') return `<dataValidation type="list" allowBlank="1" showInputMessage="1" showErrorMessage="1" sqref="${ref}"><formula1>${xesc(v.source ? listSource(v) : `"${(v.list || []).join(',')}"`)}</formula1></dataValidation>`;
       if (v.type === 'checkbox') return `<dataValidation type="list" allowBlank="1" sqref="${ref}"><formula1>"TRUE,FALSE"</formula1></dataValidation>`;
       if (v.type === 'number') return `<dataValidation type="decimal" operator="between" allowBlank="1" showErrorMessage="1" sqref="${ref}"><formula1>${xesc(v.min === '' ? '-1E+300' : v.min)}</formula1><formula2>${xesc(v.max === '' ? '1E+300' : v.max)}</formula2></dataValidation>`;
       return '';
     }).join('');
-    const extra = cf + (dv ? `<dataValidations count="${(s.validations || []).length}">${dv}</dataValidations>` : '');
-    if (extra) {
-      xml = xml.replace(/<hyperlinks|<printOptions|<pageMargins|<pageSetup|<headerFooter|<ignoredErrors|<drawing|<legacyDrawing|<tableParts|<extLst|<\/worksheet>/, m => extra + m);
+    if (cf) xml = insertPiece(xml, 'conditionalFormatting', cf);
+    if (dv) xml = insertPiece(xml, 'dataValidations', `<dataValidations count="${(s.validations || []).length}">${dv}</dataValidations>`);
+    // Words of different looks in one cell
+    for (const [k, cell] of s.cells) {
+      if (!cell.rich || cell.rich.text !== cell.value || cell.formula != null) continue;
+      const a = addr(...unkey(k));
+      xml = xml.replace(new RegExp(`(<c r="${a}"[^>]*?) t="\\w+"([^>]*)><v>[^<]*</v></c>`), (m, x, y) => `${x}${y} t="inlineStr"><is>${cell.rich.xml}</is></c>`);
     }
     files[path] = strToU8(xml);
   });
   writePivots(doc, files, fmtId, { strFromU8, strToU8 });
+  writeKept(doc, files, { strFromU8, strToU8, macros });
   const stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<styleSheet xmlns="${NS}">`
     + (numFmts.length ? `<numFmts count="${numFmts.length}">${numFmts.join('')}</numFmts>` : '')
     + `<fonts count="${fonts.length}">${fonts.join('')}</fonts><fills count="${fills.length}">${fills.join('')}</fills>`
@@ -742,7 +866,7 @@ async function addXlsxStyles(bytes, doc) {
     + '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
     + `<cellXfs count="${xfs.length}">${xfs.join('')}</cellXfs>`
     + '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>'
-    + `<dxfs count="${dxfs.length}">${dxfs.join('')}</dxfs><tableStyles count="0" defaultTableStyle="TableStyleMedium9" defaultPivotStyle="PivotStyleMedium4"/></styleSheet>`;
+    + `<dxfs count="${dxfs.length}">${dxfs.join('')}</dxfs>${doc.book?.tableStyles || '<tableStyles count="0" defaultTableStyle="TableStyleMedium9" defaultPivotStyle="PivotStyleMedium4"/>'}${doc.book?.colors || ''}</styleSheet>`;
   files['xl/styles.xml'] = strToU8(stylesXml);
   // Excel recalculates formulas when the file opens
   if (files['xl/workbook.xml']) {

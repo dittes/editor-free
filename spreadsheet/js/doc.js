@@ -6,9 +6,11 @@
 // undo. Cell objects are never changed in place (except their computed value),
 // so a snapshot only has to copy the Maps.
 
-import { Engine, colName, key, unkey, parseInput, shiftFormula, adjustForInsert, renameSheetRefs, rewriteRefs, valueText, isErr, FErr, MAX_ROWS, MAX_COLS, parseRange, rangeAddr, quoteSheet } from './formula.js';
+import { Engine, colName, key, unkey, parseInput, shiftFormula, adjustForInsert, renameSheetRefs, rewriteRefs, valueText, isErr, FErr, MAX_ROWS, MAX_COLS, parseRange, rangeAddr, quoteSheet, tokenize, tableArea, renameTableRefs } from './formula.js';
 import { render, isDateFormat } from './format.js';
 import { LOC, typing, guessDecimal, toLocal, fromLocal, localText } from './locale.js';
+import { t } from './i18n.js';
+import { adjustKept } from './keep.js';
 import { refreshPivot, clonePivot, remapFields, newId } from './pivot.js';
 
 let counter = 0;
@@ -19,7 +21,7 @@ export const DEFAULT_COL_W = 96, DEFAULT_ROW_H = 24;
 export function newSheet(name, extra = {}) {
   return {
     id: uid('s'), name, cells: new Map(), colWidths: {}, rowHeights: {}, merges: [], frozen: { rows: 0, cols: 0 },
-    conditionalRules: [], charts: [], validations: [], pivots: [], filter: null, hiddenRows: {}, hiddenCols: {}, tabColor: null, showGrid: true,
+    conditionalRules: [], charts: [], validations: [], pivots: [], tables: [], filter: null, rowLevels: {}, colLevels: {}, keep: null, hiddenRows: {}, hiddenCols: {}, tabColor: null, showGrid: true,
     ...extra,
   };
 }
@@ -29,7 +31,7 @@ function cloneSheet(s) {
     ...s, cells: new Map(s.cells), colWidths: { ...s.colWidths }, rowHeights: { ...s.rowHeights }, merges: s.merges.map(m => ({ ...m })),
     frozen: { ...s.frozen }, conditionalRules: structuredClone(s.conditionalRules), charts: structuredClone(s.charts),
     validations: structuredClone(s.validations), filter: s.filter ? structuredClone(s.filter) : null,
-    pivots: s.pivots.map(clonePivot),
+    pivots: s.pivots.map(clonePivot), tables: (s.tables || []).map(x => ({ ...x, cols: [...x.cols] })), rowLevels: { ...s.rowLevels }, colLevels: { ...s.colLevels },
     hiddenRows: { ...s.hiddenRows }, hiddenCols: { ...s.hiddenCols }, _ext: null, _filtered: null,
   };
 }
@@ -44,6 +46,7 @@ export class WorkbookDoc extends EventTarget {
     this.name = name;
     this.sheets = data.sheets?.length ? data.sheets : [newSheet('Sheet1')];
     this.names = data.names || {};
+    this.book = data.book || null;   // what an Excel file holds besides its sheets, see keep.js
     this.activeSheetId = this.sheets[0].id;
     this.selection = { r1: 0, c1: 0, r2: 0, c2: 0 };
     this.activeCell = { r: 0, c: 0 };
@@ -71,12 +74,13 @@ export class WorkbookDoc extends EventTarget {
   // ─── Snapshots & undo ──────────────────────────────────────────────────────
 
   snapshot() {
-    return { sheets: this.sheets.map(cloneSheet), names: structuredClone(this.names), activeSheetId: this.activeSheetId, selection: { ...this.selection }, activeCell: { ...this.activeCell } };
+    return { sheets: this.sheets.map(cloneSheet), names: structuredClone(this.names), book: this.book, activeSheetId: this.activeSheetId, selection: { ...this.selection }, activeCell: { ...this.activeCell } };
   }
 
   restore(s) {
     this.sheets = s.sheets.map(cloneSheet);
     this.names = structuredClone(s.names);
+    this.book = s.book;
     if (this.sheetById(s.activeSheetId)) this.activeSheetId = s.activeSheetId;
     this.selection = { ...s.selection };
     this.activeCell = { ...s.activeCell };
@@ -92,7 +96,7 @@ export class WorkbookDoc extends EventTarget {
     this.touched = [];
     this.structural = false;
     let res;
-    try { res = fn(); }
+    try { res = fn(); this.syncTables(before); }
     finally {
       const touched = this.touched;
       this.touched = null;
@@ -114,6 +118,80 @@ export class WorkbookDoc extends EventTarget {
     this.dirty = this.version !== this.savedVersion;
     this.emitChange({ label, ...detail });
     return res;
+  }
+
+  // ─── Tables (Excel's "Format as table") ─────────────────────────────────────
+  // { name, r1, c1, r2, c2, header, totals, cols }: cols are the names in the header row. Formulas use them.
+
+  /** Every formula in the workbook through fn(formula, cell's sheet, r, c). */
+  eachFormula(fn, sheets = this.sheets) {
+    for (const s of sheets) for (const [k, cell] of s.cells) {
+      if (cell.formula == null) continue;
+      const [r, c] = unkey(k), f = fn(cell.formula, s, r, c);
+      if (f !== cell.formula) { s.cells.set(k, { ...cell, formula: f, raw: `=${f}` }); this.touched?.push({ sheet: s, r, c }); }
+    }
+  }
+  /** The ranges that lists and other input rules take their values from, through fn(formula, own sheet's name). */
+  fixValidations(fn, sheets = this.sheets) {
+    for (const s of sheets) s.validations = s.validations.map(v => {
+      if (!v.source && !v.xl) return v;
+      return { ...v, ...(v.source ? { source: fn(v.source, s.name) } : {}), ...(v.xl ? { xl: { ...v.xl, f1: v.xl.f1 && fn(v.xl.f1, s.name), f2: v.xl.f2 && fn(v.xl.f2, s.name) } } : {}) };
+    });
+  }
+  tableAt(r, c, sheet = this.sheet) { return (sheet.tables || []).find(x => r >= x.r1 && r <= x.r2 && c >= x.c1 && c <= x.c2) || null; }
+  uniqueTableName(base) {
+    const taken = new Set([...Object.keys(this.names), ...this.sheets.flatMap(s => (s.tables || []).map(x => x.name.toUpperCase()))]);
+    let name = base, n = 2;
+    while (taken.has(name.toUpperCase())) name = `${base}_${n++}`;
+    return name;
+  }
+
+  /** After an edit: names of columns follow the header row, and a table grows when someone writes right below it. */
+  syncTables(before) {
+    if (!this.sheets.some(s => s.tables?.length)) return;
+    const touched = [...this.touched];
+    for (const s of this.sheets) for (const tb of s.tables || []) {
+      if (!this.structural && !touched.some(x => x.sheet === s && x.c >= tb.c1 && x.c <= tb.c2 && (x.r === tb.r1 || x.r > tb.r2))) continue;
+      const was = before.sheets.find(x => x.id === s.id);
+      while (!tb.totals && was && !this.structural) {
+        const r = tb.r2 + 1, cols = Array.from({ length: tb.c2 - tb.c1 + 1 }, (_, i) => tb.c1 + i);
+        const typed = cols.some(c => touched.some(x => x.sheet === s && x.r === r && x.c === c) && !isEmptyCell(s.cells.get(key(r, c))) && s.cells.get(key(r, c)).raw != null);
+        if (!typed || cols.some(c => was.cells.get(key(r, c))?.raw != null) || s.tables.some(o => o !== tb && r >= o.r1 && r <= o.r2 && o.c1 <= tb.c2 && o.c2 >= tb.c1)) break;
+        tb.r2 = r;
+        this.grown = true;
+      }
+      if (!tb.header) continue;
+      const map = {}, seen = new Set();
+      tb.cols.forEach((old, i) => {
+        const c = tb.c1 + i, cell = s.cells.get(key(tb.r1, c));
+        let base = cell && cell.value != null && cell.value !== '' ? String(typeof cell.value === 'string' ? cell.value : this.display(tb.r1, c, s).text) : '', name = base || old, n = 2;
+        while (seen.has(name.toLowerCase())) name = `${base || old}${n++}`;
+        seen.add(name.toLowerCase());
+        if (name !== base) this.setCell(tb.r1, c, { raw: name, value: name, formula: null }, s);
+        if (name !== old) { map[old.toLowerCase()] = name; tb.cols[i] = name; }
+      });
+      if (Object.keys(map).length) this.eachFormula((f, sh, r, c) => renameTableRefs(f, { cols: { [tb.name.toLowerCase()]: map }, own: sh === s && this.tableAt(r, c, s) === tb ? tb.name : null }));
+    }
+    if (this.grown) { this.grown = false; this.structural = true; }
+  }
+
+  /** The table becomes a plain range: its references turn into addresses. */
+  dropTable(sheet, tb) {
+    this.eachFormula((f, s, r, c) => {
+      if (!/\[/.test(f) && !f.toLowerCase().includes(tb.name.toLowerCase())) return f;
+      let toks;
+      try { toks = tokenize(f); } catch { return f; }
+      let out = '', last = 0;
+      for (const tk of toks) {
+        const hit = (tk.t === 'table' || tk.t === 'name') && (tk.v ? tk.v.toLowerCase() === tb.name.toLowerCase() : s === sheet && this.tableAt(r, c, s) === tb);
+        if (!hit || (tk.t === 'name' && this.names[tk.v.toUpperCase()])) continue;
+        const a = tableArea(this, tk.v, tk.spec, { sheet: s, r, c });
+        out += f.slice(last, tk.s) + (typeof a === 'string' ? '#REF!' : (s === sheet ? '' : `${quoteSheet(sheet.name)}!`) + rangeAddr(a).replace(/([A-Z]+)(\d+)/g, '$$$1$$$2'));
+        last = tk.e;
+      }
+      return out + f.slice(last);
+    });
+    sheet.tables = sheet.tables.filter(x => x !== tb);
   }
 
   get canUndo() { return this.undoStack.length > 0; }
@@ -374,7 +452,21 @@ export class WorkbookDoc extends EventTarget {
   /** axis 'row' | 'col'; count > 0 inserts before `at`, < 0 deletes -count from `at`. */
   shift(axis, at, count, sheet = this.sheet) {
     this.structural = true;
-    const isRow = axis === 'row';
+    const isRow = axis === 'row', gone = i => count < 0 && i >= at && i < at - count;
+    for (const tb of [...sheet.tables]) {
+      const left = (a, b) => { let n = 0; for (let i = a; i <= b; i++) if (!gone(i)) n++; return n; };
+      if (isRow ? (tb.header && gone(tb.r1)) || !left(tb.r1 + (tb.header ? 1 : 0), tb.r2 - (tb.totals ? 1 : 0)) : !left(tb.c1, tb.c2)) this.dropTable(sheet, tb);
+      else if (isRow && tb.totals && gone(tb.r2)) tb.totals = false;
+    }
+    // Charts and pictures behind this row or column move along
+    const size = i => (isRow ? (sheet.hiddenRows[i] ? 0 : sheet.rowHeights[i] ?? DEFAULT_ROW_H) : (sheet.hiddenCols[i] ? 0 : sheet.colWidths[i] ?? DEFAULT_COL_W));
+    const edge = i => { let p = 0; const map = isRow ? [sheet.rowHeights, sheet.hiddenRows] : [sheet.colWidths, sheet.hiddenCols]; for (const k of new Set(map.flatMap(m => Object.keys(m)))) if (+k < i) p += size(+k) - (isRow ? DEFAULT_ROW_H : DEFAULT_COL_W); return p + i * (isRow ? DEFAULT_ROW_H : DEFAULT_COL_W); };
+    const from = edge(at), to = count < 0 ? edge(at - count) : 0, axisKey = isRow ? 'y' : 'x';
+    for (const ch of sheet.charts) {
+      if (count > 0) { if (ch[axisKey] >= from && at > 0) ch[axisKey] += count * (isRow ? DEFAULT_ROW_H : DEFAULT_COL_W); }
+      else if (ch[axisKey] >= to) ch[axisKey] -= to - from;
+      else if (ch[axisKey] > from) ch[axisKey] = from;
+    }
     const moved = new Map();
     for (const [k, cell] of sheet.cells) {
       let [r, c] = unkey(k);
@@ -403,8 +495,8 @@ export class WorkbookDoc extends EventTarget {
       }
       return out;
     };
-    if (isRow) { sheet.rowHeights = shiftMap(sheet.rowHeights); sheet.hiddenRows = shiftMap(sheet.hiddenRows); }
-    else { sheet.colWidths = shiftMap(sheet.colWidths); sheet.hiddenCols = shiftMap(sheet.hiddenCols); }
+    if (isRow) { sheet.rowLevels = shiftMap(sheet.rowLevels); sheet.rowHeights = shiftMap(sheet.rowHeights); sheet.hiddenRows = shiftMap(sheet.hiddenRows); }
+    else { sheet.colLevels = shiftMap(sheet.colLevels); sheet.colWidths = shiftMap(sheet.colWidths); sheet.hiddenCols = shiftMap(sheet.hiddenCols); }
     const moveRange = rg => {
       const a = isRow ? 'r1' : 'c1', b = isRow ? 'r2' : 'c2';
       const out = { ...rg };
@@ -417,8 +509,20 @@ export class WorkbookDoc extends EventTarget {
       return out;
     };
     sheet.merges = sheet.merges.map(moveRange).filter(m => m && (m.r1 !== m.r2 || m.c1 !== m.c2));
-    sheet.conditionalRules = sheet.conditionalRules.map(cf => { const rg = moveRange(cf.range); return rg ? { ...cf, range: rg } : null; }).filter(Boolean);
+    sheet.conditionalRules = sheet.conditionalRules.map(cf => { const rg = moveRange(cf.range); return rg ? { ...cf, range: rg, ...(cf.type === 'formula' ? { a: `=${adjustForInsert(String(cf.a).replace(/^=/, ''), sheet.name, sheet.name, axis, at, count)}` } : {}) } : null; }).filter(Boolean);
+    sheet.tables = sheet.tables.map(tb => {
+      const rg = moveRange(tb), cols = [...tb.cols];
+      if (!isRow && count < 0) return { ...tb, ...rg, cols: cols.filter((_, i) => !gone(tb.c1 + i)) };
+      if (!isRow && at > tb.c1 && at <= tb.c2) {
+        const taken = new Set(cols.map(c => c.toLowerCase())), add = [];
+        for (let n = 1; add.length < count; n++) { const name = t('Column {n}', { n }); if (!taken.has(name.toLowerCase())) add.push(name); }
+        cols.splice(at - tb.c1, 0, ...add);
+        if (tb.header) add.forEach((name, i) => sheet.cells.set(key(tb.r1, at + i), { ...(sheet.cells.get(key(tb.r1, at + i)) || { fmt: null, style: {} }), raw: name, value: name, formula: null }));
+      }
+      return { ...tb, ...rg, cols };
+    });
     sheet.validations = sheet.validations.map(v => { const rg = moveRange(v.range); return rg ? { ...v, range: rg } : null; }).filter(Boolean);
+    this.fixValidations((f, own) => adjustForInsert(f, own, sheet.name, axis, at, count));
     for (const [k, n] of Object.entries(this.names || {})) {
       if (n.sheet !== sheet.name) continue;
       const rg = moveRange(n);
@@ -443,13 +547,16 @@ export class WorkbookDoc extends EventTarget {
         return (c >= at ? c + count : c) - rg.c1;
       });
     }
-    if (sheet.filter) { const rg = moveRange(sheet.filter); sheet.filter = rg ? { ...sheet.filter, ...rg } : null; }
-    for (const ch of sheet.charts) {
-      const rg = parseRange(ch.range.replace(/^.*!/, ''));
-      if (!rg || (ch.range.includes('!') && !ch.range.startsWith(quoteSheet(sheet.name) + '!'))) continue;
-      const m = moveRange(rg);
-      if (m) ch.range = (ch.range.includes('!') ? ch.range.slice(0, ch.range.lastIndexOf('!') + 1) : '') + rangeAddr(m);
+    if (sheet.filter) { const rg = moveRange(sheet.filter); sheet.filter = rg ? { ...sheet.filter, ...rg, ...(isRow ? {} : { cols: shiftMap(sheet.filter.cols || {}) }) } : null; }
+    for (const s of this.sheets) for (const ch of s.charts) {
+      const bang = (ch.range || '').lastIndexOf('!'), on = bang > 0 ? ch.range.slice(0, bang).replace(/^'|'$/g, '').replace(/''/g, "'") : s.name;
+      if (ch.type === 'object' || on !== sheet.name) continue;
+      for (const k of ['range', 'values']) {
+        const rg = typeof ch[k] === 'string' && parseRange(ch[k].replace(/^.*!/, '').replace(/\$/g, '')), m = rg && moveRange(rg);
+        if (m) ch[k] = (ch[k].includes('!') ? ch[k].slice(0, ch[k].lastIndexOf('!') + 1) : '') + rangeAddr(m);
+      }
     }
+    adjustKept(this, (f, own) => adjustForInsert(f, own, sheet.name, axis, at, count), (rg, s) => (s === sheet ? moveRange(rg) : rg));
     const fz = isRow ? 'rows' : 'cols';
     if (sheet.frozen[fz] > at) sheet.frozen[fz] = Math.max(at, sheet.frozen[fz] + count);
   }
@@ -478,15 +585,24 @@ export class WorkbookDoc extends EventTarget {
       const f = renameSheetRefs(cell.formula, old, name);
       if (f !== cell.formula) s.cells.set(k, { ...cell, formula: f, raw: `=${f}` });
     }
-    for (const s of this.sheets) for (const ch of s.charts) if (ch.range.startsWith(`${quoteSheet(old)}!`)) ch.range = `${quoteSheet(name)}!${ch.range.slice(ch.range.lastIndexOf('!') + 1)}`;
+    for (const s of this.sheets) for (const ch of s.charts) if (ch.range?.startsWith(`${quoteSheet(old)}!`)) ch.range = `${quoteSheet(name)}!${ch.range.slice(ch.range.lastIndexOf('!') + 1)}`;
     for (const s of this.sheets) for (const p of s.pivots) if (p.src.sheet.toLowerCase() === old.toLowerCase()) p.src.sheet = name;
     for (const n of Object.values(this.names)) if (n.sheet === old) n.sheet = name;
+    this.fixValidations(f => renameSheetRefs(f, old, name));
+    adjustKept(this, f => renameSheetRefs(f, old, name));
     this.structural = true;
   }
 
   deleteSheet(sheet) {
     if (this.sheets.length < 2) return false;
     const i = this.sheets.indexOf(sheet);
+    const lost = new Set(sheet.tables.map(x => x.name.toLowerCase()));
+    if (lost.size) this.eachFormula(f => {
+      let toks;
+      try { toks = tokenize(f); } catch { return f; }
+      for (const tk of toks.reverse()) if ((tk.t === 'table' || tk.t === 'name') && lost.has(tk.v.toLowerCase())) f = `${f.slice(0, tk.s)}#REF!${f.slice(tk.e)}`;
+      return f;
+    }, this.sheets.filter(s => s !== sheet));
     this.sheets.splice(i, 1);
     if (this.activeSheetId === sheet.id) this.activeSheetId = this.sheets[Math.max(0, i - 1)].id;
     this.structural = true;
@@ -501,6 +617,11 @@ export class WorkbookDoc extends EventTarget {
     copy.pivots.forEach(p => { const id = newId('pv'); twin.set(p.id, id); p.id = id; p.name = ''; });
     copy.charts = copy.charts.map(ch => ({ ...ch, id: uid('c'), ...(ch.pivot ? { pivot: twin.get(ch.pivot) || ch.pivot } : {}) }));
     this.sheets.splice(this.sheets.indexOf(sheet) + 1, 0, copy);
+    const names = {};
+    for (const tb of copy.tables) { const was = tb.name; tb.name = this.uniqueTableName(was); names[was.toLowerCase()] = tb.name; }
+    if (copy.tables.length) this.eachFormula(f => renameTableRefs(f, { names }), [copy]);
+    this.fixValidations(f => renameSheetRefs(f, sheet.name, copy.name), [copy]);
+    adjustKept(this, f => renameSheetRefs(f, sheet.name, copy.name), undefined, copy);
     for (const p of copy.pivots) p.name = this.uniquePivotName();
     this.structural = true;
     return copy;
@@ -582,6 +703,9 @@ export class WorkbookDoc extends EventTarget {
     }
     const move = x => ({ ...x, r1: x.r1 + dr, r2: x.r2 + dr, c1: x.c1 + dc, c2: x.c2 + dc });
     for (const [k, n] of Object.entries(this.names)) if (inside(from.name, n.sheet, n)) this.names[k] = { ...move(n), sheet: to.name };
+    const own = from.tables.filter(tb => contains(rg, tb));
+    from.tables = from.tables.filter(tb => !own.includes(tb));
+    to.tables = [...to.tables.filter(tb => !contains(move(rg), tb)), ...own.map(move)];
     if (to === from) {
       for (const list of ['conditionalRules', 'validations']) from[list] = from[list].map(x => (contains(rg, x.range) ? { ...x, range: move(x.range) } : x));
       for (const ch of from.charts) for (const k of ['range', 'values']) {
@@ -682,11 +806,35 @@ export class WorkbookDoc extends EventTarget {
 
   /** Filters again after the formulas were built, then the subtotals that leave out filtered rows. */
   refilter() {
-    for (const s of this.sheets) this.applyFilter(s);
+    for (const s of this.sheets) { this.adoptFilter(s); this.applyFilter(s); }
     if (this.engine.volatile.size && this.sheets.some(s => s._filtered)) this.engine.recalc([]);
   }
 
   /** Works out which rows the auto filter hides. */
+  /** A filter read from an Excel file becomes one of ours, if it hides only rows the file hides too. Else it stays as it is. */
+  adoptFilter(sheet) {
+    const f = sheet.filter, read = Object.entries(f?.cols || {}).filter(([, v]) => v.xl && (v.only || v.cond));
+    if (!read.length) return;
+    const was = f.cols;
+    f.cols = { ...was };
+    for (const [c, v] of read) {
+      if (v.cond) { f.cols[c] = { hidden: [], cond: v.cond }; continue; }
+      const only = new Set(v.only.map(x => x.toLowerCase()));
+      f.cols[c] = { hidden: this.columnValues(+c, sheet).filter(x => !(x.text === '' ? v.blank : only.has(x.text.toLowerCase()) || only.has(String(x.value).toLowerCase()))).map(x => x.text), cond: null };
+    }
+    this.applyFilter(sheet);
+    const rows = Object.keys(sheet._filtered || {});
+    if (rows.every(r => sheet.hiddenRows[r])) { for (const r of rows) delete sheet.hiddenRows[r]; return; }
+    f.cols = Object.fromEntries(Object.entries(was).map(([c, v]) => [c, { xl: v.xl }]));
+  }
+  /** Without a filter that is only kept, the rows it hid come back. */
+  clearFilter(sheet, c = null) {
+    const f = sheet.filter;
+    if (!f) return;
+    if (Object.entries(f.cols || {}).some(([k, v]) => v?.xl && (c === null || +k === c))) for (let r = f.r1 + 1; r <= f.r2; r++) delete sheet.hiddenRows[r];
+    if (c !== null) { f.cols = { ...f.cols }; delete f.cols[c]; }
+  }
+
   applyFilter(sheet) {
     const f = sheet.filter;
     sheet._filtered = null;
@@ -741,7 +889,7 @@ export function sortCompare(a, b) {
   return 0;
 }
 
-function matchCond(value, text, cond) {
+export function matchCond(value, text, cond) {
   const { op, a } = cond;
   const n = typeof value === 'number' ? value : parseFloat(text);
   switch (op) {

@@ -144,7 +144,7 @@ export class Inspector {
     const cfSec = this.section('Conditional formatting',
       ...rules.map(r => el('div.rule-item',
         el('span.rule-sw', { style: { background: r.type === 'scale' ? `linear-gradient(90deg, ${r.colors?.[0] || '#f8696b'}, ${r.colors?.[1] || '#63be7b'})` : r.type === 'bars' ? (r.colors?.[0] || '#16a34a') : r.style?.fill || '#fff', color: r.style?.color || '' } }, r.style?.b ? 'B' : ''),
-        el('button.rule-body', { onclick: () => tools.cfDialog(r) }, el('strong', t((tools.CF_TYPES.find(x => x[0] === r.type) || [, r.type])[1]) + (r.a !== undefined && r.a !== '' && !['scale', 'bars', 'dup', 'unique', 'empty', 'notEmpty', 'aboveAvg', 'belowAvg'].includes(r.type) ? ` ${r.type === 'formula' ? `=${toLocal(String(r.a).replace(/^=/, ''))}` : shownNumber(r.a)}${r.type === 'between' ? `–${shownNumber(r.b)}` : ''}` : '')), el('span', rangeAddr(r.range))),
+        el('button.rule-body', { onclick: () => tools.cfDialog(r) }, el('strong', t((tools.CF_TYPES.find(x => x[0] === r.type) || [, r.type])[1]) + (r.a !== undefined && r.a !== '' && !['scale', 'bars', 'icons', 'dup', 'unique', 'empty', 'notEmpty', 'aboveAvg', 'belowAvg'].includes(r.type) ? ` ${r.type === 'formula' ? `=${toLocal(String(r.a).replace(/^=/, ''))}` : shownNumber(r.a)}${r.type === 'between' ? `–${shownNumber(r.b)}` : ''}` : '')), el('span', rangeAddr(r.range))),
         el('button.icon-btn.sm', { 'data-tip': 'Delete rule', 'aria-label': t('Delete rule'), html: icon('trash', 14), onclick: () => d.change('Delete rule', () => { d.sheet.conditionalRules = d.sheet.conditionalRules.filter(x => x.id !== r.id); }) }))),
       el('div.chip-row',
         el('button.chip', { onclick: () => act.quickCF('bars') }, t('Data bars')),
@@ -156,7 +156,7 @@ export class Inspector {
     // Validation
     const v = this.viewer.validationAt(a.r, a.c);
     const valSec = this.section('Data validation',
-      v ? el('p.insp-help.tight', v.type === 'list' ? t('Dropdown list: {items}', { items: this.viewer.listValues(v).slice(0, 8).join(', ') }) : v.type === 'checkbox' ? t('Checkbox (TRUE / FALSE)') : t('Number between {a} and {b}', { a: shownNumber(v.min) || '−∞', b: shownNumber(v.max) || '∞' })) : null,
+      v ? el('p.insp-help.tight', v.type === 'list' ? t('Dropdown list: {items}', { items: this.viewer.listValues(v).slice(0, 8).join(', ') }) : v.type === 'checkbox' ? t('Checkbox (TRUE / FALSE)') : v.type === 'other' ? t('A rule from Excel. It stays in the file, but is not checked here.') : t('Number between {a} and {b}', { a: shownNumber(v.min) || '−∞', b: shownNumber(v.max) || '∞' })) : null,
       el('div.tog-row',
         el('button.btn.sm', { onclick: () => tools.validationDialog() }, el('span', { html: icon('dropdown', 14) }), t(v ? 'Edit…' : 'Dropdown or checkbox…')),
         !v ? el('button.btn.sm', { onclick: () => act.quickCheckbox() }, el('span', { html: icon('check', 14) }), t('Checkboxes')) : null));
@@ -211,14 +211,23 @@ export class Inspector {
     const title = el('input.input', { value: ch.title || '', placeholder: t('Chart title') });
     title.addEventListener('change', () => set({ title: title.value }));
     const range = el('input.input.mono', { value: ch.range, spellcheck: false });
-    range.addEventListener('change', () => set({ range: range.value.trim(), values: undefined, pivot: undefined }));
-    const types = el('div.tog-row', CHART_TYPES.map(([v, label, ic]) => this.tog(ic, label, () => set({ type: v }), ch.type === v)));
-    const pal = el('div.ch-palettes', Object.entries(PALETTES).map(([k, cols]) => el('button.ch-pal', { type: 'button', 'aria-pressed': String((ch.palette || 'forest') === k), 'data-tip': paletteName(k), onclick: () => set({ palette: k }) }, cols.slice(0, 5).map(c => el('span', { style: { background: c } })))));
+    range.addEventListener('change', () => set({ range: range.value.trim(), values: undefined, pivot: undefined, names: undefined, seriesBy: undefined }));
+    const types = el('div.tog-row', CHART_TYPES.map(([v, label, ic]) => this.tog(ic, label, () => set({ type: v, ...(/pie|donut/.test(v) !== /pie|donut/.test(ch.type) ? { colors: undefined } : {}) }), ch.type === v)));
+    const pal = el('div.ch-palettes', Object.entries(PALETTES).map(([k, cols]) => el('button.ch-pal', { type: 'button', 'aria-pressed': String((ch.palette || 'forest') === k), 'data-tip': paletteName(k), onclick: () => set({ palette: k, colors: undefined }) }, cols.slice(0, 5).map(c => el('span', { style: { background: c } })))));
     const num = (k, label) => {
       const i = el('input.input.num', { type: 'number', value: Math.round(ch[k]), min: k === 'w' ? 160 : k === 'h' ? 110 : 0 });
       i.addEventListener('change', () => set({ [k]: Math.max(+i.min, +i.value || 0) }, k === 'w' || k === 'h' ? 'Resize chart' : 'Move chart'));
       return el('label.unit', el('span', label), i);
     };
+    if (ch.type === 'object') {
+      this.root.replaceChildren(
+        el('div.insp-title', el('span', t('Object')), el('div.grow'), el('button.icon-btn.sm.m-only', { 'aria-label': t('Close'), html: icon('close', 16), onclick: () => emit('close-sheets') })),
+        el('div.insp-scroll',
+          this.section(null, el('p.insp-help.tight', t('This came with the Excel file and is saved with it unchanged. You can move, resize or delete it.'))),
+          this.section('Position & size', el('div.xywh', num('x', 'X'), num('y', 'Y'), num('w', 'W'), num('h', 'H'))),
+          this.section(null, el('button.btn.sm', { onclick: () => emit('chart-delete', ch.id) }, el('span', { html: icon('trash', 14) }), t('Delete')))));
+      return;
+    }
     this.root.replaceChildren(
       el('div.insp-title', el('span', t('Chart')), el('div.grow'), el('button.icon-btn.sm.m-only', { 'aria-label': t('Close'), html: icon('close', 16), onclick: () => emit('close-sheets') })),
       el('div.insp-scroll',

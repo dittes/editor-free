@@ -225,9 +225,9 @@ async function withDoc(fn) {
 
 const WRITABLE = ['xlsx', 'ods', 'csv', 'tsv', 'json'];
 
-async function blobFor(doc, format) {
+async function blobFor(doc, format, name = doc.name) {
   const fmt = format === 'xlsm' ? 'xlsx' : format;
-  return (await tools.exportAs(doc, fmt, fmt === 'csv' && doc.csv ? doc.csv : {})).blob;
+  return (await tools.exportAs(doc, fmt, fmt === 'csv' && doc.csv ? doc.csv : { macros: /\.xlsm$/i.test(name) })).blob;
 }
 
 /** A text file would lose the pivot table, or worse, put it in place of the data it was made from. */
@@ -246,11 +246,11 @@ async function save() {
     }
     const p = progress('Saving…');
     try {
-      const blob = await blobFor(doc, fmt);
+      const blob = await blobFor(doc, fmt, doc.fileHandle.name);
       const w = await doc.fileHandle.createWritable();
       await w.write(blob); await w.close();
       doc.markSaved();
-      if (fmt === 'ods') odsNote(doc);
+      lossNote(doc, fmt);
       toast(t('Saved'), { kind: 'success', timeout: 1600 });
       return true;
     } catch (err) {
@@ -267,15 +267,16 @@ async function saveAs(format = null) {
   if (viewer.editing) viewer.commitEdit(0, 0);
   const keepPivot = !format && needsXlsx(doc);
   const fmt = format || (WRITABLE.includes(doc.format) && !keepPivot ? doc.format : 'xlsx');
+  const name = `${ops.stem(doc.name)}.${fmt === 'xlsx' && doc.book?.vba ? 'xlsm' : fmt}`;   // macros need that ending
   const p = progress('Saving…');
   let blob;
-  try { blob = await blobFor(doc, fmt); } catch (err) { p.done(); toast(t('Saving failed: {msg}', { msg: err.message }), { kind: 'error' }); return false; } finally { p.done(); }
-  const handle = await saveBytesAs(blob, `${ops.stem(doc.name)}.${fmt}`);
+  try { blob = await blobFor(doc, fmt, name); } catch (err) { p.done(); toast(t('Saving failed: {msg}', { msg: err.message }), { kind: 'error' }); return false; } finally { p.done(); }
+  const handle = await saveBytesAs(blob, name);
   if (handle === false) return false;
   if (handle) { doc.fileHandle = handle; doc.name = handle.name; doc.isNew = false; doc.format = ops.extOf(handle.name) || fmt; }
-  else { doc.name = `${ops.stem(doc.name)}.${fmt}`; doc.format = fmt; }
+  else { doc.name = name; doc.format = fmt; }
   doc.markSaved();
-  if (fmt === 'ods') odsNote(doc);
+  lossNote(doc, fmt);
   if (keepPivot) toast(t('Saved as an .xlsx file, because a text file cannot hold a pivot table.'), { timeout: 5000 });
   return true;
 }
@@ -289,12 +290,14 @@ async function exportFile(format, opts = {}) {
   let out;
   try { out = await tools.exportAs(doc, format, opts); } catch (err) { p.done(); toast(t('Export failed: {msg}', { msg: err.message }), { kind: 'error' }); return; } finally { p.done(); }
   await saveBytesAs(out.blob, out.name);
-  if (format === 'ods') odsNote(doc);
+  lossNote(doc, format);
 }
 
-/** .ods files keep what a pivot table shows, not the pivot itself. */
-function odsNote(doc) {
-  if (doc.sheets.some(s => s.pivots.length)) toast(t('OpenDocument files keep the values of a pivot table only. Save as .xlsx to keep it live.'), { kind: 'warn', timeout: 7000 });
+/** Other formats hold less than .xlsx: .ods files keep what a pivot table shows, not the pivot itself, and nobody but Excel files keeps the charts. */
+function lossNote(doc, format) {
+  if (format === 'xlsx' || format === 'pdf') return;
+  if (doc.sheets.some(s => s.charts.length)) { toast(t('Charts and pictures are only kept in .xlsx files. Save as .xlsx to keep them.'), { kind: 'warn', timeout: 7000 }); return; }
+  if (format === 'ods' && doc.sheets.some(s => s.pivots.length)) toast(t('OpenDocument files keep the values of a pivot table only. Save as .xlsx to keep it live.'), { kind: 'warn', timeout: 7000 });
 }
 
 function exportSheetCsv(sheet) {
@@ -1128,6 +1131,7 @@ on('sheet', () => { renderStatus(); updateToolbar(); });
 on('ctxmenu', ({ x, y, kind, id }) => {
   const doc = D();
   if (!doc) return;
+  if (kind === 'chart' && doc.sheet.charts.find(c => c.id === id)?.type === 'object') { showMenu([{ label: 'Delete object', icon: 'trash', action: () => deleteChart(id) }], x, y); return; }
   if (kind === 'chart') {
     showMenu([
       { label: 'Edit chart…', icon: 'edit', action: () => tools.chartDialog({ id }) },

@@ -93,7 +93,7 @@ export const TARGETS = [['xlsx', 'Excel workbook (.xlsx)'], ['ods', 'OpenDocumen
 /** A workbook (or its active sheet) as a file of the given format. */
 export async function exportAs(d, target, opts = {}) {
   switch (target) {
-    case 'xlsx': return { blob: await ops.writeXlsx(d), name: `${stem(d.name)}.xlsx` };
+    case 'xlsx': return { blob: await ops.writeXlsx(d, opts), name: `${stem(d.name)}.xlsx` };
     case 'ods': return { blob: await ops.writeOds(d), name: `${stem(d.name)}.ods` };
     case 'csv': return { blob: ops.writeCSV(opts.sheet || d.sheet, opts.delimiter || ',', { bom: opts.bom, dec: opts.dec }), name: `${stem(d.name)}${d.sheets.length > 1 ? ` - ${(opts.sheet || d.sheet).name}` : ''}.csv` };
     case 'tsv': return { blob: ops.writeCSV(opts.sheet || d.sheet, '\t', { dec: LOC.dec }), name: `${stem(d.name)}.tsv` };
@@ -284,6 +284,7 @@ export async function chartDialog({ id = null, type = null, exportOnly = false }
     if (region) sel = region;
   }
   const clip = rg => ({ r1: rg.r1, c1: rg.c1, r2: Math.min(rg.r2, d.usedRange().r2), c2: Math.min(rg.c2, d.usedRange().c2) });
+  if (existing?.type === 'object') return;              // kept from an Excel file as it is
   const ch = existing ? { ...existing } : { type: type || state.opts.chart.type, range: rangeAddr(clip(sel)), title: '', legend: true, palette: 'forest', w: 480, h: 300 };
   if (!existing) {
     // Title from the header above the first value column
@@ -299,16 +300,16 @@ export async function chartDialog({ id = null, type = null, exportOnly = false }
   };
   const types = el('div.ch-types', CHART_TYPES.map(([v, label, ic]) => {
     const b = el('button.ch-type', { type: 'button', 'aria-pressed': String(ch.type === v), html: icon(ic, 22) }, el('span', t(label)));
-    b.addEventListener('click', () => { ch.type = v; state.opts.chart.type = v; saveToolOpts(); types.querySelectorAll('.ch-type').forEach(x => x.setAttribute('aria-pressed', String(x === b))); draw(); });
+    b.addEventListener('click', () => { if (/pie|donut/.test(ch.type) !== /pie|donut/.test(v)) ch.colors = undefined; ch.type = v; state.opts.chart.type = v; saveToolOpts(); types.querySelectorAll('.ch-type').forEach(x => x.setAttribute('aria-pressed', String(x === b))); draw(); });
     return b;
   }));
   const range = el('input.input', { value: ch.range, spellcheck: false });
-  range.addEventListener('input', () => { ch.range = range.value.trim(); ch.values = ch.pivot = undefined; draw(); });
+  range.addEventListener('input', () => { ch.range = range.value.trim(); ch.values = ch.pivot = ch.names = ch.seriesBy = undefined; draw(); });
   const title = el('input.input', { value: ch.title || '', placeholder: t('Chart title') });
   title.addEventListener('input', () => { ch.title = title.value; draw(); });
   const palette = el('div.ch-palettes', Object.entries(PALETTES).map(([k, cols]) => {
     const b = el('button.ch-pal', { type: 'button', 'aria-pressed': String((ch.palette || 'forest') === k), 'data-tip': paletteName(k) }, cols.slice(0, 5).map(c => el('span', { style: { background: c } })));
-    b.addEventListener('click', () => { ch.palette = k; palette.querySelectorAll('.ch-pal').forEach(x => x.setAttribute('aria-pressed', String(x === b))); draw(); });
+    b.addEventListener('click', () => { ch.palette = k; ch.colors = undefined; palette.querySelectorAll('.ch-pal').forEach(x => x.setAttribute('aria-pressed', String(x === b))); draw(); });
     return b;
   }));
   const opts = el('div.row2',
@@ -578,7 +579,7 @@ export function toggleFilter() {
   const d = doc();
   if (!d) return;
   const s = d.sheet;
-  if (s.filter) { d.change('Remove filter', () => { s.filter = null; s._filtered = null; }); emit('status', t('Filter removed')); return; }
+  if (s.filter) { d.change('Remove filter', () => { d.clearFilter(s); s.filter = null; s._filtered = null; }); emit('status', t('Filter removed')); return; }
   const rg = dataBlock(d);
   if (rg.r2 <= rg.r1) { toast(t('Select a table with a header row first.'), { kind: 'warn' }); return; }
   d.change('Filter', () => { s.filter = { ...rg, cols: {} }; });
@@ -612,7 +613,7 @@ export function filterMenu({ c, x, y }) {
   const condVal = el('input.input.sm', { value: shownNumber(colF.cond?.a) });
   const apply = () => {
     const cond = condOp.value ? { op: condOp.value, a: condOp.value === 'contains' ? condVal.value : plainNumber(condVal.value) } : null;
-    d.change('Filter', () => { s.filter.cols[c] = { hidden: [...hidden], cond }; });
+    d.change('Filter', () => { d.clearFilter(s, c); s.filter.cols[c] = { hidden: [...hidden], cond }; });
     close();
   };
   const sortBtn = desc => el('button.fm-sort', { type: 'button', onclick: () => {
@@ -625,7 +626,7 @@ export function filterMenu({ c, x, y }) {
     el('div.fm-cond', condOp, condVal),
     search, all, list,
     el('div.fm-foot',
-      el('button.btn.sm', { type: 'button', onclick: () => { d.change('Clear filter', () => { delete s.filter.cols[c]; }); close(); } }, t('Clear')),
+      el('button.btn.sm', { type: 'button', onclick: () => { d.change('Clear filter', () => d.clearFilter(s, c)); close(); } }, t('Clear')),
       el('div.grow'),
       el('button.btn.sm', { type: 'button', onclick: () => close() }, t('Cancel')),
       el('button.btn.sm.primary', { type: 'button', onclick: apply }, t('OK'))));
@@ -648,7 +649,7 @@ export const CF_TYPES = [
   ['contains', 'Text contains'], ['empty', 'Is empty'], ['notEmpty', 'Is not empty'],
   ['top', 'Top N values'], ['bottom', 'Bottom N values'], ['aboveAvg', 'Above average'], ['belowAvg', 'Below average'],
   ['dup', 'Duplicate values'], ['unique', 'Unique values'], ['formula', 'Custom formula'],
-  ['scale', 'Colour scale'], ['bars', 'Data bars'],
+  ['scale', 'Colour scale'], ['bars', 'Data bars'], ['icons', 'Icons'],
 ];
 const CF_STYLES = [
   ['green', 'Green fill, dark green text', { fill: '#dcfce7', color: '#166534' }],
@@ -670,13 +671,13 @@ export async function cfDialog(rule = null) {
   const valueRow = el('div.row2', field('Value', a), field('and', b));
   const fmtRow = field('Format with', styleSel);
   const colorsRow = field('Colours', el('div.row2', c1, c2));
-  const typeSel = selectEl(CF_TYPES, r.type, v => { r.type = v; sync(); });
+  const typeSel = selectEl(CF_TYPES.filter(x => x[0] !== 'icons' || r.type === 'icons'), r.type, v => { r.type = v; sync(); });
   const sync = () => {
     const needA = ['gt', 'lt', 'between', 'eq', 'neq', 'contains', 'top', 'bottom', 'formula'].includes(r.type);
     valueRow.hidden = !needA;
     b.parentElement.hidden = r.type !== 'between';
     a.placeholder = r.type === 'formula' ? '=A1>100' : r.type === 'top' || r.type === 'bottom' ? '10' : '';
-    fmtRow.hidden = r.type === 'scale' || r.type === 'bars';
+    fmtRow.hidden = ['scale', 'bars', 'icons'].includes(r.type);
     colorsRow.hidden = !(r.type === 'scale' || r.type === 'bars');
     c2.hidden = r.type === 'bars';
   };
@@ -705,7 +706,7 @@ export async function validationDialog() {
   if (!d) return;
   const sel = { ...d.selection };
   const existing = app.viewer.validationAt(sel.r1, sel.c1);
-  const v = existing ? structuredClone(existing) : { type: 'list', list: [], source: '' };
+  const v = existing && existing.type !== 'other' ? structuredClone(existing) : { type: 'list', list: [], source: '' };
   const listIn = el('textarea.input', { rows: 4, placeholder: t('One item per line') }, (v.list || []).join('\n'));
   const srcIn = el('input.input', { value: v.source || '', placeholder: 'Sheet2!A2:A10', spellcheck: false });
   const min = el('input.input', { value: shownNumber(v.min), type: 'text', inputmode: 'decimal' }), max = el('input.input', { value: shownNumber(v.max), type: 'text', inputmode: 'decimal' });
