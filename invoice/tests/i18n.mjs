@@ -64,6 +64,32 @@ async function check(lang) {
   await page.evaluate(() => { const s = invoiceStudio; s.state.active.dirty = false; void s.closeDoc(s.state.active, { force: true }); }); await wait(200);
   for (const n of [1, 2, 0]) { await page.locator('#rail button').nth(n).click(); await wait(120); await shot(`side-${n}`); }
   for (const f of ['zugferd', 'xrechnung', 'pdf']) { await page.evaluate(x => { void invoiceStudio.exportAs(x); }, f); await wait(900); await shot(`export-${f}`); await esc(); }
+  // Poland and Belgium: what the checks say, the fields and the export
+  await page.evaluate(async () => {
+    const I = invoiceStudio, nap = ms => new Promise(r => setTimeout(r, ms));
+    for (const format of ['ksef', 'peppol']) {
+      I.create({ sample: true, format, kind: 'credit' }); await nap(150);
+      const seen = async fn => { I.state.active.change('Edit text', fn); I.actions.goTo({ sec: 'einv' }); await nap(110); };
+      await seen(d => { d.currency = 'USD'; d.seller.vatId = 'PL1'; d.buyer.vatId = 'PL2'; d.buyer.peppol = 'x'; d.seller.peppol = 'x'; d.items[0].vat = 19; d.items[0].qty = -1; d.meta.refDate = ''; d.meta.refKsef = ''; d.meta.orderNo = ''; d.meta.date = '2099-01-01'; });
+      await seen(d => { d.meta.refKsef = 'x'; d.meta.rate = 2; d.buyer.vatId = ''; d.buyer.peppol = ''; }); await seen(d => { d.buyer.country = 'DE'; }); await seen(d => { d.kind = 'invoice'; d.taxMode = 'small'; d.splitPay = d.cashAcc = true; });
+      for (const sec of ['seller', 'buyer', 'doc', 'tax', 'pay', 'einv']) { I.actions.goTo({ sec }); await nap(60); }
+      await seen(d => { d.seller.country = 'DE'; });
+    }
+  });
+  await page.locator('#rail button').nth(0).click(); await wait(150);
+  for (const f of ['ksef', 'peppol']) { await page.evaluate(x => { invoiceStudio.create({ sample: true, format: x }); void invoiceStudio.exportAs(x); }, f); await wait(900); await shot(`export-${f}`); await esc(); }
+  // Repeating invoices: empty window, every state, menus, dialog with its errors
+  await page.evaluate(() => { void invoiceStudio.actions.repeats(); }); await wait(250); await shot('repeats-empty'); await esc();
+  await page.evaluate(async () => {
+    const R = await import('./js/repeat.js'), d = invoiceStudio.sampleData('invoice'); d.items[0].name = 'Service 01/2027'; d.meta.date = '2027-01-01';
+    for (const [i, x] of [{ unit: 'month', every: 1, first: '2020-01-01' }, { unit: 'week', every: 2, first: '2099-01-01', left: 3 }, { unit: 'year', every: 1, first: '2099-01-01', until: '2120-01-01' }, { unit: 'month', every: 3, first: '2099-01-01', paused: true }, { unit: 'year', every: 2, first: '2099-01-01', left: 0 }, { unit: 'week', every: 1, first: '2099-02-01' }].entries()) await R.save({ id: `rep${i}`, ...x }, d);
+    void invoiceStudio.actions.repeats();
+  }); await wait(250); await shot('repeats');
+  for (const n of [0, 3]) { await page.locator('.rp-row .icon-btn').nth(n).click(); await wait(80); await page.locator('.dlg-title').first().click(); await wait(60); }
+  await page.locator('.rp-row .ov-main').first().click(); await wait(200);
+  for (const v of ['date', 'count', 'never']) { await page.locator('.rp-dialog select').nth(1).selectOption(v); await wait(50); }
+  await page.locator('.rp-dialog select').nth(1).selectOption('date'); await page.locator('.rp-dialog input[type=date]').nth(1).fill('2001-01-01'); await page.locator('.rp-dialog input[type=date]').first().fill(''); await shot('repeat-change'); await esc(); await esc();
+  await page.evaluate(async () => { const I = invoiceStudio, R = await import('./js/repeat.js'); I.create({ sample: true }); void I.actions.repeatInvoice(); await new Promise(r => setTimeout(r, 250)); document.querySelector('.rp-dialog .primary').click(); await new Promise(r => setTimeout(r, 300)); for (const e of R.repeats()) await R.remove(e.id); });
   // A foreign invoice with everything this app says about differences
   await page.evaluate(async () => {
     const I = invoiceStudio, d = structuredClone(I.sampleData('invoice')); d.items[0].unit = 'XPX';
@@ -81,7 +107,7 @@ async function check(lang) {
   await page.evaluate(() => { const s = invoiceStudio; s.state.active = s.state.docs.at(-2); while (s.state.active.canUndo) s.undo(); while (s.state.active.canRedo) s.redo(); s.state.docs.at(-1).dirty = true; void s.closeDoc(s.state.docs.at(-1)); }); await wait(300); await shot('close'); await esc();
   const overflow = await page.evaluate(() => { const b = document.querySelector('#toolbar'); return b.scrollWidth - b.clientWidth; });
   // Names that are the same everywhere, and the choices that labels.js already translates
-  const known = new Set([...await page.evaluate(async () => { const m = await import('./js/labels.js'); return m.DOC_LANGS.flatMap(([l, n]) => [n, ...m.countryList(l).map(c => c[1]), ...Object.keys(m.UNITS).map(u => m.unitName(u, l))]).concat(m.CURRENCIES.flat()); }), 'Logo', 'ZUGFeRD', 'XRechnung', 'IBAN', 'BIC', 'UBL', 'CII', 'A4', 'Inter', 'Source Serif 4', 'IBM Plex Sans', 'DejaVu Sans']);
+  const known = new Set([...await page.evaluate(async () => { const m = await import('./js/labels.js'); return m.DOC_LANGS.flatMap(([l, n]) => [n, ...m.countryList(l).map(c => c[1]), ...Object.keys(m.UNITS).map(u => m.unitName(u, l))]).concat(m.CURRENCIES.flat()); }), 'Logo', 'KSeF', 'Peppol', 'ZUGFeRD', 'XRechnung', 'IBAN', 'BIC', 'UBL', 'CII', 'A4', 'Inter', 'Source Serif 4', 'IBM Plex Sans', 'DejaVu Sans']);
   const missing = (await page.evaluate(() => window.__missingStrings())).filter(m => !known.has(m));
   const ok = !missing.length && !errors.length && overflow <= 0;
   if (!ok) fail++;

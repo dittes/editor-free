@@ -35,7 +35,7 @@ WORDS = {
     "spreadsheet": "excel xlsx google sheets calc tabelle tabellen kalkulation tableur hoja cálculo tabulka arkusz pivot budget haushalt",
     "presentation": "powerpoint pptx keynote google slides folien diapositives diapositivas snímky slajdy pitch deck",
     "chart": "diagramm graph graphique gráfico graf wykres statistik statistics balkendiagramm tortendiagramm pie karte map",
-    "invoice": "rechnung facture factura faktura quote angebot devis presupuesto nabídka oferta zugferd xrechnung e-rechnung factur-x gutschrift",
+    "invoice": "rechnung facture factura faktura quote angebot devis presupuesto nabídka oferta zugferd xrechnung e-rechnung factur-x gutschrift ksef peppol e-faktura abo recurring",
     "resume": "cv lebenslauf bewerbung curriculum vitae currículum životopis życiorys job application anschreiben",
     "ebook": "epub kindle book buch livre libro kniha książka roman novel",
     "photo": "photoshop gimp canva picture image bild bilder foto image imagen obrázek zdjęcie background hintergrund freistellen cutout passport passfoto collage heic filter",

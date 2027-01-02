@@ -6,11 +6,12 @@
 import { t, LANG } from './i18n.js';
 import { template } from './templates.js';
 import { word, dateText, today, addDays, daysBetween, money, num, parseNum, plainNum } from './labels.js';
-import { TAX_MODES, totals } from './calc.js';
+import { TAX_MODES, totals, times } from './calc.js';
+import { defaultFormat, homeCurrency, needsRate, VAT_CURRENCY } from './ids.js';
 
 export const uid = () => Math.random().toString(36).slice(2, 10);
-/** What the recipient should get: a PDF with the e-invoice inside, the XML file or only the page. */
-export const EFORMATS = ['zugferd', 'xrechnung', 'pdf'];
+/** What the recipient should get: a PDF with the e-invoice inside, an XML file or only the page. */
+export const EFORMATS = ['zugferd', 'xrechnung', 'ksef', 'peppol', 'pdf'];
 export const KINDS = { invoice: 'Invoice', quote: 'Quote', credit: 'Credit note' };
 /** Payment reminders are made from an invoice, so they are not among the types to choose from. */
 export const ALL_KINDS = { ...KINDS, reminder: 'Payment reminder' };
@@ -20,17 +21,17 @@ export const hasEinvoice = kind => kind === 'invoice' || kind === 'credit';
 export const introKey = d => (d.kind === 'reminder' ? `intro_reminder_${d.level}` : `intro_${d.kind}`);
 const titleKey = d => (d.kind === 'reminder' ? `reminder_${d.level}` : d.kind);
 
-const PARTY = { name: '', contact: '', street: '', line2: '', zip: '', city: '', country: 'DE', vatId: '', email: '' };
+const PARTY = { name: '', contact: '', street: '', line2: '', zip: '', city: '', country: 'DE', vatId: '', email: '', peppol: '' };
 const SELLER = { ...PARTY, taxNo: '', phone: '', web: '', regNo: '', court: '', ceo: '' };
 const BUYER = { ...PARTY, customerNo: '' };
-const META = { number: '', date: '', due: '', valid: '', deliveryMode: 'date', delivery: '', from: '', to: '', buyerRef: '', orderNo: '', contractNo: '', refNo: '', refDate: '' };
+const META = { number: '', date: '', due: '', valid: '', deliveryMode: 'date', delivery: '', from: '', to: '', buyerRef: '', orderNo: '', contractNo: '', refNo: '', refDate: '', ksefNo: '', refKsef: '', rate: 0 };
 const PAY = { means: 'transfer', iban: '', bic: '', bank: '', holder: '', qr: true, skontoPct: 0, skontoDays: 0 };
 
 export const newItem = (init = {}) => ({ id: uid(), name: '', desc: '', sku: '', qty: 1, unit: 'C62', price: 0, disc: 0, vat: 19, ...init });
 
 /** Which fields hold numbers, dates or a choice; everything else is text. */
 export function fieldType(bind) {
-  if (/^item\..+\.(qty|price|disc)$/.test(bind) || /^(paid|discount\.value|shipping\.amount|pay\.skontoPct|pay\.skontoDays)$/.test(bind)) return 'num';
+  if (/^item\..+\.(qty|price|disc)$/.test(bind) || /^(paid|discount\.value|shipping\.amount|pay\.skontoPct|pay\.skontoDays|meta\.rate)$/.test(bind)) return 'num';
   if (/^item\..+\.(unit|vat)$/.test(bind) || /\.country$/.test(bind) || bind === 'shipping.vat') return 'choice';
   if (/^meta\.(date|due|valid|delivery|from|to|refDate)$/.test(bind)) return 'date';
   return 'text';
@@ -38,7 +39,7 @@ export function fieldType(bind) {
 export const MULTI = /^(text\.(intro|outro|terms)$|item\..+\.(name|desc)$)/;
 
 export const DEFAULT_VAT = { DE: 19, AT: 20, CH: 8.1, FR: 20, ES: 21, CZ: 21, PL: 23, IT: 22, NL: 21, BE: 21, LU: 17 };
-export const VAT_RATES = { DE: [19, 7, 0], AT: [20, 13, 10, 0], CH: [8.1, 3.8, 2.6, 0], FR: [20, 10, 5.5, 2.1, 0], ES: [21, 10, 4, 0], CZ: [21, 12, 0], PL: [23, 8, 5, 0] };
+export const VAT_RATES = { DE: [19, 7, 0], AT: [20, 13, 10, 0], CH: [8.1, 3.8, 2.6, 0], FR: [20, 10, 5.5, 2.1, 0], ES: [21, 10, 4, 0], CZ: [21, 12, 0], PL: [23, 8, 5, 0], BE: [21, 12, 6, 0] };
 
 export function defaultStyle(id) {
   const tp = template(id);
@@ -50,11 +51,11 @@ export function blankData(kind = 'invoice', { seller = null, lang = LANG, templa
   const s = { ...SELLER, ...(seller?.party || {}) };
   const vat = DEFAULT_VAT[s.country] ?? 19;
   return {
-    version: 1, docId: uid(), kind, eformat: 'zugferd', lang, currency: seller?.currency || (s.country === 'CH' ? 'CHF' : 'EUR'),
+    version: 1, docId: uid(), kind, eformat: defaultFormat(s.country), lang, currency: seller?.currency || homeCurrency(s.country),
     seller: s, buyer: { ...BUYER, country: s.country || 'DE' }, logo: seller?.logo || '',
     meta: { ...META, date, deliveryMode: kind === 'quote' ? 'none' : 'date', delivery: date, due: kind === 'invoice' ? addDays(date, seller?.days ?? 14) : '', valid: kind === 'quote' ? addDays(date, 30) : '' },
     items: [newItem({ vat })],
-    taxMode: seller?.taxMode || 'standard', taxReason: '',
+    taxMode: seller?.taxMode || 'standard', taxReason: '', splitPay: false, cashAcc: !!seller?.cashAcc,
     discount: { type: 'percent', value: 0 }, shipping: { amount: 0, vat }, paid: 0,
     pay: { ...PAY, ...(seller?.pay || {}) },
     text: { title: '', intro: word(lang, `intro_${kind}`), outro: '', terms: '' },
@@ -92,15 +93,18 @@ export function normalize(raw) {
   d.origin = originOf(d.origin);
   if (!ALL_KINDS[d.kind]) d.kind = 'invoice';
   if (d.kind === 'reminder') { d.level = [1, 2, 3].includes(d.level) ? d.level : 1; d.claim = String(d.claim || ''); d.taxMode = 'exempt'; }
-  if (!EFORMATS.includes(d.eformat)) d.eformat = 'zugferd';
-  if (!/^(de|en|fr|es|cs|pl)$/.test(d.lang)) d.lang = LANG;
+  if (!EFORMATS.includes(d.eformat)) d.eformat = defaultFormat(d.seller?.country);
+  if (!/^(de|en|fr|es|cs|pl|nl)$/.test(d.lang)) d.lang = LANG;
   if (!/^[A-Z]{3}$/.test(d.currency)) d.currency = 'EUR';
   const text = (base, o) => { const out = str({ ...base, ...(o && typeof o === 'object' ? o : {}) }); for (const k of Object.keys(base)) if (typeof base[k] === 'string') out[k] = String(out[k]); return out; };
-  d.seller = text(SELLER, d.seller); d.buyer = text(BUYER, d.buyer); d.meta = text(META, d.meta);
+  d.seller = text(SELLER, d.seller); d.buyer = text(BUYER, d.buyer); d.meta = text(META, d.meta); d.meta.rate = Math.max(0, finite(d.meta.rate));
   d.pay = text(PAY, d.pay); d.pay.skontoPct = finite(d.pay.skontoPct); d.pay.skontoDays = finite(d.pay.skontoDays); d.pay.qr = d.pay.qr !== false && d.pay.qr !== '';
   d.text = text({ title: '', intro: '', outro: '', terms: '' }, d.text);
   if (!TAX_MODES[d.taxMode]) d.taxMode = 'standard';
   d.taxReason = String(d.taxReason || '');
+  d.splitPay = d.splitPay === true; d.cashAcc = d.cashAcc === true;
+  d.series = /^\w{4,40}$/.test(d.series) ? d.series : '';   // the repeating invoice it was made from
+  d.planned = d.series && /^\d{4}-\d\d-\d\d$/.test(d.planned) ? d.planned : '';   // and the day it was due, which its texts follow
   // Only pictures stored inside the document, never addresses on the network
   d.logo = /^data:image\/(png|jpeg);base64,/.test(d.logo) ? d.logo : '';
   d.discount = { type: d.discount?.type === 'amount' ? 'amount' : 'percent', value: finite(d.discount?.value) };
@@ -146,7 +150,21 @@ export function autoText(data, k) {
 }
 export const textOf = (data, k) => data.text[k] || autoText(data, k);
 /** Why no VAT is charged; printed on the page and part of the e-invoice. */
-export const taxNote = data => (data.taxMode === 'standard' || data.kind === 'reminder' ? '' : data.taxReason.trim() || word(data.lang, `mode_${data.taxMode}`));
+export const taxNote = data => (data.taxMode === 'standard' || data.kind === 'reminder' ? '' : data.taxReason.trim() || (data.taxMode === 'small' && SMALL[data.seller.country]?.[data.lang]) || word(data.lang, `mode_${data.taxMode}`));
+/** The legal basis of the exemption for small businesses, where it differs from the general sentence. */
+const PL_113 = 'art. 113 ust. 1 i 9 ustawy o VAT';
+const SMALL = {
+  PL: { pl: `Zwolnienie z VAT na podstawie ${PL_113}.`, en: `No VAT is charged (small business, ${PL_113}).`, de: `Keine Umsatzsteuer (Kleinunternehmen, ${PL_113}).`, fr: `TVA non applicable (petite entreprise, ${PL_113}).`, es: `Exento de IVA (pequeña empresa, ${PL_113}).`, cs: `DPH se neúčtuje (malý podnik, ${PL_113}).`, nl: `Geen btw (kleine onderneming, ${PL_113}).` },
+  BE: { fr: 'Régime particulier de franchise des petites entreprises : TVA non applicable.', nl: 'Bijzondere vrijstellingsregeling kleine ondernemingen: btw niet toepasselijk.', de: 'Sonderregelung der Steuerbefreiung für Kleinunternehmen: keine MwSt.' },
+};
+/** The VAT in the seller's own currency, in cents; null when it is not needed or the rate is missing. */
+export function vatHome(data, cents = totals(data).vat) { return needsRate(data) && data.meta.rate > 0 ? times(cents / 100, data.meta.rate) : null; }
+/** Sentences the law asks for on some invoices. The Polish ones have to be in Polish. */
+export function legalNotes(data) {
+  if (!hasEinvoice(data.kind)) return [];
+  const pl = data.seller.country === 'PL', vat = vatHome(data), cur = VAT_CURRENCY[data.seller.country];
+  return [pl && data.splitPay ? 'Mechanizm podzielonej płatności' : '', pl && data.cashAcc ? 'Metoda kasowa' : '', vat ? word(data.lang, 'vatHome', { cur, sum: money(vat, cur, data.lang), from: data.currency, rate: plainNum(data.meta.rate, data.lang) }) : ''].filter(Boolean);
+}
 
 export function defaultName(data) {
   return [word(data.lang, titleKey(data)), data.kind === 'reminder' ? data.meta.refNo : data.meta.number, data.buyer.name].filter(Boolean).join(' ').replace(/[\\/:*?"<>|\n]+/g, '-').slice(0, 90);
@@ -162,6 +180,7 @@ export function nextNumber(last, { restart = true, year = new Date().getFullYear
   return `${turn ? m[1].replace(old[0], `${old[1]}${year}`) : m[1]}${String(BigInt(m[2]) + 1n).padStart(m[2].length, '0')}${m[3]}`;
 }
 const PREFIX = { invoice: { de: 'RE', en: 'INV', fr: 'FA', es: 'F', cs: 'FA', pl: 'FV' }, quote: { de: 'AN', en: 'QU', fr: 'DE', es: 'P', cs: 'NA', pl: 'OF' }, credit: { de: 'RK', en: 'CN', fr: 'AV', es: 'R', cs: 'DO', pl: 'KO' } };
+PREFIX.invoice.nl = 'F'; PREFIX.quote.nl = 'O'; PREFIX.credit.nl = 'CN';
 export const firstNumber = (kind, lang) => `${PREFIX[kind][lang] || PREFIX[kind].en}-${new Date().getFullYear()}-001`;
 
 // ─── Document ─────────────────────────────────────────────────────────────────
@@ -276,8 +295,19 @@ export class InvoiceDoc extends EventTarget {
       if (shift) for (const x of ['due', 'valid']) if (o[x]) o[x] = addDays(o[x], shift);
       if (o.delivery === o.date) o.delivery = value;
       o.date = value;
-    } else if (/^item\..+\.vat$|^shipping\.vat$/.test(bind)) o[k] = Number(value) || 0;
+    } else if (bind === 'seller.country') this.moveTo(value);
+    else if (/^item\..+\.vat$|^shipping\.vat$/.test(bind)) o[k] = Number(value) || 0;
     else o[k] = value;
+  }
+
+  /** The seller's country brings its currency, VAT rate and e-invoice format, unless you chose others. */
+  moveTo(country) {
+    const d = this.data, was = d.seller.country, rate = DEFAULT_VAT[was] ?? 19, next = DEFAULT_VAT[country] ?? 19;
+    if (d.eformat === defaultFormat(was)) d.eformat = defaultFormat(country);
+    if (d.currency === homeCurrency(was)) d.currency = homeCurrency(country);
+    for (const i of [...d.items, d.shipping]) if (i.vat === rate) i.vat = next;
+    if (d.buyer.country === was && !d.buyer.name.trim() && !d.buyer.city.trim()) d.buyer.country = country;
+    d.seller.country = country;
   }
 
   totals() { return totals(this.data); }

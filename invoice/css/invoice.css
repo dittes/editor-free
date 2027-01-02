@@ -197,6 +197,8 @@ button.rb:hover, button.rb:focus-visible { border-color: var(--accent); color: v
 .fmt-card span { font-size: 12px; line-height: 1.4; color: var(--text-2); }
 .fmt-card:hover { background: var(--hover); }
 .fmt-card[aria-checked="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.fmt-cards.many { grid-template-columns: repeat(2, 1fr); }
+.exp-next { padding: 9px 12px; border-radius: 8px; background: var(--accent-soft); color: var(--text); line-height: 1.5; }
 .exp-issues { max-height: 220px; overflow: auto; border-radius: 8px; background: var(--surface-2); padding: 6px; }
 .exp-lead { margin: 4px 6px; font-size: 12.5px; font-weight: 600; }
 .exp-lead.good { display: flex; align-items: center; gap: 7px; color: var(--success); }
@@ -217,7 +219,7 @@ button.rb:hover, button.rb:focus-visible { border-color: var(--accent); color: v
 .num-next { min-width: 0; }
 .inspector .insp-body .kind-seg .segmented { display: flex; flex-wrap: wrap; height: auto; }
 .inspector .insp-body .kind-seg .segmented button { flex: 1 1 auto; padding: 0 5px; font-size: 12px; }
-.mobile .fmt-cards { grid-template-columns: 1fr; }
+.mobile .fmt-cards, .mobile .fmt-cards.many { grid-template-columns: 1fr; }
 .mobile .insp-body .input { font-size: 16px; }
 
 /* ─── Overview of invoices ───────────────────────────────────────────── */
@@ -264,4 +266,15 @@ button.rb:hover, button.rb:focus-visible { border-color: var(--accent); color: v
 .mobile .ov-tools > .grow { display: none; }
 .mobile .ov-tools .segmented { max-width: 100%; overflow-x: auto; }
 .mobile .start-due { flex-wrap: wrap; }
+
+/* ─── Repeating invoices ─────────────────────────────────────────────── */
+
+.rp-row { grid-template-columns: minmax(150px, 1.4fr) minmax(150px, 1.4fr) minmax(90px, auto) minmax(130px, auto); }
+.rp-dialog .row > input[type="number"] { width: 72px; flex: none; }
+.rp-dialog .row > .input { min-width: 0; }
+.rp-end { align-self: end; }
+.rp-preview { min-height: 74px; padding: 10px 12px; border-radius: 9px; background: var(--surface-2); font-size: 12.5px; line-height: 1.5; }
+.rp-preview p { margin: 0 0 6px; }
+.rp-preview.bad { color: var(--danger); }
+.mobile .rp-dialog .input { font-size: 16px; }
 body:has(.ov-dialog) .menu { z-index: 1300; }

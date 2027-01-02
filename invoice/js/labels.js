@@ -2,8 +2,8 @@
 // Words printed on the document. A document has its own language, separate from the
 // language of the app: a German user can write an invoice in English.
 
-export const DOC_LANGS = [['de', 'Deutsch'], ['en', 'English'], ['fr', 'Français'], ['es', 'Español'], ['cs', 'Čeština'], ['pl', 'Polski']];
-const LOCALE = { de: 'de-DE', en: 'en-GB', fr: 'fr-FR', es: 'es-ES', cs: 'cs-CZ', pl: 'pl-PL' };
+export const DOC_LANGS = [['de', 'Deutsch'], ['en', 'English'], ['fr', 'Français'], ['es', 'Español'], ['cs', 'Čeština'], ['pl', 'Polski'], ['nl', 'Nederlands']];
+const LOCALE = { de: 'de-DE', en: 'en-GB', fr: 'fr-FR', es: 'es-ES', cs: 'cs-CZ', pl: 'pl-PL', nl: 'nl-BE' };
 export const localeOf = lang => LOCALE[lang] || LOCALE.en;
 
 const TABLE = `
@@ -81,10 +81,110 @@ claim_date|vom {date}|dated {date}|du {date}|del {date}|ze dne {date}|z dnia {da
 payBy|Zahlbar bis|Pay by|À régler avant le|A pagar antes del|Uhradit do|Zapłacić do
 openAmount|Offener Betrag|Amount outstanding|Montant dû|Importe pendiente|Dlužná částka|Kwota do zapłaty
 fee|Mahngebühr|Reminder fee|Frais de rappel|Gastos de reclamación|Poplatek za upomínku|Opłata za wezwanie
+vatHome|USt. in {cur}: {sum} (1 {from} = {rate} {cur})|VAT in {cur}: {sum} (1 {from} = {rate} {cur})|TVA en {cur} : {sum} (1 {from} = {rate} {cur})|IVA en {cur}: {sum} (1 {from} = {rate} {cur})|DPH v {cur}: {sum} (1 {from} = {rate} {cur})|VAT w {cur}: {sum} (1 {from} = {rate} {cur})
+ksefNo|KSeF-Nummer|KSeF number|Numéro KSeF|Número KSeF|Číslo KSeF|Numer KSeF
+`;
+/** Dutch, for invoices in Belgium; the app itself is not translated into it. */
+const DUTCH = `
+invoice|Factuur
+quote|Offerte
+credit|Creditnota
+number_invoice|Factuurnr.
+number_quote|Offertenr.
+number_credit|Creditnotanr.
+date|Datum
+delivery|Leveringsdatum
+period|Periode
+due|Vervaldatum
+valid|Geldig tot
+customerNo|Klantnr.
+buyerRef|Uw referentie
+orderNo|Bestelnr.
+contractNo|Contractnr.
+refNo|Bij factuur
+buyerVat|Uw btw-nummer
+contact|Contact
+pos|Nr.
+item|Omschrijving
+qty|Aantal
+unit|Eenheid
+price|Eenheidsprijs
+disc|Korting
+vat|Btw
+amount|Bedrag
+subtotal|Subtotaal
+discount|Korting
+shipping|Verzending
+net|Totaal excl. btw
+vatOn|Btw {rate} % op {basis}
+total|Totaal incl. btw
+totalNoVat|Totaal
+paid|Reeds betaald
+dueAmount|Te betalen
+page|Pagina {n} van {m}
+bank|Bankgegevens
+holder|Rekeninghouder
+reference|Mededeling
+scan|Scan met uw bankapp
+bankname|Bank
+vatId|Btw-nr.
+taxNo|Fiscaal nr.
+phone|Tel.
+mode_small|Btw niet toepasselijk (vrijstellingsregeling voor kleine ondernemingen).
+mode_reverse|Btw verlegd: de btw is verschuldigd door de afnemer.
+mode_intra|Vrijgestelde intracommunautaire levering.
+mode_export|Uitvoer vrijgesteld van btw.
+mode_exempt|Vrijgesteld van btw.
+terms_due|Te betalen uiterlijk op {date}, zonder korting.
+terms_skonto|{pct} % korting ({amount}) bij betaling binnen {days} dagen.
+terms_paid|Het bedrag is al betaald.
+terms_quote|Deze offerte is geldig tot {date}.
+terms_credit|Het bedrag wordt terugbetaald of verrekend.
+pay_cash|Contante betaling.
+pay_online|Online betaling.
+signature|Plaats, datum, handtekening
+accept|Offerte aanvaard:
+intro_invoice|Bedankt voor uw opdracht. Wij rekenen u het volgende aan:
+intro_quote|Bedankt voor uw aanvraag. Graag bieden wij u het volgende aan:
+intro_credit|Wij corrigeren de genoemde factuur als volgt:
+reminder_1|Betalingsherinnering
+reminder_2|Tweede betalingsherinnering
+reminder_3|Laatste betalingsherinnering
+intro_reminder_1|Waarschijnlijk is het aan uw aandacht ontsnapt: voor de volgende factuur hebben wij nog geen betaling ontvangen.
+intro_reminder_2|Ondanks onze herinnering is de volgende factuur nog niet betaald.
+intro_reminder_3|Helaas hebt u niet gereageerd op onze herinneringen. Wij vragen u voor de laatste keer om de volgende factuur te betalen.
+terms_reminder|Gelieve het openstaande bedrag te betalen uiterlijk op {date}. Hebt u intussen betaald, dan mag u deze brief als niet geschreven beschouwen.
+claim|Factuur {no}
+claim_due|van {date}, vervallen op {due}
+claim_date|van {date}
+payBy|Te betalen voor
+openAmount|Openstaand bedrag
+fee|Aanmaningskosten
+vatHome|Btw in {cur}: {sum} (1 {from} = {rate} {cur})
+ksefNo|KSeF-nummer
+unit_C62|st.
+unit_HUR|uur
+unit_DAY|dagen
+unit_WEE|weken
+unit_MON|maanden
+unit_ANN|jaar
+unit_LS|forfait
+unit_KMT|km
+unit_MTR|m
+unit_MTK|m²
+unit_MTQ|m³
+unit_KGM|kg
+unit_TNE|t
+unit_LTR|l
+unit_KWH|kWh
+unit_MIN|min
+unit_SET|set
+unit_E48|dienst
 `;
 const ORDER = ['de', 'en', 'fr', 'es', 'cs', 'pl'];
 const L = {};
 for (const line of TABLE.trim().split('\n')) { const [k, ...v] = line.split('|'); L[k] = Object.fromEntries(ORDER.map((l, i) => [l, v[i]])); }
+for (const line of DUTCH.trim().split('\n')) { const [k, v] = line.split('|'); (L[k] ||= {}).nl = v; }
 
 /** Word k in the document language, e.g. word('de', 'due'). */
 export function word(lang, k, params) {
@@ -115,7 +215,7 @@ SET|Set|set|lot|juego|sada|zest.
 E48|Leistung|service|prestation|servicio|služba|usługa
 `;
 export const UNITS = {};
-for (const line of UNIT_TABLE.trim().split('\n')) { const [k, ...v] = line.split('|'); UNITS[k] = Object.fromEntries(ORDER.map((l, i) => [l, v[i]])); }
+for (const line of UNIT_TABLE.trim().split('\n')) { const [k, ...v] = line.split('|'); UNITS[k] = Object.fromEntries(ORDER.map((l, i) => [l, v[i]])); UNITS[k].nl = L[`unit_${k}`].nl; }
 /** Codes other programs use for the same thing. */
 const UNIT_ALIAS = { H87: 'C62', EA: 'C62', XPP: 'C62', NAR: 'C62' };
 export const unitCode = c => UNIT_ALIAS[c] || c;
@@ -167,6 +267,14 @@ export function dateText(iso, lang) {
   return tidy(new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).toLocaleDateString(localeOf(lang), { timeZone: 'UTC', day: '2-digit', month: '2-digit', year: 'numeric' }));
 }
 export const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+/** n months later; the last day of a month stays the last day. */
+export function addMonths(iso, n, day = +iso.slice(8)) {
+  const y = +iso.slice(0, 4), m = +iso.slice(5, 7) - 1, last = (yy, mm) => new Date(Date.UTC(yy, mm + 1, 0)).getUTCDate();
+  if (!/^\d{4}-\d\d-\d\d$/.test(iso)) return '';
+  const d = new Date(Date.UTC(y, m + n, 1)), end = last(d.getUTCFullYear(), d.getUTCMonth());
+  d.setUTCDate(+iso.slice(8) === last(y, m) ? end : Math.min(day, end));
+  return d.toISOString().slice(0, 10);
+}
 export function addDays(iso, n) {
   const d = new Date(`${iso}T00:00:00Z`);
   if (Number.isNaN(+d)) return '';
