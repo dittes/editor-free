@@ -714,6 +714,57 @@ A: Oui. Le mot de passe d'un ZIP protège le contenu, pas les noms des fichiers.
 Q: J'ai oublié mon mot de passe. Que faire ?
 A: Un mot de passe perdu ne peut pas être retrouvé, et cet outil ne casse pas les mots de passe.
 
+== flyer-maker | creer-flyer | Créer un flyer
+T: Créer un flyer gratuit – modèles à modifier et à imprimer
+D: Créez un flyer avec 19 modèles gratuits pour fêtes, soldes, cours et associations. Changez textes, images et couleurs, enregistrez en PDF ou PNG. Sans inscription.
+H: Créer un flyer
+L: Choisissez un modèle, écrivez vos propres mots et enregistrez un PDF à imprimer ou une image à envoyer.
+S: Appuyez sur le bouton et choisissez un flyer proche de ce qu'il vous faut.
+S: Cliquez sur un texte pour le changer et déposez votre photo sur une image pour la remplacer.
+S: Enregistrez un PDF pour l'impression, ou un PNG ou JPG pour l'envoi.
+F: 19 flyers et 14 affiches, avec des dessins créés pour ce site. Libres d'utilisation, même commerciale.
+F: Changez toutes les couleurs ou toutes les polices d'un flyer en un clic.
+F: Le même flyer en post carré ou en story : choisissez une autre taille et obtenez une copie.
+Q: Puis-je le faire imprimer par un imprimeur ?
+A: Oui. Enregistrez le PDF avec 3 mm de fond perdu et des traits de coupe. Les couleurs sont en RVB, la plupart des imprimeurs en ligne les convertissent pour vous.
+Q: Y a-t-il un filigrane ?
+A: Non. Il n'y a ni filigrane ni compte, et vos images ne sont pas envoyées.
+B: Choisir un flyer
+
+== business-card-maker | creer-carte-de-visite | Créer une carte de visite
+T: Carte de visite gratuite – à imprimer chez soi ou en PDF
+D: Créez des cartes de visite avec 12 modèles gratuits, imprimez-en plusieurs par feuille ou enregistrez un PDF avec fond perdu pour l'imprimeur. Sans inscription.
+H: Créer des cartes de visite
+L: Choisissez une carte, tapez vos coordonnées, puis imprimez-la vous-même ou envoyez le PDF à un imprimeur.
+S: Appuyez sur le bouton et choisissez l'une des 12 cartes de visite.
+S: Tapez votre nom, votre métier et vos coordonnées. Ajoutez votre logo ou un code QR.
+S: Enregistrez une carte en PDF, ou plusieurs par feuille à imprimer et à couper.
+F: Formats européen (85 × 55 mm) et américain (3,5 × 2 pouces), ou toute autre taille.
+F: Recto et verso : imprimez les deux côtés, les pages se correspondent.
+F: Des cartes pour toute l'équipe : collez une liste de noms et obtenez une carte par personne.
+Q: Combien de cartes tiennent sur une feuille ?
+A: L'éditeur le calcule pour votre papier et ajoute des traits de coupe si vous le souhaitez. Dix cartes européennes tiennent sur une feuille A4.
+Q: Puis-je utiliser la police de mon entreprise ?
+A: Oui. Ouvrez votre propre fichier TTF, OTF ou WOFF. Il reste dans votre navigateur.
+B: Choisir une carte de visite
+
+== certificate-maker | creer-certificat | Créer un certificat
+T: Créer un certificat ou diplôme gratuit – seul ou depuis une liste
+D: Créez des certificats et diplômes avec 7 modèles gratuits. Tapez un nom ou collez toute une liste, puis enregistrez un seul PDF. Sans inscription, sans filigrane.
+H: Créer un certificat
+L: Pour des cours, le sport, des enfants ou des collègues : choisissez un modèle, tapez le nom et imprimez.
+S: Appuyez sur le bouton et choisissez l'un des 7 certificats.
+S: Tapez le nom et le motif, ou gardez {{Nom}} et collez une liste de personnes.
+S: Enregistrez le PDF et imprimez-le, une page par personne.
+F: Modèles pour cours, cours en ligne, natation, sport, remerciements et anniversaires.
+F: Une liste d'Excel ou un fichier CSV remplit les noms, les dates et les lieux.
+F: Ajoutez votre logo, un code QR ou une image de votre signature.
+Q: Comment faire des certificats pour toute une classe ?
+A: Choisissez « En série à partir d’une liste » dans l'éditeur et collez les noms. Chaque ligne devient une page, et {{Numéro}} compte tout seul.
+Q: Les noms sont-ils envoyés ?
+A: Non. La liste et les certificats restent sur votre appareil.
+B: Choisir un certificat
+
 == create-invoice | creer-une-facture | Créer une facture
 T: Créer une facture gratuitement – PDF et Factur-X
 D: Rédigez une facture avec votre logo et enregistrez-la en PDF ou Factur-X. Gratuit, sans compte, sans filigrane, sans envoi.
@@ -814,6 +865,7 @@ G: diagram | Diagrammes
 G: website | Sites web
 G: 3d | Modèles pour l’impression 3D
 G: midi | Musique
+G: design | Flyers, affiches, posts, cartes et certificats
 G: photo | Photos, réseaux sociaux et collages
 G: more | CV, logos, polices et e-books
 M: resume | CV | 10 designs lisibles par les logiciels de recrutement

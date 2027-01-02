@@ -7,7 +7,7 @@ import { pageview } from './stats.js';
 
 export const APPS = [
   ['pdf', 'PDF Studio'], ['document', 'Document Studio'], ['spreadsheet', 'Spreadsheet Studio'], ['chart', 'Chart Studio'], ['presentation', 'Presentation Studio'],
-  ['resume', 'Resume Studio'], ['invoice', 'Invoice Studio'], ['photo', 'Photo Studio'], ['drawing', 'Drawing Studio'], ['meme', 'Meme Studio'], ['video', 'Video Studio'], ['subtitle', 'Subtitle Studio'], ['screen-recorder', 'Screen Recorder'], ['animation', 'Animation Studio'], ['audio', 'Audio Studio'], ['midi', 'MIDI Studio'], ['music', 'Music Studio'],
+  ['resume', 'Resume Studio'], ['invoice', 'Invoice Studio'], ['photo', 'Photo Studio'], ['design', 'Design Studio'], ['drawing', 'Drawing Studio'], ['meme', 'Meme Studio'], ['video', 'Video Studio'], ['subtitle', 'Subtitle Studio'], ['screen-recorder', 'Screen Recorder'], ['animation', 'Animation Studio'], ['audio', 'Audio Studio'], ['midi', 'MIDI Studio'], ['music', 'Music Studio'],
   ['logo', 'Logo Studio'], ['color', 'Color Studio'], ['font', 'Font Studio'], ['3d', '3D Studio'], ['website', 'Website Studio'], ['text', 'Text Studio'], ['hex', 'Hex Studio'], ['diagram', 'Diagram Studio'], ['qr-code', 'QR Studio'],
   ['ebook', 'E-book Studio'], ['archive', 'Archive Studio'],
 ];
@@ -147,8 +147,11 @@ const PDF = ['../shared/vendor/pdf-lib/pdf-lib.esm.min.js'];
 const PDF_TEXT = [...PDF, '../shared/vendor/pdf-lib/fontkit.umd.min.js?v=2', '../shared/vendor/fonts/DejaVuSansMono.ttf'];
 const own = (...files) => files.map(f => `vendor/${f}`);
 const styles = (...families) => own(...families.flatMap(f => ['Regular', 'Bold', 'Italic', 'BoldItalic'].map(s => `fonts/${f}-${s}.ttf`)));
+// Design Studio draws every letter itself, so all its fonts are needed (3.5 MB)
+const DESIGN_FONTS = 'AbrilFatface-400 AlfaSlabOne-400 Allura-400 AmaticSC-700 Anton-400 ArchivoBlack-400 Baloo2-500,800 BebasNeue-400 Bungee-400 Caveat-400,700 Cinzel-400,700 CormorantGaramond-400,400i,600 DMSerifDisplay-400,400i DancingScript-700 Fraunces-400,400i,700,900 Grandstander-800 GreatVibes-400 Inter-400,400i,600,800 JosefinSans-300,600 KaushanScript-400 Limelight-400 Lora-400,400i,700 Monoton-400 Montserrat-400,600,900 Nunito-400,700,900 Oswald-400,700 Outfit-300,500,800 Pacifico-400 Parisienne-400 PatrickHand-400 PlayfairDisplay-400,400i,700,900 Poppins-400,400i,600,800 Righteous-400 Shrikhand-400 SpaceGrotesk-400,700 SpaceMono-400,700 Syne-500,800 Unbounded-400,800 WorkSans-400,400i,700 YesevaOne-400';
 const LATER = {
   photo: [...PDF, ...own('utif/UTIF.js')], drawing: PDF, meme: PDF, video: PDF, animation: PDF, audio: PDF, midi: PDF, music: PDF, logo: PDF, font: PDF,
+  design: [...PDF, ...own('symbols/phosphor.js', 'qrcodegen/qrcodegen.js', ...DESIGN_FONTS.split(' ').flatMap(x => { const [name, cuts] = x.split('-'); return cuts.split(',').map(c => `fonts/${name}-${c}.ttf`); }))],
   archive: PDF_TEXT, color: PDF_TEXT, text: PDF_TEXT, hex: PDF_TEXT, subtitle: PDF_TEXT,
   chart: [...PDF, PDF_TEXT[1], ...own('fonts/Inter-Regular.ttf', 'fonts/Inter-Bold.ttf')],
   spreadsheet: own('pdf-lib/pdf-lib.esm.min.js', 'pdf-lib/fontkit.umd.min.js?v=2', 'fonts/Inter-Regular.ttf', 'fonts/Inter-Bold.ttf'),

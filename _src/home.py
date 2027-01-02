@@ -6,7 +6,7 @@ Every language needs the same keys. Which editor opens what is in /shared/filety
 # Every editor belongs to exactly one group; the order is the order on the page.
 GROUPS = [
     ("office", ["pdf", "document", "spreadsheet", "presentation", "chart", "invoice", "resume", "ebook"]),
-    ("design", ["photo", "drawing", "meme", "logo", "color", "font", "3d", "diagram", "qr-code"]),
+    ("design", ["photo", "design", "drawing", "meme", "logo", "color", "font", "3d", "diagram", "qr-code"]),
     ("media", ["video", "subtitle", "screen-recorder", "animation", "audio", "music", "midi"]),
     ("files", ["website", "text", "hex", "archive"]),
 ]
@@ -39,7 +39,8 @@ WORDS = {
     "invoice": "rechnung facture factura faktura quote angebot devis presupuesto nabídka oferta zugferd xrechnung e-rechnung factur-x gutschrift ksef peppol e-faktura abo recurring",
     "resume": "cv lebenslauf bewerbung curriculum vitae currículum životopis życiorys job application anschreiben",
     "ebook": "epub kindle book buch livre libro kniha książka roman novel",
-    "photo": "photoshop gimp canva picture image bild bilder foto image imagen obrázek zdjęcie background hintergrund freistellen cutout passport passfoto collage heic filter",
+    "photo": "photoshop gimp picture image bild bilder foto image imagen obrázek zdjęcie background hintergrund freistellen cutout passport passfoto collage heic filter",
+    "design": "canva flyer leaflet folleto leták ulotka poster plakat affiche cartel plakát post instagram facebook story visitenkarte business card carte de visite tarjeta vizitka wizytówka certificate urkunde zertifikat diploma diplom dyplom certificat einladung invitation invitación pozvánka zaproszenie speisekarte menu gutschein voucher ticket kalender calendar banner publisher indesign",
     "drawing": "procreate krita paint painting sketch malen zeichnen skizze dessin peindre dibujar pintar kreslit malovat rysować malować psd",
     "meme": "caption joke witz funny lustig sticker blague chiste vtip",
     "logo": "illustrator inkscape svg vector vektor icon favicon brand marke marque marca značka",

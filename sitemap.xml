@@ -79,6 +79,10 @@
     <lastmod>2027-01-01</lastmod>
   </url>
   <url>
+    <loc>https://editor-free.com/design/</loc>
+    <lastmod>2027-01-01</lastmod>
+  </url>
+  <url>
     <loc>https://editor-free.com/drawing/</loc>
     <lastmod>2027-01-01</lastmod>
   </url>
@@ -88,10 +92,6 @@
   </url>
   <url>
     <loc>https://editor-free.com/video/</loc>
-    <lastmod>2027-01-01</lastmod>
-  </url>
-  <url>
-    <loc>https://editor-free.com/subtitle/</loc>
     <lastmod>2027-01-01</lastmod>
   </url>
   <url>
@@ -1229,270 +1229,6 @@
     <xhtml:link rel="alternate" hreflang="cs" href="https://editor-free.com/cs/zkratit-video/"/>
     <xhtml:link rel="alternate" hreflang="pl" href="https://editor-free.com/pl/przytnij-film/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://editor-free.com/trim-video/"/>
-  </url>
-  <url>
-    <loc>https://editor-free.com/add-subtitles-to-video/</loc>
-    <lastmod>2027-01-01</lastmod>
-    <xhtml:link rel="alternate" hreflang="en" href="https://editor-free.com/add-subtitles-to-video/"/>
-    <xhtml:link rel="alternate" hreflang="de" href="https://editor-free.com/de/untertitel-in-video-einfuegen/"/>
-    <xhtml:link rel="alternate" hreflang="fr" href="https://editor-free.com/fr/ajouter-sous-titres-video/"/>
-    <xhtml:link rel="alternate" hreflang="es" href="https://editor-free.com/es/poner-subtitulos-a-video/"/>
-    <xhtml:link rel="alternate" hreflang="cs" href="https://editor-free.com/cs/titulky-do-videa/"/>
-    <xhtml:link rel="alternate" hreflang="pl" href="https://editor-free.com/pl/dodaj-napisy-do-filmu/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://editor-free.com/add-subtitles-to-video/"/>
-  </url>
-  <url>
-    <loc>https://editor-free.com/de/untertitel-in-video-einfuegen/</loc>
-    <lastmod>2027-01-01</lastmod>
-    <xhtml:link rel="alternate" hreflang="en" href="https://editor-free.com/add-subtitles-to-video/"/>
-    <xhtml:link rel="alternate" hreflang="de" href="https://editor-free.com/de/untertitel-in-video-einfuegen/"/>
-    <xhtml:link rel="alternate" hreflang="fr" href="https://editor-free.com/fr/ajouter-sous-titres-video/"/>
-    <xhtml:link rel="alternate" hreflang="es" href="https://editor-free.com/es/poner-subtitulos-a-video/"/>
-    <xhtml:link rel="alternate" hreflang="cs" href="https://editor-free.com/cs/titulky-do-videa/"/>
-    <xhtml:link rel="alternate" hreflang="pl" href="https://editor-free.com/pl/dodaj-napisy-do-filmu/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://editor-free.com/add-subtitles-to-video/"/>
-  </url>
-  <url>
-    <loc>https://editor-free.com/fr/ajouter-sous-titres-video/</loc>
-    <lastmod>2027-01-01</lastmod>
-    <xhtml:link rel="alternate" hreflang="en" href="https://editor-free.com/add-subtitles-to-video/"/>
-    <xhtml:link rel="alternate" hreflang="de" href="https://editor-free.com/de/untertitel-in-video-einfuegen/"/>
-    <xhtml:link rel="alternate" hreflang="fr" href="https://editor-free.com/fr/ajouter-sous-titres-video/"/>
-    <xhtml:link rel="alternate" hreflang="es" href="https://editor-free.com/es/poner-subtitulos-a-video/"/>
-    <xhtml:link rel="alternate" hreflang="cs" href="https://editor-free.com/cs/titulky-do-videa/"/>
-    <xhtml:link rel="alternate" hreflang="pl" href="https://editor-free.com/pl/dodaj-napisy-do-filmu/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://editor-free.com/add-subtitles-to-video/"/>
-  </url>
-  <url>
-    <loc>https://editor-free.com/es/poner-subtitulos-a-video/</loc>
-    <lastmod>2027-01-01</lastmod>
-    <xhtml:link rel="alternate" hreflang="en" href="https://editor-free.com/add-subtitles-to-video/"/>
-    <xhtml:link rel="alternate" hreflang="de" href="https://editor-free.com/de/untertitel-in-video-einfuegen/"/>
-    <xhtml:link rel="alternate" hreflang="fr" href="https://editor-free.com/fr/ajouter-sous-titres-video/"/>
-    <xhtml:link rel="alternate" hreflang="es" href="https://editor-free.com/es/poner-subtitulos-a-video/"/>
-    <xhtml:link rel="alternate" hreflang="cs" href="https://editor-free.com/cs/titulky-do-videa/"/>
-    <xhtml:link rel="alternate" hreflang="pl" href="https://editor-free.com/pl/dodaj-napisy-do-filmu/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://editor-free.com/add-subtitles-to-video/"/>
-  </url>
-  <url>
-    <loc>https://editor-free.com/cs/titulky-do-videa/</loc>
-    <lastmod>2027-01-01</lastmod>
-    <xhtml:link rel="alternate" hreflang="en" href="https://editor-free.com/add-subtitles-to-video/"/>
-    <xhtml:link rel="alternate" hreflang="de" href="https://editor-free.com/de/untertitel-in-video-einfuegen/"/>
-    <xhtml:link rel="alternate" hreflang="fr" href="https://editor-free.com/fr/ajouter-sous-titres-video/"/>
-    <xhtml:link rel="alternate" hreflang="es" href="https://editor-free.com/es/poner-subtitulos-a-video/"/>
-    <xhtml:link rel="alternate" hreflang="cs" href="https://editor-free.com/cs/titulky-do-videa/"/>
-    <xhtml:link rel="alternate" hreflang="pl" href="https://editor-free.com/pl/dodaj-napisy-do-filmu/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://editor-free.com/add-subtitles-to-video/"/>
-  </url>
-  <url>
-    <loc>https://editor-free.com/pl/dodaj-napisy-do-filmu/</loc>
-    <lastmod>2027-01-01</lastmod>
-    <xhtml:link rel="alternate" hreflang="en" href="https://editor-free.com/add-subtitles-to-video/"/>
-    <xhtml:link rel="alternate" hreflang="de" href="https://editor-free.com/de/untertitel-in-video-einfuegen/"/>
-    <xhtml:link rel="alternate" hreflang="fr" href="https://editor-free.com/fr/ajouter-sous-titres-video/"/>
-    <xhtml:link rel="alternate" hreflang="es" href="https://editor-free.com/es/poner-subtitulos-a-video/"/>
-    <xhtml:link rel="alternate" hreflang="cs" href="https://editor-free.com/cs/titulky-do-videa/"/>
-    <xhtml:link rel="alternate" hreflang="pl" href="https://editor-free.com/pl/dodaj-napisy-do-filmu/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://editor-free.com/add-subtitles-to-video/"/>
-  </url>
-  <url>
-    <loc>https://editor-free.com/shift-subtitles/</loc>
-    <lastmod>2027-01-01</lastmod>
-    <xhtml:link rel="alternate" hreflang="en" href="https://editor-free.com/shift-subtitles/"/>
-    <xhtml:link rel="alternate" hreflang="de" href="https://editor-free.com/de/untertitel-verschieben/"/>
-    <xhtml:link rel="alternate" hreflang="fr" href="https://editor-free.com/fr/decaler-sous-titres/"/>
-    <xhtml:link rel="alternate" hreflang="es" href="https://editor-free.com/es/sincronizar-subtitulos/"/>
-    <xhtml:link rel="alternate" hreflang="cs" href="https://editor-free.com/cs/posunout-titulky/"/>
-    <xhtml:link rel="alternate" hreflang="pl" href="https://editor-free.com/pl/przesun-napisy/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://editor-free.com/shift-subtitles/"/>
-  </url>
-  <url>
-    <loc>https://editor-free.com/de/untertitel-verschieben/</loc>
-    <lastmod>2027-01-01</lastmod>
-    <xhtml:link rel="alternate" hreflang="en" href="https://editor-free.com/shift-subtitles/"/>
-    <xhtml:link rel="alternate" hreflang="de" href="https://editor-free.com/de/untertitel-verschieben/"/>
-    <xhtml:link rel="alternate" hreflang="fr" href="https://editor-free.com/fr/decaler-sous-titres/"/>
-    <xhtml:link rel="alternate" hreflang="es" href="https://editor-free.com/es/sincronizar-subtitulos/"/>
-    <xhtml:link rel="alternate" hreflang="cs" href="https://editor-free.com/cs/posunout-titulky/"/>
-    <xhtml:link rel="alternate" hreflang="pl" href="https://editor-free.com/pl/przesun-napisy/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://editor-free.com/shift-subtitles/"/>
-  </url>
-  <url>
-    <loc>https://editor-free.com/fr/decaler-sous-titres/</loc>
-    <lastmod>2027-01-01</lastmod>
-    <xhtml:link rel="alternate" hreflang="en" href="https://editor-free.com/shift-subtitles/"/>
-    <xhtml:link rel="alternate" hreflang="de" href="https://editor-free.com/de/untertitel-verschieben/"/>
-    <xhtml:link rel="alternate" hreflang="fr" href="https://editor-free.com/fr/decaler-sous-titres/"/>
-    <xhtml:link rel="alternate" hreflang="es" href="https://editor-free.com/es/sincronizar-subtitulos/"/>
-    <xhtml:link rel="alternate" hreflang="cs" href="https://editor-free.com/cs/posunout-titulky/"/>
-    <xhtml:link rel="alternate" hreflang="pl" href="https://editor-free.com/pl/przesun-napisy/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://editor-free.com/shift-subtitles/"/>
-  </url>
-  <url>
-    <loc>https://editor-free.com/es/sincronizar-subtitulos/</loc>
-    <lastmod>2027-01-01</lastmod>
-    <xhtml:link rel="alternate" hreflang="en" href="https://editor-free.com/shift-subtitles/"/>
-    <xhtml:link rel="alternate" hreflang="de" href="https://editor-free.com/de/untertitel-verschieben/"/>
-    <xhtml:link rel="alternate" hreflang="fr" href="https://editor-free.com/fr/decaler-sous-titres/"/>
-    <xhtml:link rel="alternate" hreflang="es" href="https://editor-free.com/es/sincronizar-subtitulos/"/>
-    <xhtml:link rel="alternate" hreflang="cs" href="https://editor-free.com/cs/posunout-titulky/"/>
-    <xhtml:link rel="alternate" hreflang="pl" href="https://editor-free.com/pl/przesun-napisy/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://editor-free.com/shift-subtitles/"/>
-  </url>
-  <url>
-    <loc>https://editor-free.com/cs/posunout-titulky/</loc>
-    <lastmod>2027-01-01</lastmod>
-    <xhtml:link rel="alternate" hreflang="en" href="https://editor-free.com/shift-subtitles/"/>
-    <xhtml:link rel="alternate" hreflang="de" href="https://editor-free.com/de/untertitel-verschieben/"/>
-    <xhtml:link rel="alternate" hreflang="fr" href="https://editor-free.com/fr/decaler-sous-titres/"/>
-    <xhtml:link rel="alternate" hreflang="es" href="https://editor-free.com/es/sincronizar-subtitulos/"/>
-    <xhtml:link rel="alternate" hreflang="cs" href="https://editor-free.com/cs/posunout-titulky/"/>
-    <xhtml:link rel="alternate" hreflang="pl" href="https://editor-free.com/pl/przesun-napisy/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://editor-free.com/shift-subtitles/"/>
-  </url>
-  <url>
-    <loc>https://editor-free.com/pl/przesun-napisy/</loc>
-    <lastmod>2027-01-01</lastmod>
-    <xhtml:link rel="alternate" hreflang="en" href="https://editor-free.com/shift-subtitles/"/>
-    <xhtml:link rel="alternate" hreflang="de" href="https://editor-free.com/de/untertitel-verschieben/"/>
-    <xhtml:link rel="alternate" hreflang="fr" href="https://editor-free.com/fr/decaler-sous-titres/"/>
-    <xhtml:link rel="alternate" hreflang="es" href="https://editor-free.com/es/sincronizar-subtitulos/"/>
-    <xhtml:link rel="alternate" hreflang="cs" href="https://editor-free.com/cs/posunout-titulky/"/>
-    <xhtml:link rel="alternate" hreflang="pl" href="https://editor-free.com/pl/przesun-napisy/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://editor-free.com/shift-subtitles/"/>
-  </url>
-  <url>
-    <loc>https://editor-free.com/srt-to-vtt/</loc>
-    <lastmod>2027-01-01</lastmod>
-    <xhtml:link rel="alternate" hreflang="en" href="https://editor-free.com/srt-to-vtt/"/>
-    <xhtml:link rel="alternate" hreflang="de" href="https://editor-free.com/de/srt-in-vtt/"/>
-    <xhtml:link rel="alternate" hreflang="fr" href="https://editor-free.com/fr/srt-en-vtt/"/>
-    <xhtml:link rel="alternate" hreflang="es" href="https://editor-free.com/es/srt-a-vtt/"/>
-    <xhtml:link rel="alternate" hreflang="cs" href="https://editor-free.com/cs/srt-na-vtt/"/>
-    <xhtml:link rel="alternate" hreflang="pl" href="https://editor-free.com/pl/srt-na-vtt/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://editor-free.com/srt-to-vtt/"/>
-  </url>
-  <url>
-    <loc>https://editor-free.com/de/srt-in-vtt/</loc>
-    <lastmod>2027-01-01</lastmod>
-    <xhtml:link rel="alternate" hreflang="en" href="https://editor-free.com/srt-to-vtt/"/>
-    <xhtml:link rel="alternate" hreflang="de" href="https://editor-free.com/de/srt-in-vtt/"/>
-    <xhtml:link rel="alternate" hreflang="fr" href="https://editor-free.com/fr/srt-en-vtt/"/>
-    <xhtml:link rel="alternate" hreflang="es" href="https://editor-free.com/es/srt-a-vtt/"/>
-    <xhtml:link rel="alternate" hreflang="cs" href="https://editor-free.com/cs/srt-na-vtt/"/>
-    <xhtml:link rel="alternate" hreflang="pl" href="https://editor-free.com/pl/srt-na-vtt/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://editor-free.com/srt-to-vtt/"/>
-  </url>
-  <url>
-    <loc>https://editor-free.com/fr/srt-en-vtt/</loc>
-    <lastmod>2027-01-01</lastmod>
-    <xhtml:link rel="alternate" hreflang="en" href="https://editor-free.com/srt-to-vtt/"/>
-    <xhtml:link rel="alternate" hreflang="de" href="https://editor-free.com/de/srt-in-vtt/"/>
-    <xhtml:link rel="alternate" hreflang="fr" href="https://editor-free.com/fr/srt-en-vtt/"/>
-    <xhtml:link rel="alternate" hreflang="es" href="https://editor-free.com/es/srt-a-vtt/"/>
-    <xhtml:link rel="alternate" hreflang="cs" href="https://editor-free.com/cs/srt-na-vtt/"/>
-    <xhtml:link rel="alternate" hreflang="pl" href="https://editor-free.com/pl/srt-na-vtt/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://editor-free.com/srt-to-vtt/"/>
-  </url>
-  <url>
-    <loc>https://editor-free.com/es/srt-a-vtt/</loc>
-    <lastmod>2027-01-01</lastmod>
-    <xhtml:link rel="alternate" hreflang="en" href="https://editor-free.com/srt-to-vtt/"/>
-    <xhtml:link rel="alternate" hreflang="de" href="https://editor-free.com/de/srt-in-vtt/"/>
-    <xhtml:link rel="alternate" hreflang="fr" href="https://editor-free.com/fr/srt-en-vtt/"/>
-    <xhtml:link rel="alternate" hreflang="es" href="https://editor-free.com/es/srt-a-vtt/"/>
-    <xhtml:link rel="alternate" hreflang="cs" href="https://editor-free.com/cs/srt-na-vtt/"/>
-    <xhtml:link rel="alternate" hreflang="pl" href="https://editor-free.com/pl/srt-na-vtt/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://editor-free.com/srt-to-vtt/"/>
-  </url>
-  <url>
-    <loc>https://editor-free.com/cs/srt-na-vtt/</loc>
-    <lastmod>2027-01-01</lastmod>
-    <xhtml:link rel="alternate" hreflang="en" href="https://editor-free.com/srt-to-vtt/"/>
-    <xhtml:link rel="alternate" hreflang="de" href="https://editor-free.com/de/srt-in-vtt/"/>
-    <xhtml:link rel="alternate" hreflang="fr" href="https://editor-free.com/fr/srt-en-vtt/"/>
-    <xhtml:link rel="alternate" hreflang="es" href="https://editor-free.com/es/srt-a-vtt/"/>
-    <xhtml:link rel="alternate" hreflang="cs" href="https://editor-free.com/cs/srt-na-vtt/"/>
-    <xhtml:link rel="alternate" hreflang="pl" href="https://editor-free.com/pl/srt-na-vtt/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://editor-free.com/srt-to-vtt/"/>
-  </url>
-  <url>
-    <loc>https://editor-free.com/pl/srt-na-vtt/</loc>
-    <lastmod>2027-01-01</lastmod>
-    <xhtml:link rel="alternate" hreflang="en" href="https://editor-free.com/srt-to-vtt/"/>
-    <xhtml:link rel="alternate" hreflang="de" href="https://editor-free.com/de/srt-in-vtt/"/>
-    <xhtml:link rel="alternate" hreflang="fr" href="https://editor-free.com/fr/srt-en-vtt/"/>
-    <xhtml:link rel="alternate" hreflang="es" href="https://editor-free.com/es/srt-a-vtt/"/>
-    <xhtml:link rel="alternate" hreflang="cs" href="https://editor-free.com/cs/srt-na-vtt/"/>
-    <xhtml:link rel="alternate" hreflang="pl" href="https://editor-free.com/pl/srt-na-vtt/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://editor-free.com/srt-to-vtt/"/>
-  </url>
-  <url>
-    <loc>https://editor-free.com/translate-subtitles/</loc>
-    <lastmod>2027-01-01</lastmod>
-    <xhtml:link rel="alternate" hreflang="en" href="https://editor-free.com/translate-subtitles/"/>
-    <xhtml:link rel="alternate" hreflang="de" href="https://editor-free.com/de/untertitel-uebersetzen/"/>
-    <xhtml:link rel="alternate" hreflang="fr" href="https://editor-free.com/fr/traduire-sous-titres/"/>
-    <xhtml:link rel="alternate" hreflang="es" href="https://editor-free.com/es/traducir-subtitulos/"/>
-    <xhtml:link rel="alternate" hreflang="cs" href="https://editor-free.com/cs/prelozit-titulky/"/>
-    <xhtml:link rel="alternate" hreflang="pl" href="https://editor-free.com/pl/przetlumacz-napisy/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://editor-free.com/translate-subtitles/"/>
-  </url>
-  <url>
-    <loc>https://editor-free.com/de/untertitel-uebersetzen/</loc>
-    <lastmod>2027-01-01</lastmod>
-    <xhtml:link rel="alternate" hreflang="en" href="https://editor-free.com/translate-subtitles/"/>
-    <xhtml:link rel="alternate" hreflang="de" href="https://editor-free.com/de/untertitel-uebersetzen/"/>
-    <xhtml:link rel="alternate" hreflang="fr" href="https://editor-free.com/fr/traduire-sous-titres/"/>
-    <xhtml:link rel="alternate" hreflang="es" href="https://editor-free.com/es/traducir-subtitulos/"/>
-    <xhtml:link rel="alternate" hreflang="cs" href="https://editor-free.com/cs/prelozit-titulky/"/>
-    <xhtml:link rel="alternate" hreflang="pl" href="https://editor-free.com/pl/przetlumacz-napisy/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://editor-free.com/translate-subtitles/"/>
-  </url>
-  <url>
-    <loc>https://editor-free.com/fr/traduire-sous-titres/</loc>
-    <lastmod>2027-01-01</lastmod>
-    <xhtml:link rel="alternate" hreflang="en" href="https://editor-free.com/translate-subtitles/"/>
-    <xhtml:link rel="alternate" hreflang="de" href="https://editor-free.com/de/untertitel-uebersetzen/"/>
-    <xhtml:link rel="alternate" hreflang="fr" href="https://editor-free.com/fr/traduire-sous-titres/"/>
-    <xhtml:link rel="alternate" hreflang="es" href="https://editor-free.com/es/traducir-subtitulos/"/>
-    <xhtml:link rel="alternate" hreflang="cs" href="https://editor-free.com/cs/prelozit-titulky/"/>
-    <xhtml:link rel="alternate" hreflang="pl" href="https://editor-free.com/pl/przetlumacz-napisy/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://editor-free.com/translate-subtitles/"/>
-  </url>
-  <url>
-    <loc>https://editor-free.com/es/traducir-subtitulos/</loc>
-    <lastmod>2027-01-01</lastmod>
-    <xhtml:link rel="alternate" hreflang="en" href="https://editor-free.com/translate-subtitles/"/>
-    <xhtml:link rel="alternate" hreflang="de" href="https://editor-free.com/de/untertitel-uebersetzen/"/>
-    <xhtml:link rel="alternate" hreflang="fr" href="https://editor-free.com/fr/traduire-sous-titres/"/>
-    <xhtml:link rel="alternate" hreflang="es" href="https://editor-free.com/es/traducir-subtitulos/"/>
-    <xhtml:link rel="alternate" hreflang="cs" href="https://editor-free.com/cs/prelozit-titulky/"/>
-    <xhtml:link rel="alternate" hreflang="pl" href="https://editor-free.com/pl/przetlumacz-napisy/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://editor-free.com/translate-subtitles/"/>
-  </url>
-  <url>
-    <loc>https://editor-free.com/cs/prelozit-titulky/</loc>
-    <lastmod>2027-01-01</lastmod>
-    <xhtml:link rel="alternate" hreflang="en" href="https://editor-free.com/translate-subtitles/"/>
-    <xhtml:link rel="alternate" hreflang="de" href="https://editor-free.com/de/untertitel-uebersetzen/"/>
-    <xhtml:link rel="alternate" hreflang="fr" href="https://editor-free.com/fr/traduire-sous-titres/"/>
-    <xhtml:link rel="alternate" hreflang="es" href="https://editor-free.com/es/traducir-subtitulos/"/>
-    <xhtml:link rel="alternate" hreflang="cs" href="https://editor-free.com/cs/prelozit-titulky/"/>
-    <xhtml:link rel="alternate" hreflang="pl" href="https://editor-free.com/pl/przetlumacz-napisy/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://editor-free.com/translate-subtitles/"/>
-  </url>
-  <url>
-    <loc>https://editor-free.com/pl/przetlumacz-napisy/</loc>
-    <lastmod>2027-01-01</lastmod>
-    <xhtml:link rel="alternate" hreflang="en" href="https://editor-free.com/translate-subtitles/"/>
-    <xhtml:link rel="alternate" hreflang="de" href="https://editor-free.com/de/untertitel-uebersetzen/"/>
-    <xhtml:link rel="alternate" hreflang="fr" href="https://editor-free.com/fr/traduire-sous-titres/"/>
-    <xhtml:link rel="alternate" hreflang="es" href="https://editor-free.com/es/traducir-subtitulos/"/>
-    <xhtml:link rel="alternate" hreflang="cs" href="https://editor-free.com/cs/prelozit-titulky/"/>
-    <xhtml:link rel="alternate" hreflang="pl" href="https://editor-free.com/pl/przetlumacz-napisy/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://editor-free.com/translate-subtitles/"/>
   </url>
   <url>
     <loc>https://editor-free.com/mp4-to-gif/</loc>
@@ -2879,6 +2615,204 @@
     <xhtml:link rel="alternate" hreflang="cs" href="https://editor-free.com/cs/zip-s-heslem/"/>
     <xhtml:link rel="alternate" hreflang="pl" href="https://editor-free.com/pl/zip-z-haslem/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://editor-free.com/password-protect-zip/"/>
+  </url>
+  <url>
+    <loc>https://editor-free.com/flyer-maker/</loc>
+    <lastmod>2027-01-01</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://editor-free.com/flyer-maker/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://editor-free.com/de/flyer-erstellen/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://editor-free.com/fr/creer-flyer/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://editor-free.com/es/crear-folleto/"/>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://editor-free.com/cs/vytvorit-letak/"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://editor-free.com/pl/kreator-ulotek/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://editor-free.com/flyer-maker/"/>
+  </url>
+  <url>
+    <loc>https://editor-free.com/de/flyer-erstellen/</loc>
+    <lastmod>2027-01-01</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://editor-free.com/flyer-maker/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://editor-free.com/de/flyer-erstellen/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://editor-free.com/fr/creer-flyer/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://editor-free.com/es/crear-folleto/"/>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://editor-free.com/cs/vytvorit-letak/"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://editor-free.com/pl/kreator-ulotek/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://editor-free.com/flyer-maker/"/>
+  </url>
+  <url>
+    <loc>https://editor-free.com/fr/creer-flyer/</loc>
+    <lastmod>2027-01-01</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://editor-free.com/flyer-maker/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://editor-free.com/de/flyer-erstellen/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://editor-free.com/fr/creer-flyer/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://editor-free.com/es/crear-folleto/"/>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://editor-free.com/cs/vytvorit-letak/"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://editor-free.com/pl/kreator-ulotek/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://editor-free.com/flyer-maker/"/>
+  </url>
+  <url>
+    <loc>https://editor-free.com/es/crear-folleto/</loc>
+    <lastmod>2027-01-01</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://editor-free.com/flyer-maker/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://editor-free.com/de/flyer-erstellen/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://editor-free.com/fr/creer-flyer/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://editor-free.com/es/crear-folleto/"/>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://editor-free.com/cs/vytvorit-letak/"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://editor-free.com/pl/kreator-ulotek/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://editor-free.com/flyer-maker/"/>
+  </url>
+  <url>
+    <loc>https://editor-free.com/cs/vytvorit-letak/</loc>
+    <lastmod>2027-01-01</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://editor-free.com/flyer-maker/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://editor-free.com/de/flyer-erstellen/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://editor-free.com/fr/creer-flyer/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://editor-free.com/es/crear-folleto/"/>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://editor-free.com/cs/vytvorit-letak/"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://editor-free.com/pl/kreator-ulotek/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://editor-free.com/flyer-maker/"/>
+  </url>
+  <url>
+    <loc>https://editor-free.com/pl/kreator-ulotek/</loc>
+    <lastmod>2027-01-01</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://editor-free.com/flyer-maker/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://editor-free.com/de/flyer-erstellen/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://editor-free.com/fr/creer-flyer/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://editor-free.com/es/crear-folleto/"/>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://editor-free.com/cs/vytvorit-letak/"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://editor-free.com/pl/kreator-ulotek/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://editor-free.com/flyer-maker/"/>
+  </url>
+  <url>
+    <loc>https://editor-free.com/business-card-maker/</loc>
+    <lastmod>2027-01-01</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://editor-free.com/business-card-maker/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://editor-free.com/de/visitenkarten-erstellen/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://editor-free.com/fr/creer-carte-de-visite/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://editor-free.com/es/crear-tarjetas-de-visita/"/>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://editor-free.com/cs/vytvorit-vizitky/"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://editor-free.com/pl/kreator-wizytowek/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://editor-free.com/business-card-maker/"/>
+  </url>
+  <url>
+    <loc>https://editor-free.com/de/visitenkarten-erstellen/</loc>
+    <lastmod>2027-01-01</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://editor-free.com/business-card-maker/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://editor-free.com/de/visitenkarten-erstellen/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://editor-free.com/fr/creer-carte-de-visite/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://editor-free.com/es/crear-tarjetas-de-visita/"/>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://editor-free.com/cs/vytvorit-vizitky/"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://editor-free.com/pl/kreator-wizytowek/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://editor-free.com/business-card-maker/"/>
+  </url>
+  <url>
+    <loc>https://editor-free.com/fr/creer-carte-de-visite/</loc>
+    <lastmod>2027-01-01</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://editor-free.com/business-card-maker/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://editor-free.com/de/visitenkarten-erstellen/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://editor-free.com/fr/creer-carte-de-visite/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://editor-free.com/es/crear-tarjetas-de-visita/"/>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://editor-free.com/cs/vytvorit-vizitky/"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://editor-free.com/pl/kreator-wizytowek/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://editor-free.com/business-card-maker/"/>
+  </url>
+  <url>
+    <loc>https://editor-free.com/es/crear-tarjetas-de-visita/</loc>
+    <lastmod>2027-01-01</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://editor-free.com/business-card-maker/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://editor-free.com/de/visitenkarten-erstellen/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://editor-free.com/fr/creer-carte-de-visite/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://editor-free.com/es/crear-tarjetas-de-visita/"/>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://editor-free.com/cs/vytvorit-vizitky/"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://editor-free.com/pl/kreator-wizytowek/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://editor-free.com/business-card-maker/"/>
+  </url>
+  <url>
+    <loc>https://editor-free.com/cs/vytvorit-vizitky/</loc>
+    <lastmod>2027-01-01</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://editor-free.com/business-card-maker/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://editor-free.com/de/visitenkarten-erstellen/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://editor-free.com/fr/creer-carte-de-visite/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://editor-free.com/es/crear-tarjetas-de-visita/"/>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://editor-free.com/cs/vytvorit-vizitky/"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://editor-free.com/pl/kreator-wizytowek/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://editor-free.com/business-card-maker/"/>
+  </url>
+  <url>
+    <loc>https://editor-free.com/pl/kreator-wizytowek/</loc>
+    <lastmod>2027-01-01</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://editor-free.com/business-card-maker/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://editor-free.com/de/visitenkarten-erstellen/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://editor-free.com/fr/creer-carte-de-visite/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://editor-free.com/es/crear-tarjetas-de-visita/"/>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://editor-free.com/cs/vytvorit-vizitky/"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://editor-free.com/pl/kreator-wizytowek/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://editor-free.com/business-card-maker/"/>
+  </url>
+  <url>
+    <loc>https://editor-free.com/certificate-maker/</loc>
+    <lastmod>2027-01-01</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://editor-free.com/certificate-maker/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://editor-free.com/de/urkunde-erstellen/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://editor-free.com/fr/creer-certificat/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://editor-free.com/es/crear-diploma/"/>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://editor-free.com/cs/vytvorit-diplom/"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://editor-free.com/pl/kreator-dyplomow/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://editor-free.com/certificate-maker/"/>
+  </url>
+  <url>
+    <loc>https://editor-free.com/de/urkunde-erstellen/</loc>
+    <lastmod>2027-01-01</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://editor-free.com/certificate-maker/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://editor-free.com/de/urkunde-erstellen/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://editor-free.com/fr/creer-certificat/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://editor-free.com/es/crear-diploma/"/>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://editor-free.com/cs/vytvorit-diplom/"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://editor-free.com/pl/kreator-dyplomow/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://editor-free.com/certificate-maker/"/>
+  </url>
+  <url>
+    <loc>https://editor-free.com/fr/creer-certificat/</loc>
+    <lastmod>2027-01-01</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://editor-free.com/certificate-maker/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://editor-free.com/de/urkunde-erstellen/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://editor-free.com/fr/creer-certificat/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://editor-free.com/es/crear-diploma/"/>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://editor-free.com/cs/vytvorit-diplom/"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://editor-free.com/pl/kreator-dyplomow/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://editor-free.com/certificate-maker/"/>
+  </url>
+  <url>
+    <loc>https://editor-free.com/es/crear-diploma/</loc>
+    <lastmod>2027-01-01</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://editor-free.com/certificate-maker/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://editor-free.com/de/urkunde-erstellen/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://editor-free.com/fr/creer-certificat/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://editor-free.com/es/crear-diploma/"/>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://editor-free.com/cs/vytvorit-diplom/"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://editor-free.com/pl/kreator-dyplomow/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://editor-free.com/certificate-maker/"/>
+  </url>
+  <url>
+    <loc>https://editor-free.com/cs/vytvorit-diplom/</loc>
+    <lastmod>2027-01-01</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://editor-free.com/certificate-maker/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://editor-free.com/de/urkunde-erstellen/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://editor-free.com/fr/creer-certificat/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://editor-free.com/es/crear-diploma/"/>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://editor-free.com/cs/vytvorit-diplom/"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://editor-free.com/pl/kreator-dyplomow/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://editor-free.com/certificate-maker/"/>
+  </url>
+  <url>
+    <loc>https://editor-free.com/pl/kreator-dyplomow/</loc>
+    <lastmod>2027-01-01</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://editor-free.com/certificate-maker/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://editor-free.com/de/urkunde-erstellen/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://editor-free.com/fr/creer-certificat/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://editor-free.com/es/crear-diploma/"/>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://editor-free.com/cs/vytvorit-diplom/"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://editor-free.com/pl/kreator-dyplomow/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://editor-free.com/certificate-maker/"/>
   </url>
   <url>
     <loc>https://editor-free.com/create-invoice/</loc>

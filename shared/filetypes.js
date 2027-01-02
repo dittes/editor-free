@@ -29,7 +29,7 @@ const KINDS = {
   json: ['json', 'text spreadsheet chart resume?resume'],
   xml: ['xml', 'text invoice?invoice diagram?diagram'],
   ebook: ['epub', 'ebook'],
-  image: ['jpg jpeg jfif png webp avif bmp', 'photo pdf:jpg-to-pdf drawing meme logo animation color:picture video qr-code?qr 3d:picture'],
+  image: ['jpg jpeg jfif png webp avif bmp', 'photo pdf:jpg-to-pdf design drawing meme logo animation color:picture video qr-code?qr 3d:picture'],
   heic: ['heic heif', 'photo'],
   tiff: ['tif tiff', 'photo'],
   raw: ['dng cr2 cr3 nef nrw arw orf rw2 raf pef srw', 'photo'],
@@ -56,7 +56,7 @@ const KINDS = {
     + 'csproj xaml kml gpx resx yaml yml sh bash zsh ksh fish env c h cpp cc cxx hpp hh hxx ino cs csx java go rs php phtml rb kt kts swift lua r rmd '
     + 'ini toml cfg conf properties dockerfile diff patch', 'text'],
   // The editors' own project files
-  photoproject: ['photo', 'photo'], anim: ['anim', 'animation'], chart: ['chart', 'chart'], meme: ['meme', 'meme'], vstudio: ['vstudio', 'video'], song: ['musicproj', 'music'], audioproj: ['audioproj', 'audio'], subs: ['subs', 'subtitle'],
+  photoproject: ['photo', 'photo'], anim: ['anim', 'animation'], chart: ['chart', 'chart'], meme: ['meme', 'meme'], design: ['design', 'design'], vstudio: ['vstudio', 'video'], song: ['musicproj', 'music'], audioproj: ['audioproj', 'audio'], subs: ['subs', 'subtitle'],
   binary: ['hex ihex ihx srec s19 s28 s37 mot bin dat rom dump dmp exe dll so o elf class dex img', 'hex'],
   image2: ['iso dmg msi pkg', 'archive hex'],
 };

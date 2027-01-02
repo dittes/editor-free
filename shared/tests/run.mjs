@@ -36,6 +36,7 @@ const SUITES = {
   hex: [`${py}/fixtures.py $OUT/in`, ...['edit', 'tools', 'files', 'mobile', 'i18n'].map(t => `HEX_URL=$URL HEX_OUT=$OUT ${py}/test_${t}.py`)],
   invoice: [`URL_=$URL ${node}/run.mjs`, `URL_=$URL ${node}/files.mjs $OUT`, `${py}/verify.py $OUT`, `URL_=$URL ${node}/i18n.mjs`],
   logo: [`${node}/run.mjs $URL $OUT`, `${py}/verify.py $OUT`, `${node}/i18n.mjs $URL`],
+  design: [`${node}/run.mjs`, `${py}/verify.py $OUT`, `${node}/i18n.mjs`],
   meme: [`${node}/run.mjs`, `${py}/verify.py $OUT`, `${node}/i18n.mjs`],
   midi: [`${node}/run.mjs $URL`],
   music: [`${node}/run.mjs $URL $OUT`, `${py}/verify.py $OUT`, `${node}/i18n.mjs $URL`],

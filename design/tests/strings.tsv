@@ -1,0 +1,794 @@
+en	de	fr	es	cs	pl
+"{name}" could not be opened. The file may be damaged or in a format this browser does not know.	„{name}“ konnte nicht geöffnet werden. Die Datei ist vielleicht beschädigt oder hat ein Format, das dieser Browser nicht kennt.	Impossible d’ouvrir « {name} ». Le fichier est peut-être endommagé ou dans un format inconnu de ce navigateur.	No se pudo abrir «{name}». Puede que el archivo esté dañado o en un formato que este navegador no conoce.	„{name}“ nelze otevřít. Soubor je možná poškozený nebo ve formátu, který tento prohlížeč nezná.	Nie udało się otworzyć „{name}”. Plik może być uszkodzony lub w formacie nieznanym tej przeglądarce.
+"{name}" could not be opened: {msg}	„{name}“ konnte nicht geöffnet werden: {msg}	Impossible d’ouvrir « {name} » : {msg}	No se pudo abrir «{name}»: {msg}	„{name}“ nelze otevřít: {msg}	Nie udało się otworzyć „{name}”: {msg}
+"{name}" is not a font this browser can read.	„{name}“ ist keine Schrift, die dieser Browser lesen kann.	« {name} » n’est pas une police lisible par ce navigateur.	«{name}» no es una fuente que este navegador pueda leer.	„{name}“ není písmo, které tento prohlížeč umí přečíst.	„{name}” nie jest czcionką, którą ta przeglądarka potrafi odczytać.
+"{name}" is not a picture or a Design Studio file.	„{name}“ ist weder ein Bild noch eine Design-Studio-Datei.	« {name} » n’est ni une image ni un fichier Design Studio.	«{name}» no es una imagen ni un archivo de Design Studio.	„{name}“ není obrázek ani soubor Design Studia.	„{name}” nie jest obrazem ani plikiem Design Studio.
+3 mm extra at the edges (bleed) for the print shop	3 mm mehr an den Rändern (Beschnitt) für die Druckerei	3 mm de plus aux bords (fond perdu) pour l’imprimeur	3 mm más en los bordes (sangrado) para la imprenta	3 mm navíc na okrajích (spadávka) pro tiskárnu	3 mm więcej na brzegach (spad) dla drukarni
+About Design Studio	Über Design Studio	À propos de Design Studio	Acerca de Design Studio	O aplikaci Design Studio	O Design Studio
+Actual size	Originalgröße	Taille réelle	Tamaño real	Skutečná velikost	Rzeczywisty rozmiar
+Add QR code	QR-Code hinzufügen	Ajouter un QR code	Añadir código QR	Přidat QR kód	Dodaj kod QR
+Add a QR code	QR-Code hinzufügen	Ajouter un QR code	Añadir un código QR	Přidat QR kód	Dodaj kod QR
+Add a page	Seite hinzufügen	Ajouter une page	Añadir una página	Přidat stránku	Dodaj stronę
+Add a picture	Ein Bild hinzufügen	Ajouter une image	Añadir una imagen	Přidat obrázek	Dodaj obraz
+Add a text with {{Name}}	Text mit {{Name}} hinzufügen	Ajouter un texte avec {{Nom}}	Añadir un texto con {{Nombre}}	Přidat text s {{Jméno}}	Dodaj tekst z {{Imię}}
+Add at least one line to the list.	Füge mindestens eine Zeile in die Liste ein.	Ajoutez au moins une ligne à la liste.	Añade al menos una línea a la lista.	Přidejte do seznamu alespoň jeden řádek.	Dodaj do listy co najmniej jeden wiersz.
+Add calendar	Kalender hinzufügen	Ajouter un calendrier	Añadir calendario	Přidat kalendář	Dodaj kalendarz
+Add drawing	Zeichnung hinzufügen	Ajouter un dessin	Añadir dibujo	Přidat kresbu	Dodaj rysunek
+Add line	Linie hinzufügen	Ajouter une ligne	Añadir línea	Přidat čáru	Dodaj linię
+Add page	Seite hinzufügen	Ajouter une page	Añadir página	Přidat stránku	Dodaj stronę
+Add picture	Bild hinzufügen	Ajouter une image	Añadir imagen	Přidat obrázek	Dodaj obraz
+Add shape	Form hinzufügen	Ajouter une forme	Añadir forma	Přidat tvar	Dodaj kształt
+Add symbol	Symbol hinzufügen	Ajouter un symbole	Añadir símbolo	Přidat symbol	Dodaj symbol
+Add text	Text hinzufügen	Ajouter du texte	Añadir texto	Přidat text	Dodaj tekst
+Add your own font…	Eigene Schrift hinzufügen…	Ajouter votre police…	Añadir tu propia fuente…	Přidat vlastní písmo…	Dodaj własną czcionkę…
+Add your pictures…	Deine Bilder hinzufügen…	Ajouter vos images…	Añadir tus imágenes…	Přidat vaše obrázky…	Dodaj swoje obrazy…
+Adjust picture	Bild anpassen	Ajuster l’image	Ajustar imagen	Upravit obrázek	Dostosuj obraz
+Aeroplane	Flugzeug	Avion	Avión	Letadlo	Samolot
+Align	Ausrichten	Aligner	Alinear	Zarovnat	Wyrównaj
+Align on the page	Auf der Seite ausrichten	Aligner sur la page	Alinear en la página	Zarovnat na stránce	Wyrównaj na stronie
+Align with each other	Aneinander ausrichten	Aligner entre eux	Alinear entre sí	Zarovnat vzájemně	Wyrównaj względem siebie
+Alignment	Ausrichtung	Alignement	Alineación	Zarovnání	Wyrównanie
+All	Alle	Tout	Todo	Vše	Wszystko
+All pages	Alle Seiten	Toutes les pages	Todas las páginas	Všechny stránky	Wszystkie strony
+All templates, drawings and sample pictures were made for Design Studio. You can use them freely, also for your business.	Alle Vorlagen, Zeichnungen und Beispielbilder wurden für Design Studio gemacht. Du kannst sie frei verwenden, auch geschäftlich.	Tous les modèles, dessins et images d’exemple ont été créés pour Design Studio. Vous pouvez les utiliser librement, y compris pour votre activité professionnelle.	Todas las plantillas, dibujos e imágenes de ejemplo se hicieron para Design Studio. Puedes usarlas libremente, también en tu negocio.	Všechny šablony, kresby a ukázkové obrázky vznikly pro Design Studio. Můžete je volně používat, i komerčně.	Wszystkie szablony, rysunki i przykładowe obrazy powstały dla Design Studio. Możesz ich swobodnie używać, także w firmie.
+Also one for every name on a list	Auch eine für jeden Namen auf einer Liste	Aussi un par nom d’une liste	También uno por cada nombre de una lista	I jeden pro každé jméno v seznamu	Także po jednym dla każdej osoby z listy
+Angle	Winkel	Angle	Ángulo	Úhel	Kąt
+Announcement	Ankündigung	Annonce	Anuncio	Oznámení	Ogłoszenie
+Any size in mm, inches or pixels	Jede Größe in mm, Zoll oder Pixeln	Tous les formats en mm, pouces ou pixels	Cualquier tamaño en mm, pulgadas o píxeles	Libovolná velikost v mm, palcích nebo pixelech	Dowolny rozmiar w mm, calach lub pikselach
+Arch	Bogen	Arche	Arco	Oblouk	Łuk
+Arrange	Anordnen	Disposition	Organizar	Uspořádat	Rozmieść
+Arrow	Pfeil	Flèche	Flecha	Šipka	Strzałka
+Art deco corner	Art-déco-Ecke	Coin art déco	Esquina art déco	Roh art deco	Narożnik art déco
+Art deco fan	Art-déco-Fächer	Éventail art déco	Abanico art déco	Vějíř art deco	Wachlarz art déco
+As designed	Wie entworfen	Taille d’origine	Tamaño original	Původní velikost	Oryginalny rozmiar
+Ask me anything	Frag mich alles	Posez-moi vos questions	Pregúntame lo que quieras	Zeptej se mě na cokoli	Zapytaj mnie o cokolwiek
+Autumn leaves	Herbstblätter	Feuilles d’automne	Hojas de otoño	Podzimní listí	Jesienne liście
+Avocado	Avocado	Avocat	Aguacate	Avokádo	Awokado
+Award seal	Auszeichnung	Sceau de récompense	Sello de premio	Oceňovací pečeť	Pieczęć wyróżnienia
+Baby shower	Babyparty	Baby shower	Baby shower	Oslava miminka	Baby shower
+Background	Hintergrund	Arrière-plan	Fondo	Pozadí	Tło
+Bakery opening	Bäckerei-Eröffnung	Ouverture de boulangerie	Apertura de panadería	Otevření pekárny	Otwarcie piekarni
+Balloons	Luftballons	Ballons	Globos	Balónky	Balony
+Banners and thumbnails	Banner und Vorschaubilder	Bannières et miniatures	Banners y miniaturas	Bannery a náhledy	Banery i miniatury
+Bar	Querstrich	Barre	Barra	Čárka	Kreska
+Bauhaus tiles	Bauhaus-Kacheln	Carreaux Bauhaus	Azulejos Bauhaus	Dlaždice Bauhaus	Kafelki Bauhaus
+Beach from above	Strand von oben	Plage vue du ciel	Playa desde arriba	Pláž shora	Plaża z góry
+Beach umbrella	Sonnenschirm	Parasol	Sombrilla	Slunečník	Parasol plażowy
+Bee	Biene	Abeille	Abeja	Včela	Pszczoła
+Beer garden festival	Biergartenfest	Fête de la bière	Fiesta de la cerveza	Pivní slavnost	Festyn piwny
+Beer mug	Bierkrug	Chope de bière	Jarra de cerveza	Půllitr piva	Kufel piwa
+Before and after	Vorher und nachher	Avant et après	Antes y después	Předtím a potom	Przed i po
+Berry	Beere	Baies	Frutos rojos	Bobulová	Jagodowy
+Best for printing at home or at a print shop. Stays sharp at every size.	Am besten zum Drucken zu Hause oder in der Druckerei. Bleibt in jeder Größe scharf.	Idéal pour imprimer chez vous ou chez un imprimeur. Net à toutes les tailles.	Lo mejor para imprimir en casa o en una imprenta. Nítido a cualquier tamaño.	Nejlepší pro tisk doma i v tiskárně. Ostré v každé velikosti.	Najlepszy do druku w domu lub w drukarni. Ostry w każdym rozmiarze.
+Best for social media and websites. Sharp, and can have a clear background.	Am besten für Social Media und Webseiten. Scharf und mit durchsichtigem Hintergrund möglich.	Idéal pour les réseaux sociaux et les sites web. Net, avec fond transparent possible.	Lo mejor para redes sociales y webs. Nítido y con fondo transparente si quieres.	Nejlepší pro sociální sítě a weby. Ostré a může mít průhledné pozadí.	Najlepszy do mediów społecznościowych i na strony. Ostry, może mieć przezroczyste tło.
+Bicycle	Fahrrad	Vélo	Bicicleta	Kolo	Rower
+Big sale	Großer Schlussverkauf	Grandes soldes	Grandes rebajas	Velký výprodej	Wielka wyprzedaż
+Birthday cake	Geburtstagstorte	Gâteau d’anniversaire	Tarta de cumpleaños	Narozeninový dort	Tort urodzinowy
+Birthday party	Geburtstagsparty	Fête d’anniversaire	Fiesta de cumpleaños	Narozeninová oslava	Impreza urodzinowa
+Birthday, wedding, party and greeting cards	Karten für Geburtstag, Hochzeit, Feste und Grüße	Cartes d’anniversaire, de mariage, de fête et de vœux	Tarjetas de cumpleaños, boda, fiesta y felicitación	Přání k narozeninám, svatbě a oslavám	Kartki na urodziny, ślub, imprezę i z życzeniami
+Black and white	Schwarz-Weiß	Noir et blanc	Blanco y negro	Černobíle	Czarno-białe
+Blob	Klecks	Tache	Mancha	Skvrna	Kleks
+Blur	Weichzeichnen	Flou	Desenfoque	Rozmazání	Rozmycie
+Body text	Fließtext	Texte courant	Texto del cuerpo	Text	Tekst główny
+Bold	Fett	Gras	Negrita	Tučné	Pogrubienie
+Bold quote	Kräftiges Zitat	Citation percutante	Cita llamativa	Výrazný citát	Wyrazisty cytat
+Bookmark	Lesezeichen	Marque-page	Marcapáginas	Záložka	Zakładka
+Books and a mug	Bücher und Becher	Livres et tasse	Libros y taza	Knihy a hrnek	Książki i kubek
+Border	Rand	Bordure	Borde	Okraj	Obwódka
+Border colour	Rahmenfarbe	Couleur de bordure	Color del borde	Barva okraje	Kolor obramowania
+Bottom	Unten	Bas	Abajo	Dole	Dół
+Bouquet	Blumenstrauß	Bouquet	Ramo de flores	Kytice	Bukiet
+Boxes to write in	Felder zum Beschreiben	Cases pour écrire	Casillas para escribir	Políčka na psaní	Pola do pisania
+Brick	Ziegel	Brique	Ladrillo	Cihla	Cegła
+Bright	Leuchtend	Lumineux	Luminoso	Jasný	Jasny
+Brightness	Helligkeit	Luminosité	Brillo	Jas	Jasność
+Bring forward	Eine Ebene nach vorne	Avancer	Traer adelante	Posunout dopředu	Przesuń do przodu
+Bring to front	In den Vordergrund	Mettre au premier plan	Traer al frente	Přenést dopředu	Przesuń na wierzch
+Brush stroke	Pinselstrich	Coup de pinceau	Pincelada	Tah štětcem	Pociągnięcie pędzla
+Bunting	Wimpelkette	Guirlande de fanions	Banderines	Girlanda z praporků	Girlanda
+Burger	Burger	Burger	Hamburguesa	Burger	Burger
+Business card	Visitenkarte	Carte de visite	Tarjeta de visita	Vizitka	Wizytówka
+Business cards	Visitenkarten	Cartes de visite	Tarjetas de visita	Vizitky	Wizytówki
+Business flyer	Firmenflyer	Flyer d’entreprise	Folleto de empresa	Firemní leták	Ulotka firmowa
+Cactus	Kaktus	Cactus	Cactus	Kaktus	Kaktus
+Café loyalty card	Café-Treuekarte	Carte de fidélité café	Tarjeta de fidelidad de café	Věrnostní karta kavárny	Karta lojalnościowa kawiarni
+Café menu	Café-Karte	Carte de café	Carta de cafetería	Nabídka kavárny	Karta kawiarni
+Cake on a stand	Torte auf Platte	Gâteau sur présentoir	Tarta en un soporte	Dort na stojanu	Tort na paterze
+Calendar	Kalender	Calendrier	Calendario	Kalendář	Kalendarz
+Calendar A4	Kalender A4	Calendrier A4	Calendario A4	Kalendář A4	Kalendarz A4
+Calendar A4 landscape	Kalender A4 quer	Calendrier A4 paysage	Calendario A4 horizontal	Kalendář A4 na šířku	Kalendarz A4 poziomy
+Calendars	Kalender	Calendriers	Calendarios	Kalendáře	Kalendarze
+Camera	Kamera	Appareil photo	Cámara	Fotoaparát	Aparat
+Cancel	Abbrechen	Annuler	Cancelar	Zrušit	Anuluj
+Candy	Bonbon	Bonbon	Caramelo	Bonbon	Cukierki
+Capitals	Großbuchstaben	Capitales	Mayúsculas	Velká písmena	Wielkie litery
+Car	Auto	Voiture	Coche	Auto	Samochód
+Cards and small things	Karten und Kleines	Cartes et petits formats	Tarjetas y cosas pequeñas	Vizitky a drobnosti	Kartki i drobiazgi
+Cat	Katze	Chat	Gato	Kočka	Kot
+Centre	Zentriert	Centré	Centrado	Na střed	Do środka
+Certificate	Urkunde	Certificat	Diploma	Diplom	Dyplom
+Certificate A4	Urkunde A4	Certificat A4	Diploma A4	Diplom A4	Dyplom A4
+Certificate for children	Kinderurkunde	Certificat pour enfants	Diploma infantil	Diplom pro děti	Dyplom dla dzieci
+Certificate of attendance	Teilnahmebescheinigung	Attestation de participation	Certificado de asistencia	Potvrzení o účasti	Zaświadczenie o udziale
+Certificates	Urkunden	Certificats	Diplomas	Diplomy	Dyplomy
+Certificates, menus and more	Urkunden, Speisekarten und mehr	Certificats, cartes et plus	Diplomas, cartas y más	Diplomy, jídelní lístky a další	Dyplomy, karty dań i inne
+Champagne glasses	Sektgläser	Coupes de champagne	Copas de champán	Sklenky šampaňského	Kieliszki szampana
+Change all colours or both fonts with one click under Design on the left.	Ändere alle Farben oder beide Schriften mit einem Klick, links unter Farben und Schriften.	Changez toutes les couleurs ou les deux polices en un clic, à gauche sous Couleurs et polices.	Cambia todos los colores o las dos fuentes con un clic, a la izquierda en Colores y fuentes.	Změňte všechny barvy nebo obě písma jedním kliknutím vlevo pod Barvy a písma.	Zmień wszystkie kolory lub obie czcionki jednym kliknięciem po lewej w Kolory i czcionki.
+Change the size	Größe ändern	Changer le format	Cambiar el tamaño	Změnit velikost	Zmień rozmiar
+Change the size…	Größe ändern…	Changer le format…	Cambiar el tamaño…	Změnit velikost…	Zmień rozmiar…
+Change {c} everywhere	{c} überall ändern	Changer {c} partout	Cambiar {c} en todas partes	Změnit {c} všude	Zmień {c} wszędzie
+Channel banner	Kanalbanner	Bannière de chaîne	Banner de canal	Banner kanálu	Baner kanału
+Charity run	Spendenlauf	Course caritative	Carrera solidaria	Charitativní běh	Bieg charytatywny
+Check marks	Häkchen	Coches	Marcas de verificación	Zaškrtnutí	Znaczniki
+Chef hat	Kochmütze	Toque	Gorro de chef	Kuchařská čepice	Czapka kucharska
+Cherry branch	Kirschzweig	Branche de cerisier	Rama de cerezo	Třešňová větvička	Gałązka wiśni
+Chevron	Chevron	Chevron	Cheurón	Šipka chevron	Szewron
+Childcare	Kinderbetreuung	Garde d’enfants	Cuidado infantil	Hlídání dětí	Opieka nad dziećmi
+Children’s birthday	Kindergeburtstag	Anniversaire d’enfant	Cumpleaños infantil	Dětské narozeniny	Urodziny dziecka
+Children’s party	Kinderfest	Fête des enfants	Fiesta infantil	Dětská slavnost	Zabawa dla dzieci
+Choose a template	Vorlage auswählen	Choisir un modèle	Elegir una plantilla	Vybrat šablonu	Wybierz szablon
+Christmas ball	Weihnachtskugel	Boule de Noël	Bola de Navidad	Vánoční koule	Bombka
+Christmas card	Weihnachtskarte	Carte de Noël	Tarjeta navideña	Vánoční přání	Kartka świąteczna
+Christmas market	Weihnachtsmarkt	Marché de Noël	Mercado navideño	Vánoční trh	Jarmark bożonarodzeniowy
+Circle	Kreis	Cercle	Círculo	Kruh	Okrąg
+Citrus	Zitrus	Agrumes	Cítricos	Citrusy	Cytrusy
+City at night	Stadt bei Nacht	Ville la nuit	Ciudad de noche	Noční město	Miasto nocą
+Classic	Klassisch	Classique	Clásico	Klasický	Klasyczny
+Classic certificate	Klassische Urkunde	Certificat classique	Diploma clásico	Klasický diplom	Klasyczny dyplom
+Clean	Klar	Épuré	Limpio	Čistý	Czysty
+Cleaning service	Reinigungsservice	Service de nettoyage	Servicio de limpieza	Úklidová služba	Usługi sprzątania
+Clear background	Durchsichtiger Hintergrund	Fond transparent	Fondo transparente	Průhledné pozadí	Przezroczyste tło
+Clear list	Liste leeren	Vider la liste	Vaciar lista	Vymazat seznam	Wyczyść listę
+Click a colour to change it on every page.	Klick eine Farbe an, um sie auf allen Seiten zu ändern.	Cliquez sur une couleur pour la changer sur toutes les pages.	Haz clic en un color para cambiarlo en todas las páginas.	Kliknutím na barvu ji změníte na všech stránkách.	Kliknij kolor, aby zmienić go na wszystkich stronach.
+Click something on the page to change it. Click it again to type or to crop.	Klick etwas auf der Seite an, um es zu ändern. Klick es noch einmal an, um zu tippen oder zuzuschneiden.	Cliquez sur un élément de la page pour le modifier. Cliquez à nouveau pour écrire ou rogner.	Haz clic en algo de la página para cambiarlo. Vuelve a hacer clic para escribir o recortar.	Kliknutím na cokoli na stránce to upravíte. Dalším kliknutím můžete psát nebo ořezávat.	Kliknij coś na stronie, aby to zmienić. Kliknij ponownie, aby pisać lub przycinać.
+Close	Schließen	Fermer	Cerrar	Zavřít	Zamknij
+Cloud	Wolke	Nuage	Nube	Mrak	Chmura
+Cocktail	Cocktail	Cocktail	Cóctel	Koktejl	Koktajl
+Cocktail menu	Cocktailkarte	Carte des cocktails	Carta de cócteles	Nabídka koktejlů	Karta koktajli
+Coffee	Kaffee	Café	Café	Káva	Kawa
+Coffee cup	Kaffeetasse	Tasse de café	Taza de café	Šálek kávy	Filiżanka kawy
+Coffee on a table	Kaffee auf dem Tisch	Café sur une table	Café en la mesa	Káva na stole	Kawa na stole
+Colour	Farbe	Couleur	Color	Barva	Kolor
+Colour gradient	Farbverlauf	Dégradé de couleurs	Degradado de color	Barevný přechod	Gradient kolorów
+Colour over the picture	Farbe über dem Bild	Couleur sur l’image	Color sobre la imagen	Barva přes obrázek	Kolor na obrazie
+Colour set	Farbset	Jeu de couleurs	Conjunto de colores	Sada barev	Zestaw kolorów
+Colour sets	Farbsets	Jeux de couleurs	Conjuntos de colores	Sady barev	Zestawy kolorów
+Colour {n}	Farbe {n}	Couleur {n}	Color {n}	Barva {n}	Kolor {n}
+Colours	Farben	Couleurs	Colores	Barvy	Kolory
+Colours and fonts	Farben und Schriften	Couleurs et polices	Colores y fuentes	Barvy a písma	Kolory i czcionki
+Colours are saved as RGB. Most online print shops convert them; bright colours can look a little calmer on paper.	Farben werden als RGB gespeichert. Die meisten Online-Druckereien wandeln sie um; kräftige Farben können auf Papier etwas ruhiger wirken.	Les couleurs sont enregistrées en RVB. La plupart des imprimeurs en ligne les convertissent ; les couleurs vives peuvent paraître un peu plus douces sur papier.	Los colores se guardan en RGB. La mayoría de imprentas en línea los convierten; los colores vivos pueden verse algo más apagados en papel.	Barvy se ukládají jako RGB. Většina online tiskáren je převede; jasné barvy mohou na papíře působit o něco klidněji.	Kolory są zapisywane w RGB. Większość drukarni internetowych je konwertuje; jaskrawe kolory mogą na papierze wyglądać spokojniej.
+Colours in this design	Farben in diesem Design	Couleurs de cette création	Colores de este diseño	Barvy v tomto návrhu	Kolory w tym projekcie
+Colours of the design	Farben des Designs	Couleurs de la création	Colores del diseño	Barvy návrhu	Kolory projektu
+Comic	Comic	BD	Cómic	Komiks	Komiks
+Coming soon	Bald verfügbar	Bientôt	Próximamente	Již brzy	Już wkrótce
+Company dinner	Firmenessen	Dîner d’entreprise	Cena de empresa	Firemní večeře	Firmowa kolacja
+Concert	Konzert	Concert	Concierto	Koncert	Koncert
+Concert night	Konzertabend	Soirée concert	Noche de concierto	Koncertní večer	Wieczór koncertowy
+Concert ticket	Konzertkarte	Billet de concert	Entrada de concierto	Vstupenka na koncert	Bilet na koncert
+Confetti	Konfetti	Confettis	Confeti	Konfety	Konfetti
+Contrast	Kontrast	Contraste	Contraste	Kontrast	Kontrast
+Cool	Kühl	Froid	Frío	Studené	Chłodny
+Copy	Kopieren	Copier	Copiar	Kopírovat	Kopiuj
+Copy the cells from your spreadsheet and paste them here, or open a CSV file. The first line can hold the headings: {names}.	Kopiere die Zellen aus deiner Tabelle und füge sie hier ein, oder öffne eine CSV-Datei. In der ersten Zeile können die Überschriften stehen: {names}.	Copiez les cellules de votre tableur et collez-les ici, ou ouvrez un fichier CSV. La première ligne peut contenir les en-têtes : {names}.	Copia las celdas de tu hoja de cálculo y pégalas aquí, o abre un archivo CSV. La primera línea puede llevar los encabezados: {names}.	Zkopírujte buňky z tabulky a vložte je sem, nebo otevřete soubor CSV. První řádek může obsahovat záhlaví: {names}.	Skopiuj komórki z arkusza i wklej je tutaj albo otwórz plik CSV. Pierwszy wiersz może zawierać nagłówki: {names}.
+Copy the page as a picture	Seite als Bild kopieren	Copier la page en image	Copiar la página como imagen	Kopírovat stránku jako obrázek	Kopiuj stronę jako obraz
+Corner	Ecke	Angle	Esquina	Roh	Narożnik
+Craftsman	Handwerk	Artisan	Artesano	Řemeslník	Rzemieślnik
+Creating the PDF…	PDF wird erstellt…	Création du PDF…	Creando el PDF…	Vytváření PDF…	Tworzenie PDF…
+Creating the picture…	Bild wird erstellt…	Création de l’image…	Creando la imagen…	Vytváření obrázku…	Tworzenie obrazu…
+Croissant	Croissant	Croissant	Cruasán	Croissant	Croissant
+Crop	Zuschneiden	Rogner	Recortar	Oříznout	Przytnij
+Crop picture	Bild zuschneiden	Rogner l’image	Recortar imagen	Oříznout obrázek	Przytnij obraz
+Cupcake	Cupcake	Cupcake	Cupcake	Cupcake	Babeczka
+Curve	Biegung	Courbure	Curvatura	Zakřivení	Zakrzywienie
+Custom colour	Eigene Farbe	Couleur personnalisée	Color personalizado	Vlastní barva	Własny kolor
+Customer review	Kundenstimme	Avis client	Opinión de cliente	Hodnocení zákazníka	Opinia klienta
+Cut	Ausschneiden	Couper	Cortar	Vyjmout	Wytnij
+Cutting marks	Schnittmarken	Traits de coupe	Marcas de corte	Ořezové značky	Znaczniki cięcia
+Daisy	Gänseblümchen	Marguerite	Margarita	Sedmikráska	Stokrotka
+Dance course	Tanzkurs	Cours de danse	Curso de baile	Taneční kurz	Kurs tańca
+Dark	Dunkel	Sombre	Oscuro	Tmavý	Ciemny
+Dark mode	Dunkler Modus	Mode sombre	Modo oscuro	Tmavý režim	Tryb ciemny
+Dashed	Gestrichelt	Tirets	Discontinua	Čárkovaná	Kreskowana
+Dashed line	Gestrichelte Linie	Ligne en tirets	Línea discontinua	Čárkovaná čára	Linia kreskowana
+Dashes	Striche	Tirets	Guiones	Pomlčky	Myślniki
+Delete	Löschen	Supprimer	Eliminar	Smazat	Usuń
+Delete page	Seite löschen	Supprimer la page	Eliminar página	Smazat stránku	Usuń stronę
+Delete template	Vorlage löschen	Supprimer le modèle	Eliminar plantilla	Smazat šablonu	Usuń szablon
+Delete the template "{name}"? This cannot be undone.	Vorlage „{name}“ löschen? Das lässt sich nicht rückgängig machen.	Supprimer le modèle « {name} » ? Cette action est irréversible.	¿Eliminar la plantilla «{name}»? No se puede deshacer.	Smazat šablonu „{name}“? Tuto akci nelze vrátit.	Usunąć szablon „{name}”? Tego nie można cofnąć.
+Desert	Wüste	Désert	Desierto	Poušť	Pustynia
+Design	Design	Création	Diseño	Návrh	Projekt
+Designs and pictures	Designs und Bilder	Créations et images	Diseños e imágenes	Návrhy a obrázky	Projekty i obrazy
+Desk from above	Schreibtisch von oben	Bureau vu du dessus	Escritorio desde arriba	Psací stůl shora	Biurko z góry
+Diamond	Raute	Losange	Rombo	Kosočtverec	Romb
+Disco ball	Discokugel	Boule à facettes	Bola de discoteca	Diskokoule	Kula dyskotekowa
+Discount coupon	Rabattcoupon	Coupon de réduction	Cupón de descuento	Slevový kupón	Kupon rabatowy
+Distance	Abstand	Distance	Distancia	Vzdálenost	Odległość
+Do you want to save the changes to "{name}" before closing?	Möchtest du die Änderungen an „{name}“ vor dem Schließen speichern?	Voulez-vous enregistrer les modifications de « {name} » avant de fermer ?	¿Quieres guardar los cambios de «{name}» antes de cerrar?	Chcete před zavřením uložit změny v „{name}“?	Czy zapisać zmiany w „{name}” przed zamknięciem?
+Dog	Hund	Chien	Perro	Pes	Pies
+Don't save	Nicht speichern	Ne pas enregistrer	No guardar	Neukládat	Nie zapisuj
+Done	Fertig	Terminé	Listo	Hotovo	Gotowe
+Dot	Punkt	Point	Punto	Tečka	Kropka
+Dot divider	Punktlinie	Séparateur à points	Separador de puntos	Tečkovaný předěl	Separator z kropek
+Dot pattern	Punktmuster	Motif de points	Patrón de puntos	Tečkovaný vzor	Wzór w kropki
+Dots	Punkte	Points	Puntos	Tečky	Kropki
+Dots instead of squares	Punkte statt Quadrate	Points au lieu de carrés	Puntos en lugar de cuadrados	Tečky místo čtverců	Kropki zamiast kwadratów
+Dotted	Gepunktet	Pointillés	Punteada	Tečkovaná	Kropkowana
+Dotted line	Gepunktete Linie	Ligne en pointillés	Línea de puntos	Tečkovaná čára	Linia kropkowana
+Double	Doppelt	Double	Doble	Dvojité	Podwójne
+Drag the picture	Zieh das Bild	Faites glisser l’image	Arrastra la imagen	Posuňte obrázek	Przeciągnij obraz
+Drawing	Zeichnung	Dessin	Dibujo	Kresba	Rysunek
+Drawing that stays sharp at every size. Letters become outlines.	Zeichnung, die in jeder Größe scharf bleibt. Buchstaben werden zu Umrissen.	Dessin net à toutes les tailles. Les lettres deviennent des contours.	Dibujo nítido a cualquier tamaño. Las letras se convierten en contornos.	Kresba ostrá v každé velikosti. Písmena se převedou na obrysy.	Rysunek ostry w każdym rozmiarze. Litery zamieniają się w kontury.
+Drawings	Zeichnungen	Dessins	Dibujos	Kresby	Rysunki
+Drawings and shapes	Zeichnungen und Formen	Dessins et formes	Dibujos y formas	Kresby a tvary	Rysunki i kształty
+Drawn for Design Studio. Use them freely, also for your business.	Für Design Studio gezeichnet. Du kannst sie frei verwenden, auch geschäftlich.	Dessinées pour Design Studio. Utilisez-les librement, y compris pour votre activité.	Dibujadas para Design Studio. Úsalas libremente, también en tu negocio.	Nakresleno pro Design Studio. Používejte je volně, i komerčně.	Narysowane dla Design Studio. Używaj ich swobodnie, także w firmie.
+Drink token	Getränkemarke	Jeton boisson	Vale de bebida	Lístek na nápoj	Kupon na napój
+Drop	Tropfen	Goutte	Gota	Kapka	Kropla
+Drop a picture onto a frame, or anywhere to add it	Bild auf einen Rahmen ziehen oder irgendwohin, um es hinzuzufügen	Déposez une image sur un cadre, ou n’importe où pour l’ajouter	Suelta una imagen sobre un marco o en cualquier sitio para añadirla	Přetáhněte obrázek na rámeček nebo kamkoli, kam ho chcete přidat	Upuść obraz na ramkę lub gdziekolwiek, aby go dodać
+Drop a picture or a .design file here	Bild oder .design-Datei hierher ziehen	Déposez une image ou un fichier .design ici	Suelta aquí una imagen o un archivo .design	Přetáhněte sem obrázek nebo soubor .design	Upuść tutaj obraz lub plik .design
+Dumbbell	Hantel	Haltère	Mancuerna	Činka	Hantel
+Duplicate	Duplizieren	Dupliquer	Duplicar	Duplikovat	Duplikuj
+Duplicate page	Seite duplizieren	Dupliquer la page	Duplicar página	Duplikovat stránku	Duplikuj stronę
+Easter bunny	Osterhase	Lapin de Pâques	Conejo de Pascua	Velikonoční zajíček	Zajączek wielkanocny
+Easter eggs	Ostereier	Œufs de Pâques	Huevos de Pascua	Velikonoční vajíčka	Pisanki
+Edit	Bearbeiten	Modifier	Editar	Upravit	Edytuj
+Edit text	Text bearbeiten	Modifier le texte	Editar texto	Upravit text	Edytuj tekst
+Edit text or crop	Text bearbeiten oder zuschneiden	Modifier le texte ou rogner	Editar texto o recortar	Upravit text nebo oříznout	Edytuj tekst lub przytnij
+Editing	Bearbeiten	Édition	Edición	Úpravy	Edycja
+Elegant	Elegant	Élégant	Elegante	Elegantní	Elegancki
+Elements	Elemente	Éléments	Elementos	Prvky	Elementy
+Employee of the month	Mitarbeiter des Monats	Employé du mois	Empleado del mes	Zaměstnanec měsíce	Pracownik miesiąca
+Empty design	Leeres Design	Création vide	Diseño vacío	Prázdný návrh	Pusty projekt
+Empty design…	Leeres Design…	Création vide…	Diseño vacío…	Prázdný návrh…	Pusty projekt…
+Empty text	Leerer Text	Texte vide	Texto vacío	Prázdný text	Pusty tekst
+End	Ende	Fin	Fin	Konec	Koniec
+Eucalyptus branch	Eukalyptuszweig	Branche d’eucalyptus	Rama de eucalipto	Větvička eukalyptu	Gałązka eukaliptusa
+Event post	Event-Post	Publication événement	Publicación de evento	Příspěvek o akci	Post o wydarzeniu
+Event story	Event-Story	Story événement	Historia de evento	Story o akci	Relacja o wydarzeniu
+Every page once	Jede Seite einmal	Chaque page une fois	Cada página una vez	Každá stránka jednou	Każda strona raz
+Everyday things	Alltagsdinge	Objets du quotidien	Cosas cotidianas	Běžné věci	Codzienne rzeczy
+Exhibition	Ausstellung	Exposition	Exposición	Výstava	Wystawa
+Export	Exportieren	Exporter	Exportar	Exportovat	Eksportuj
+Export…	Exportieren…	Exporter…	Exportar…	Exportovat…	Eksportuj…
+Extra bold	Extrafett	Extra gras	Extranegrita	Extra tučné	Bardzo pogrubiony
+Facebook cover	Facebook-Titelbild	Couverture Facebook	Portada de Facebook	Úvodní obrázek na Facebook	Zdjęcie w tle na Facebook
+Facebook post	Facebook-Post	Publication Facebook	Publicación de Facebook	Příspěvek na Facebook	Post na Facebook
+Faded	Verblasst	Délavée	Desvaída	Vybledlá	Wyblakła
+Farmers’ market	Wochenmarkt	Marché fermier	Mercado de productores	Farmářský trh	Targ rolny
+Fern	Farn	Fougère	Helecho	Kapradina	Paproć
+File	Datei	Fichier	Archivo	Soubor	Plik
+Fill the page	Seite füllen	Remplir la page	Llenar la página	Vyplnit stránku	Wypełnij stronę
+Film night	Filmabend	Soirée cinéma	Noche de cine	Filmový večer	Wieczór filmowy
+Fine-tune	Feinabstimmung	Réglages fins	Ajuste fino	Jemné doladění	Dokładne ustawienia
+Finished?	Fertig?	Terminé ?	¿Listo?	Hotovo?	Gotowe?
+Fir tree	Tannenbaum	Sapin	Abeto	Jedle	Jodła
+Firework	Feuerwerk	Feu d’artifice	Fuegos artificiales	Ohňostroj	Fajerwerki
+First mark the words that change: write {{Name}} in a text of your design. You can use several, such as {{Name}} and {{Company}}.	Markiere zuerst die Wörter, die sich ändern: Schreib {{Name}} in einen Text deines Designs. Du kannst mehrere nehmen, zum Beispiel {{Name}} und {{Firma}}.	Marquez d’abord les mots qui changent : écrivez {{Nom}} dans un texte de votre création. Vous pouvez en utiliser plusieurs, par exemple {{Nom}} et {{Société}}.	Marca primero las palabras que cambian: escribe {{Nombre}} en un texto de tu diseño. Puedes usar varias, como {{Nombre}} y {{Empresa}}.	Nejprve označte slova, která se mění: do textu návrhu napište {{Jméno}}. Můžete jich použít více, třeba {{Jméno}} a {{Firma}}.	Najpierw oznacz słowa, które się zmieniają: wpisz {{Imię}} w tekście projektu. Możesz użyć kilku, na przykład {{Imię}} i {{Firma}}.
+Fit to window	An Fenster anpassen	Ajuster à la fenêtre	Ajustar a la ventana	Přizpůsobit oknu	Dopasuj do okna
+Five stars	Fünf Sterne	Cinq étoiles	Cinco estrellas	Pět hvězd	Pięć gwiazdek
+Flash sale story	Blitzangebot-Story	Story vente flash	Historia de oferta relámpago	Story s bleskovou slevou	Relacja z szybką promocją
+Flea market	Flohmarkt	Brocante	Mercadillo	Bleší trh	Pchli targ
+Florist	Florist	Fleuriste	Floristería	Květinářství	Kwiaciarnia
+Flourish	Schnörkel	Fioriture	Floritura	Ozdoba	Ozdobnik
+Flower	Blume	Fleur	Flor	Květina	Kwiat
+Flower corner	Blumenecke	Coin fleuri	Esquina de flores	Květinový roh	Kwiatowy narożnik
+Flower meadow	Blumenwiese	Prairie fleurie	Prado de flores	Rozkvetlá louka	Kwietna łąka
+Flowers and leaves	Blumen und Blätter	Fleurs et feuilles	Flores y hojas	Květiny a listy	Kwiaty i liście
+Flyer	Flyer	Flyer	Folleto	Leták	Ulotka
+Flyer A5	Flyer A5	Flyer A5	Folleto A5	Leták A5	Ulotka A5
+Flyer A6	Flyer A6	Flyer A6	Folleto A6	Leták A6	Ulotka A6
+Flyer DIN long	Flyer DIN lang	Flyer DL	Folleto DL	Leták DL	Ulotka DL
+Flyer or poster	Flyer oder Plakat	Flyer ou affiche	Folleto o cartel	Leták nebo plakát	Ulotka lub plakat
+Flyers	Flyer	Flyers	Folletos	Letáky	Ulotki
+Flyers and posters	Flyer und Plakate	Flyers et affiches	Folletos y carteles	Letáky a plakáty	Ulotki i plakaty
+Flyers, posters, social posts, business cards and certificates from {n} free templates. No account, no watermark.	Flyer, Plakate, Posts, Visitenkarten und Urkunden aus {n} kostenlosen Vorlagen. Ohne Konto, ohne Wasserzeichen.	Flyers, affiches, publications, cartes de visite et certificats à partir de {n} modèles gratuits. Sans compte ni filigrane.	Folletos, carteles, publicaciones, tarjetas de visita y diplomas a partir de {n} plantillas gratis. Sin cuenta ni marca de agua.	Letáky, plakáty, příspěvky, vizitky a diplomy z {n} šablon zdarma. Bez účtu, bez vodoznaku.	Ulotki, plakaty, posty, wizytówki i dyplomy z {n} darmowych szablonów. Bez konta i bez znaku wodnego.
+Flyers, posts, cards and certificates, made entirely in your browser. Your designs and pictures stay on this computer and are never uploaded anywhere.	Flyer, Posts, Karten und Urkunden, komplett in deinem Browser gemacht. Deine Designs und Bilder bleiben auf diesem Computer und werden nie hochgeladen.	Flyers, publications, cartes et certificats, entièrement dans votre navigateur. Vos créations et vos images restent sur cet ordinateur et ne sont jamais envoyées.	Folletos, publicaciones, tarjetas y diplomas, hechos por completo en tu navegador. Tus diseños e imágenes se quedan en este ordenador y nunca se suben.	Letáky, příspěvky, vizitky a diplomy, to vše přímo v prohlížeči. Vaše návrhy a obrázky zůstávají v tomto počítači a nikam se nenahrávají.	Ulotki, posty, wizytówki i dyplomy tworzone w całości w przeglądarce. Twoje projekty i obrazy zostają na tym komputerze i nigdy nie są wysyłane.
+Font	Schrift	Police	Fuente	Písmo	Czcionka
+Fonts	Schriften	Polices	Fuentes	Písma	Czcionki
+Fonts for the whole design	Schriften für das ganze Design	Polices pour toute la création	Fuentes para todo el diseño	Písma pro celý návrh	Czcionki dla całego projektu
+Food and drink	Essen und Trinken	Plats et boissons	Comida y bebida	Jídlo a pití	Jedzenie i picie
+Food menu	Speisekarte	Carte de restaurant	Carta de restaurante	Jídelní lístek	Karta dań
+Football	Fußball	Ballon de foot	Balón de fútbol	Fotbalový míč	Piłka nożna
+Football tournament	Fußballturnier	Tournoi de football	Torneo de fútbol	Fotbalový turnaj	Turniej piłkarski
+For cafés, restaurants and salons	Für Cafés, Restaurants und Salons	Pour cafés, restaurants et salons	Para cafeterías, restaurantes y salones	Pro kavárny, restaurace a salony	Dla kawiarni, restauracji i salonów
+Forest	Wald	Forêt	Bosque	Les	Las
+Fork and knife	Messer und Gabel	Fourchette et couteau	Tenedor y cuchillo	Vidlička a nůž	Widelec i nóż
+Form	Form	Forme	Forma	Tvar	Kształt
+Frame	Rahmen	Cadre	Marco	Rámeček	Ramka
+From a picture…	Aus einem Bild…	À partir d’une image…	A partir de una imagen…	Z obrázku…	Z obrazu…
+Front and back (pages 1 and 2 belong together)	Vorder- und Rückseite (Seite 1 und 2 gehören zusammen)	Recto verso (les pages 1 et 2 vont ensemble)	Anverso y reverso (las páginas 1 y 2 van juntas)	Přední a zadní strana (stránky 1 a 2 patří k sobě)	Przód i tył (strony 1 i 2 tworzą parę)
+Front and back, many on one sheet to cut out	Vorder- und Rückseite, viele auf einem Blatt zum Ausschneiden	Recto verso, plusieurs par feuille à découper	Anverso y reverso, muchas por hoja para recortar	Přední i zadní strana, více na jednom listu k vystřižení	Przód i tył, wiele na jednym arkuszu do wycięcia
+Full screen	Vollbild	Plein écran	Pantalla completa	Celá obrazovka	Pełny ekran
+Gaming thumbnail	Gaming-Vorschaubild	Miniature gaming	Miniatura de videojuegos	Herní náhled	Miniatura gamingowa
+Garden service	Gartenservice	Service de jardinage	Servicio de jardinería	Zahradnické služby	Usługi ogrodnicze
+Geometric	Geometrisch	Géométrique	Geométrica	Geometrické	Geometryczna
+Ghost	Gespenst	Fantôme	Fantasma	Duch	Duch
+Gift	Geschenk	Cadeau	Regalo	Dárek	Prezent
+Gift voucher	Geschenkgutschein	Bon cadeau	Vale regalo	Dárkový poukaz	Bon podarunkowy
+Giveaway	Gewinnspiel	Jeu-concours	Sorteo	Soutěž	Konkurs
+Gold	Gold	Or	Oro	Zlato	Złoto
+Graduation cap	Doktorhut	Toque de diplômé	Birrete	Absolventská čepice	Biret
+Group	Gruppieren	Grouper	Agrupar	Seskupit	Grupuj
+Guitar	Gitarre	Guitare	Guitarra	Kytara	Gitara
+Gym	Fitnessstudio	Salle de sport	Gimnasio	Posilovna	Siłownia
+Gym offer	Fitness-Angebot	Offre salle de sport	Oferta de gimnasio	Nabídka posilovny	Oferta siłowni
+Hairdresser	Friseur	Coiffeur	Peluquería	Kadeřnictví	Fryzjer
+Half	Halb	Moitié	Mitad	Poloviční	Połowa
+Half circle	Halbkreis	Demi-cercle	Semicírculo	Půlkruh	Półkole
+Halloween party	Halloweenparty	Fête d’Halloween	Fiesta de Halloween	Halloweenská párty	Impreza halloweenowa
+Hand	Hand	Main	Mano	Ruka	Rączka
+Hand-drawn arrow	Handgezeichneter Pfeil	Flèche à main levée	Flecha a mano	Ručně kreslená šipka	Odręczna strzałka
+Hand-drawn circle	Handgezeichneter Kreis	Cercle à main levée	Círculo a mano	Ručně kreslený kruh	Odręczny okrąg
+Handwriting	Handschrift	Manuscrite	Manuscrita	Ručně psané	Odręczne
+Happy birthday	Alles Gute	Bon anniversaire	Feliz cumpleaños	Všechno nejlepší	Wszystkiego najlepszego
+Heading	Überschrift	Titre	Encabezado	Nadpis	Nagłówek
+Heading with text	Überschrift mit Text	Titre avec texte	Título con texto	Nadpis s textem	Nagłówek z tekstem
+Heart	Herz	Cœur	Corazón	Srdce	Serce
+Hearts	Herzen	Cœurs	Corazones	Srdíčka	Serca
+Heavy	Extradick	Très gras	Muy gruesa	Nejtučnější	Najgrubsza
+Height	Höhe	Hauteur	Alto	Výška	Wysokość
+Hello!	Hallo!	Salut !	¡Hola!	Ahoj!	Cześć!
+Help	Hilfe	Aide	Ayuda	Nápověda	Pomoc
+Hexagon	Sechseck	Hexagone	Hexágono	Šestiúhelník	Sześciokąt
+Hide	Ausblenden	Masquer	Ocultar	Skrýt	Ukryj
+Highlight	Markierung	Surlignage	Resaltado	Zvýraznění	Wyróżnienie
+Hold to move the view	Halten, um die Ansicht zu verschieben	Maintenir pour déplacer la vue	Mantener para mover la vista	Podržením posunete pohled	Przytrzymaj, aby przesunąć widok
+Holly	Stechpalme	Houx	Acebo	Cesmína	Ostrokrzew
+Honey label	Honigetikett	Étiquette de miel	Etiqueta de miel	Štítek na med	Etykieta na miód
+Honorary certificate	Ehrenurkunde	Certificat d’honneur	Diploma de honor	Čestný diplom	Dyplom honorowy
+Hot-air balloons	Heißluftballons	Montgolfières	Globos aerostáticos	Horkovzdušné balóny	Balony na gorące powietrze
+House	Haus	Maison	Casa	Dům	Dom
+House plant	Zimmerpflanze	Plante d’intérieur	Planta de interior	Pokojová rostlina	Roślina doniczkowa
+House rules	Hausregeln	Règles de la maison	Normas de la casa	Domácí pravidla	Zasady domu
+House with garden	Haus mit Garten	Maison avec jardin	Casa con jardín	Dům se zahradou	Dom z ogrodem
+How many	Wie viele	Combien	Cuántos	Kolik	Ile
+Ice cream	Eis	Glace	Helado	Zmrzlina	Lody
+Imprint	Impressum	Mentions légales	Aviso legal	Tiráž	Nota prawna
+In this design	In diesem Design	Dans cette création	En este diseño	V tomto návrhu	W tym projekcie
+Insert	Einfügen	Insérer	Insertar	Vložit	Wstaw
+Instagram post	Instagram-Post	Publication Instagram	Publicación de Instagram	Příspěvek na Instagram	Post na Instagram
+Invitation	Einladung	Invitation	Invitación	Pozvánka	Zaproszenie
+Invitation A6	Einladung A6	Invitation A6	Invitación A6	Pozvánka A6	Zaproszenie A6
+Invitations and cards	Einladungen und Karten	Invitations et cartes	Invitaciones y tarjetas	Pozvánky a přání	Zaproszenia i kartki
+Italic	Kursiv	Italique	Cursiva	Kurzíva	Kursywa
+Jam label	Marmeladenetikett	Étiquette de confiture	Etiqueta de mermelada	Štítek na džem	Etykieta na dżem
+Jazz evening	Jazzabend	Soirée jazz	Noche de jazz	Jazzový večer	Wieczór jazzowy
+Job post	Stellenanzeige	Offre d’emploi	Oferta de empleo	Nabídka práce	Oferta pracy
+Keep this design and make a copy in the new size	Dieses Design behalten und eine Kopie in der neuen Größe machen	Garder cette création et en faire une copie au nouveau format	Conservar este diseño y hacer una copia en el nuevo tamaño	Ponechat tento návrh a vytvořit kopii v nové velikosti	Zachowaj ten projekt i utwórz kopię w nowym rozmiarze
+Key	Schlüssel	Clé	Llave	Klíč	Klucz
+Keyboard shortcuts	Tastenkürzel	Raccourcis clavier	Atajos de teclado	Klávesové zkratky	Skróty klawiszowe
+Label	Etikett	Étiquette	Etiqueta	Štítek	Etykieta
+Labels, badges, bookmarks	Etiketten, Schilder, Lesezeichen	Étiquettes, badges, marque-pages	Etiquetas, credenciales, marcapáginas	Štítky, jmenovky, záložky	Etykiety, identyfikatory, zakładki
+Language	Sprache	Langue	Idioma	Jazyk	Język
+Language course	Sprachkurs	Cours de langue	Curso de idiomas	Jazykový kurz	Kurs językowy
+Lanterns	Lampions	Lampions	Farolillos	Lampiony	Lampiony
+Larger	Größer	Plus grand	Más grande	Větší	Większy
+Laurel wreath	Lorbeerkranz	Couronne de laurier	Corona de laurel	Vavřínový věnec	Wieniec laurowy
+Lavender	Lavendel	Lavande	Lavanda	Levandule	Lawenda
+Layers	Ebenen	Calques	Capas	Vrstvy	Warstwy
+Leaf	Blatt	Feuille	Hoja	List	Liść
+Leaf wreath	Blätterkranz	Couronne de feuilles	Corona de hojas	Věnec z listů	Wieniec z liści
+Left	Links	Gauche	Izquierda	Vlevo	Lewo
+Lemon	Zitrone	Citron	Limón	Citron	Cytryna
+Letter spacing	Laufweite	Espacement des lettres	Espaciado entre letras	Prostrkání	Odstępy między literami
+Letterhead	Briefpapier	Papier à en-tête	Papel con membrete	Hlavičkový papír	Papier firmowy
+Letterhead A4	Briefpapier A4	Papier à en-tête A4	Papel con membrete A4	Hlavičkový papír A4	Papier firmowy A4
+Light	Hell	Clair	Claro	Světlý	Jasny
+Light bulb	Glühbirne	Ampoule	Bombilla	Žárovka	Żarówka
+Light mode	Heller Modus	Mode clair	Modo claro	Světlý režim	Tryb jasny
+Line	Linie	Ligne	Línea	Čára	Linia
+Line end	Linienende	Extrémité de ligne	Extremo de línea	Konec čáry	Koniec linii
+Line for safe printing	Linie für sicheren Druck	Ligne de sécurité pour l’impression	Línea de seguridad para imprimir	Bezpečná oblast pro tisk	Linia bezpiecznego druku
+Line height	Zeilenhöhe	Hauteur de ligne	Altura de línea	Výška řádku	Wysokość wiersza
+Line with dots	Linie mit Punkten	Ligne avec points	Línea con puntos	Čára s tečkami	Linia z kropkami
+Lines	Linien	Lignes	Líneas	Čáry	Linie
+LinkedIn banner	LinkedIn-Banner	Bannière LinkedIn	Banner de LinkedIn	Banner na LinkedIn	Baner na LinkedIn
+List	Liste	Liste	Lista	Seznam	Lista
+Little crosses	Kleine Kreuze	Petites croix	Crucecitas	Křížky	Krzyżyki
+Living room	Wohnzimmer	Séjour	Salón	Obývací pokoj	Salon
+Lock	Sperren	Verrouiller	Bloquear	Zamknout	Zablokuj
+Long blob	Langer Klecks	Tache longue	Mancha larga	Dlouhá skvrna	Długi kleks
+Look	Look	Style	Estilo	Vzhled	Wygląd
+Lost pet	Haustier vermisst	Animal perdu	Mascota perdida	Ztracený mazlíček	Zaginiony zwierzak
+Loud	Laut	Percutante	Llamativa	Výrazná	Wyrazista
+Love card	Liebeskarte	Carte d’amour	Tarjeta de amor	Zamilované přání	Kartka miłosna
+Lunch offer	Mittagsangebot	Offre du midi	Oferta de mediodía	Polední nabídka	Oferta lunchowa
+Make one certificate, badge or card for every person on a list.	Mach eine Urkunde, ein Namensschild oder eine Karte für jede Person auf einer Liste.	Créez un certificat, un badge ou une carte pour chaque personne d’une liste.	Haz un diploma, una credencial o una tarjeta para cada persona de una lista.	Vytvořte diplom, jmenovku nebo kartičku pro každého v seznamu.	Utwórz dyplom, identyfikator lub kartkę dla każdej osoby z listy.
+Make the copies	Kopien erstellen	Créer les copies	Crear las copias	Vytvořit kopie	Utwórz kopie
+Making the copies…	Kopien werden erstellt…	Création des copies…	Creando las copias…	Vytváření kopií…	Tworzenie kopii…
+Many from a list	Viele aus einer Liste	En série à partir d’une liste	Muchos a partir de una lista	Hromadně ze seznamu	Wiele z listy
+Many from a list…	Viele aus einer Liste…	En série à partir d’une liste…	Muchos a partir de una lista…	Hromadně ze seznamu…	Wiele z listy…
+Many on one sheet	Viele auf einem Blatt	Plusieurs par feuille	Muchos en una hoja	Více na list	Wiele na arkuszu
+Marble	Marmor	Marbre	Mármol	Mramor	Marmur
+Marker line	Textmarker	Trait de marqueur	Trazo de marcador	Tah zvýrazňovačem	Linia zakreślacza
+Medal	Medaille	Médaille	Medalla	Medaile	Medal
+Medium	Mittel	Moyenne	Mediana	Střední	Średnia
+Megaphone	Megafon	Mégaphone	Megáfono	Megafon	Megafon
+Memphis shapes	Memphis-Formen	Formes Memphis	Formas Memphis	Tvary Memphis	Kształty Memphis
+Menu	Menü	Menu	Menú	Nabídka	Menu
+Menu A4	Speisekarte A4	Carte A4	Carta A4	Jídelní lístek A4	Karta dań A4
+Menu or price list	Speisekarte oder Preisliste	Carte ou liste de prix	Carta o lista de precios	Jídelní lístek nebo ceník	Karta dań lub cennik
+Menus and price lists	Speisekarten und Preislisten	Menus et listes de prix	Cartas y listas de precios	Jídelní lístky a ceníky	Karty dań i cenniki
+Microphone	Mikrofon	Microphone	Micrófono	Mikrofon	Mikrofon
+Middle	Mitte	Milieu	Centro	Uprostřed	Środek
+Minimal	Minimal	Minimal	Minimalista	Minimalistická	Minimalistyczny
+Mint	Minze	Menthe	Menta	Máta	Mięta
+Mirror	Spiegeln	Miroir	Reflejar	Zrcadlit	Odbij
+Misty forest	Nebelwald	Forêt brumeuse	Bosque con niebla	Mlžný les	Mglisty las
+Mix the colours	Farben mischen	Mélanger les couleurs	Mezclar los colores	Zamíchat barvy	Wymieszaj kolory
+Modern certificate	Moderne Urkunde	Certificat moderne	Diploma moderno	Moderní diplom	Nowoczesny dyplom
+Monstera leaf	Monstera-Blatt	Feuille de monstera	Hoja de monstera	List monstery	Liść monstery
+Month	Monat	Mois	Mes	Měsíc	Miesiąc
+Month planner	Monatsplaner	Planning mensuel	Planificador mensual	Měsíční plánovač	Planer miesięczny
+Moon and stars	Mond und Sterne	Lune et étoiles	Luna y estrellas	Měsíc a hvězdy	Księżyc i gwiazdy
+More	Mehr	Plus	Más	Více	Więcej
+Motivation	Motivation	Motivation	Motivación	Motivace	Motywacja
+Mountain	Berg	Montagne	Montaña	Hora	Góra
+Mountain lake	Bergsee	Lac de montagne	Lago de montaña	Horské jezero	Górskie jezioro
+Move	Verschieben	Déplacer	Mover	Přesunout	Przesuń
+Move (Shift: further)	Verschieben (Umschalt: weiter)	Déplacer (Maj : plus loin)	Mover (Mayús: más lejos)	Posunout (Shift: dál)	Przesuń (Shift: dalej)
+Move line	Linie verschieben	Déplacer la ligne	Mover línea	Přesunout čáru	Przesuń linię
+Move page	Seite verschieben	Déplacer la page	Mover página	Přesunout stránku	Przesuń stronę
+Move to the back	Nach hinten verschieben	Déplacer vers la fin	Mover hacia atrás	Posunout dozadu	Przesuń do tyłu
+Move to the front	Nach vorn verschieben	Déplacer vers le début	Mover hacia delante	Posunout dopředu	Przesuń do przodu
+Music notes	Musiknoten	Notes de musique	Notas musicales	Noty	Nuty
+Musician, US size	Musiker, US-Format	Musicien, format US	Músico, formato EE. UU.	Hudebník, formát USA	Muzyk, format USA
+Name	Name	Nom	Nombre	Název	Nazwa
+Name and Sundays	Name und Sonntage	Nom et dimanches	Nombre y domingos	Název a neděle	Nazwa i niedziele
+Name badge	Namensschild	Badge nominatif	Credencial	Jmenovka	Identyfikator
+Name badges or vouchers from a spreadsheet	Namensschilder oder Gutscheine aus einer Tabelle	Badges ou bons à partir d’un tableur	Credenciales o vales desde una hoja de cálculo	Jmenovky nebo poukazy z tabulky	Identyfikatory lub bony z arkusza
+Name of the month	Name des Monats	Nom du mois	Nombre del mes	Název měsíce	Nazwa miesiąca
+Neon	Neon	Néon	Neón	Neon	Neon
+New	Neu	Nouveau	Nuevo	Nový	Nowy
+New article story	Story zum neuen Artikel	Story nouvel article	Historia de artículo nuevo	Story o novém článku	Relacja o nowym artykule
+New design	Neues Design	Nouvelle création	Nuevo diseño	Nový návrh	Nowy projekt
+New empty design	Neues leeres Design	Nouvelle création vide	Nuevo diseño vacío	Nový prázdný návrh	Nowy pusty projekt
+New episode	Neue Folge	Nouvel épisode	Nuevo episodio	Nová epizoda	Nowy odcinek
+New product	Neues Produkt	Nouveau produit	Producto nuevo	Nový produkt	Nowy produkt
+Night	Nacht	Nuit	Noche	Noc	Noc
+No colour	Keine Farbe	Aucune couleur	Sin color	Bez barvy	Brak koloru
+No symbol with this name.	Kein Symbol mit diesem Namen.	Aucun symbole de ce nom.	No hay ningún símbolo con ese nombre.	Žádný symbol s tímto názvem.	Brak symbolu o tej nazwie.
+No template fits. Try another word, or start with an empty page.	Keine Vorlage passt. Versuch ein anderes Wort oder fang mit einer leeren Seite an.	Aucun modèle ne correspond. Essayez un autre mot ou partez d’une page vide.	Ninguna plantilla encaja. Prueba otra palabra o empieza con una página vacía.	Žádná šablona nevyhovuje. Zkuste jiné slovo nebo začněte s prázdnou stránkou.	Żaden szablon nie pasuje. Spróbuj innego słowa lub zacznij od pustej strony.
+None	Keine	Aucun	Ninguno	Žádný	Brak
+Not in your list: {names}	Nicht in deiner Liste: {names}	Absent de votre liste : {names}	No está en tu lista: {names}	Ve vašem seznamu chybí: {names}	Brak na liście: {names}
+Note to self	Notiz an mich	Note à moi	Nota para mí	Poznámka pro mě	Notatka dla mnie
+Nothing found. The symbols have English names.	Nichts gefunden. Die Symbole haben englische Namen.	Rien trouvé. Les symboles ont des noms anglais.	No se ha encontrado nada. Los símbolos tienen nombres en inglés.	Nic nenalezeno. Symboly mají anglické názvy.	Nic nie znaleziono. Symbole mają angielskie nazwy.
+Notice with tear-off strips	Aushang mit Abreißzetteln	Annonce à languettes	Anuncio con tiras para arrancar	Inzerát s odtrhávacími lístky	Ogłoszenie z paskami do odrywania
+Number	Nummer	Numéro	Número	Číslo	Numer
+Numbers	Zahlen	Nombres	Números	Čísla	Liczby
+Ocean	Ozean	Océan	Océano	Oceán	Ocean
+Octagon	Achteck	Octogone	Octágono	Osmiúhelník	Ośmiokąt
+Offline · private	Offline · privat	Hors ligne · privé	Sin conexión · privado	Offline · soukromé	Offline · prywatnie
+Old town street	Altstadtgasse	Rue de la vieille ville	Calle del casco antiguo	Ulička ve starém městě	Uliczka starego miasta
+Olive branch	Olivenzweig	Rameau d’olivier	Rama de olivo	Olivová ratolest	Gałązka oliwna
+One\nTwo\nThree	Eins\nZwei\nDrei	Un\nDeux\nTrois	Uno\nDos\nTres	Jedna\nDva\nTři	Raz\nDwa\nTrzy
+One per page	Eins pro Seite	Un par page	Uno por página	Jeden na stránku	Jeden na stronę
+Online course	Onlinekurs	Cours en ligne	Curso en línea	Online kurz	Kurs online
+Only this page	Nur diese Seite	Cette page seulement	Solo esta página	Jen tuto stránku	Tylko ta strona
+Opacity	Deckkraft	Opacité	Opacidad	Krytí	Krycie
+Opacity and shadow	Deckkraft und Schatten	Opacité et ombre	Opacidad y sombra	Krytí a stín	Krycie i cień
+Open	Öffnen	Ouvrir	Abrir	Otevřít	Otwórz
+Open a CSV file…	CSV-Datei öffnen…	Ouvrir un fichier CSV…	Abrir un archivo CSV…	Otevřít soubor CSV…	Otwórz plik CSV…
+Open a file…	Datei öffnen …	Ouvrir un fichier…	Abrir un archivo…	Otevřít soubor…	Otwórz plik…
+Open book	Offenes Buch	Livre ouvert	Libro abierto	Otevřená kniha	Otwarta książka
+Open house	Hausbesichtigung	Portes ouvertes immobilières	Jornada de puertas abiertas	Prohlídka domu	Dzień otwarty domu
+Open recent	Zuletzt geöffnet	Ouvrir un fichier récent	Abrir reciente	Otevřít nedávné	Otwórz ostatnie
+Opening…	Wird geöffnet…	Ouverture…	Abriendo…	Otevírání…	Otwieranie…
+Open…	Öffnen…	Ouvrir…	Abrir…	Otevřít…	Otwórz…
+Or drag them onto the page. They stay on this computer.	Oder zieh sie auf die Seite. Sie bleiben auf diesem Computer.	Ou faites-les glisser sur la page. Elles restent sur cet ordinateur.	O arrástralas a la página. Se quedan en este ordenador.	Nebo je přetáhněte na stránku. Zůstanou v tomto počítači.	Lub przeciągnij je na stronę. Zostają na tym komputerze.
+Order	Reihenfolge	Ordre	Orden	Pořadí	Kolejność
+Original colours	Ursprüngliche Farben	Couleurs d’origine	Colores originales	Původní barvy	Pierwotne kolory
+Ornaments and patterns	Schmuck und Muster	Ornements et motifs	Adornos y patrones	Ozdoby a vzory	Ozdoby i wzory
+Outline	Kontur	Contour	Contorno	Obrys	Obrys
+Outline colour	Konturfarbe	Couleur du contour	Color del contorno	Barva obrysu	Kolor konturu
+Page	Seite	Page	Página	Stránka	Strona
+Page {n}	Seite {n}	Page {n}	Página {n}	Stránka {n}	Strona {n}
+Page {n} of {m}	Seite {n} von {m}	Page {n} sur {m}	Página {n} de {m}	Stránka {n} z {m}	Strona {n} z {m}
+Page ↑ ↓	Bild ↑ ↓	Page ↑ ↓	Página ↑ ↓	Page ↑ ↓	Page ↑ ↓
+Pages	Seiten	Pages	Páginas	Stránky	Strony
+Paint palette	Farbpalette	Palette de peintre	Paleta de pintor	Malířská paleta	Paleta malarska
+Paint splash	Farbspritzer	Éclaboussure	Salpicadura	Cákanec barvy	Plama farby
+Palm leaf	Palmblatt	Feuille de palmier	Hoja de palmera	Palmový list	Liść palmy
+Paper	Papier	Papier	Papel	Papír	Papier
+Paper waves	Papierwellen	Vagues de papier	Olas de papel	Papírové vlny	Papierowe fale
+Party	Party	Fête	Fiesta	Párty	Impreza
+Party and seasons	Feste und Jahreszeiten	Fêtes et saisons	Fiestas y estaciones	Oslavy a roční období	Święta i pory roku
+Paste	Einfügen	Coller	Pegar	Vložit	Wklej
+Paste a picture or text	Bild oder Text einfügen	Coller une image ou du texte	Pegar una imagen o texto	Vložit obrázek nebo text	Wklej obraz lub tekst
+Paw	Pfote	Patte	Huella	Tlapka	Łapa
+Pennant	Wimpel	Fanion	Banderín	Praporek	Proporczyk
+Pentagon	Fünfeck	Pentagone	Pentágono	Pětiúhelník	Pięciokąt
+Peony	Pfingstrose	Pivoine	Peonía	Pivoňka	Piwonia
+Phone	Telefon	Téléphone	Teléfono	Telefon	Telefon
+Photo calendar, 12 months	Fotokalender, 12 Monate	Calendrier photo, 12 mois	Calendario de fotos, 12 meses	Fotokalendář, 12 měsíců	Fotokalendarz, 12 miesięcy
+Photo collage	Fotocollage	Collage photo	Collage de fotos	Fotokoláž	Kolaż zdjęć
+Photo frame	Fotorahmen	Cadre photo	Marco de foto	Rámeček na fotku	Ramka na zdjęcie
+Picture	Bild	Image	Imagen	Obrázek	Obraz
+Picture of the page copied.	Bild der Seite kopiert.	Image de la page copiée.	Imagen de la página copiada.	Obrázek stránky zkopírován.	Skopiowano obraz strony.
+Pictures	Bilder	Images	Imágenes	Obrázky	Obrazy
+Picture…	Bild …	Image…	Imagen…	Obrázek…	Obraz…
+Pinterest pin	Pinterest-Pin	Épingle Pinterest	Pin de Pinterest	Pin na Pinterest	Pin na Pinterest
+Pizza	Pizza	Pizza	Pizza	Pizza	Pizza
+Pizza slice	Pizzastück	Part de pizza	Porción de pizza	Kousek pizzy	Kawałek pizzy
+Planets	Planeten	Planètes	Planetas	Planety	Planety
+Plus	Plus	Plus	Más	Plus	Plus
+Podcast cover	Podcast-Cover	Pochette de podcast	Portada de pódcast	Obal podcastu	Okładka podcastu
+Portrait of a man	Porträt eines Mannes	Portrait d’homme	Retrato de hombre	Portrét muže	Portret mężczyzny
+Portrait of a woman	Porträt einer Frau	Portrait de femme	Retrato de mujer	Portrét ženy	Portret kobiety
+Portrait of an older woman	Porträt einer älteren Frau	Portrait d’une femme âgée	Retrato de una mujer mayor	Portrét starší ženy	Portret starszej kobiety
+Portrait with a beard	Porträt mit Bart	Portrait à la barbe	Retrato con barba	Portrét s vousy	Portret z brodą
+Portrait with curls	Porträt mit Locken	Portrait aux boucles	Retrato con rizos	Portrét s kudrlinami	Portret z lokami
+Postcard	Postkarte	Carte postale	Postal	Pohlednice	Pocztówka
+Postcard, front and back	Postkarte, Vorder- und Rückseite	Carte postale, recto verso	Postal, anverso y reverso	Pohlednice, přední a zadní strana	Pocztówka, przód i tył
+Poster	Plakat	Affiche	Cartel	Plakát	Plakat
+Poster A2	Plakat A2	Affiche A2	Cartel A2	Plakát A2	Plakat A2
+Poster A3	Plakat A3	Affiche A3	Cartel A3	Plakát A3	Plakat A3
+Poster A4	Plakat A4	Affiche A4	Cartel A4	Plakát A4	Plakat A4
+Posters	Plakate	Affiches	Carteles	Plakáty	Plakaty
+Pottery workshop	Töpferkurs	Atelier de poterie	Taller de cerámica	Keramická dílna	Warsztaty ceramiczne
+Practice with appointment	Praxis mit Termin	Cabinet avec rendez-vous	Consulta con cita	Ordinace s termínem	Gabinet z terminem
+Pram	Kinderwagen	Landau	Cochecito	Kočárek	Wózek dziecięcy
+Previous or next page	Vorige oder nächste Seite	Page précédente ou suivante	Página anterior o siguiente	Předchozí nebo další stránka	Poprzednia lub następna strona
+Price list	Preisliste	Liste de prix	Lista de precios	Ceník	Cennik
+Price star	Preisstern	Étoile de prix	Estrella de precio	Cenová hvězda	Gwiazda cenowa
+Price tag	Preisschild	Étiquette de prix	Etiqueta de precio	Cenovka	Metka
+Print layout	Druckaufteilung	Disposition à l’impression	Disposición de impresión	Rozvržení tisku	Układ wydruku
+Print on both sides and turn on the long edge.	Beidseitig drucken und über die lange Kante wenden.	Imprimez en recto verso, retournement sur le bord long.	Imprime por las dos caras y gira por el borde largo.	Tiskněte oboustranně s otočením podél delší strany.	Drukuj dwustronnie, odwracając wzdłuż długiej krawędzi.
+Print quality (300 dpi)	Druckqualität (300 dpi)	Qualité d’impression (300 dpi)	Calidad de impresión (300 ppp)	Tisková kvalita (300 dpi)	Jakość do druku (300 dpi)
+Privacy	Datenschutz	Confidentialité	Privacidad	Ochrana soukromí	Prywatność
+Profile header	Profil-Titelbild	Bannière de profil	Cabecera de perfil	Záhlaví profilu	Nagłówek profilu
+Properties	Eigenschaften	Propriétés	Propiedades	Vlastnosti	Właściwości
+Properties panel	Eigenschaften-Leiste	Panneau des propriétés	Panel de propiedades	Panel vlastností	Panel właściwości
+Property post	Immobilien-Post	Publication immobilière	Publicación inmobiliaria	Příspěvek o nemovitosti	Post o nieruchomości
+Pumpkin	Kürbis	Citrouille	Calabaza	Dýně	Dynia
+QR code	QR-Code	QR code	Código QR	QR kód	Kod QR
+Quality	Qualität	Qualité	Calidad	Kvalita	Jakość
+Quarter circle	Viertelkreis	Quart de cercle	Cuarto de círculo	Čtvrtkruh	Ćwierćkole
+Quote	Zitat	Citation	Cita	Citát	Cytat
+Quote story	Zitat-Story	Story citation	Historia con cita	Story s citátem	Relacja z cytatem
+Raffle ticket	Tombolalos	Billet de tombola	Boleto de rifa	Lístek do tomboly	Los na loterię
+Rainbow	Regenbogen	Arc-en-ciel	Arcoíris	Duha	Tęcza
+Ready-made styles	Fertige Stile	Styles prêts à l’emploi	Estilos listos	Hotové styly	Gotowe style
+Recent designs	Letzte Designs	Créations récentes	Diseños recientes	Nedávné návrhy	Ostatnie projekty
+Recipe	Rezept	Recette	Receta	Recept	Przepis
+Recipe thumbnail	Rezept-Vorschaubild	Miniature recette	Miniatura de receta	Náhled receptu	Miniatura z przepisem
+Record	Schallplatte	Disque vinyle	Disco de vinilo	Gramodeska	Płyta winylowa
+Rectangle	Rechteck	Rectangle	Rectángulo	Obdélník	Prostokąt
+Redo	Wiederholen	Rétablir	Rehacer	Znovu	Ponów
+Redo: {what}	Wiederholt: {what}	Rétabli : {what}	Rehecho: {what}	Znovu: {what}	Ponowiono: {what}
+Regular	Normal	Normal	Normal	Normální	Normalny
+Remove from list	Aus Liste entfernen	Retirer de la liste	Quitar de la lista	Odebrat ze seznamu	Usuń z listy
+Rename	Umbenennen	Renommer	Cambiar nombre	Přejmenovat	Zmień nazwę
+Rename…	Umbenennen …	Renommer…	Cambiar nombre…	Přejmenovat…	Zmień nazwę…
+Replace	Ersetzen	Remplacer	Reemplazar	Nahradit	Zamień
+Replace picture	Bild ersetzen	Remplacer l’image	Sustituir imagen	Nahradit obrázek	Zastąp obraz
+Replace picture…	Bild ersetzen…	Remplacer l’image…	Reemplazar imagen…	Nahradit obrázek…	Zamień obraz…
+Replace…	Ersetzen…	Remplacer…	Reemplazar…	Nahradit…	Zastąp…
+Restaurant menu	Restaurant-Speisekarte	Carte de restaurant	Carta de restaurante	Jídelní lístek restaurace	Karta dań restauracji
+Retro	Retro	Rétro	Retro	Retro	Retro
+Retro travel poster	Retro-Reiseplakat	Affiche de voyage rétro	Cartel de viaje retro	Retro cestovní plakát	Plakat podróżniczy retro
+Ribbon	Banderole	Ruban	Cinta	Stuha	Wstążka
+Right	Rechts	Droite	Derecha	Vpravo	Prawo
+Ring	Ring	Anneau	Anillo	Prstenec	Pierścień
+Road trip	Roadtrip	Road trip	Viaje por carretera	Cesta autem	Podróż samochodem
+Rope circle	Seilkreis	Cercle de corde	Círculo de cuerda	Kruh z provazu	Okrąg z liny
+Rose	Rose	Rose	Rosa	Růže	Róża
+Rose gold	Roségold	Or rose	Oro rosa	Růžové zlato	Różowe złoto
+Round	Rund	Arrondi	Redondo	Kulaté	Zaokrąglone
+Round corners	Runde Ecken	Coins arrondis	Esquinas redondeadas	Zaoblené rohy	Zaokrąglone rogi
+Round sticker	Runder Aufkleber	Autocollant rond	Pegatina redonda	Kulatá samolepka	Okrągła naklejka
+Salad bowl	Salatschüssel	Saladier	Bol de ensalada	Mísa salátu	Miska sałatki
+Sale	Sale	Soldes	Rebajas	Sleva	Wyprzedaż
+Sale post	Angebots-Post	Publication soldes	Publicación de rebajas	Příspěvek se slevou	Post z promocją
+Same as system	Wie System	Comme le système	Igual que el sistema	Podle systému	Jak w systemie
+Same gaps across	Gleiche Abstände waagerecht	Espaces égaux à l’horizontale	Espacios iguales en horizontal	Stejné mezery vodorovně	Równe odstępy w poziomie
+Same gaps down	Gleiche Abstände senkrecht	Espaces égaux à la verticale	Espacios iguales en vertical	Stejné mezery svisle	Równe odstępy w pionie
+Sample pictures	Beispielbilder	Images d’exemple	Imágenes de ejemplo	Ukázkové obrázky	Przykładowe obrazy
+Saturation	Sättigung	Saturation	Saturación	Sytost	Nasycenie
+Save	Speichern	Enregistrer	Guardar	Uložit	Zapisz
+Save as	Speichern unter	Enregistrer sous	Guardar como	Uložit jako	Zapisz jako
+Save as template	Als Vorlage speichern	Enregistrer comme modèle	Guardar como plantilla	Uložit jako šablonu	Zapisz jako szablon
+Save as template…	Als Vorlage speichern…	Enregistrer comme modèle…	Guardar como plantilla…	Uložit jako šablonu…	Zapisz jako szablon…
+Save as…	Speichern unter…	Enregistrer sous…	Guardar como…	Uložit jako…	Zapisz jako…
+Save changes?	Änderungen speichern?	Enregistrer les modifications ?	¿Guardar los cambios?	Uložit změny?	Zapisać zmiany?
+Save the date	Save the Date	Réservez la date	Reserva la fecha	Rezervujte si datum	Zapiszcie datę
+Saved	Gespeichert	Enregistré	Guardado	Uloženo	Zapisano
+Saved as a .design file you can edit again. Use Export for a picture or a PDF.	Als .design-Datei gespeichert, die du weiter bearbeiten kannst. Für ein Bild oder PDF nimm Exportieren.	Enregistré dans un fichier .design que vous pourrez modifier plus tard. Pour une image ou un PDF, utilisez Exporter.	Guardado como archivo .design que podrás seguir editando. Para una imagen o un PDF, usa Exportar.	Uloženo jako soubor .design, který můžete dál upravovat. Pro obrázek nebo PDF použijte Exportovat.	Zapisano jako plik .design, który można dalej edytować. Aby uzyskać obraz lub PDF, użyj opcji Eksportuj.
+Saved as {name}	Gespeichert als {name}	Enregistré sous {name}	Guardado como {name}	Uloženo jako {name}	Zapisano jako {name}
+Science fair	Wissenschaftsmesse	Fête de la science	Feria de ciencias	Vědecký den	Piknik naukowy
+Scissors	Schere	Ciseaux	Tijeras	Nůžky	Nożyczki
+Seal	Siegel	Sceau	Sello	Pečeť	Pieczęć
+Search above for one of {n} symbols, such as phone, heart or car.	Oben nach einem von {n} Symbolen suchen, auf Englisch, zum Beispiel phone, heart oder car.	Cherchez ci-dessus parmi {n} symboles, en anglais, par exemple phone, heart ou car.	Busca arriba uno de {n} símbolos, en inglés, como phone, heart o car.	Nahoře hledejte mezi {n} symboly, anglicky, třeba phone, heart nebo car.	Wyszukaj powyżej jeden z {n} symboli, po angielsku, na przykład phone, heart lub car.
+Search drawings and symbols	Zeichnungen und Symbole suchen	Rechercher dessins et symboles	Buscar dibujos y símbolos	Hledat kresby a symboly	Szukaj rysunków i symboli
+Search fonts	Schriften suchen	Rechercher une police	Buscar fuentes	Hledat písma	Szukaj czcionek
+Search templates	Vorlagen suchen	Rechercher un modèle	Buscar plantillas	Hledat šablony	Szukaj szablonów
+Search {n} templates	{n} Vorlagen durchsuchen	Rechercher parmi {n} modèles	Buscar entre {n} plantillas	Hledat v {n} šablonách	Szukaj wśród {n} szablonów
+Season’s greetings	Weihnachtsgruß	Vœux de fin d’année	Felices fiestas	Vánoční pozdrav	Życzenia świąteczne
+Select	Auswählen	Sélectionner	Seleccionar	Vybrat	Zaznacz
+Select all	Alles auswählen	Tout sélectionner	Seleccionar todo	Vybrat vše	Zaznacz wszystko
+Semibold	Halbfett	Demi-gras	Seminegrita	Polotučné	Półpogrubiony
+Send backward	Eine Ebene nach hinten	Reculer	Enviar atrás	Posunout dozadu	Przesuń do tyłu
+Send to back	In den Hintergrund	Mettre en arrière-plan	Enviar al fondo	Přenést dozadu	Przesuń na spód
+Shadow	Schatten	Ombre	Sombra	Stín	Cień
+Shape	Form	Forme	Forma	Tvar	Kształt
+Shapes	Formen	Formes	Formas	Tvary	Kształty
+Share…	Teilen…	Partager…	Compartir…	Sdílet…	Udostępnij…
+Shop opening hours	Öffnungszeiten	Horaires du magasin	Horario de la tienda	Otevírací doba	Godziny otwarcia
+Show	Einblenden	Afficher	Mostrar	Zobrazit	Pokaż
+Sidebar	Seitenleiste	Barre latérale	Barra lateral	Postranní panel	Panel boczny
+Size	Größe	Taille	Tamaño	Velikost	Rozmiar
+Size and place	Größe und Position	Taille et position	Tamaño y posición	Velikost a umístění	Rozmiar i położenie
+Skin care	Hautpflege	Soins de la peau	Cuidado de la piel	Péče o pleť	Pielęgnacja skóry
+Sky	Himmel	Ciel	Cielo	Nebe	Niebo
+Slanted box	Schräger Kasten	Parallélogramme	Paralelogramo	Rovnoběžník	Równoległobok
+Small files, good for photos and email.	Kleine Dateien, gut für Fotos und E-Mail.	Petits fichiers, bien pour les photos et l’e-mail.	Archivos pequeños, buenos para fotos y correo.	Malé soubory, vhodné pro fotky a e-mail.	Małe pliki, dobre do zdjęć i e-maili.
+Smaller	Kleiner	Plus petit	Más pequeño	Menší	Mniejszy
+Snowflake	Schneeflocke	Flocon de neige	Copo de nieve	Sněhová vločka	Płatek śniegu
+Snowman	Schneemann	Bonhomme de neige	Muñeco de nieve	Sněhulák	Bałwan
+Social media	Social Media	Réseaux sociaux	Redes sociales	Sociální sítě	Media społecznościowe
+Social post	Social-Media-Post	Publication	Publicación	Příspěvek	Post
+Social posts	Social-Media-Posts	Réseaux sociaux	Redes sociales	Sociální sítě	Media społecznościowe
+Soft blob	Weicher Klecks	Tache douce	Mancha suave	Měkká skvrna	Miękki kleks
+Soft colours	Sanfte Farben	Couleurs douces	Colores suaves	Jemné barvy	Łagodne kolory
+Softness	Weichheit	Douceur	Suavidad	Měkkost	Miękkość
+Solid	Durchgehend	Plein	Sólido	Plná	Ciągła
+Spa voucher	Spa-Gutschein	Bon spa	Vale de spa	Poukaz do lázní	Bon do spa
+Space	Leertaste	Espace	Espacio	Mezerník	Spacja
+Spacing and curve	Abstand und Biegung	Espacement et courbure	Espaciado y curva	Rozestupy a zakřivení	Odstępy i zakrzywienie
+Sparkle	Funkeln	Étincelle	Destello	Jiskra	Błysk
+Sparkles	Funkeln	Étincelles	Destellos	Jiskření	Iskierki
+Speech bubble	Sprechblase	Bulle	Bocadillo	Bublina	Dymek
+Spring	Frühling	Printemps	Primavera	Jaro	Wiosna
+Square card	Quadratische Karte	Carte carrée	Tarjeta cuadrada	Čtvercové přání	Kartka kwadratowa
+Square post	Quadratischer Beitrag	Publication carrée	Publicación cuadrada	Čtvercový příspěvek	Kwadratowy post
+Squiggle	Kringel	Gribouillis	Garabato	Klikyhák	Zawijas
+Star	Stern	Étoile	Estrella	Hvězda	Gwiazda
+Start	Start	Début	Inicio	Začátek	Początek
+Sticky tape	Klebestreifen	Ruban adhésif	Cinta adhesiva	Lepicí páska	Taśma klejąca
+Stories	Stories	Stories	Historias	Stories	Relacje
+Story	Story	Story	Historia	Příběh	Relacja
+Story or reel	Story oder Reel	Story ou reel	Historia o reel	Story nebo reel	Relacja lub rolka
+Straight	Gerade	Droite	Recta	Rovná	Prosta
+Strawberry	Erdbeere	Fraise	Fresa	Jahoda	Truskawka
+Strength	Stärke	Intensité	Intensidad	Síla	Siła
+Strike through	Durchgestrichen	Barré	Tachado	Přeškrtnuté	Przekreślenie
+Stripes	Streifen	Rayures	Rayas	Pruhy	Paski
+Strong	Stark	Forte	Fuerte	Silné	Mocne
+Subheading	Unterüberschrift	Sous-titre	Subtítulo	Podnadpis	Podtytuł
+Suitcase	Koffer	Valise	Maleta	Kufr	Walizka
+Summer festival	Sommerfest	Festival d’été	Festival de verano	Letní festival	Letni festiwal
+Sun	Sonne	Soleil	Sol	Slunce	Słońce
+Sun rays	Sonnenstrahlen	Rayons de soleil	Rayos de sol	Sluneční paprsky	Promienie słońca
+Sunflower	Sonnenblume	Tournesol	Girasol	Slunečnice	Słonecznik
+Sunset	Sonnenuntergang	Coucher de soleil	Atardecer	Západ slunce	Zachód słońca
+Sunset by the sea	Sonnenuntergang am Meer	Coucher de soleil sur la mer	Atardecer junto al mar	Západ slunce u moře	Zachód słońca nad morzem
+Swap the colours	Farben tauschen	Inverser les couleurs	Intercambiar los colores	Prohodit barvy	Zamień kolory
+Symbol	Symbol	Symbole	Símbolo	Symbol	Symbol
+Symbols	Symbole	Symboles	Símbolos	Symboly	Symbole
+Table menu	Menükarte für den Tisch	Menu de table	Menú de mesa	Menu na stůl	Menu na stół
+Template saved in this browser.	Vorlage in diesem Browser gespeichert.	Modèle enregistré dans ce navigateur.	Plantilla guardada en este navegador.	Šablona uložena v tomto prohlížeči.	Szablon zapisany w tej przeglądarce.
+Templates	Vorlagen	Modèles	Plantillas	Šablony	Szablony
+Templates and elements	Vorlagen und Elemente	Modèles et éléments	Plantillas y elementos	Šablony a prvky	Szablony i elementy
+Terracotta	Terrakotta	Terre cuite	Terracota	Terakota	Terakota
+Terrazzo	Terrazzo	Terrazzo	Terrazo	Terrazzo	Lastryko
+Test the code with your phone before you print it. Dark on light works best.	Teste den Code mit deinem Handy, bevor du ihn druckst. Dunkel auf hell klappt am besten.	Testez le code avec votre téléphone avant de l’imprimer. Le foncé sur clair fonctionne le mieux.	Prueba el código con el móvil antes de imprimirlo. Lo que mejor funciona es oscuro sobre claro.	Před tiskem kód vyzkoušejte telefonem. Nejlépe funguje tmavá na světlé.	Przed drukiem sprawdź kod telefonem. Najlepiej działa ciemny na jasnym tle.
+Text	Text	Texte	Texto	Text	Tekst
+Text colour	Textfarbe	Couleur du texte	Color del texto	Barva textu	Kolor tekstu
+Text size	Textgröße	Taille du texte	Tamaño del texto	Velikost textu	Rozmiar tekstu
+Thank you	Danke	Merci	Gracias	Děkujeme	Dziękujemy
+Thank you card	Dankeskarte	Carte de remerciement	Tarjeta de agradecimiento	Děkovné přání	Kartka z podziękowaniem
+Thank you followers	Danke an Follower	Merci aux abonnés	Gracias a los seguidores	Poděkování sledujícím	Podziękowanie obserwującym
+Thank you sticker	Danke-Sticker	Autocollant Merci	Sticker Gracias	Samolepka Děkuji	Naklejka Dziękuję
+The design is arranged for the new size. Look it over afterwards: text may need a nudge.	Das Design wird für die neue Größe angeordnet. Sieh es dir danach an: Text muss manchmal etwas verschoben werden.	La création est adaptée au nouveau format. Vérifiez-la ensuite : un texte devra peut-être être déplacé.	El diseño se adapta al nuevo tamaño. Revísalo después: puede que haya que mover algún texto.	Návrh se uspořádá pro novou velikost. Pak ho zkontrolujte: text může být potřeba trochu posunout.	Projekt zostanie dopasowany do nowego rozmiaru. Potem go sprawdź: tekst może wymagać przesunięcia.
+The design is too large for this paper.	Das Design ist zu groß für dieses Papier.	La création est trop grande pour ce papier.	El diseño es demasiado grande para este papel.	Návrh je pro tento papír příliš velký.	Projekt jest za duży na ten papier.
+The file could not be made. Try a smaller size.	Die Datei konnte nicht erstellt werden. Versuch es mit einer kleineren Größe.	Impossible de créer le fichier. Essayez une taille plus petite.	No se pudo crear el archivo. Prueba un tamaño menor.	Soubor se nepodařilo vytvořit. Zkuste menší velikost.	Nie udało się utworzyć pliku. Spróbuj mniejszego rozmiaru.
+The font "{name}" is ready. It is saved with your design.	Die Schrift „{name}“ ist bereit. Sie wird mit deinem Design gespeichert.	La police « {name} » est prête. Elle est enregistrée avec votre création.	La fuente «{name}» está lista. Se guarda con tu diseño.	Písmo „{name}“ je připraveno. Uloží se s vaším návrhem.	Czcionka „{name}” jest gotowa. Zostanie zapisana z projektem.
+The fonts are free under the SIL Open Font License. Symbols: Phosphor Icons (MIT). Text is drawn with opentype.js, files are packed with fflate, PDF files are made with our own writer. Works offline once loaded.	Die Schriften sind unter der SIL Open Font License frei. Symbole: Phosphor Icons (MIT). Text wird mit opentype.js gezeichnet, Dateien werden mit fflate gepackt, PDF-Dateien schreibt unser eigenes Modul. Funktioniert offline, sobald es geladen ist.	Les polices sont libres sous SIL Open Font License. Symboles : Phosphor Icons (MIT). Le texte est dessiné avec opentype.js, les fichiers sont compressés avec fflate et les PDF sont écrits par notre propre module. Fonctionne hors ligne une fois chargé.	Las fuentes son libres bajo la SIL Open Font License. Símbolos: Phosphor Icons (MIT). El texto se dibuja con opentype.js, los archivos se comprimen con fflate y los PDF los escribe nuestro propio módulo. Funciona sin conexión una vez cargado.	Písma jsou volná pod licencí SIL Open Font License. Symboly: Phosphor Icons (MIT). Text kreslí opentype.js, soubory balí fflate a PDF zapisuje náš vlastní modul. Po načtení funguje offline.	Czcionki są wolne na licencji SIL Open Font License. Symbole: Phosphor Icons (MIT). Tekst rysuje opentype.js, pliki pakuje fflate, a PDF zapisuje nasz własny moduł. Po wczytaniu działa offline.
+The same design everywhere	Überall dasselbe Design	La même création partout	El mismo diseño en todas partes	Všude stejný návrh	Wszędzie ten sam projekt
+Theatre play	Theaterstück	Pièce de théâtre	Obra de teatro	Divadelní hra	Sztuka teatralna
+Theme	Design	Thème	Tema	Motiv	Motyw
+These pages	Diese Seiten	Ces pages	Estas páginas	Tyto stránky	Te strony
+Thickness	Dicke	Épaisseur	Grosor	Tloušťka	Grubość
+Thin	Dünn	Maigre	Fina	Tenké	Cienka
+This browser cannot read iPhone HEIC photos. Convert it to JPG in Photo Studio first.	Dieser Browser kann keine HEIC-Fotos vom iPhone lesen. Wandle das Foto zuerst im Photo Studio in JPG um.	Ce navigateur ne sait pas lire les photos HEIC de l’iPhone. Convertissez-la d’abord en JPG dans Photo Studio.	Este navegador no puede leer fotos HEIC del iPhone. Conviértela antes a JPG en Photo Studio.	Tento prohlížeč neumí číst fotky HEIC z iPhonu. Nejprve ji v Photo Studiu převeďte na JPG.	Ta przeglądarka nie odczytuje zdjęć HEIC z iPhone’a. Najpierw przekonwertuj je na JPG w Photo Studio.
+This browser does not allow copying pictures. Use Export instead.	Dieser Browser erlaubt das Kopieren von Bildern nicht. Nimm stattdessen Exportieren.	Ce navigateur n’autorise pas la copie d’images. Utilisez plutôt Exporter.	Este navegador no permite copiar imágenes. Usa Exportar en su lugar.	Tento prohlížeč nedovoluje kopírovat obrázky. Použijte místo toho Exportovat.	Ta przeglądarka nie pozwala kopiować obrazów. Użyj zamiast tego opcji Eksportuj.
+This design only needs a running number.	Dieses Design braucht nur eine laufende Nummer.	Cette création n’a besoin que d’un numéro courant.	Este diseño solo necesita un número correlativo.	Tento návrh potřebuje jen pořadové číslo.	Ten projekt potrzebuje tylko kolejnego numeru.
+This file is no longer available. Open it again from your computer.	Diese Datei ist nicht mehr verfügbar. Öffne sie erneut von deinem Computer.	Ce fichier n'est plus disponible. Rouvrez-le depuis votre ordinateur.	Este archivo ya no está disponible. Vuelve a abrirlo desde tu equipo.	Tento soubor už není k dispozici. Otevřete ho znovu z počítače.	Ten plik nie jest już dostępny. Otwórz go ponownie z komputera.
+This is a sample picture. Put your own photo in its place, or keep it: you can use it freely.	Das ist ein Beispielbild. Setz dein eigenes Foto an seine Stelle oder behalte es: Du kannst es frei verwenden.	Ceci est une image d’exemple. Mettez votre propre photo à sa place, ou gardez-la : vous pouvez l’utiliser librement.	Es una imagen de ejemplo. Pon tu propia foto en su lugar o déjala: puedes usarla libremente.	Toto je ukázkový obrázek. Nahraďte ho vlastní fotkou, nebo ho nechte: můžete ho volně používat.	To przykładowy obraz. Wstaw w jego miejsce własne zdjęcie albo zostaw go: możesz go swobodnie używać.
+This is not a Design Studio file.	Das ist keine Design-Studio-Datei.	Ce n’est pas un fichier Design Studio.	No es un archivo de Design Studio.	Toto není soubor Design Studia.	To nie jest plik Design Studio.
+This is the largest picture a browser can make. For printing, choose PDF.	Das ist das größte Bild, das ein Browser machen kann. Zum Drucken nimm PDF.	C’est la plus grande image qu’un navigateur peut créer. Pour imprimer, choisissez PDF.	Es la imagen más grande que puede crear un navegador. Para imprimir, elige PDF.	Toto je největší obrázek, jaký prohlížeč umí vytvořit. Pro tisk zvolte PDF.	To największy obraz, jaki może utworzyć przeglądarka. Do druku wybierz PDF.
+This page	Diese Seite	Cette page	Esta página	Tato stránka	Ta strona
+This page is empty.	Diese Seite ist leer.	Cette page est vide.	Esta página está vacía.	Tato stránka je prázdná.	Ta strona jest pusta.
+This size is too small or too large.	Diese Größe ist zu klein oder zu groß.	Ce format est trop petit ou trop grand.	Este tamaño es demasiado pequeño o grande.	Tato velikost je příliš malá nebo velká.	Ten rozmiar jest za mały lub za duży.
+Ticket	Eintrittskarte	Billet	Entrada	Vstupenka	Bilet
+Tips carousel, 3 pages	Tipps als Karussell, 3 Seiten	Carrousel de conseils, 3 pages	Carrusel de consejos, 3 páginas	Karusel s tipy, 3 stránky	Karuzela z poradami, 3 strony
+Today’s menu story	Story mit Tageskarte	Story menu du jour	Historia del menú del día	Story s denním menu	Relacja z menu dnia
+Together	Zusammen	Ensemble	Juntos	Společně	Razem
+Tools	Werkzeuge	Outils	Herramientas	Nástroje	Narzędzia
+Top	Oben	Haut	Arriba	Nahoře	Góra
+Traffic	Ampel	Feu tricolore	Semáforo	Semafor	Sygnalizacja
+Trapezoid	Trapez	Trapèze	Trapecio	Lichoběžník	Trapez
+Travel post	Reise-Post	Publication voyage	Publicación de viaje	Cestovatelský příspěvek	Post z podróży
+Tree	Baum	Arbre	Árbol	Strom	Drzewo
+Triangle	Dreieck	Triangle	Triángulo	Trojúhelník	Trójkąt
+Triple	Dreifach	Triple	Triple	Trojnásobná	Potrójny
+Trophy	Pokal	Coupe	Trofeo	Pohár	Puchar
+Tropical leaves	Tropische Blätter	Feuilles tropicales	Hojas tropicales	Tropické listy	Tropikalne liście
+Tulip	Tulpe	Tulipe	Tulipán	Tulipán	Tulipan
+Turn	Drehen	Pivoter	Girar	Otočit	Obróć
+Turn upside down	Auf den Kopf stellen	Retourner verticalement	Poner boca abajo	Převrátit vzhůru nohama	Odwróć do góry nogami
+Two colours	Zwei Farben	Deux couleurs	Dos colores	Dvě barvy	Dwa kolory
+Type the pages you want, such as 1-3, 5.	Gib die gewünschten Seiten ein, zum Beispiel 1-3, 5.	Indiquez les pages voulues, par exemple 1-3, 5.	Escribe las páginas que quieres, por ejemplo 1-3, 5.	Zadejte požadované stránky, například 1-3, 5.	Wpisz żądane strony, na przykład 1-3, 5.
+Typewriter	Schreibmaschine	Machine à écrire	Máquina de escribir	Psací stroj	Maszyna do pisania
+US Letter	US Letter	US Letter	Carta (EE. UU.)	US Letter	US Letter
+US Tabloid	US Tabloid	US Tabloid	US Tabloid	US Tabloid	US Tabloid
+US business card	Visitenkarte USA	Carte de visite US	Tarjeta de visita EE. UU.	Vizitka USA	Wizytówka USA
+Underline	Unterstrichen	Souligné	Subrayado	Podtržení	Podkreślenie
+Undo	Rückgängig	Annuler	Deshacer	Zpět	Cofnij
+Undo: {what}	Rückgängig: {what}	Annulé : {what}	Deshecho: {what}	Zpět: {what}	Cofnięto: {what}
+Ungroup	Gruppierung aufheben	Dissocier	Desagrupar	Zrušit seskupení	Rozgrupuj
+Unlock	Entsperren	Déverrouiller	Desbloquear	Odemknout	Odblokuj
+Unsaved designs from your last visit	Ungespeicherte Designs von deinem letzten Besuch	Créations non enregistrées de votre dernière visite	Diseños sin guardar de tu última visita	Neuložené návrhy z minulé návštěvy	Niezapisane projekty z ostatniej wizyty
+Use a gradient	Farbverlauf verwenden	Utiliser un dégradé	Usar un degradado	Použít přechod	Użyj gradientu
+Use on all pages	Auf allen Seiten verwenden	Utiliser sur toutes les pages	Usar en todas las páginas	Použít na všech stránkách	Użyj na wszystkich stronach
+Use this size	Diese Größe nehmen	Utiliser ce format	Usar este tamaño	Použít tuto velikost	Użyj tego rozmiaru
+Use your picture…	Dein Bild nehmen…	Utiliser votre image…	Usar tu imagen…	Použít váš obrázek…	Użyj swojego obrazu…
+Useful	Praktisch	Pratique	Útil	Užitečné	Przydatne
+Vegetable market	Gemüsemarkt	Marché aux légumes	Mercado de verduras	Zeleninový trh	Targ warzywny
+Very small files for websites.	Sehr kleine Dateien für Webseiten.	Très petits fichiers pour les sites web.	Archivos muy pequeños para webs.	Velmi malé soubory pro weby.	Bardzo małe pliki na strony internetowe.
+Video thumbnail	Video-Vorschaubild	Miniature vidéo	Miniatura de vídeo	Náhled videa	Miniatura filmu
+View	Ansicht	Affichage	Ver	Zobrazení	Widok
+Vouchers and tickets	Gutscheine und Tickets	Bons et billets	Vales y entradas	Poukazy a vstupenky	Bony i bilety
+Warm	Warm	Chaud	Cálido	Teplé	Ciepły
+Warmth	Wärme	Chaleur	Calidez	Teplota barev	Ciepło
+Wave	Welle	Vague	Onda	Vlna	Fala
+Wavy	Wellig	Ondulé	Ondas	Vlnky	Falki
+Wavy line	Wellenlinie	Ligne ondulée	Línea ondulada	Vlnovka	Linia falista
+We are hiring	Wir stellen ein	Nous recrutons	Buscamos personal	Nabíráme	Zatrudniamy
+We have moved	Wir sind umgezogen	Nous avons déménagé	Nos hemos mudado	Přestěhovali jsme se	Przeprowadziliśmy się
+Web address or text	Webadresse oder Text	Adresse web ou texte	Dirección web o texto	Webová adresa nebo text	Adres strony lub tekst
+Wedding invitation	Hochzeitseinladung	Invitation de mariage	Invitación de boda	Svatební pozvánka	Zaproszenie ślubne
+Wedding rings	Eheringe	Alliances	Alianzas	Snubní prsteny	Obrączki
+Week starts on Sunday	Woche beginnt am Sonntag	La semaine commence le dimanche	La semana empieza en domingo	Týden začíná nedělí	Tydzień zaczyna się w niedzielę
+Weight	Stärke	Graisse	Grosor	Tloušťka	Grubość
+What goes on the sheet	Was auf das Blatt kommt	Contenu de la feuille	Qué va en la hoja	Co bude na listu	Co ma być na arkuszu
+Width	Breite	Largeur	Ancho	Šířka	Szerokość
+Wine and grapes	Wein und Trauben	Vin et raisin	Vino y uvas	Víno a hrozny	Wino i winogrona
+Wine glass	Weinglas	Verre de vin	Copa de vino	Sklenka vína	Kieliszek wina
+Winner’s certificate	Siegerurkunde	Certificat de vainqueur	Diploma de ganador	Diplom pro vítěze	Dyplom zwycięzcy
+Winter village	Winterdorf	Village d’hiver	Pueblo en invierno	Zimní vesnice	Zimowa wioska
+With photo	Mit Foto	Avec photo	Con foto	S fotkou	Ze zdjęciem
+Workout challenge	Fitness-Challenge	Défi sportif	Reto de entrenamiento	Cvičební výzva	Wyzwanie treningowe
+Write a line or two about it here.	Schreib hier ein, zwei Zeilen dazu.	Écrivez ici une ou deux lignes.	Escribe aquí una o dos líneas.	Sem napište řádek nebo dva.	Napisz tu jedno lub dwa zdania.
+X header	X-Titelbild	Bannière X	Cabecera de X	Záhlaví na X	Nagłówek na X
+Year	Jahr	Année	Año	Rok	Rok
+Year at a glance	Jahresübersicht	Année en un coup d’œil	El año de un vistazo	Přehled roku	Rok na jednej stronie
+Yoga class	Yogakurs	Cours de yoga	Clase de yoga	Lekce jógy	Zajęcia jogi
+Your files are processed on this computer and are never uploaded.	Deine Dateien werden auf diesem Computer verarbeitet und nie hochgeladen.	Vos fichiers sont traités sur cet ordinateur et ne sont jamais envoyés.	Tus archivos se procesan en este equipo y nunca se suben.	Vaše soubory se zpracovávají v tomto počítači a nikdy se nenahrávají.	Twoje pliki są przetwarzane na tym komputerze i nigdy nie są wysyłane.
+Your fonts	Deine Schriften	Vos polices	Tus fuentes	Vaše písma	Twoje czcionki
+Your heading	Deine Überschrift	Votre titre	Tu título	Váš nadpis	Twój nagłówek
+Your list	Deine Liste	Votre liste	Tu lista	Váš seznam	Twoja lista
+Your own size	Eigene Größe	Votre format	Tu propio tamaño	Vlastní velikost	Własny rozmiar
+Your picture	Dein Bild	Votre image	Tu imagen	Váš obrázek	Twój obraz
+Your templates	Deine Vorlagen	Vos modèles	Tus plantillas	Vaše šablony	Twoje szablony
+Your text	Dein Text	Votre texte	Tu texto	Váš text	Twój tekst
+Zoom	Zoom	Zoom	Zoom	Zoom	Zoom
+Zoom in	Vergrößern	Zoom avant	Acercar	Přiblížit	Powiększ
+Zoom out	Verkleinern	Zoom arrière	Alejar	Oddálit	Pomniejsz
+{n} copies	{n} Kopien	{n} copies	{n} copias	Kopií: {n}	Kopie: {n}
+{n} copies made. Look them over, then export them as one PDF or as pictures.	{n} Kopien erstellt. Sieh sie durch und exportiere sie dann als ein PDF oder als Bilder.	{n} copies créées. Vérifiez-les, puis exportez-les en un seul PDF ou en images.	{n} copias creadas. Revísalas y expórtalas después como un solo PDF o como imágenes.	Vytvořeno kopií: {n}. Projděte je a pak je exportujte jako jedno PDF nebo jako obrázky.	Utworzone kopie: {n}. Sprawdź je, a potem wyeksportuj jako jeden PDF lub jako obrazy.
+{n} fit on one sheet.	{n} passen auf ein Blatt.	{n} par feuille.	Caben {n} en una hoja.	Na jeden list se vejde: {n}.	Na arkuszu mieści się: {n}.
+{n} objects selected	{n} Objekte ausgewählt	{n} objets sélectionnés	{n} objetos seleccionados	Vybrané objekty: {n}	Zaznaczone obiekty: {n}
+{n} pages	{n} Seiten	{n} pages	{n} páginas	Stran: {n}	Stron: {n}
+{n} templates for events, offers and clubs	{n} Vorlagen für Feste, Angebote und Vereine	{n} modèles pour événements, offres et associations	{n} plantillas para eventos, ofertas y clubes	{n} šablon pro akce, nabídky a spolky	Szablony na wydarzenia, oferty i dla klubów: {n}
+{n} templates for posts, stories and banners	{n} Vorlagen für Posts, Stories und Banner	{n} modèles de publications, stories et bannières	{n} plantillas de publicaciones, historias y banners	{n} šablon pro příspěvky, stories a bannery	Szablony postów, relacji i banerów: {n}
+YouTube thumbnail	YouTube-Vorschaubild	Miniature YouTube	Miniatura de YouTube	Náhledový obrázek YouTube	Miniatura YouTube
+YouTube banner	YouTube-Banner	Bannière YouTube	Banner de YouTube	Banner YouTube	Baner YouTube
+LinkedIn post	LinkedIn-Post	Post LinkedIn	Publicación de LinkedIn	Příspěvek na LinkedIn	Post na LinkedIn
+mm	mm	mm	mm	mm	mm
+inch	Zoll	pouces	pulgadas	palce	cale
+pixels	Pixel	pixels	píxeles	pixely	piksele
+OK	OK	OK	OK	OK	OK
+Ctrl	Strg	Ctrl	Ctrl	Ctrl	Ctrl
+Shift	Umschalt	Maj	Mayús	Shift	Shift
+Del	Entf	Suppr	Supr	Del	Del
+Unit	Einheit	Unité	Unidad	Jednotka	Jednostka

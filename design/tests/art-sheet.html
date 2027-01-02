@@ -1,0 +1,7 @@
+<!doctype html><meta charset=utf-8><body style="margin:0;background:#dfe3ea"><script type=module>
+import { ARTWORKS, SCENES } from '../js/art.js'; import { drawObject } from '../js/render.js';
+const q = new URLSearchParams(location.search), sc = q.has('scenes'), list = sc ? Object.values(SCENES) : ARTWORKS, n = sc ? 7 : 12, s = sc ? 220 : 130;
+const c = document.createElement('canvas'); c.width = n * s; c.height = Math.ceil(list.length / n) * s; document.body.append(c); const x = c.getContext('2d');
+list.forEach((a, i) => { const X = (i % n) * s, Y = Math.floor(i / n) * s, k = (s - (sc ? 6 : 22)) / Math.max(a.w, a.h); try { drawObject(x, { type: 'art', art: a.id, x: X + (s - a.w * k) / 2, y: Y + (s - a.h * k) / 2, w: a.w * k, h: a.h * k, op: 1 }, {}); } catch (e) { console.log(a.id, e.stack); } });
+document.title = 'ready';
+</script>

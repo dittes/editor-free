@@ -86,6 +86,7 @@ const SHOTS = {
     await p.keyboard.type('On the night the ship came, she stopped at ninety-one.');
   } },
   photo: { run: p => open(p, [pic('Coffee.jpg')]) },
+  design: { q: '?new=fl-summer', wait: 3000 },
   drawing: { run: p => open(p, [pic('Mountain lake.jpg')]) },
   meme: { run: async p => {
     await open(p, [pic('Cat.jpg')]);
