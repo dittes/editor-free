@@ -374,3 +374,29 @@
 .voice-slot .voice-level { width: 100%; }
 .start-lost { margin-bottom: 20px; padding: 12px 14px; border: 1px solid var(--accent); border-radius: 12px; background: var(--accent-soft); }
 .start-lost .start-h { gap: 8px; margin: 0 0 4px; }
+
+/* ─── Several clips, movement along a path, notices above the picture ───── */
+
+/* The shared .sel is a frame that lets clicks through; a selected clip or subtitle must not */
+.tl-clip.sel, .cue.sel { pointer-events: auto; outline: 0; }
+.cue.sel { position: static; }
+.tl-scroll:focus { outline: none; }
+.tl-frame { position: absolute; z-index: 5; border: 1px solid var(--sel); background: color-mix(in srgb, var(--sel) 18%, transparent); border-radius: 2px; pointer-events: none; }
+.vs-path { position: absolute; inset: 0; pointer-events: none; }
+.vs-path svg { position: absolute; inset: 0; overflow: visible; }
+.vs-path polyline { fill: none; stroke: var(--sel); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.vs-path .under { stroke: rgba(0, 0, 0, .55); stroke-width: 5; }
+.vs-dot { position: absolute; width: 15px; height: 15px; margin: -7.5px 0 0 -7.5px; padding: 0; border: 2.5px solid #fff; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 1px rgba(0, 0, 0, .55); cursor: grab; touch-action: none; z-index: 3; }
+.vs-dot.first { background: #2f9e44; }
+.vs-dot.last { background: #e03131; }
+.vs-dot:focus-visible { outline: 2px solid var(--sel); outline-offset: 3px; }
+.vs-dot.mid { width: 10px; height: 10px; margin: -5px 0 0 -5px; border-width: 1.5px; background: rgba(0, 0, 0, .45); z-index: 2; }
+.viewer.vs[data-tool="path"] .vs-preview { cursor: crosshair; touch-action: none; }
+.viewer.vs[data-tool="path"] .vs-box { pointer-events: none; }
+.vs-notice { position: absolute; z-index: 7; top: 10px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; width: max-content; max-width: calc(100% - 20px); padding: 7px 8px 7px 14px; border-radius: 10px; background: rgba(20, 21, 25, .9); color: #fff; font-size: 12.5px; line-height: 1.35; cursor: default; }
+.vs-notice[hidden] { display: none; }
+.vs-notice .btn { flex: none; }
+@media (pointer: coarse) {
+  .vs-dot { width: 24px; height: 24px; margin: -12px 0 0 -12px; }
+  .vs-dot.mid { width: 18px; height: 18px; margin: -9px 0 0 -9px; }
+}

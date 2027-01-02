@@ -104,6 +104,8 @@ const P = {
   reverse: '<path d="M7 4v16M4 7l3-3 3 3M17 20V4M14 17l3 3 3-3"/>',
   link: '<path d="M10 14a4.5 4.5 0 006.4 0l3-3a4.5 4.5 0 00-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 00-6.4 0l-3 3a4.5 4.5 0 006.4 6.4l1-1"/>',
   // ─── Video Studio ───
+  path: '<circle cx="5" cy="18.5" r="2.2"/><circle cx="19" cy="5.5" r="2.2"/><path d="M7.2 18.5h7.3a3.3 3.3 0 000-6.6H9.3a3.2 3.2 0 010-6.4h7.5"/>',
+  several: '<rect x="3" y="4" width="9" height="6.5" rx="1.2"/><rect x="3" y="13.5" width="9" height="6.5" rx="1.2"/><path d="M15 7.5l2 2 4-4.2M15 17l2 2 4-4.2"/>',
   transition: '<rect x="2.5" y="5" width="12" height="14" rx="2"/><path d="M9.5 5h10a2 2 0 012 2v10a2 2 0 01-2 2h-10"/><path d="M9.5 5v14" opacity=".5"/>',
   template: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/>',
   mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18v3M8.5 21h7"/>',

@@ -28,6 +28,12 @@ then open http://localhost:8000/. Any plain static server works. No build step, 
 
 **Sound**: voice-overs recorded while the video plays, removing background noise (`js/sound.js`, `../shared/denoise.js`; the result is a FLAC file on an audio track), and speed changes that keep the pitch (`clip.keepPitch`; Audio Studio's worker does the export, the browser the preview).
 
+**Several clips at once**: Shift or Ctrl/Cmd + click, a frame drawn with the mouse on empty ground of the timeline, Ctrl/Cmd + A, or the button "Select several clips" (for touch screens). `state.selected` holds their ids, `state.selection` is the one chosen last. They are moved (also on the video and to other tracks), copied, split, deleted, muted and changed together; `doc.resolveOverlaps(clip, group)` keeps them from cutting each other.
+
+**Movement path** (P, `js/path.js`): a clip travels along a line that is drawn on the video (`clip.path`). Points are distances from the clip's own place, so moving the clip moves the path. `placed(clip, time, aspect)` gives the clip as it is at a moment; preview, handles and exports all use it.
+
+**Videos the browser cannot play** (HEVC from iPhones in many browsers): one question when they are opened and before an export, and a notice above the black picture. `ops.transcodeForEditing` makes an H.264 MP4 of at most Full HD and reads the file from disk bit by bit.
+
 **Freeze frame** (F): splits the clip and puts the picture between the halves. **Unsaved work** is kept in the browser until it is saved or closed (`../shared/keep.js`), up to 2 GB of media.
 
 **Automatic subtitles**: Whisper base (int8, multilingual) with ONNX Runtime Web in a worker (`js/speech-worker.js`). About 92 MB are loaded from `vendor/` when the feature is first used and kept in the cache `videospeech-base-1`; `sw.js` leaves these files alone. One thread only, because GitHub Pages cannot send the headers for more. Roughly half the length of the recording on a laptop.
@@ -53,6 +59,7 @@ Decoding and probing use Mediabunny. Libraries load only when needed.
     js/transitions.js, transition-panel.js   the effects and their sidebar tab
     js/titles.js, backdrops.js   text designs and animations, drawn backgrounds
     js/speech*.js    automatic subtitles: dialog, model files, recogniser, worker (shared window: ../shared/speech.js)
+    js/path.js       movement along a path
     js/effects.js    looks, green screen (WebGL); js/sound.js voice-over, noise
     tests/           see below
     js/doc.js        VideoDoc: sources, settings, tracks, clips, snapshot undo/redo

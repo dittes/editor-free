@@ -21,7 +21,10 @@ export const state = {
   tool: 'select',         // select | hand | razor | crop | text
   sub: {},
   opts: Object.fromEntries(Object.entries(DEFAULTS).map(([k, v]) => [k, { ...v, ...(saved[k] || {}) }])),
-  selection: null,        // clip id
+  selected: [],           // ids of the selected clips; the one chosen last is the main one
+  get selection() { return this.selected.at(-1) || null; },
+  set selection(id) { this.selected = id ? [id] : []; },
+  several: false,         // a tap adds a clip to the selection (for touch screens)
   editingId: null,        // text clip being typed into on the stage
 };
 
@@ -35,10 +38,14 @@ export function setTool(tool, extra) {
   emit('tool', tool);
 }
 
-export function select(clipId) {
-  state.selection = clipId || null;
+/** Select one clip, several (a list of ids) or none. */
+export function select(ids) {
+  state.selected = Array.isArray(ids) ? [...new Set(ids)] : ids ? [ids] : [];
   emit('selection', state.selection);
 }
+export const isSelected = id => state.selected.includes(id);
+/** Add a clip to the selection or take it out. */
+export const toggleSelected = id => select(isSelected(id) ? state.selected.filter(x => x !== id) : [...state.selected, id]);
 
 export function prefs(key, value) {
   const k = `videostudio.${key}`;
