@@ -51,7 +51,8 @@ def active(pg, expr):
 
 
 def export_pdf(pg, mobile, name):
-    press(pg, mobile, pg.locator('#toolbar .tb-btn[data-id="export"]'))
+    if mobile: pg.evaluate('void window.resumeStudio.exportPdf()')  # in the menu on phones
+    else: pg.click('#toolbar .tb-btn[data-id="export"]')
     pg.wait_for_selector('.dlg-footer .btn.primary'); pg.wait_for_timeout(1200)
     with pg.expect_download() as dl:
         press(pg, mobile, pg.locator('.dlg-footer .btn.primary'))
@@ -109,7 +110,8 @@ def scenario(browser, mobile, scheme):
         for _ in range(steps): pg.keyboard.press('Control+y'); pg.wait_for_timeout(150)
         check(f'{tag}: redo brings both back', active(pg, get_title) == marker and active(pg, f"d.item('{sec}', '{item}').bullets.length") == n0 + 1)
     else:
-        # Mobile: tap the name, edit in the bottom-sheet inspector
+        # Mobile: the form is shown at first; go to the page, tap the name, type in the field above the keyboard
+        press(pg, mobile, pg.locator('[data-view="page"]')); pg.wait_for_timeout(300)
         pg.locator('.rb-field[data-bind="p:fullName"]').first.tap(force=True); pg.wait_for_timeout(600)
         if pg.locator('.inline-ed').count():
             pg.keyboard.press('Control+a'); pg.keyboard.type(marker); pg.keyboard.press('Escape')

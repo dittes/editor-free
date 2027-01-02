@@ -47,3 +47,4 @@ To put it on a website, upload the whole folder to any static host. No server co
 - `index.html`, `css/` and `js/` contain the app.
 - `js/ops.js` holds the PDF operations, taken from the ohfis tools.
 - `vendor/` contains the bundled libraries: PDF.js, pdf-lib, qpdf (WebAssembly), Tesseract with data for English, German, French, Spanish, Czech and Polish (`tesseract/lang/`, the `4.0.0_best_int` files of the npm packages `@tesseract.js-data/<lang>`), fflate, and DejaVu fonts.
+- On phones (`shared/phone.js`) text and form fields of a page are typed in a large field above the keyboard (`editDocked`, `dockField` in `js/viewer.js`).

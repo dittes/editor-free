@@ -9,8 +9,9 @@ import { icon } from './icons.js';
 import { t } from './i18n.js';
 import { layout } from './layout.js';
 import { FAMILIES, loadFamily, familyReady, measure } from './fonts.js';
-import { parseBind, HAS_BULLETS, newItem, uid } from './doc.js';
+import { parseBind, HAS_BULLETS, newItem, uid, FIELDS, PROFILE_FIELDS, LETTER_FIELDS } from './doc.js';
 import { processPhoto } from './ops.js';
+import { dock, isPhone, bringIntoView } from '../../shared/phone.js';
 
 const PX = 4 / 3;            // CSS pixels per point at 100 %
 const SVGNS = 'http://www.w3.org/2000/svg';
@@ -125,7 +126,8 @@ export class Viewer {
     const res = this.result;
     if (!res) return;
     const s = this.scale;
-    const hideBind = this.editor?.bind || null;
+    // On phones the text stays visible on the page while it is edited below it
+    const hideBind = (!this.editor?.docked && this.editor?.bind) || null;
     const els = [...this.pagesEl.querySelectorAll(':scope > .rpage')];
     res.pages.forEach((page, i) => {
       let pe = els[i];
@@ -489,9 +491,10 @@ export class Viewer {
     const doc = this.doc;
     if (!doc || this.preview) return;
     if (this.editor?.bind === bind) { if (at) this.setCaret(this.caretFromPoint(bind, page ?? this.editor.page, at)); return; }
-    this.finishEditing();
+    if (this.inForm?.()) { emit('formfield', bind); return; }
+    this.finishEditing({ next: true });
     const found = this.fieldBlock(bind) || (pending ? { block: null, page: 0 } : null);
-    if (!found) return;
+    if (!found) { dock.close(); return; }
     const info = parseBind(bind);
     if (info.kind === 'item' || info.kind === 'bullet') select(info.sec, info.item);
     else if (info.kind === 'sectionTitle') select(info.sec);
@@ -503,11 +506,17 @@ export class Viewer {
     if (!multi) input.type = 'text';
     input.value = doc.get(bind);
     const caretPos = at && found.block ? this.caretFromPoint(bind, found.page, at) : caret ?? input.value.length;
-    if (!found.block) input.style.opacity = '0';
-    this.editor = { bind, input, before: doc.snapshot(), page: found.page, multi, info };
+    const docked = isPhone();
+    if (!found.block && !docked) input.style.opacity = '0';
+    this.editor = { bind, input, before: doc.snapshot(), page: found.page, multi, info, docked };
     state.editing = bind;
-    this.pagesEl.append(input);
-    this.pagesEl.querySelectorAll(`text[data-bind="${CSS.escape(bind)}"]`).forEach(n => n.setAttribute('visibility', 'hidden'));
+    if (docked) {
+      const go = dir => { const order = this.fieldOrder(), to = order[order.indexOf(bind) + dir]; if (to) this.startEditing(to); };
+      dock.open({ label: this.labelOf(info), node: input, prev: () => go(-1), next: () => go(1), all: () => emit('openform', bind), done: () => this.finishEditing() });
+    } else {
+      this.pagesEl.append(input);
+      this.pagesEl.querySelectorAll(`text[data-bind="${CSS.escape(bind)}"]`).forEach(n => n.setAttribute('visibility', 'hidden'));
+    }
     this.pagesEl.querySelectorAll(`.rb-field[data-bind="${CSS.escape(bind)}"]`).forEach(n => n.classList.add('editing'));
     this.positionEditor();
     input.focus({ preventScroll: true });
@@ -518,6 +527,12 @@ export class Viewer {
     input.addEventListener('keydown', e => this.editorKey(e));
     input.addEventListener('blur', () => setTimeout(() => { if (this.editor?.input === input && document.activeElement !== input) this.finishEditing(); }, 0));
     emit('editing', bind);
+  }
+
+  /** What a field is called. */
+  labelOf(info) {
+    const list = info.kind === 'profile' ? PROFILE_FIELDS : info.kind === 'letter' ? LETTER_FIELDS : info.kind === 'item' ? FIELDS[this.doc.section(info.sec)?.type] || FIELDS.custom : [];
+    return t(info.kind === 'bullet' ? 'Bullet points' : info.kind === 'sectionTitle' ? 'Title' : list.find(f => f[0] === info.field)?.[1] || 'Edit text');
   }
 
   setCaret(pos) {
@@ -532,6 +547,7 @@ export class Viewer {
     if (!ed || !this.result) return;
     const found = this.fieldBlock(ed.bind);
     if (!found) return;
+    if (ed.docked) { ed.page = found.page; if (!ed.shown) { ed.shown = true; requestAnimationFrame(() => bringIntoView(this.root, this.pagesEl.querySelector('.rb-field.editing'))); } return; }
     const { block: b, page } = found;
     const pe = this.pagesEl.children[page];
     if (!pe) return;
@@ -596,6 +612,7 @@ export class Viewer {
         const before = ed.before;
         this.editor = null; state.editing = null; i.remove();
         if (n === 0) {
+          dock.close();
           if (!i.value) { list.splice(0, 1); doc.commitFrom('Delete bullet', before); }
           else doc.commitFrom('Edit text', before);
           this.render();
@@ -621,14 +638,15 @@ export class Viewer {
     requestAnimationFrame(() => this.positionEditor());
   }
 
-  finishEditing() {
+  /** `next`: another field follows at once, so the dock and the keyboard stay. */
+  finishEditing({ next = false } = {}) {
     const ed = this.editor;
     if (!ed) return;
     this.editor = null;
     state.editing = null;
     const doc = this.doc;
     const v = ed.input.value;
-    ed.input.remove();
+    if (!ed.docked) ed.input.remove(); else if (!next) dock.close();
     if (doc) {
       if (doc.get(ed.bind) !== v) doc.live(() => doc.set(ed.bind, v));
       doc.commitFrom('Edit text', ed.before);

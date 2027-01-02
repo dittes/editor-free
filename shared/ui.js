@@ -44,6 +44,12 @@ export function el(spec, props, ...children) {
 let webp = null;
 export const canWebp = () => (webp ??= document.createElement('canvas').toDataURL('image/webp').startsWith('data:image/webp'));
 
+// iPhones and iPads zoom the whole app when a field with letters under 16 px gets the focus. Two fingers still zoom there.
+if (/iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)) {
+  const m = document.querySelector('meta[name=viewport]');
+  if (m && !/maximum-scale/.test(m.content)) m.content += ', maximum-scale=1';
+}
+
 export const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 export function keyLabel(combo) {
   if (!combo) return '';

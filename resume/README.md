@@ -31,6 +31,7 @@ To put it on a website, upload the whole folder to any static host (for example 
 - `js/docx.js` writes and reads Word files.
 - `js/i18n-<lang>.js` hold the translations; keys are the English text.
 - `vendor/` contains pdf-lib, fontkit, PDF.js and the fonts (open licences, see `vendor/fonts/LICENSE.txt`).
+- On phones (`shared/phone.js`) the panel fills the screen as a form; a field tapped on the page is edited in a large field above the keyboard.
 
 ## Tests
 

@@ -95,7 +95,7 @@ export function check(data, { taken = false, missing = [] } = {}) {
   return out;
 }
 
-const secOf = b => (b.startsWith('item') ? 'item' : b.startsWith('buyer') ? 'buyer' : b.startsWith('seller') ? 'seller' : b.startsWith('pay') ? 'pay' : /^(tax|discount|shipping|paid)/.test(b) ? 'tax' : b === 'design' ? 'design' : 'doc');
+export const secOf = b => (b.startsWith('item') ? 'item' : b.startsWith('buyer') ? 'buyer' : b.startsWith('seller') ? 'seller' : b.startsWith('pay') ? 'pay' : /^(tax|discount|shipping|paid)/.test(b) ? 'tax' : b === 'design' ? 'design' : 'doc');
 
 /** Can this file be written? */
 export const blockers = (list, target) => list.filter(i => i.level === 'error' && (target === 'pdf' ? false : target === 'xrechnung' ? true : i.scope !== 'xr'));

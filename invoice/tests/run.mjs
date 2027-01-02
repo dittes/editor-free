@@ -191,8 +191,9 @@ async function rest() {
   const m = await open({ ...pw.devices['iPhone 13'] });
   ok('start fits the phone', await m.evaluate(() => document.querySelector('#start').scrollWidth <= innerWidth));
   await m.evaluate(() => { invoiceStudio.create({ sample: true }); }); await wait(m, 700);
+  ok('a phone starts with the form', await m.locator('.m-row').count() > 1); await m.locator('[data-view=page]').tap(); await wait(m, 300);
   await m.locator('.rp-ui [data-bind="buyer.name"]').tap(); await wait(m, 500); if (shots) await m.screenshot({ path: `${shots}/phone.png` });
-  ok('panel opens on a phone', await m.evaluate(() => document.body.classList.contains('insp-open') || !!document.querySelector('.inline-ed')));
+  ok('a field of the page opens large on a phone', await m.evaluate(() => !!document.querySelector('.dock .inline-ed')));
   await m.context().close();
 }
 // ─── Overview, payments, reminders ──────────────────────────────────────────

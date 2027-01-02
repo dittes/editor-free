@@ -53,7 +53,8 @@ function refresh(ed) {
   return hit;
 }
 /** Bring every table of contents up to date. The page numbers may move when the list grows, so it runs twice. */
-export function updateToc(ed, { quiet = false } = {}) {
+export const updateToc = (ed, opts) => ed.paged(() => update(ed, opts));
+function update(ed, { quiet = false } = {}) {
   if (!ed.flow.querySelector('.toc')) return false;
   let hit = false;
   for (let i = 0; i < 3; i++) {
