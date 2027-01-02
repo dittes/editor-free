@@ -57,7 +57,7 @@ export async function starter(browser, base, lang = 'en') {
     pdf: file('report.pdf', 'application/pdf', F.pdf), document: file('notes.md', 'text/markdown', enc(TEXT)), spreadsheet: file('sales.csv', 'text/csv', enc(CSV)), chart: file('sales.csv', 'text/csv', enc(CSV)),
     presentation: PNG, resume: file('ada.json', 'application/json', enc(RESUME)), invoice: '@invoiceStudio.create({ sample: true })', photo: PNG, drawing: PNG, meme: PNG,
     animation: '?new=320x240', video: file('clip.webm', 'video/webm', F.webm), 'screen-recorder': '@record', audio: file('tone.wav', 'audio/wav', wav()), midi: '@midi', music: '?new=beat',
-    logo: file('mark.svg', 'image/svg+xml', enc(SVG)), color: PNG, font: '?task=template', website: file('index.html', 'text/html', enc(HTML)), text: file('table.csv', 'text/csv', enc(CSV)),
+    logo: file('mark.svg', 'image/svg+xml', enc(SVG)), color: PNG, font: '?task=template', '3d': '?new=name-tag', website: file('index.html', 'text/html', enc(HTML)), text: file('table.csv', 'text/csv', enc(CSV)),
     hex: PNG, diagram: file('plan.mmd', 'text/plain', enc('flowchart TD\n  a["Start"] --> b["End"]\n')), 'qr-code': '@qr', ebook: file('book.md', 'text/markdown', enc(TEXT)), archive: '@archive',
   };
 

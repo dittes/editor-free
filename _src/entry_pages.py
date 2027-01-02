@@ -105,8 +105,17 @@ TEMPLATE_COOL = {
 }
 
 
+# 3D Studio has more than a hundred models: the page shows some of every kind, the editor all.
+MODELS_3D = ("wall-hook lid-box organizer pen-holder phone-stand plant-pot cable-tag name-tag name-plate door-sign gift-tag cookie-cutter heart-box "
+             "picture qr-tag chess-set dice jigsaw cat castle car facet-vase lamp-shade gear bolt hinge cube heat-tower").split()
+
+
 def _js_templates(app):
     """Reads id, name and description of the templates from the editor, so the page never lists one that is gone."""
+    if app == "3d":
+        s = "".join(f.read_text(encoding="utf-8") for f in sorted((ROOT / app / "js" / "models").glob("*.js")))
+        names = dict(re.findall(r"^\s*[A-Z]\('([\w-]+)', '([^']+)'", s, re.M))
+        return [(i, names[i], "") for i in MODELS_3D]
     if app == "website":  # the first starters are in blocks.js, the complete sites in a file of their own
         old, new = ((ROOT / app / "js" / f).read_text(encoding="utf-8") for f in ("blocks.js", "site-templates.js"))
         s = new.split("export const SITE_TEMPLATES")[1] + old.split("export const TEMPLATES")[1].split("export const EMAIL")[0]

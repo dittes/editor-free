@@ -744,6 +744,7 @@ G: spreadsheet | Arkusze
 G: presentation | Prezentacje
 G: diagram | Diagramy
 G: website | Strony WWW
+G: 3d | Modele do druku 3D
 G: midi | Muzyka
 G: photo | Zdjęcia, media społecznościowe i kolaże
 G: more | CV, logo, czcionki i e-booki

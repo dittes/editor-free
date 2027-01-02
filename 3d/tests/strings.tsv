@@ -1,0 +1,757 @@
+en	de	fr	es	cs	pl
+"Cut out" keeps the model you selected first and removes the others from it.	„Ausschneiden“ behält das zuerst gewählte Modell und entfernt die anderen daraus.	« Découper » garde le modèle choisi en premier et en retire les autres.	«Recortar» conserva el modelo que elegiste primero y le quita los demás.	„Vyříznout“ ponechá model vybraný jako první a ostatní z něj odebere.	„Wytnij” zachowuje model wybrany jako pierwszy i usuwa z niego pozostałe.
+"{name}" could not be opened as a picture.	„{name}“ konnte nicht als Bild geöffnet werden.	Impossible d’ouvrir « {name} » comme image.	No se pudo abrir «{name}» como imagen.	„{name}“ nelze otevřít jako obrázek.	Nie udało się otworzyć „{name}” jako obrazu.
+"{name}" has no shapes that can be printed.	„{name}“ enthält keine druckbaren Formen.	« {name} » ne contient aucune forme imprimable.	«{name}» no contiene formas que se puedan imprimir.	„{name}“ neobsahuje žádné tvary, které lze vytisknout.	„{name}” nie zawiera kształtów, które można wydrukować.
+"{name}" is not a 3D model. STL, 3MF, OBJ, PLY, GLB, SVG and pictures can be opened.	„{name}“ ist kein 3D-Modell. Öffnen lassen sich STL, 3MF, OBJ, PLY, GLB, SVG und Bilder.	« {name} » n’est pas un modèle 3D. Vous pouvez ouvrir STL, 3MF, OBJ, PLY, GLB, SVG et des images.	«{name}» no es un modelo 3D. Se pueden abrir STL, 3MF, OBJ, PLY, GLB, SVG e imágenes.	„{name}“ není 3D model. Otevřít lze STL, 3MF, OBJ, PLY, GLB, SVG a obrázky.	„{name}” nie jest modelem 3D. Można otwierać pliki STL, 3MF, OBJ, PLY, GLB, SVG i obrazy.
+1 model	1 Modell	1 modèle	1 modelo	1 model	1 model
+12 faces	12 Flächen	12 faces	12 caras	12 stěn	12 ścian
+20 faces	20 Flächen	20 faces	20 caras	20 stěn	20 ścian
+3D file…	3D-Datei…	Fichier 3D…	Archivo 3D…	3D soubor…	Plik 3D…
+3D models, drawings and pictures	3D-Modelle, Zeichnungen und Bilder	Modèles 3D, dessins et images	Modelos 3D, dibujos e imágenes	3D modely, kresby a obrázky	Modele 3D, rysunki i obrazy
+4 faces	4 Flächen	4 faces	4 caras	4 stěny	4 ściany
+8 faces	8 Flächen	8 faces	8 caras	8 stěn	8 ścian
+A photo that appears when light shines through	Ein Foto, das im Gegenlicht sichtbar wird	Une photo qui apparaît quand la lumière passe à travers	Una foto que aparece cuando la luz la atraviesa	Fotka, která se objeví, když skrz ni prosvítá světlo	Zdjęcie, które widać, gdy prześwieca przez nie światło
+AA
+AAA
+ABS, ASA
+About 3D Studio	Über 3D Studio	À propos de 3D Studio	Acerca de 3D Studio	O aplikaci 3D Studio	O programie 3D Studio
+About {n} cm² hang over steeply and may need support.	Etwa {n} cm² hängen steil über und brauchen vielleicht Stützen.	Environ {n} cm² sont en fort surplomb et peuvent nécessiter des supports.	Unos {n} cm² quedan muy en voladizo y quizá necesiten soportes.	Asi {n} cm² strmě převisá a možná bude potřebovat podpory.	Około {n} cm² mocno zwisa i może wymagać podpór.
+Across	Nebeneinander	En largeur	A lo ancho	Vedle sebe	Wszerz
+Add	Hinzufügen	Ajouter	Añadir	Přidat	Dodaj
+Add a file to the plate…	Datei zur Platte hinzufügen…	Ajouter un fichier au plateau…	Añadir un archivo a la placa…	Přidat soubor na desku…	Dodaj plik na płytę…
+Add drawing	Zeichnung hinzufügen	Ajouter un dessin	Añadir dibujo	Přidat kresbu	Dodaj rysunek
+Add file	Datei hinzufügen	Ajouter un fichier	Añadir archivo	Přidat soubor	Dodaj plik
+Add model	Modell hinzufügen	Ajouter un modèle	Añadir modelo	Přidat model	Dodaj model
+Air slots	Lüftungsschlitze	Fentes d’aération	Ranuras de ventilación	Větrací otvory	Szczeliny wentylacyjne
+Alfa Slab One
+Align	Ausrichten	Aligner	Alinear	Zarovnat	Wyrównaj
+All	Alle	Tout	Todo	Vše	Wszystko
+All around a lamp	Rund um eine Lampe	Tout autour d’une lampe	Alrededor de una lámpara	Kolem dokola lampy	Dookoła lampy
+An estimate without support. Your slicer knows it exactly.	Eine Schätzung ohne Stützen. Genau weiß es dein Slicer.	Une estimation sans supports. Votre slicer donne la valeur exacte.	Una estimación sin soportes. Tu laminador lo sabe con exactitud.	Odhad bez podpor. Přesně to ví váš slicer.	Szacunek bez podpór. Dokładną wartość poda slicer.
+Angle	Winkel	Angle	Ángulo	Úhel	Kąt
+Angle in degrees	Winkel in Grad	Angle en degrés	Ángulo en grados	Úhel ve stupních	Kąt w stopniach
+Another picture…	Anderes Bild…	Une autre image…	Otra imagen…	Jiný obrázek…	Inny obraz…
+Antenna	Antenne	Antenne	Antena	Anténa	Antena
+Anycubic Kobra S1
+Anycubic Kobra S1 (250 × 250 × 250)
+Arc	Bogen	Arc	Arco	Oblouk	Łuk
+Archivo Black
+Arms	Arme	Bras	Brazos	Ramena	Ramiona
+Around the letters	Um die Buchstaben herum	Autour des lettres	Alrededor de las letras	Kolem písmen	Wokół liter
+Arrange	Anordnen	Disposer	Distribuir	Uspořádat	Rozmieść
+Arrange on the plate	Auf der Platte anordnen	Disposer sur le plateau	Distribuir en la placa	Uspořádat na desce	Rozmieść na płycie
+Arrow	Pfeil	Flèche	Flecha	Šipka	Strzałka
+Back to the default settings	Zurück zu den Grundeinstellungen	Revenir aux réglages par défaut	Volver a los ajustes iniciales	Zpět k výchozímu nastavení	Przywróć ustawienia domyślne
+Ball	Kugel	Boule	Bola	Koule	Kula
+Ball maze	Kugellabyrinth	Labyrinthe à bille	Laberinto de bola	Kuličkové bludiště	Labirynt z kulką
+Bambu Lab A1 mini
+Bambu Lab A1 mini (180 × 180 × 180)
+Bambu Lab A1, P1S, P2S, X1C
+Bambu Lab A1, P1S, P2S, X1C (256 × 256 × 256)
+Bambu Lab H2D
+Bambu Lab H2D (350 × 320 × 325)
+Bambu Lab H2S
+Bambu Lab H2S (340 × 320 × 340)
+Bar width	Stegbreite	Largeur des barres	Ancho de las barras	Šířka příčky	Szerokość listew
+Base	Sockel	Socle	Base	Podstavec	Podstawa
+Base underneath	Sockel darunter	Socle en dessous	Base debajo	Podstavec vespod	Podstawa pod spodem
+Basic shapes	Grundformen	Formes de base	Formas básicas	Základní tvary	Podstawowe kształty
+Battery	Batterie	Pile	Pila	Baterie	Bateria
+Battery holder	Batteriehalter	Porte-piles	Soporte para pilas	Držák na baterie	Uchwyt na baterie
+Bebas Neue
+Behind each other	Hintereinander	L’un derrière l’autre	Uno detrás de otro	Za sebou	Jeden za drugim
+Bell	Glocke	Cloche	Campana	Zvonek	Dzwonek
+Best side down	Beste Seite nach unten	Meilleure face en bas	Mejor cara abajo	Nejlepší stranou dolů	Najlepszą stroną w dół
+Bishop	Läufer	Fou	Alfil	Střelec	Goniec
+Black Ops One
+Board	Brett	Planche	Tablero	Deska	Plansza
+Board depth	Bretttiefe	Profondeur de la planche	Profundidad de la tabla	Hloubka police	Głębokość półki
+Board thickness	Brettstärke	Épaisseur de la planche	Grosor de la tabla	Tloušťka police	Grubość półki
+Board width	Brettbreite	Largeur de la planche	Ancho de la tabla	Šířka police	Szerokość półki
+Bolt	Schraube	Boulon	Tornillo	Šroub	Śruba
+Bone	Knochen	Os	Hueso	Kost	Kość
+Book end	Buchstütze	Serre-livres	Sujetalibros	Zarážka na knihy	Podpórka do książek
+Bookmark	Lesezeichen	Marque-page	Marcapáginas	Záložka do knihy	Zakładka do książki
+Bottle	Flasche	Bouteille	Botella	Láhev	Butelka
+Box	Quader	Boîte	Caja	Kvádr	Prostopadłościan
+Box with lid	Dose mit Deckel	Boîte avec couvercle	Caja con tapa	Krabička s víkem	Pudełko z wieczkiem
+Brace	Strebe	Renfort	Refuerzo	Výztuha	Wspornik
+Bracelet	Armreif	Bracelet	Pulsera	Náramek	Bransoletka
+Bridge test	Brückentest	Test de ponts	Prueba de puentes	Test mostů	Test mostów
+Bridges	Brücken	Ponts	Puentes	Mosty	Mosty
+Brushes	Zahnbürsten	Brosses à dents	Cepillos	Kartáčky	Szczoteczki
+Build from shapes	Aus Formen bauen	Construire avec des formes	Construir con formas	Stavět z tvarů	Buduj z kształtów
+Build plate	Druckplatte	Plateau d’impression	Placa de impresión	Tisková deska	Płyta robocza
+Building the model…	Modell wird gebaut…	Construction du modèle…	Creando el modelo…	Model se vytváří…	Tworzenie modelu…
+Built with three.js, Manifold, opentype.js, fflate and the QR code generator by Project Nayuki. Fonts under the SIL Open Font License. Works offline once loaded.	Gebaut mit three.js, Manifold, opentype.js, fflate und dem QR-Code-Generator von Project Nayuki. Schriften unter der SIL Open Font License. Funktioniert nach dem ersten Laden auch offline.	Créé avec three.js, Manifold, opentype.js, fflate et le générateur de QR codes de Project Nayuki. Polices sous licence SIL Open Font License. Fonctionne hors ligne une fois chargé.	Creado con three.js, Manifold, opentype.js, fflate y el generador de códigos QR de Project Nayuki. Fuentes con licencia SIL Open Font License. Funciona sin conexión una vez cargado.	Vytvořeno pomocí three.js, Manifold, opentype.js, fflate a generátoru QR kódů od Project Nayuki. Písma pod licencí SIL Open Font License. Po načtení funguje offline.	Zbudowano z użyciem three.js, Manifold, opentype.js, fflate i generatora kodów QR Project Nayuki. Czcionki na licencji SIL Open Font License. Po wczytaniu działa offline.
+Business card holder	Visitenkartenhalter	Porte-cartes de visite	Tarjetero	Stojánek na vizitky	Stojak na wizytówki
+C
+CR2032
+Cabin	Kajüte	Cabine	Cabina	Kajuta	Kabina
+Cable grommet	Kabeldurchführung	Passe-câble	Pasacables	Kabelová průchodka	Przelotka na kable
+Cable holder for the desk	Kabelhalter für den Schreibtisch	Support de câbles pour le bureau	Sujetacables para el escritorio	Držák kabelů na stůl	Uchwyt na kable na biurko
+Cable labels	Kabelschilder	Étiquettes de câbles	Etiquetas para cables	Štítky na kabely	Etykiety na kable
+Cable opening	Kabelöffnung	Ouverture pour le câble	Abertura para el cable	Otvor pro kabel	Otwór na kabel
+Cable thickness	Kabeldicke	Épaisseur du câble	Grosor del cable	Tloušťka kabelu	Grubość kabla
+Cables	Kabel	Câbles	Cables	Kabely	Kable
+Cake topper	Tortenstecker	Décoration de gâteau	Adorno para tarta	Zápich do dortu	Topper na tort
+Calibration cube	Kalibrierwürfel	Cube de calibration	Cubo de calibración	Kalibrační kostka	Kostka kalibracyjna
+Calibration cube and more test prints	Kalibrierwürfel und weitere Testdrucke	Cube de calibration et autres tests	Cubo de calibración y más pruebas	Kalibrační kostka a další zkušební tisky	Kostka kalibracyjna i inne wydruki testowe
+Cancel	Abbrechen	Annuler	Cancelar	Zrušit	Anuluj
+Candle	Kerze	Bougie	Vela	Svíčka	Świeca
+Candle holder	Kerzenhalter	Bougeoir	Candelabro	Svícen	Świecznik
+Capsule	Kapsel	Capsule	Cápsula	Kapsle	Kapsuła
+Case	Groß-/Kleinschreibung	Casse	Mayúsculas y minúsculas	Velikost písmen	Wielkość liter
+Case for electronics	Gehäuse für Elektronik	Boîtier pour électronique	Caja para electrónica	Krabička na elektroniku	Obudowa na elektronikę
+Castle	Burg	Château	Castillo	Hrad	Zamek
+Cat	Katze	Chat	Gato	Kočka	Kot
+Centre	Mittig stellen	Centrer	Centrar	Vycentrovat	Wyśrodkuj
+Change colour	Farbe ändern	Changer la couleur	Cambiar el color	Změnit barvu	Zmiana koloru
+Change per floor	Änderung je Stockwerk	Variation par étage	Cambio por piso	Změna na patro	Zmiana na piętro
+Change settings	Einstellungen ändern	Modifier les réglages	Cambiar ajustes	Změnit nastavení	Zmiana ustawień
+Change shape	Form ändern	Changer de forme	Cambiar forma	Změnit tvar	Zmień kształt
+Chess piece	Schachfigur	Pièce d’échecs	Pieza de ajedrez	Šachová figurka	Figura szachowa
+Chess set, one side	Schachfiguren, eine Seite	Jeu d’échecs, un camp	Juego de ajedrez, un bando	Šachové figurky, jedna strana	Figury szachowe, jedna strona
+Choose a picture…	Bild auswählen…	Choisir une image…	Elegir una imagen…	Vybrat obrázek…	Wybierz obraz…
+Choose a ready-made model on the left, or drop a file here.	Wähle links ein fertiges Modell oder zieh eine Datei hierher.	Choisissez un modèle prêt à l’emploi à gauche ou déposez un fichier ici.	Elige un modelo ya hecho a la izquierda o suelta un archivo aquí.	Vyberte vlevo hotový model nebo sem přetáhněte soubor.	Wybierz gotowy model po lewej albo upuść tu plik.
+Choose one and change sizes, text and shape. They are free to print, give away and sell.	Wähle eins und ändere Maße, Text und Form. Du darfst sie frei drucken, verschenken und verkaufen.	Choisissez-en un, puis modifiez ses dimensions, son texte et sa forme. Vous pouvez les imprimer, les offrir et les vendre librement.	Elige uno y cambia medidas, texto y forma. Puedes imprimirlos, regalarlos y venderlos libremente.	Vyberte si a změňte rozměry, text i tvar. Můžete je volně tisknout, darovat i prodávat.	Wybierz jeden i zmień wymiary, tekst oraz kształt. Możesz je swobodnie drukować, rozdawać i sprzedawać.
+Clear list	Liste leeren	Vider la liste	Vaciar lista	Vymazat seznam	Wyczyść listę
+Click a model to change it. Drag empty space to look around, scroll to zoom.	Klick ein Modell an, um es zu ändern. Zieh auf freier Fläche, um dich umzusehen, und scrolle zum Zoomen.	Cliquez sur un modèle pour le modifier. Faites glisser dans le vide pour tourner la vue, utilisez la molette pour zoomer.	Haz clic en un modelo para cambiarlo. Arrastra en el vacío para girar la vista y usa la rueda para acercar.	Kliknutím model vyberete a upravíte. Tažením prázdné plochy otáčíte pohledem, kolečkem přibližujete.	Kliknij model, aby go zmienić. Przeciągaj puste miejsce, aby się rozejrzeć, a kółkiem przybliżaj.
+Click a shape to put it on the plate. Combine shapes, or cut one out of another.	Klick eine Form an, um sie auf die Platte zu stellen. Verbinde Formen oder schneide eine aus der anderen aus.	Cliquez sur une forme pour la poser sur le plateau. Combinez des formes ou découpez l’une dans l’autre.	Haz clic en una forma para ponerla en la placa. Une formas o recorta una de otra.	Kliknutím tvar položíte na desku. Tvary můžete spojovat nebo vyříznout jeden z druhého.	Kliknij kształt, aby postawić go na płycie. Łącz kształty albo wycinaj jeden z drugiego.
+Click the side that should lie on the plate.	Klick die Seite an, die auf der Platte liegen soll.	Cliquez sur la face qui doit reposer sur le plateau.	Haz clic en la cara que debe apoyarse en la placa.	Klikněte na stranu, která má ležet na desce.	Kliknij stronę, która ma leżeć na płycie.
+Click two points to measure the distance.	Klick zwei Punkte an, um den Abstand zu messen.	Cliquez sur deux points pour mesurer la distance.	Haz clic en dos puntos para medir la distancia.	Kliknutím na dva body změříte vzdálenost.	Kliknij dwa punkty, aby zmierzyć odległość.
+Click: select, with Shift several	Klick: auswählen, mit Umschalt mehrere	Clic : sélectionner, avec Maj plusieurs	Clic: seleccionar, con Mayús varios	Kliknutí: vybrat, se Shiftem více	Kliknięcie: zaznacz, z Shift kilka
+Close	Schließen	Fermer	Cerrar	Zavřít	Zamknij
+Close holes and fix damaged spots. Try it on a broken sample	Löcher schließen und Schäden beheben. Probier es an einem kaputten Beispiel	Boucher les trous et réparer les défauts. Essayez sur un exemple abîmé	Cierra agujeros y arregla zonas dañadas. Pruébalo con un ejemplo roto	Zavřete díry a opravte poškozená místa. Vyzkoušejte na rozbité ukázce	Zamknij dziury i napraw uszkodzenia. Wypróbuj na zepsutym przykładzie
+Closed surface	Geschlossene Oberfläche	Surface fermée	Superficie cerrada	Uzavřený povrch	Zamknięta powierzchnia
+Coaster	Untersetzer	Dessous de verre	Posavasos	Podtácek	Podkładka
+Code	Code	Code	Código	Kód	Kod
+Colour	Farbe	Couleur	Color	Barva	Kolor
+Combine	Verbinden	Combiner	Unir	Spojit	Połącz
+Compartments across	Fächer nebeneinander	Compartiments en largeur	Compartimentos a lo ancho	Přihrádky vedle sebe	Przegródki wszerz
+Compartments deep	Fächer hintereinander	Compartiments en profondeur	Compartimentos a lo largo	Přihrádky za sebou	Przegródki w głąb
+Cone	Kegel	Cône	Cono	Kužel	Stożek
+Content	Inhalt	Contenu	Contenido	Obsah	Zawartość
+Contents	Inhalt	Contenu	Contenido	Obsah	Zawartość
+Control knob	Drehknopf	Bouton rotatif	Mando giratorio	Otočný knoflík	Pokrętło
+Cookie cutter	Ausstechform	Emporte-pièce	Cortador de galletas	Vykrajovátko	Foremka do ciastek
+Copied	Kopiert	Copié	Copiado	Zkopírováno	Skopiowano
+Copies	Kopien	Copies	Copias	Kopie	Kopie
+Copies…	Kopien…	Copies…	Copias…	Kopie…	Kopie…
+Copy	Kopieren	Copier	Copiar	Kopírovat	Kopiuj
+Corner bracket	Winkelverbinder	Équerre	Escuadra	Rohová spojka	Kątownik
+Corner radius	Eckenradius	Rayon des angles	Radio de esquina	Poloměr rohů	Promień narożników
+Countersunk	Senkkopf	Tête fraisée	Avellanada	Zápustná	Stożkowy
+Cover	Cover	Couverture	Portada	Obálka	Okładka
+Creality Ender-3 V3
+Creality Ender-3 V3 (220 × 220 × 250)
+Creality Hi
+Creality Hi (260 × 260 × 300)
+Creality K2 Plus
+Creality K2 Plus (350 × 350 × 350)
+Create	Erstellen	Créer	Crear	Vytvořit	Utwórz
+Cross	Kreuz	Croix	Cruz	Kříž	Krzyż
+Crystals	Kristalle	Cristaux	Cristales	Krystaly	Kryształy
+Ctrl	Strg	Ctrl	Ctrl	Ctrl	Ctrl
+Cube	Würfel	Cube	Cubo	Krychle	Sześcian
+Curved	Gebogen	Courbe	Curva	Zakřivená	Zakrzywiona
+Custom colour	Eigene Farbe	Couleur personnalisée	Color personalizado	Vlastní barva	Własny kolor
+Cut	Schneiden	Couper	Cortar	Rozříznout	Przetnij
+Cut in two	In zwei Teile schneiden	Couper en deux	Cortar en dos	Rozříznout na dvě části	Przetnij na dwie części
+Cut out	Ausschneiden	Découper	Recortar	Vyříznout	Wytnij
+Cut out of "{name}".	Aus „{name}“ ausgeschnitten.	Découpé dans « {name} ».	Recortado de «{name}».	Vyříznuto z „{name}“.	Wycięto z „{name}”.
+Cut to clipboard	Ausschneiden in die Zwischenablage	Couper vers le presse-papiers	Cortar al portapapeles	Vyjmout do schránky	Wytnij do schowka
+Cutting edge	Schneide	Bord tranchant	Filo	Ostří	Krawędź tnąca
+Cutting…	Wird geschnitten…	Découpe…	Cortando…	Probíhá řez…	Cięcie…
+Cut…	Schneiden…	Couper…	Cortar…	Rozříznout…	Przetnij…
+Cylinder	Zylinder	Cylindre	Cilindro	Válec	Walec
+DM Serif Display
+Damaged model to practise repairing	Beschädigtes Modell zum Üben	Modèle abîmé pour s’exercer	Modelo dañado para practicar	Poškozený model na vyzkoušení oprav	Uszkodzony model do ćwiczeń
+Damaged surface	Beschädigte Oberfläche	Surface endommagée	Superficie dañada	Poškozený povrch	Uszkodzona powierzchnia
+Dark	Dunkel	Sombre	Oscuro	Tmavý	Ciemny
+Dark mode	Dunkler Modus	Mode sombre	Modo oscuro	Tmavý režim	Tryb ciemny
+Deep	Hintereinander	En profondeur	A lo largo	Za sebou	W głąb
+Del	Entf	Suppr	Supr	Delete	Delete
+Delete	Löschen	Supprimer	Eliminar	Smazat	Usuń
+Depth	Tiefe	Profondeur	Profundidad	Hloubka	Głębokość
+Depth (mm)	Tiefe (mm)	Profondeur (mm)	Profundidad (mm)	Hloubka (mm)	Głębokość (mm)
+Depth of the points	Tiefe der Zacken	Profondeur des pointes	Profundidad de las puntas	Hloubka cípů	Głębokość ramion
+Details	Details	Détails	Detalles	Podrobnosti	Szczegóły
+Diameter	Durchmesser	Diamètre	Diámetro	Průměr	Średnica
+Diameter at the bottom	Durchmesser unten	Diamètre en bas	Diámetro inferior	Průměr dole	Średnica na dole
+Diameter at the top	Durchmesser oben	Diamètre en haut	Diámetro superior	Průměr nahoře	Średnica u góry
+Dice	Spielwürfel	Dé à jouer	Dado	Hrací kostka	Kostka do gry
+Distance	Abstand	Distance	Distancia	Vzdálenost	Odstęp
+Do you want to save the changes to "{name}" before closing?	Möchtest du die Änderungen an „{name}“ vor dem Schließen speichern?	Voulez-vous enregistrer les modifications de « {name} » avant de fermer ?	¿Quieres guardar los cambios de «{name}» antes de cerrar?	Chcete před zavřením uložit změny v „{name}“?	Czy zapisać zmiany w „{name}” przed zamknięciem?
+Door sign	Türschild	Plaque de porte	Letrero de puerta	Cedulka na dveře	Tabliczka na drzwi
+Door stop	Türstopper	Cale-porte	Tope de puerta	Zarážka dveří	Stoper do drzwi
+Dots	Punkte	Points	Puntos	Tečky	Kropki
+Double-click: one part of a group	Doppelklick: ein Teil einer Gruppe	Double-clic : une pièce d’un groupe	Doble clic: una parte de un grupo	Dvojklik: jedna část skupiny	Dwuklik: jedna część grupy
+Drag a selected model: move it on the plate	Gewähltes Modell ziehen: auf der Platte verschieben	Glisser un modèle sélectionné : le déplacer sur le plateau	Arrastrar un modelo seleccionado: moverlo en la placa	Tažení vybraného modelu: posun po desce	Przeciąganie zaznaczonego modelu: przesuwanie po płycie
+Drag empty space: look around	Auf freier Fläche ziehen: umsehen	Glisser dans le vide : tourner la vue	Arrastrar en el vacío: girar la vista	Tažení prázdné plochy: otáčení pohledu	Przeciąganie pustego miejsca: obracanie widoku
+Drawer knob	Schubladenknauf	Bouton de tiroir	Tirador de cajón	Úchytka na šuplík	Gałka do szuflady
+Drawing	Zeichnung	Dessin	Dibujo	Kresba	Rysunek
+Drawing (SVG)…	Zeichnung (SVG)…	Dessin (SVG)…	Dibujo (SVG)…	Kresba (SVG)…	Rysunek (SVG)…
+Drawing or logo to 3D	Zeichnung oder Logo in 3D	Dessin ou logo en 3D	Dibujo o logo en 3D	Kresba nebo logo do 3D	Rysunek lub logo w 3D
+Drawing to 3D model	Zeichnung als 3D-Modell	Dessin en modèle 3D	Dibujo a modelo 3D	Kresba jako 3D model	Rysunek jako model 3D
+Drop a 3D model here	3D-Modell hierher ziehen	Déposez un modèle 3D ici	Suelta aquí un modelo 3D	Přetáhněte sem 3D model	Upuść tu model 3D
+Drop a model, drawing or picture to add it	Modell, Zeichnung oder Bild zum Hinzufügen ablegen	Déposez un modèle, un dessin ou une image pour l’ajouter	Suelta un modelo, dibujo o imagen para añadirlo	Přetáhněte model, kresbu nebo obrázek a přidejte je	Upuść model, rysunek lub obraz, aby go dodać
+Duplicate	Duplizieren	Dupliquer	Duplicar	Duplikovat	Duplikuj
+Each colour becomes its own part, so that a multicolour printer can use it.	Jede Farbe wird ein eigenes Teil, damit ein Mehrfarbdrucker sie nutzen kann.	Chaque couleur devient une pièce distincte, utilisable par une imprimante multicolore.	Cada color se convierte en una pieza propia para que la use una impresora multicolor.	Z každé barvy vznikne samostatná část, aby ji mohla použít vícebarevná tiskárna.	Każdy kolor staje się osobną częścią, aby mogła go użyć drukarka wielokolorowa.
+Edge bevel	Kantenfase	Chanfrein	Bisel	Zkosení hran	Fazowanie krawędzi
+Edges	Kanten	Arêtes	Aristas	Hrany	Krawędzie
+Edit	Bearbeiten	Modifier	Editar	Upravit	Edytuj
+Egg	Ei	Œuf	Huevo	Vejce	Jajko
+Egg cup	Eierbecher	Coquetier	Huevera	Stojánek na vajíčko	Kieliszek na jajko
+Elegoo Centauri Carbon
+Elegoo Centauri Carbon (256 × 256 × 256)
+Elegoo Mars 5 Ultra
+Elegoo Mars 5 Ultra (153 × 77 × 165)
+Elegoo Neptune 4
+Elegoo Neptune 4 (225 × 225 × 265)
+Elegoo Saturn 4 Ultra
+Elegoo Saturn 4 Ultra (212 × 118 × 220)
+Empty plate	Leere Platte	Plateau vide	Placa vacía	Prázdná deska	Pusta płyta
+Engine	Triebwerk	Moteur	Motor	Motor	Silnik
+Every colour a little higher	Jede Farbe etwas höher	Chaque couleur un peu plus haute	Cada color un poco más alto	Každá barva o něco výš	Każdy kolor trochę wyżej
+Every model in its own file (ZIP)	Jedes Modell in eigener Datei (ZIP)	Chaque modèle dans son fichier (ZIP)	Cada modelo en su propio archivo (ZIP)	Každý model ve vlastním souboru (ZIP)	Każdy model w osobnym pliku (ZIP)
+Everything in one file	Alles in einer Datei	Tout dans un seul fichier	Todo en un archivo	Vše v jednom souboru	Wszystko w jednym pliku
+Export	Exportieren	Exporter	Exportar	Exportovat	Eksportuj
+Export model	Modell exportieren	Exporter le modèle	Exportar modelo	Exportovat model	Eksportuj model
+Exporting…	Wird exportiert…	Exportation…	Exportando…	Exportování…	Eksportowanie…
+Export…	Exportieren…	Exporter…	Exportar…	Exportovat…	Eksportuj…
+Face	Gesicht	Visage	Cara	Obličej	Twarz
+Faceted	Facettiert	À facettes	Facetado	Broušený	Fasetowany
+Facets	Facetten	Facettes	Facetas	Plošky	Fasety
+Facets around	Facetten rundum	Facettes autour	Facetas alrededor	Plošky po obvodu	Fasety dookoła
+Facets high	Facetten übereinander	Facettes en hauteur	Facetas en altura	Plošky na výšku	Fasety w pionie
+Fewer triangles make smaller files and faster slicing. At 0.02 mm no difference shows in a print.	Weniger Dreiecke machen die Datei kleiner und das Slicen schneller. Bei 0,02 mm ist im Druck kein Unterschied zu sehen.	Moins de triangles : fichiers plus légers et découpage plus rapide. À 0,02 mm, aucune différence n’est visible à l’impression.	Con menos triángulos, el archivo pesa menos y se lamina antes. Con 0,02 mm no se nota diferencia en la impresión.	Méně trojúhelníků znamená menší soubory a rychlejší slicování. Při 0,02 mm není na výtisku vidět rozdíl.	Mniej trójkątów to mniejsze pliki i szybsze cięcie na warstwy. Przy 0,02 mm różnicy na wydruku nie widać.
+Field	Feld	Case	Casilla	Pole	Pole
+Figures	Figuren	Figurines	Figuras	Figurky	Figurki
+File	Datei	Fichier	Archivo	Soubor	Plik
+File type	Dateityp	Type de fichier	Tipo de archivo	Typ souboru	Typ pliku
+Fill the plate	Platte füllen	Remplir le plateau	Llenar la placa	Zaplnit desku	Wypełnij płytę
+Filling	Füllung	Remplissage	Relleno	Výplň	Wypełnienie
+Find the best side	Beste Seite finden	Trouver la meilleure face	Buscar la mejor cara	Najít nejlepší stranu	Znajdź najlepszą stronę
+Fine	Fein	Fin	Fino	Jemný	Drobny
+Finger ring	Fingerring	Bague	Anillo para el dedo	Prsten	Pierścionek
+Fins	Flossen	Ailerons	Aletas	Křidélka	Stateczniki
+Fir tree	Tannenbaum	Sapin	Abeto	Jedlička	Choinka
+First layer test	Test der ersten Schicht	Test de la première couche	Prueba de la primera capa	Test první vrstvy	Test pierwszej warstwy
+Fish	Fisch	Poisson	Pez	Ryba	Ryba
+Fits the printer	Passt in den Drucker	Tient dans l’imprimante	Cabe en la impresora	Vejde se do tiskárny	Mieści się w drukarce
+Flat	Flach	Plat	Plano	Ploché	Płaskie
+Flat spot to stand on	Flache Stelle zum Stehen	Base plate pour tenir debout	Base plana para apoyarse	Ploška na stání	Płaskie miejsce do stania
+Floors	Stockwerke	Étages	Pisos	Patra	Piętra
+Flower	Blume	Fleur	Flor	Květina	Kwiat
+Font	Schrift	Police	Fuente	Písmo	Czcionka
+For Blender and other 3D programs.	Für Blender und andere 3D-Programme.	Pour Blender et d’autres logiciels 3D.	Para Blender y otros programas 3D.	Pro Blender a další 3D programy.	Dla Blendera i innych programów 3D.
+For the slicer (3MF)	Für den Slicer (3MF)	Pour le slicer (3MF)	Para el laminador (3MF)	Pro slicer (3MF)	Dla slicera (3MF)
+For websites, PowerPoint and augmented reality.	Für Webseiten, PowerPoint und Augmented Reality.	Pour les sites web, PowerPoint et la réalité augmentée.	Para páginas web, PowerPoint y realidad aumentada.	Pro weby, PowerPoint a rozšířenou realitu.	Dla stron WWW, PowerPointa i rozszerzonej rzeczywistości.
+Form	Form	Forme	Forma	Tvar	Forma
+Frame	Rahmen	Cadre	Marco	Rám	Ramka
+Frame width	Rahmenbreite	Largeur du cadre	Ancho del marco	Šířka rámu	Szerokość ramki
+From above	Von oben	De dessus	Desde arriba	Shora	Z góry
+From inches (× 25.4)	Aus Zoll (× 25,4)	Depuis des pouces (× 25,4)	De pulgadas (× 25,4)	Z palců (× 25,4)	Z cali (× 25,4)
+From metres (× 1000)	Aus Metern (× 1000)	Depuis des mètres (× 1000)	De metros (× 1000)	Z metrů (× 1000)	Z metrów (× 1000)
+From the front	Von vorne	De face	Desde delante	Zepředu	Z przodu
+From the front left	Von vorne links	De face à gauche	Desde delante a la izquierda	Zepředu zleva	Z przodu po lewej
+From the right	Von rechts	De droite	Desde la derecha	Zprava	Z prawej
+Front / back	Vorne / hinten	Avant / arrière	Delante / detrás	Vpředu / vzadu	Przód / tył
+Full screen	Vollbild	Plein écran	Pantalla completa	Celá obrazovka	Pełny ekran
+Funnel	Trichter	Entonnoir	Embudo	Trychtýř	Lejek
+Furniture riser	Möbelerhöhung	Rehausseur de meuble	Elevador de muebles	Podložka pod nábytek	Podwyższenie mebla
+Game chip	Spielchip	Jeton	Ficha de juego	Herní žeton	Żeton
+Games and toys	Spiele und Spielzeug	Jeux et jouets	Juegos y juguetes	Hry a hračky	Gry i zabawki
+Gap	Abstand	Espacement	Separación	Mezera	Odstęp
+Gap (mm)	Abstand (mm)	Espacement (mm)	Separación (mm)	Mezera (mm)	Odstęp (mm)
+Gear	Zahnrad	Engrenage	Engranaje	Ozubené kolo	Koło zębate
+Ghost	Gespenst	Fantôme	Fantasma	Duch	Duszek
+Gift tag	Geschenkanhänger	Étiquette cadeau	Etiqueta de regalo	Jmenovka na dárek	Zawieszka na prezent
+Groove	Rille	Gorge	Ranura	Drážka	Rowek
+Grooves	Rillen	Rainures	Ranuras	Drážky	Rowki
+Group	Gruppieren	Grouper	Agrupar	Seskupit	Grupuj
+Gyroid cube	Gyroid-Würfel	Cube gyroïde	Cubo giroide	Gyroidová kostka	Kostka gyroidalna
+Half ball	Halbkugel	Demi-boule	Media bola	Polokoule	Półkula
+Half turns	Halbe Drehungen	Demi-tours	Medias vueltas	Půlotáčky	Półobroty
+Hand knob	Sterngriff	Bouton de serrage	Pomo de apriete	Hvězdicová rukojeť	Pokrętło dociskowe
+Handle length	Grifflänge	Longueur du manche	Largo del mango	Délka rukojeti	Długość uchwytu
+Handling	Bedienung	Manipulation	Manejo	Ovládání	Obsługa
+Hardly any overhangs	Kaum Überhänge	Presque aucun surplomb	Casi sin voladizos	Téměř žádné převisy	Prawie brak zwisów
+Has holes or damaged spots	Hat Löcher oder Schäden	A des trous ou des défauts	Tiene agujeros o zonas dañadas	Má díry nebo poškozená místa	Ma dziury lub uszkodzenia
+Hat	Hut	Chapeau	Sombrero	Klobouk	Kapelusz
+Head	Kopf	Tête	Cabeza	Hlava	Głowa
+Headphone hook for the desk	Kopfhörerhaken für den Schreibtisch	Crochet à casque pour le bureau	Gancho de auriculares para el escritorio	Háček na sluchátka ke stolu	Hak na słuchawki do biurka
+Heart	Herz	Cœur	Corazón	Srdce	Serce
+Heart box	Herzdose	Boîte cœur	Caja corazón	Krabička srdce	Pudełko serce
+Hearts	Herzen	Cœurs	Corazones	Srdce	Serca
+Height	Höhe	Hauteur	Altura	Výška	Wysokość
+Height (mm)	Höhe (mm)	Hauteur (mm)	Altura (mm)	Výška (mm)	Wysokość (mm)
+Height of the view	Höhe der Ansicht	Hauteur de la vue	Altura de la vista	Výška pohledu	Wysokość widoku
+Help	Hilfe	Aide	Ayuda	Nápověda	Pomoc
+Herringbone	Pfeilverzahnung	Chevron	Espina de pez	Šípové	Daszkowe
+Hexagon	Sechseck	Hexagone	Hexágono	Šestiúhelník	Sześciokąt
+Hide	Ausblenden	Masquer	Ocultar	Skrýt	Ukryj
+Hide overhangs	Überhänge ausblenden	Masquer les surplombs	Ocultar voladizos	Skrýt převisy	Ukryj zwisy
+High where bright	Hoch, wo es hell ist	Haut là où c’est clair	Alto donde es claro	Vysoko, kde je světlo	Wysoko tam, gdzie jasno
+High where dark	Hoch, wo es dunkel ist	Haut là où c’est sombre	Alto donde es oscuro	Vysoko, kde je tma	Wysoko tam, gdzie ciemno
+Hinge with pin	Scharnier mit Stift	Charnière avec axe	Bisagra con pasador	Pant s čepem	Zawias ze sworzniem
+Hold Shift to select several. Double-click a name to change it.	Halte Umschalt, um mehrere auszuwählen. Doppelklick einen Namen, um ihn zu ändern.	Maintenez Maj pour en sélectionner plusieurs. Double-cliquez sur un nom pour le modifier.	Mantén Mayús para seleccionar varios. Haz doble clic en un nombre para cambiarlo.	Se Shiftem vyberete více částí. Dvojklikem na název ho změníte.	Przytrzymaj Shift, aby zaznaczyć kilka. Kliknij nazwę dwukrotnie, aby ją zmienić.
+Holder for SD cards and USB sticks	Halter für SD-Karten und USB-Sticks	Support pour cartes SD et clés USB	Soporte para tarjetas SD y memorias USB	Držák na SD karty a USB disky	Stojak na karty SD i pendrive’y
+Holder for playing cards	Spielkartenhalter	Support de cartes à jouer	Soporte para naipes	Držák na hrací karty	Stojak na karty do gry
+Hole	Loch	Trou	Agujero	Otvor	Otwór
+Hole for a key ring	Loch für einen Schlüsselring	Trou pour un anneau	Agujero para llavero	Otvor na kroužek	Otwór na kółko
+Hole for the cable	Loch für das Kabel	Trou pour le câble	Agujero para el cable	Otvor pro kabel	Otwór na kabel
+Hole for the socket	Loch für die Fassung	Trou pour la douille	Agujero para el portalámparas	Otvor pro objímku	Otwór na oprawkę
+Hole in the table	Loch im Tisch	Trou dans la table	Agujero en la mesa	Otvor ve stole	Otwór w blacie
+Holes	Löcher	Trous	Agujeros	Otvory	Otwory
+Holes across	Löcher nebeneinander	Trous en largeur	Agujeros a lo ancho	Otvory vedle sebe	Otwory wszerz
+Holes deep	Löcher hintereinander	Trous en profondeur	Agujeros a lo largo	Otvory za sebou	Otwory w głąb
+Holes per leg	Löcher je Schenkel	Trous par branche	Agujeros por lado	Otvory na rameno	Otwory na ramię
+Hollow, for an LED light	Hohl, für ein LED-Licht	Creux, pour une lumière LED	Hueco, para una luz LED	Dutý, pro LED světlo	Pusty, na lampkę LED
+Home and desk	Haushalt und Schreibtisch	Maison et bureau	Casa y escritorio	Domácnost a stůl	Dom i biurko
+Honeycomb	Waben	Nid d’abeille	Panal	Plástev	Plaster miodu
+Hook depth	Hakentiefe	Profondeur du crochet	Profundidad del gancho	Hloubka háčku	Głębokość haka
+Hooks	Haken	Crochets	Ganchos	Háčky	Haki
+Hooks, boxes, signs, games and more, in your size	Haken, Dosen, Schilder, Spiele und mehr in deiner Größe	Crochets, boîtes, plaques, jeux et plus, à vos dimensions	Ganchos, cajas, letreros, juegos y más, a tu medida	Háčky, krabičky, cedulky, hry a další, v rozměru podle vás	Haki, pudełka, tabliczki, gry i więcej w twoim rozmiarze
+Hose adapter	Schlauchadapter	Raccord de tuyau	Adaptador de manguera	Redukce na hadici	Złączka do węża
+House	Haus	Maison	Casa	Dům	Dom
+Imprint	Impressum	Mentions légales	Aviso legal	Tiráž	Nota prawna
+Inches	Zoll	Pouces	Pulgadas	Palce	Cale
+Inner diameter	Innendurchmesser	Diamètre intérieur	Diámetro interior	Vnitřní průměr	Średnica wewnętrzna
+Inner height	Innenhöhe	Hauteur intérieure	Altura interior	Vnitřní výška	Wysokość wewnętrzna
+Insert for the light	Einsatz für das Licht	Support pour la lumière	Soporte para la luz	Vložka pro světlo	Wkładka na światło
+Jar	Dose	Pot	Tarro	Dóza	Słoik
+Jar with screw lid	Schraubdose	Pot à couvercle vissé	Tarro con tapa de rosca	Dóza se šroubovacím víkem	Słoik z zakrętką
+Jigsaw puzzle	Puzzle	Puzzle	Rompecabezas	Puzzle	Puzzle
+Keep both halves	Beide Hälften behalten	Garder les deux moitiés	Conservar ambas mitades	Ponechat obě poloviny	Zachowaj obie połowy
+Keep models on the plate when turning	Modelle beim Drehen auf der Platte lassen	Garder les modèles sur le plateau en les tournant	Mantener los modelos en la placa al girarlos	Při otáčení nechat modely na desce	Zostaw modele na płycie przy obracaniu
+Keep overlap	Schnittmenge behalten	Garder l’intersection	Conservar la intersección	Ponechat průnik	Zachowaj część wspólną
+Keep proportions	Proportionen beibehalten	Conserver les proportions	Mantener proporciones	Zachovat poměr stran	Zachowaj proporcje
+Keep the far half	Hintere Hälfte behalten	Garder la moitié éloignée	Conservar la mitad lejana	Ponechat vzdálenější polovinu	Zachowaj dalszą połowę
+Keep the near half	Vordere Hälfte behalten	Garder la moitié proche	Conservar la mitad cercana	Ponechat bližší polovinu	Zachowaj bliższą połowę
+Keeps colours, names and groups. The best choice for today's slicers.	Behält Farben, Namen und Gruppen. Die beste Wahl für heutige Slicer.	Conserve couleurs, noms et groupes. Le meilleur choix pour les slicers actuels.	Conserva colores, nombres y grupos. La mejor opción para los laminadores actuales.	Zachová barvy, názvy a skupiny. Nejlepší volba pro dnešní slicery.	Zachowuje kolory, nazwy i grupy. Najlepszy wybór dla dzisiejszych slicerów.
+Key rack	Schlüsselbrett	Porte-clés mural	Colgador de llaves	Věšák na klíče	Wieszak na klucze
+Keyboard shortcuts	Tastenkürzel	Raccourcis clavier	Atajos de teclado	Klávesové zkratky	Skróty klawiszowe
+King	König	Roi	Rey	Král	Król
+Knight	Springer	Cavalier	Caballo	Jezdec	Skoczek
+Knot	Knoten	Nœud	Nudo	Uzel	Węzeł
+Knuckles	Gelenkglieder	Nœuds	Nudillos	Články pantu	Ogniwa
+Knurled	Gerändelt	Moletée	Moleteada	Vroubkovaná	Radełkowany
+Label	Etikett	Étiquette	Etiqueta	Štítek	Etykieta
+Lamp shade	Lampenschirm	Abat-jour	Pantalla de lámpara	Stínidlo	Abażur
+Language	Sprache	Langue	Idioma	Jazyk	Język
+Large text	Großer Text	Grand texte	Texto grande	Velký text	Duży tekst
+Largest change of the surface in mm	Größte Abweichung der Oberfläche in mm	Écart maximal de la surface en mm	Cambio máximo de la superficie en mm	Největší změna povrchu v mm	Największa zmiana powierzchni w mm
+Largest hole	Größtes Loch	Plus grand trou	Agujero más grande	Největší otvor	Największy otwór
+Largest ring	Größter Ring	Plus grand anneau	Anillo más grande	Největší kroužek	Największy pierścień
+Lay flat	Flach hinlegen	Poser à plat	Apoyar plano	Položit naplocho	Połóż płasko
+Lay on a side	Auf eine Seite legen	Poser sur une face	Apoyar sobre una cara	Položit na stranu	Połóż na boku
+Lay on a side…	Auf eine Seite legen…	Poser sur une face…	Apoyar sobre una cara…	Položit na stranu…	Połóż na boku…
+Leaf 1	Blatt 1	Volet 1	Hoja 1	Křídlo 1	Skrzydło 1
+Leaf 2	Blatt 2	Volet 2	Hoja 2	Křídlo 2	Skrzydło 2
+Leaf width	Blattbreite	Largeur du volet	Ancho de la hoja	Šířka křídla	Szerokość skrzydła
+Left / right	Links / rechts	Gauche / droite	Izquierda / derecha	Vlevo / vpravo	Lewo / prawo
+Leg	Bein	Pied	Pata	Noha	Noga
+Leg length	Schenkellänge	Longueur de branche	Largo del lado	Délka ramene	Długość ramienia
+Leg width	Beinbreite	Largeur du pied	Ancho de la pata	Šířka nohy	Szerokość nogi
+Length	Länge	Longueur	Largo	Délka	Długość
+Length of each end	Länge je Ende	Longueur de chaque bout	Largo de cada extremo	Délka každého konce	Długość każdego końca
+Letter	Buchstabe	Lettre	Letra	Písmeno	Litera
+Letter height	Buchstabenhöhe	Hauteur des lettres	Altura de las letras	Výška písmen	Wysokość liter
+Letters	Buchstaben	Lettres	Letras	Písmena	Litery
+Letters stand out by	Buchstaben stehen vor um	Relief des lettres	Relieve de las letras	Písmena vystupují o	Litery wystają o
+Lid	Deckel	Couvercle	Tapa	Víko	Wieczko
+Light	Hell	Clair	Claro	Světlý	Jasny
+Light mode	Heller Modus	Mode clair	Modo claro	Světlý režim	Tryb jasny
+Link or text	Link oder Text	Lien ou texte	Enlace o texto	Odkaz nebo text	Link lub tekst
+Little boat	Kleines Boot	Petit bateau	Barquito	Lodička	Łódeczka
+Little house	Kleines Haus	Petite maison	Casita	Domeček	Domek
+Lobster
+Lock	Sperren	Verrouiller	Bloquear	Zamknout	Zablokuj
+Longest side	Längste Seite	Côté le plus long	Lado más largo	Nejdelší strana	Najdłuższy bok
+Longest side (mm)	Längste Seite (mm)	Côté le plus long (mm)	Lado más largo (mm)	Nejdelší strana (mm)	Najdłuższy bok (mm)
+Look	Aussehen	Aspect	Aspecto	Vzhled	Wygląd
+Look inside	Hineinsehen	Regarder à l’intérieur	Mirar dentro	Nahlédnout dovnitř	Zajrzyj do środka
+Looking for the best side…	Beste Seite wird gesucht…	Recherche de la meilleure face…	Buscando la mejor cara…	Hledá se nejlepší strana…	Szukanie najlepszej strony…
+Loop for a ribbon	Öse für ein Band	Œillet pour un ruban	Argolla para una cinta	Očko na stuhu	Oczko na wstążkę
+Loop to hang it up	Öse zum Aufhängen	Œillet pour suspendre	Argolla para colgar	Očko na zavěšení	Oczko do zawieszenia
+Low-poly	Low-Poly	Low poly	Low poly	Low poly	Low poly
+Low-poly vase	Low-Poly-Vase	Vase low poly	Jarrón low poly	Low poly váza	Wazon low poly
+Lower edge	Untere Kante	Bord inférieur	Borde inferior	Spodní okraj	Dolna krawędź
+Lower part	Unterteil	Partie basse	Parte inferior	Spodní díl	Część dolna
+Luggage tag	Kofferanhänger	Étiquette à bagage	Etiqueta de equipaje	Jmenovka na kufr	Przywieszka do bagażu
+Material	Material	Matériau	Material	Materiál	Materiał
+Maybe the file was made in inches or metres.	Vielleicht wurde die Datei in Zoll oder Metern erstellt.	Le fichier a peut-être été créé en pouces ou en mètres.	Quizá el archivo se creó en pulgadas o metros.	Soubor možná vznikl v palcích nebo metrech.	Może plik utworzono w calach lub metrach.
+Maze	Labyrinth	Labyrinthe	Laberinto	Bludiště	Labirynt
+Measure	Messen	Mesurer	Medir	Měřit	Zmierz
+Medal	Medaille	Médaille	Medalla	Medaile	Medal
+Menger sponge	Menger-Schwamm	Éponge de Menger	Esponja de Menger	Mengerova houba	Kostka Mengera
+Menu	Menü	Menu	Menú	Nabídka	Menu
+Middle	Mitte	Milieu	Centro	Uprostřed	Środek
+Millimetres	Millimeter	Millimètres	Milímetros	Milimetry	Milimetry
+Mirror	Spiegeln	Miroir	Reflejar	Zrcadlit	Odbij
+Model	Modell	Modèle	Modelo	Model	Model
+Models run into each other	Modelle überschneiden sich	Des modèles se chevauchent	Hay modelos que se solapan	Modely se prolínají	Modele nachodzą na siebie
+Module (tooth size)	Modul (Zahngröße)	Module (taille des dents)	Módulo (tamaño del diente)	Modul (velikost zubu)	Moduł (wielkość zęba)
+Moon	Mond	Lune	Luna	Měsíc	Księżyc
+Mountains	Berge	Montagnes	Montañas	Hory	Góry
+Mouse	Maus	Souris	Ratón	Myš	Mysz
+Move	Verschieben	Déplacer	Mover	Přesunout	Przesuń
+Move by 1 mm, with Shift by 10 mm	Um 1 mm verschieben, mit Umschalt um 10 mm	Déplacer de 1 mm, avec Maj de 10 mm	Mover 1 mm, con Mayús 10 mm	Posun o 1 mm, se Shiftem o 10 mm	Przesuń o 1 mm, z Shift o 10 mm
+Move in steps of 1 mm, turn in steps of 15°	In Schritten von 1 mm verschieben und 15° drehen	Déplacer par pas de 1 mm, tourner par pas de 15°	Mover en pasos de 1 mm y girar en pasos de 15°	Posouvat po 1 mm, otáčet po 15°	Przesuwaj co 1 mm, obracaj co 15°
+Mushroom	Pilz	Champignon	Seta	Houba	Grzyb
+My own size	Eigene Größe	Mes dimensions	Mi propio tamaño	Vlastní rozměr	Własny rozmiar
+Möbius strip	Möbiusband	Ruban de Möbius	Cinta de Möbius	Möbiova páska	Wstęga Möbiusa
+Name	Name	Nom	Nombre	Název	Nazwa
+Name plate for the desk	Namensschild für den Schreibtisch	Plaque nominative de bureau	Placa con nombre para el escritorio	Jmenovka na stůl	Tabliczka z imieniem na biurko
+Name tag	Namensanhänger	Porte-nom	Etiqueta con nombre	Jmenovka	Zawieszka z imieniem
+Name tag for keys	Namensanhänger für Schlüssel	Porte-clés avec nom	Llavero con nombre	Jmenovka na klíče	Brelok z imieniem
+Names and gifts	Namen und Geschenke	Noms et cadeaux	Nombres y regalos	Jména a dárky	Imiona i prezenty
+Napkin ring	Serviettenring	Rond de serviette	Servilletero	Kroužek na ubrousek	Obrączka na serwetkę
+New project	Neues Projekt	Nouveau projet	Proyecto nuevo	Nový projekt	Nowy projekt
+No holes and no damaged spots.	Keine Löcher und keine Schäden.	Ni trous ni défauts.	Sin agujeros ni zonas dañadas.	Žádné díry ani poškozená místa.	Brak dziur i uszkodzeń.
+Nose	Nase	Nez	Nariz	Nos	Nos
+Not enough memory for this step. Try it with a simpler model.	Nicht genug Speicher für diesen Schritt. Versuch es mit einem einfacheren Modell.	Mémoire insuffisante pour cette étape. Essayez avec un modèle plus simple.	No hay memoria suficiente para este paso. Prueba con un modelo más sencillo.	Na tento krok nestačí paměť. Zkuste jednodušší model.	Za mało pamięci na ten krok. Spróbuj z prostszym modelem.
+Not everything fits on one plate. Print it in several goes.	Nicht alles passt auf eine Platte. Druck es in mehreren Durchgängen.	Tout ne tient pas sur un plateau. Imprimez en plusieurs fois.	No cabe todo en una placa. Imprímelo en varias veces.	Na jednu desku se nevejde vše. Tiskněte na víckrát.	Nie wszystko mieści się na jednej płycie. Wydrukuj to w kilku turach.
+Not on the plate	Nicht auf der Platte	Pas sur le plateau	No está en la placa	Není na desce	Nie stoi na płycie
+Notches	Kerben	Encoches	Muescas	Zářezy	Nacięcia
+Nothing found.	Nichts gefunden.	Aucun résultat.	Sin resultados.	Nic nenalezeno.	Nic nie znaleziono.
+Nothing had to be repaired.	Es gab nichts zu reparieren.	Rien à réparer.	No había nada que reparar.	Nebylo co opravovat.	Nie było nic do naprawy.
+Nothing would be left.	Es würde nichts übrig bleiben.	Il ne resterait rien.	No quedaría nada.	Nic by nezbylo.	Nic by nie zostało.
+Now {n} triangles	Jetzt {n} Dreiecke	Actuellement {n} triangles	Ahora {n} triángulos	Nyní trojúhelníků: {n}	Teraz trójkątów: {n}
+Nut	Mutter	Écrou	Tuerca	Matice	Nakrętka
+OK	OK	OK	OK	OK	OK
+Offline · private	Offline · privat	Hors ligne · privé	Sin conexión · privado	Offline · soukromé	Offline · prywatnie
+One label per line	Ein Schild pro Zeile	Une étiquette par ligne	Una etiqueta por línea	Jeden štítek na řádek	Jedna etykieta w wierszu
+One of the models has holes that could not be closed. Repair it first.	Eins der Modelle hat Löcher, die sich nicht schließen ließen. Repariere es zuerst.	Un des modèles a des trous impossibles à boucher. Réparez-le d’abord.	Uno de los modelos tiene agujeros que no se pudieron cerrar. Repáralo primero.	Jeden z modelů má díry, které nešlo zavřít. Nejdřív ho opravte.	Jeden z modeli ma dziury, których nie udało się zamknąć. Najpierw go napraw.
+Only the selection	Nur die Auswahl	Seulement la sélection	Solo la selección	Jen výběr	Tylko zaznaczenie
+Onto the plate	Auf die Platte	Sur le plateau	A la placa	Na desku	Na płytę
+Open	Öffnen	Ouvrir	Abrir	Otevřít	Otwórz
+Open STL or 3MF, measure it, set a new size	STL oder 3MF öffnen, messen, neue Größe einstellen	Ouvrir un STL ou 3MF, mesurer, changer la taille	Abre STL o 3MF, mídelo y cambia su tamaño	Otevřete STL nebo 3MF, změřte a nastavte velikost	Otwórz STL lub 3MF, zmierz i ustaw nowy rozmiar
+Open recent	Zuletzt geöffnet	Ouvrir un fichier récent	Abrir reciente	Otevřít nedávné	Otwórz ostatnie
+Open wide	Weit offen	Évasé	Muy abierto	Široce otevřený	Szeroko otwarty
+Opening	Öffnung	Ouverture	Abertura	Otvor	Otwór
+Opening…	Wird geöffnet…	Ouverture…	Abriendo…	Otevírání…	Otwieranie…
+Open…	Öffnen…	Ouvrir…	Abrir…	Otevřít…	Otwórz…
+Organizer with compartments	Ordnungsbox mit Fächern	Organiseur à compartiments	Organizador con compartimentos	Organizér s přihrádkami	Organizer z przegródkami
+Outer diameter	Außendurchmesser	Diamètre extérieur	Diámetro exterior	Vnější průměr	Średnica zewnętrzna
+Outer diameter above	Außendurchmesser oben	Diamètre extérieur en haut	Diámetro exterior arriba	Vnější průměr nahoře	Średnica zewnętrzna u góry
+Outer diameter below	Außendurchmesser unten	Diamètre extérieur en bas	Diámetro exterior abajo	Vnější průměr dole	Średnica zewnętrzna na dole
+Overhang test	Überhangtest	Test de surplomb	Prueba de voladizos	Test převisů	Test zwisów
+Overhangs	Überhänge	Surplombs	Voladizos	Převisy	Zwisy
+Own letter	Eigener Buchstabe	Lettre au choix	Letra propia	Vlastní písmeno	Własna litera
+PETG
+PLA
+Pacifico
+Partly beside the plate	Teilweise neben der Platte	Dépasse du plateau	Parte queda fuera de la placa	Částečně mimo desku	Częściowo poza płytą
+Parts	Teile	Pièces	Piezas	Části	Części
+Paste	Einfügen	Coller	Pegar	Vložit	Wklej
+Pattern	Muster	Motif	Patrón	Vzor	Wzór
+Pattern size	Mustergröße	Taille du motif	Tamaño del patrón	Velikost vzoru	Rozmiar wzoru
+Pawn	Bauer	Pion	Peón	Pěšec	Pionek
+Pegs to join the halves	Stifte zum Verbinden der Hälften	Chevilles pour assembler les moitiés	Pasadores para unir las mitades	Kolíky na spojení polovin	Kołki do połączenia połówek
+Pen holder	Stiftehalter	Pot à crayons	Portalápices	Stojánek na tužky	Pojemnik na długopisy
+Pet tag	Hundemarke	Médaille pour animal	Placa para mascota	Známka pro psa	Identyfikator dla zwierzaka
+Phone stand	Handyständer	Support de téléphone	Soporte para móvil	Stojánek na telefon	Podstawka na telefon
+Picture	Bild	Image	Imagen	Obrázek	Obraz
+Picture (PNG)…	Bild (PNG)…	Image (PNG)…	Imagen (PNG)…	Obrázek (PNG)…	Obraz (PNG)…
+Picture as a relief or for the light	Bild als Relief oder fürs Licht	Image en relief ou pour la lumière	Imagen en relieve o para la luz	Obrázek jako reliéf nebo pro světlo	Obraz jako relief lub do podświetlenia
+Picture as light picture	Foto als Leuchtbild	Photo en lithophanie	Foto como litofanía	Fotka jako světelný obraz	Zdjęcie jako litofan
+Picture as relief or light picture…	Bild als Relief oder Leuchtbild…	Image en relief ou lithophanie…	Imagen como relieve o litofanía…	Obrázek jako reliéf nebo světelný obraz…	Obraz jako relief lub litofan…
+Picture frame	Bilderrahmen	Cadre photo	Marco de fotos	Rámeček na fotku	Ramka na zdjęcie
+Picture height	Bildhöhe	Hauteur de l’image	Altura de la imagen	Výška obrázku	Wysokość obrazu
+Picture width	Bildbreite	Largeur de l’image	Ancho de la imagen	Šířka obrázku	Szerokość obrazu
+Piece	Figur	Pièce	Pieza	Figurka	Figura
+Pieces across	Teile nebeneinander	Pièces en largeur	Piezas a lo ancho	Dílky vedle sebe	Elementy wszerz
+Pieces deep	Teile hintereinander	Pièces en profondeur	Piezas a lo largo	Dílky za sebou	Elementy w głąb
+Pin	Stift	Cheville	Pasador	Kolík	Kołek
+Pipe	Flöten	Flûtes	Flautas	Flétny	Flety
+Pipe clamp	Rohrschelle	Collier de tuyau	Abrazadera para tubo	Objímka na trubku	Obejma do rury
+Plain	Glatt	Uni	Liso	Hladký	Gładki
+Plant pot with saucer	Blumentopf mit Untersetzer	Pot de fleurs avec soucoupe	Maceta con plato	Květináč s miskou	Doniczka z podstawką
+Plate	Platte	Plateau	Placa	Deska	Płyta
+Plate depth	Plattentiefe	Profondeur de la plaque	Profundidad de la placa	Hloubka desky	Głębokość płytki
+Plate underneath	Platte darunter	Plaque en dessous	Placa debajo	Deska vespod	Płytka pod spodem
+Plate width	Plattenbreite	Largeur de la plaque	Ancho de la placa	Šířka desky	Szerokość płytki
+Plate with holes	Lochplatte	Plaque perforée	Placa con agujeros	Deska s otvory	Płytka z otworami
+Platonic solid	Platonischer Körper	Solide de Platon	Sólido platónico	Platónské těleso	Bryła platońska
+Play	Spiel	Jeu	Holgura	Vůle	Luz
+Play of the lid	Spiel des Deckels	Jeu du couvercle	Holgura de la tapa	Vůle víka	Luz wieczka
+Play test for parts that fit together	Passungstest für steckbare Teile	Test de jeu pour pièces emboîtées	Prueba de holgura para piezas que encajan	Test vůle pro díly, které do sebe zapadají	Test luzu dla pasujących części
+Points	Zacken	Pointes	Puntas	Cípy	Ramiona
+Poppins
+Position	Position	Position	Posición	Umístění	Położenie
+Position of the cut	Position des Schnitts	Position de la coupe	Posición del corte	Poloha řezu	Położenie cięcia
+Pot	Topf	Pot	Maceta	Květináč	Doniczka
+Print check	Druckprüfung	Contrôle d’impression	Comprobar impresión	Kontrola tisku	Kontrola wydruku
+Printer	Drucker	Imprimante	Impresora	Tiskárna	Drukarka
+Printer tests	Druckertests	Tests d’imprimante	Pruebas de impresora	Testy tiskárny	Testy drukarki
+Printer…	Drucker…	Imprimante…	Impresora…	Tiskárna…	Drukarka…
+Prism	Prisma	Prisme	Prisma	Hranol	Graniastosłup
+Privacy	Datenschutz	Confidentialité	Privacidad	Ochrana soukromí	Prywatność
+Properties panel	Eigenschaften-Leiste	Panneau des propriétés	Panel de propiedades	Panel vlastností	Panel właściwości
+Prusa CORE One
+Prusa CORE One (250 × 220 × 270)
+Prusa MINI+
+Prusa MINI+ (180 × 180 × 180)
+Prusa MK4S, MK3
+Prusa MK4S, MK3 (250 × 210 × 220)
+Prusa XL
+Prusa XL (360 × 360 × 360)
+Pulley	Riemenscheibe	Poulie	Polea	Řemenice	Koło pasowe
+Put a model on the plate to check it.	Stell ein Modell auf die Platte, um es zu prüfen.	Posez un modèle sur le plateau pour le contrôler.	Pon un modelo en la placa para comprobarlo.	Položte na desku model, který chcete zkontrolovat.	Postaw model na płycie, aby go sprawdzić.
+Put boxes, cylinders and letters together, or cut them out	Quader, Zylinder und Buchstaben verbinden oder ausschneiden	Assembler boîtes, cylindres et lettres, ou les découper	Une cajas, cilindros y letras, o recórtalas	Spojujte kvádry, válce a písmena nebo je vyřezávejte	Łącz bryły, walce i litery albo je wycinaj
+Put on the plate	Auf die Platte stellen	Poser sur le plateau	Poner en la placa	Položit na desku	Postaw na płycie
+Pyramid	Pyramide	Pyramide	Pirámide	Jehlan	Ostrosłup
+QR code tag	QR-Code-Schild	Plaque QR code	Placa con código QR	Štítek s QR kódem	Zawieszka z kodem QR
+Queen	Dame	Dame	Dama	Dáma	Hetman
+Raise an SVG file, each colour as its own part	SVG-Datei hochziehen, jede Farbe als eigenes Teil	Donner du relief à un SVG, chaque couleur à part	Da volumen a un SVG, cada color como pieza propia	Vytáhněte SVG do výšky, každou barvu zvlášť	Wyciągnij plik SVG, każdy kolor jako osobna część
+Rays	Strahlen	Rayons	Rayos	Paprsky	Promienie
+Ready-made models	Fertige Modelle	Modèles prêts à l’emploi	Modelos ya hechos	Hotové modely	Gotowe modele
+Recent models	Zuletzt verwendete Modelle	Modèles récents	Modelos recientes	Nedávné modely	Ostatnie modele
+Recess for the leg	Vertiefung für das Bein	Creux pour le pied	Hueco para la pata	Prohlubeň pro nohu	Zagłębienie na nogę
+Red lines show open edges. A slicer may leave gaps there.	Rote Linien zeigen offene Kanten. Der Slicer lässt dort vielleicht Lücken.	Les lignes rouges montrent les bords ouverts. Le slicer peut y laisser des vides.	Las líneas rojas muestran bordes abiertos. El laminador puede dejar huecos ahí.	Červené čáry ukazují otevřené hrany. Slicer tam může nechat mezery.	Czerwone linie pokazują otwarte krawędzie. Slicer może zostawić tam luki.
+Redo	Wiederholen	Rétablir	Rehacer	Znovu	Ponów
+Redo: {what}	Wiederholt: {what}	Rétabli : {what}	Rehecho: {what}	Znovu: {what}	Ponowiono: {what}
+Remove from list	Aus Liste entfernen	Retirer de la liste	Quitar de la lista	Odebrat ze seznamu	Usuń z listy
+Rename	Umbenennen	Renommer	Cambiar nombre	Přejmenovat	Zmień nazwę
+Repair	Reparieren	Réparer	Reparar	Opravit	Napraw
+Repair a model	Modell reparieren	Réparer un modèle	Reparar un modelo	Opravit model	Napraw model
+Repair damaged models first	Beschädigte Modelle zuerst reparieren	Réparer d’abord les modèles abîmés	Reparar primero los modelos dañados	Nejdřív opravit poškozené modely	Najpierw napraw uszkodzone modele
+Repaired	Repariert	Réparé	Reparado	Opraveno	Naprawiono
+Repairing…	Wird repariert…	Réparation…	Reparando…	Opravuje se…	Naprawianie…
+Resin	Harz	Résine	Resina	Pryskyřice	Żywica
+Resize	Größe ändern	Redimensionner	Cambiar tamaño	Změnit velikost	Zmień rozmiar
+Rib depth	Rippentiefe	Profondeur des nervures	Profundidad de las estrías	Hloubka žeber	Głębokość żeber
+Ribbed vase	Gerippte Vase	Vase nervuré	Jarrón estriado	Žebrovaná váza	Wazon żebrowany
+Ribs	Rippen	Nervures	Estrías	Žebra	Żebra
+Ribs for grip	Rippen für mehr Halt	Nervures antidérapantes	Estrías de agarre	Žebra pro lepší úchop	Żeberka dla lepszego chwytu
+Ribs that hold the hose	Rippen, die den Schlauch halten	Nervures qui retiennent le tuyau	Estrías que sujetan la manguera	Žebra, která drží hadici	Żeberka trzymające wąż
+Right mouse button: move the view	Rechte Maustaste: Ansicht verschieben	Bouton droit : déplacer la vue	Botón derecho: mover la vista	Pravé tlačítko: posun pohledu	Prawy przycisk: przesuwanie widoku
+Righteous
+Ring	Ring	Anneau	Anillo	Prstenec	Pierścień
+Rings	Ringe	Anneaux	Anillos	Kruhy	Pierścienie
+Robot	Roboter	Robot	Robot	Robot	Robot
+Rocket	Rakete	Fusée	Cohete	Raketa	Rakieta
+Roof	Dach	Toit	Tejado	Střecha	Dach
+Rook	Turm	Tour	Torre	Věž	Wieża
+Round	Rund	Rond	Redondo	Kulatý	Okrągły
+Round belly	Bauchig	Ventru	Panzudo	Baňatý	Pękaty
+Round with hexagon socket	Rund mit Innensechskant	Ronde à six pans creux	Redonda con hexágono interior	Válcová s vnitřním šestihranem	Walcowy z gniazdem sześciokątnym
+Rounded	Abgerundet	Arrondi	Redondeado	Zaoblený	Zaokrąglony
+Roundness	Rundung	Rondeur	Redondez	Zaoblení	Zaokrąglenie
+Rows	Reihen	Rangées	Filas	Řady	Rzędy
+SD cards	SD-Karten	Cartes SD	Tarjetas SD	SD karty	Karty SD
+STL, 3MF, OBJ, PLY or GLB, and also SVG drawings and pictures	STL, 3MF, OBJ, PLY oder GLB, auch SVG-Zeichnungen und Bilder	STL, 3MF, OBJ, PLY ou GLB, mais aussi dessins SVG et images	STL, 3MF, OBJ, PLY o GLB, y también dibujos SVG e imágenes	STL, 3MF, OBJ, PLY nebo GLB, ale i kresby SVG a obrázky	STL, 3MF, OBJ, PLY lub GLB, a także rysunki SVG i obrazy
+Same as system	Wie System	Comme le système	Igual que el sistema	Podle systému	Jak w systemie
+Saucer	Untersetzer	Soucoupe	Plato	Miska	Podstawka
+Save	Speichern	Enregistrer	Guardar	Uložit	Zapisz
+Save as	Speichern unter	Enregistrer sous	Guardar como	Uložit jako	Zapisz jako
+Save as…	Speichern unter…	Enregistrer sous…	Guardar como…	Uložit jako…	Zapisz jako…
+Save changes?	Änderungen speichern?	Enregistrer les modifications ?	¿Guardar los cambios?	Uložit změny?	Zapisać zmiany?
+Save material	Material sparen	Économiser la matière	Ahorrar material	Šetřit materiál	Oszczędzaj materiał
+Save picture	Bild speichern	Enregistrer l’image	Guardar imagen	Uložit obrázek	Zapisz obraz
+Saved	Gespeichert	Enregistré	Guardado	Uloženo	Zapisano
+Saved as {name}	Gespeichert als {name}	Enregistré sous {name}	Guardado como {name}	Uloženo jako {name}	Zapisano jako {name}
+Scale	Skalieren	Échelle	Escala	Měřítko	Skala
+Scale in percent	Größe in Prozent	Échelle en pour cent	Escala en porcentaje	Měřítko v procentech	Skala w procentach
+Scale to fit	Passend verkleinern	Réduire pour que ça tienne	Ajustar al tamaño	Zmenšit, aby se vešel	Dopasuj rozmiar
+Scale to fit the printer	Passend für den Drucker skalieren	Adapter à l’imprimante	Ajustar a la impresora	Přizpůsobit tiskárně	Dopasuj do drukarki
+Scoop	Messlöffel	Pelle doseuse	Cucharón	Odměrka	Miarka
+Screw	Schraube	Vis	Tornillo	Šroub	Wkręt
+Screw holes	Schraubenlöcher	Trous de vis	Agujeros para tornillos	Otvory na šrouby	Otwory na wkręty
+Search models	Modelle suchen	Rechercher des modèles	Buscar modelos	Hledat modely	Szukaj modeli
+Search, e.g. hook	Suchen, z. B. Haken	Rechercher, ex. crochet	Buscar, p. ej. gancho	Hledat, např. háček	Szukaj, np. hak
+See-through background	Durchsichtiger Hintergrund	Fond transparent	Fondo transparente	Průhledné pozadí	Przezroczyste tło
+Select a model first.	Wähle zuerst ein Modell aus.	Sélectionnez d’abord un modèle.	Selecciona primero un modelo.	Nejdřív vyberte model.	Najpierw zaznacz model.
+Select all	Alles auswählen	Tout sélectionner	Seleccionar todo	Vybrat vše	Zaznacz wszystko
+Select at least two models first. Hold Shift to select several.	Wähle zuerst mindestens zwei Modelle aus. Halte dafür Umschalt gedrückt.	Sélectionnez d’abord au moins deux modèles en maintenant Maj.	Selecciona primero al menos dos modelos. Mantén Mayús para seleccionar varios.	Nejdřív vyberte aspoň dva modely. Více jich vyberete se Shiftem.	Najpierw zaznacz co najmniej dwa modele. Przytrzymaj Shift, aby zaznaczyć kilka.
+Settings	Einstellungen	Réglages	Ajustes	Nastavení	Ustawienia
+Several copies	Mehrere Kopien	Plusieurs copies	Varias copias	Více kopií	Kilka kopii
+Several copies…	Mehrere Kopien…	Plusieurs copies…	Varias copias…	Více kopií…	Kilka kopii…
+Shadow	Schatten	Ombre	Sombra	Stín	Cień
+Shaft	Welle	Axe	Eje	Hřídel	Wałek
+Shaft with a flat side	Abgeflachte Welle	Axe avec méplat	Eje con lado plano	Hřídel s ploškou	Wałek ze ścięciem
+Shape	Form	Forme	Forma	Tvar	Kształt
+Shape of the teeth	Form der Zähne	Forme des dents	Forma de los dientes	Tvar zubů	Kształt zębów
+Shape with colours, for scan programs.	Form mit Farben, für Scan-Programme.	Forme avec couleurs, pour les logiciels de scan.	Forma con colores, para programas de escaneo.	Tvar s barvami, pro skenovací programy.	Kształt z kolorami, dla programów do skanów.
+Shelf bracket	Regalträger	Équerre d’étagère	Soporte de estante	Konzola na polici	Wspornik półki
+Shift	Umschalt	Maj	Mayús	Shift	Shift
+Shift while dragging: without steps	Umschalt beim Ziehen: ohne Schritte	Maj pendant le glissement : sans pas	Mayús al arrastrar: sin pasos	Shift při tažení: bez kroků	Shift podczas przeciągania: bez skoków
+Should print without support.	Sollte sich ohne Stützen drucken lassen.	Devrait s’imprimer sans support.	Debería imprimirse sin soportes.	Mělo by jít vytisknout bez podpor.	Powinno się wydrukować bez podpór.
+Show	Einblenden	Afficher	Mostrar	Zobrazit	Pokaż
+Show all {n} models	Alle {n} Modelle zeigen	Afficher les {n} modèles	Mostrar los {n} modelos	Zobrazit všechny modely ({n})	Pokaż wszystkie modele ({n})
+Show everything	Alles zeigen	Tout afficher	Mostrar todo	Zobrazit vše	Pokaż wszystko
+Show overhangs	Überhänge zeigen	Afficher les surplombs	Mostrar voladizos	Zobrazit převisy	Pokaż zwisy
+Side by side	Nebeneinander	Côte à côte	Lado a lado	Vedle sebe	Obok siebie
+Sidebar	Seitenleiste	Barre latérale	Barra lateral	Postranní panel	Panel boczny
+Sides	Seiten	Côtés	Lados	Strany	Boki
+Simplify	Vereinfachen	Simplifier	Simplificar	Zjednodušit	Uprość
+Simplifying…	Wird vereinfacht…	Simplification…	Simplificando…	Zjednodušuje se…	Upraszczanie…
+Simplify…	Vereinfachen…	Simplifier…	Simplificar…	Zjednodušit…	Uprość…
+Sitting cat	Sitzende Katze	Chat assis	Gato sentado	Sedící kočka	Siedzący kot
+Size	Größe	Taille	Tamaño	Velikost	Rozmiar
+Slanted	Schräg	Oblique	Inclinado	Šikmé	Skośne
+Slot for the phone	Schlitz für das Handy	Fente pour le téléphone	Ranura para el móvil	Drážka pro telefon	Szczelina na telefon
+Slots	Schlitze	Fentes	Ranuras	Štěrbiny	Szczeliny
+Small text	Kleiner Text	Petit texte	Texto pequeño	Malý text	Mały tekst
+Smallest hole	Kleinstes Loch	Plus petit trou	Agujero más pequeño	Nejmenší otvor	Najmniejszy otwór
+Smooth	Glatt	Lisse	Liso	Hladký	Gładki
+Snowflake	Schneeflocke	Flocon de neige	Copo de nieve	Sněhová vločka	Płatek śniegu
+Snowman	Schneemann	Bonhomme de neige	Muñeco de nieve	Sněhulák	Bałwanek
+Soap dish	Seifenschale	Porte-savon	Jabonera	Miska na mýdlo	Mydelniczka
+Some spots could not be repaired.	Einige Stellen ließen sich nicht reparieren.	Certains défauts n’ont pas pu être réparés.	Algunas zonas no se pudieron reparar.	Některá místa nešlo opravit.	Niektórych miejsc nie udało się naprawić.
+Space Mono
+Spacer	Abstandhalter	Entretoise	Espaciador	Distanční vložka	Tulejka dystansowa
+Spinning top	Kreisel	Toupie	Peonza	Káča	Bączek
+Spiral	Spirale	Spirale	Espiral	Spirála	Spirala
+Split	Teilen	Diviser	Dividir	Rozdělit	Podziel
+Split into pieces	In Einzelteile zerlegen	Séparer en morceaux	Separar en piezas	Rozdělit na kusy	Podziel na kawałki
+Splitting…	Wird geteilt…	Division…	Dividiendo…	Rozdělování…	Dzielenie…
+Spout	Auslauf	Bec	Pico	Hrdlo	Wylot
+Square	Quadrat	Carré	Cuadrado	Čtverec	Kwadrat
+Stackable bin	Stapelbox	Bac empilable	Caja apilable	Stohovatelná bedýnka	Pojemnik do układania w stos
+Stacking rings	Stapelringe	Anneaux à empiler	Anillas apilables	Kroužky na tyč	Pierścienie do układania
+Stamp	Stempel	Tampon	Sello	Razítko	Pieczątka
+Stand	Ständer	Support	Soporte	Stojan	Stojak
+Standing letters	Stehende Buchstaben	Lettres debout	Letras de pie	Stojací písmena	Stojące litery
+Stands on the plate	Steht auf der Platte	Repose sur le plateau	Está sobre la placa	Stojí na desce	Stoi na płycie
+Star	Stern	Étoile	Estrella	Hvězda	Gwiazda
+Stars	Sterne	Étoiles	Estrellas	Hvězdy	Gwiazdy
+Stem	Stiel	Pied	Tallo	Stopka	Nóżka
+Stick length	Stablänge	Longueur des piques	Largo de los palos	Délka tyčky	Długość patyczka
+Straight	Gerade	Droit	Recto	Rovný	Prosty
+Stringing test	Test auf Fadenziehen	Test de filaments parasites	Prueba de hilos	Test stringování	Test nitkowania
+Strip width	Streifenbreite	Largeur du ruban	Ancho de la cinta	Šířka pásky	Szerokość wstęgi
+Strips	Streifen	Bandes	Tiras	Pruhy	Paski
+Surface	Oberfläche	Surface	Superficie	Povrch	Powierzchnia
+TPU
+Tangram	Tangram	Tangram	Tangram	Tangram	Tangram
+Tea light holder	Teelichthalter	Photophore	Portavelas	Svícen na čajovou svíčku	Świecznik na tealight
+Technical parts	Technische Teile	Pièces techniques	Piezas técnicas	Technické díly	Części techniczne
+Teeth	Zähne	Dents	Dientes	Zuby	Zęby
+Temperature at the bottom	Temperatur unten	Température en bas	Temperatura abajo	Teplota dole	Temperatura na dole
+Temperature tower	Temperaturturm	Tour de température	Torre de temperatura	Teplotní věž	Wieża temperaturowa
+Test your printer	Drucker testen	Tester votre imprimante	Prueba tu impresora	Otestujte tiskárnu	Przetestuj drukarkę
+Text	Text	Texte	Texto	Text	Tekst
+Text on the lid	Text auf dem Deckel	Texte sur le couvercle	Texto en la tapa	Text na víku	Tekst na wieczku
+That did not work.	Das hat nicht geklappt.	Cela n’a pas fonctionné.	No ha funcionado.	To se nepovedlo.	To się nie udało.
+The cut does not touch the model.	Der Schnitt berührt das Modell nicht.	La coupe ne touche pas le modèle.	El corte no toca el modelo.	Řez se modelu nedotýká.	Cięcie nie dotyka modelu.
+The file ends too early. What could be read is shown.	Die Datei endet zu früh. Angezeigt wird, was sich lesen ließ.	Le fichier est incomplet. Ce qui a pu être lu est affiché.	El archivo está incompleto. Se muestra lo que se pudo leer.	Soubor končí předčasně. Zobrazuje se to, co šlo načíst.	Plik kończy się za wcześnie. Widać to, co udało się odczytać.
+The filled areas are raised to this thickness.	Die gefüllten Flächen werden auf diese Dicke hochgezogen.	Les surfaces remplies prennent cette épaisseur.	Las áreas rellenas toman este grosor.	Vyplněné plochy se vytáhnou do této tloušťky.	Wypełnione obszary otrzymają tę grubość.
+The other way round	Andersherum	Dans l’autre sens	Al revés	Obráceně	Na odwrót
+Theme	Design	Thème	Tema	Motiv	Motyw
+There is nothing on the plate yet.	Auf der Platte ist noch nichts.	Il n’y a encore rien sur le plateau.	Todavía no hay nada en la placa.	Na desce zatím nic není.	Na płycie nic jeszcze nie ma.
+Thickest spot	Dickste Stelle	Point le plus épais	Punto más grueso	Nejtlustší místo	Najgrubsze miejsce
+Thickness	Dicke	Épaisseur	Grosor	Tloušťka	Grubość
+Thickness (mm)	Dicke (mm)	Épaisseur (mm)	Grosor (mm)	Tloušťka (mm)	Grubość (mm)
+Thickness of the pegs	Dicke der Stifte	Épaisseur des chevilles	Grosor de los pasadores	Tloušťka kolíků	Grubość kołków
+Thickness of the table top	Dicke der Tischplatte	Épaisseur du plateau de table	Grosor del tablero	Tloušťka desky stolu	Grubość blatu
+Thin where bright, for a lamp	Dünn, wo es hell ist, für eine Lampe	Fin là où c’est clair, pour une lampe	Fino donde es claro, para una lámpara	Tenké, kde je světlo, pro lampu	Cienko tam, gdzie jasno, do lampy
+Thinnest spot	Dünnste Stelle	Point le plus fin	Punto más fino	Nejtenčí místo	Najcieńsze miejsce
+This browser cannot show 3D here. Turn on hardware acceleration in its settings, or try another browser.	Dieser Browser kann hier kein 3D anzeigen. Schalte in seinen Einstellungen die Hardwarebeschleunigung ein oder probier einen anderen Browser.	Ce navigateur ne peut pas afficher la 3D ici. Activez l’accélération matérielle dans ses réglages ou essayez un autre navigateur.	Este navegador no puede mostrar 3D aquí. Activa la aceleración por hardware en sus ajustes o prueba otro navegador.	Tento prohlížeč zde neumí zobrazit 3D. Zapněte v nastavení hardwarovou akceleraci nebo zkuste jiný prohlížeč.	Ta przeglądarka nie może tu wyświetlić 3D. Włącz w ustawieniach akcelerację sprzętową albo użyj innej przeglądarki.
+This file has no model in it.	In dieser Datei ist kein Modell.	Ce fichier ne contient aucun modèle.	Este archivo no contiene ningún modelo.	V tomto souboru není žádný model.	W tym pliku nie ma modelu.
+This file is damaged or not a 3D model.	Diese Datei ist beschädigt oder kein 3D-Modell.	Ce fichier est endommagé ou n’est pas un modèle 3D.	Este archivo está dañado o no es un modelo 3D.	Tento soubor je poškozený nebo to není 3D model.	Ten plik jest uszkodzony lub nie jest modelem 3D.
+This file is no longer available. Open it again from your computer.	Diese Datei ist nicht mehr verfügbar. Öffne sie erneut von deinem Computer.	Ce fichier n'est plus disponible. Rouvrez-le depuis votre ordinateur.	Este archivo ya no está disponible. Vuelve a abrirlo desde tu equipo.	Tento soubor už není k dispozici. Otevřete ho znovu z počítače.	Ten plik nie jest już dostępny. Otwórz go ponownie z komputera.
+This file only holds points, no surfaces.	Diese Datei enthält nur Punkte, keine Flächen.	Ce fichier ne contient que des points, sans surfaces.	Este archivo solo contiene puntos, no superficies.	Tento soubor obsahuje jen body, žádné plochy.	Ten plik zawiera tylko punkty, bez powierzchni.
+This file refers to other files that are missing.	Diese Datei verweist auf andere Dateien, die fehlen.	Ce fichier renvoie à d’autres fichiers manquants.	Este archivo hace referencia a otros que faltan.	Tento soubor odkazuje na jiné soubory, které chybí.	Ten plik odwołuje się do innych plików, których brakuje.
+This file type has no unit. Millimetres are assumed.	Dieser Dateityp nennt keine Einheit. Es werden Millimeter angenommen.	Ce type de fichier n’indique pas d’unité. Le millimètre est supposé.	Este tipo de archivo no indica unidad. Se suponen milímetros.	Tento typ souboru neuvádí jednotku. Předpokládají se milimetry.	Ten typ pliku nie podaje jednostki. Przyjęto milimetry.
+This file uses a compression that cannot be opened here.	Diese Datei nutzt eine Komprimierung, die sich hier nicht öffnen lässt.	Ce fichier utilise une compression qui ne peut pas être ouverte ici.	Este archivo usa una compresión que no se puede abrir aquí.	Tento soubor používá kompresi, kterou zde nelze otevřít.	Ten plik używa kompresji, której nie można tu otworzyć.
+This model has holes or damaged spots.	Dieses Modell hat Löcher oder Schäden.	Ce modèle a des trous ou des défauts.	Este modelo tiene agujeros o zonas dañadas.	Tento model má díry nebo poškozená místa.	Ten model ma dziury lub uszkodzenia.
+This model has more than 500 loose pieces. Repair it first to remove crumbs.	Dieses Modell hat mehr als 500 lose Teile. Repariere es zuerst, um Krümel zu entfernen.	Ce modèle a plus de 500 morceaux séparés. Réparez-le d’abord pour éliminer les miettes.	Este modelo tiene más de 500 piezas sueltas. Repáralo primero para quitar las migajas.	Tento model má přes 500 volných kusů. Nejdřív ho opravte, tím zmizí drobky.	Ten model ma ponad 500 luźnych kawałków. Najpierw go napraw, aby usunąć okruchy.
+This model is a single piece. Use "Cut" to divide it.	Dieses Modell ist ein einziges Stück. Mit „Schneiden“ kannst du es teilen.	Ce modèle est d’un seul tenant. Utilisez « Couper » pour le diviser.	Este modelo es una sola pieza. Usa «Cortar» para dividirlo.	Tento model je z jednoho kusu. Rozdělíte ho pomocí „Rozříznout“.	Ten model to jeden kawałek. Aby go podzielić, użyj „Przetnij”.
+This model is too large. Up to 12 million triangles can be opened.	Dieses Modell ist zu groß. Öffnen lassen sich bis zu 12 Millionen Dreiecke.	Ce modèle est trop grand. La limite est de 12 millions de triangles.	Este modelo es demasiado grande. Se pueden abrir hasta 12 millones de triángulos.	Tento model je příliš velký. Otevřít lze až 12 milionů trojúhelníků.	Ten model jest za duży. Można otworzyć do 12 milionów trójkątów.
+This model is very small: {size}. Look at the print check.	Dieses Modell ist sehr klein: {size}. Sieh in der Druckprüfung nach.	Ce modèle est très petit : {size}. Consultez le contrôle d’impression.	Este modelo es muy pequeño: {size}. Mira la comprobación de impresión.	Tento model je velmi malý: {size}. Podívejte se do kontroly tisku.	Ten model jest bardzo mały: {size}. Zajrzyj do kontroli wydruku.
+Thread diameter	Gewindedurchmesser	Diamètre du filetage	Diámetro de la rosca	Průměr závitu	Średnica gwintu
+Thread length	Gewindelänge	Longueur du filetage	Largo de la rosca	Délka závitu	Długość gwintu
+Thread pitch (0 = standard)	Steigung (0 = Standard)	Pas de vis (0 = standard)	Paso de rosca (0 = estándar)	Stoupání závitu (0 = standard)	Skok gwintu (0 = standard)
+Tic-tac-toe	Tic-Tac-Toe	Morpion	Tres en raya	Piškvorky	Kółko i krzyżyk
+Tiers	Etagen	Étages	Niveles	Patra	Poziomy
+Tilt	Neigung	Inclinaison	Inclinación	Náklon	Pochylenie
+Tip	Spitze	Pointe	Punta	Špička	Czubek
+To the middle	In die Mitte	Au milieu	Al centro	Doprostřed	Na środek
+Together	Gemeinsam	Ensemble	En conjunto	Společně	Razem
+Too large for the printer	Zu groß für den Drucker	Trop grand pour l’imprimante	Demasiado grande para la impresora	Příliš velký pro tiskárnu	Za duży dla drukarki
+Tool rack for the wall	Werkzeughalter für die Wand	Porte-outils mural	Portaherramientas de pared	Držák nářadí na zeď	Ścienny uchwyt na narzędzia
+Tools	Werkzeuge	Outils	Herramientas	Nástroje	Narzędzia
+Toothbrush holder	Zahnbürstenhalter	Porte-brosses à dents	Portacepillos	Stojánek na kartáčky	Stojak na szczoteczki
+Tower	Turm	Tour	Torre	Věž	Wieża
+Towers	Türme	Tours	Torres	Věže	Wieże
+Toy car	Spielzeugauto	Petite voiture	Cochecito	Autíčko	Autko
+Tree ornament	Christbaumschmuck	Décoration de sapin	Adorno de Navidad	Vánoční ozdoba	Ozdoba choinkowa
+Triangles	Dreiecke	Triangles	Triángulos	Trojúhelníky	Trójkąty
+Trophy	Pokal	Trophée	Trofeo	Pohár	Puchar
+Trunk	Stamm	Tronc	Tronco	Kmen	Pień
+Tube	Rohr	Tube	Tubo	Trubka	Rura
+Turn	Drehen	Tourner	Girar	Otočit	Obróć
+Turn around {axis}	Um {axis} drehen	Tourner autour de {axis}	Girar alrededor de {axis}	Otočit kolem osy {axis}	Obróć wokół osi {axis}
+Turns	Windungen	Tours	Vueltas	Závity	Zwoje
+Twist	Verdrehung	Torsion	Torsión	Zkroucení	Skręcenie
+Twisted	Verdreht	Torsadé	Retorcido	Zkroucený	Skręcony
+Twisted vase	Gedrehte Vase	Vase torsadé	Jarrón retorcido	Zkroucená váza	Skręcony wazon
+Type a name, choose a font, print it	Name eintippen, Schrift wählen, drucken	Tapez un nom, choisissez une police, imprimez	Escribe un nombre, elige una fuente e imprime	Napište jméno, vyberte písmo a tiskněte	Wpisz imię, wybierz czcionkę i drukuj
+USB sticks	USB-Sticks	Clés USB	Memorias USB	USB disky	Pendrive’y
+Understood by every slicer. Holds the shape only.	Versteht jeder Slicer. Enthält nur die Form.	Compris par tous les slicers. Ne contient que la forme.	Lo entiende cualquier laminador. Solo contiene la forma.	Rozumí mu každý slicer. Obsahuje jen tvar.	Rozumie go każdy slicer. Zawiera tylko kształt.
+Undo	Rückgängig	Annuler	Deshacer	Zpět	Cofnij
+Undo: {what}	Rückgängig: {what}	Annulé : {what}	Deshecho: {what}	Zpět: {what}	Cofnięto: {what}
+Ungroup	Gruppierung aufheben	Dissocier	Desagrupar	Zrušit seskupení	Rozgrupuj
+Units	Einheiten	Unités	Unidades	Jednotky	Jednostki
+Unlock	Entsperren	Déverrouiller	Desbloquear	Odemknout	Odblokuj
+Unsaved models from your last visit	Nicht gespeicherte Modelle vom letzten Besuch	Modèles non enregistrés de votre dernière visite	Modelos sin guardar de tu última visita	Neuložené modely z minulé návštěvy	Niezapisane modele z ostatniej wizyty
+Upper edge	Obere Kante	Bord supérieur	Borde superior	Horní okraj	Górna krawędź
+Upper part	Oberteil	Partie haute	Parte superior	Horní díl	Część górna
+Variant	Variante	Variante	Variante	Varianta	Wariant
+Vases and decoration	Vasen und Deko	Vases et décoration	Jarrones y decoración	Vázy a dekorace	Wazony i dekoracje
+Very small	Sehr klein	Très petit	Muy pequeño	Velmi malý	Bardzo mały
+View	Ansicht	Affichage	Ver	Zobrazení	Widok
+View and resize a model	Modell ansehen und Größe ändern	Voir et redimensionner un modèle	Ver y cambiar el tamaño de un modelo	Prohlédnout model a změnit velikost	Obejrzyj model i zmień rozmiar
+View, repair, resize and combine models for 3D printing, entirely in your browser. Your models stay on this computer.	Modelle für den 3D-Druck ansehen, reparieren, in der Größe ändern und verbinden, ganz in deinem Browser. Deine Modelle bleiben auf diesem Computer.	Visualisez, réparez, redimensionnez et combinez des modèles pour l’impression 3D, entièrement dans votre navigateur. Vos modèles restent sur cet ordinateur.	Ve, repara, cambia de tamaño y une modelos para impresión 3D, todo en tu navegador. Tus modelos se quedan en este equipo.	Prohlížejte, opravujte, zvětšujte a spojujte modely pro 3D tisk přímo v prohlížeči. Vaše modely zůstávají v tomto počítači.	Oglądaj, naprawiaj, skaluj i łącz modele do druku 3D w całości w przeglądarce. Twoje modele zostają na tym komputerze.
+View, repair, resize and combine models for 3D printing. Everything happens on your computer; nothing is uploaded.	Modelle für den 3D-Druck ansehen, reparieren, in der Größe ändern und verbinden. Alles passiert auf deinem Computer, nichts wird hochgeladen.	Visualisez, réparez, redimensionnez et combinez des modèles pour l’impression 3D. Tout se passe sur votre ordinateur, rien n’est envoyé.	Ve, repara, cambia de tamaño y une modelos para impresión 3D. Todo ocurre en tu equipo; no se sube nada.	Prohlížejte, opravujte, zvětšujte a spojujte modely pro 3D tisk. Vše probíhá ve vašem počítači, nic se nenahrává.	Oglądaj, naprawiaj, skaluj i łącz modele do druku 3D. Wszystko dzieje się na twoim komputerze, nic nie jest wysyłane.
+Views	Ansichten	Vues	Vistas	Pohledy	Widoki
+Volume	Volumen	Volume	Volumen	Objem	Objętość
+Wall	Wand	Mur	Pared	Stěna	Ściana
+Wall hook	Wandhaken	Crochet mural	Gancho de pared	Háček na zeď	Hak ścienny
+Washer	Unterlegscheibe	Rondelle	Arandela	Podložka	Podkładka okrągła
+Wave	Welle	Vague	Onda	Vlna	Fala
+Wave depth	Wellentiefe	Profondeur des vagues	Profundidad de las ondas	Hloubka vln	Głębokość fal
+Waves	Wellen	Vagues	Ondas	Vlny	Fale
+Wavy bowl	Wellenschale	Bol ondulé	Cuenco ondulado	Vlnitá miska	Falista miska
+Wedge	Keil	Coin	Cuña	Klín	Klin
+Weight, about	Gewicht, etwa	Poids, environ	Peso aproximado	Hmotnost, asi	Waga, około
+Wheel: zoom	Mausrad: zoomen	Molette : zoomer	Rueda: acercar o alejar	Kolečko: přiblížení	Kółko: powiększanie
+Wheels	Räder	Roues	Ruedas	Kola	Koła
+Width	Breite	Largeur	Ancho	Šířka	Szerokość
+Width (mm)	Breite (mm)	Largeur (mm)	Ancho (mm)	Šířka (mm)	Szerokość (mm)
+Window	Fenster	Fenêtre	Ventana	Okno	Okno
+Windows	Fenster	Fenêtres	Ventanas	Okna	Okna
+Winds around	Umläufe	Tours autour	Vueltas alrededor	Oběhy kolem	Obiegi dookoła
+Winds through	Durchläufe	Passages au centre	Vueltas por el centro	Průchody středem	Przejścia przez środek
+Wing nut	Flügelmutter	Écrou papillon	Tuerca de mariposa	Křídlová matice	Nakrętka motylkowa
+With foot	Mit Fuß	Avec pied	Con pie	S nožkou	Z nóżką
+Your files are processed on this computer and are never uploaded.	Deine Dateien werden auf diesem Computer verarbeitet und nie hochgeladen.	Vos fichiers sont traités sur cet ordinateur et ne sont jamais envoyés.	Tus archivos se procesan en este equipo y nunca se suben.	Vaše soubory se zpracovávají v tomto počítači a nikdy se nenahrávají.	Twoje pliki są przetwarzane na tym komputerze i nigdy nie są wysyłane.
+Your models never leave this device: no upload, no account, works offline.	Deine Modelle verlassen dieses Gerät nie: kein Hochladen, kein Konto, funktioniert offline.	Vos modèles ne quittent jamais cet appareil : pas d’envoi, pas de compte, fonctionne hors ligne.	Tus modelos nunca salen de este dispositivo: sin subidas, sin cuenta, funciona sin conexión.	Vaše modely nikdy neopustí toto zařízení: žádné nahrávání, žádný účet, funguje offline.	Twoje modele nigdy nie opuszczają tego urządzenia: bez wysyłania, bez konta, działa offline.
+closed	geschlossen	fermée	cerrada	uzavřený	zamknięta
+damaged	beschädigt	endommagée	dañada	poškozený	uszkodzona
+inch	Zoll	pouce	pulgada	palec	cal
+inside out	von innen nach außen gekehrt	retourné	del revés	obráceno naruby	wywrócone na drugą stronę
+larger than the plate	größer als die Platte	plus grand que le plateau	más grande que la placa	větší než deska	większe niż płyta
+microSD cards	microSD-Karten	Cartes microSD	Tarjetas microSD	microSD karty	Karty microSD
+mm
+overlapping pieces joined	überlappende Teile verbunden	pièces superposées réunies	piezas solapadas unidas	překrývající se části spojeny	nachodzące na siebie części połączone
+{a} triangles became {b}.	Aus {a} Dreiecken wurden {b}.	{a} triangles réduits à {b}.	De {a} triángulos a {b}.	Trojúhelníků bylo {a}, teď {b}.	Z {a} trójkątów zostało {b}.
+{name} + {n}
+{name} and {n} more	{name} und {n} weitere	{name} et {n} de plus	{name} y {n} más	{name} a další ({n})	{name} i inne ({n})
+{n} cracks joined	{n} Risse verbunden	{n} fissures jointes	{n} grietas unidas	spojené praskliny: {n}	złączone pęknięcia: {n}
+{n} crumbs removed	{n} Krümel entfernt	{n} miettes supprimées	{n} migajas quitadas	odstraněné drobky: {n}	usunięte okruchy: {n}
+{n} edges with too many faces	{n} Kanten mit zu vielen Flächen	{n} arêtes avec trop de faces	{n} aristas con demasiadas caras	hrany s příliš mnoha plochami: {n}	krawędzie ze zbyt wieloma ścianami: {n}
+{n} faces the wrong way round	{n} Flächen falsch herum	{n} faces à l’envers	{n} caras al revés	obrácené plošky: {n}	odwrócone ścianki: {n}
+{n} faces turned round	{n} Flächen umgedreht	{n} faces retournées	{n} caras giradas	otočené plošky: {n}	obrócone ścianki: {n}
+{n} holes closed	{n} Löcher geschlossen	{n} trous bouchés	{n} agujeros cerrados	zavřené díry: {n}	zamknięte dziury: {n}
+{n} models	{n} Modelle	{n} modèles	{n} modelos	Modely: {n}	Modele: {n}
+{n} open edges	{n} offene Kanten	{n} bords ouverts	{n} bordes abiertos	otevřené hrany: {n}	otwarte krawędzie: {n}
+{n} pieces	{n} Teile	{n} morceaux	{n} piezas	Kusů: {n}	Kawałki: {n}
+{n} selected	{n} ausgewählt	{n} sélectionnés	{n} seleccionados	Vybráno: {n}	Zaznaczono: {n}
+{n} tangled spots separated	{n} verknotete Stellen getrennt	{n} zones emmêlées séparées	{n} zonas enredadas separadas	rozpletená místa: {n}	rozdzielone splątane miejsca: {n}
+{n} triangles	{n} Dreiecke	{n} triangles	{n} triángulos	Trojúhelníků: {n}	Trójkąty: {n}
+{n} useless faces removed	{n} unnötige Flächen entfernt	{n} faces inutiles supprimées	{n} caras inútiles quitadas	odstraněné zbytečné plošky: {n}	usunięte zbędne ścianki: {n}

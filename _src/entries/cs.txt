@@ -744,6 +744,7 @@ G: spreadsheet | Tabulky
 G: presentation | Prezentace
 G: diagram | Diagramy
 G: website | Weby
+G: 3d | Modely pro 3D tisk
 G: midi | Hudba
 G: photo | Fotky, sociální sítě a koláže
 G: more | Životopisy, loga, písma a e-knihy

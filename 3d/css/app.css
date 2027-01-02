@@ -1,0 +1,13 @@
+/* 3D Studio: accent colours over the shared design system (../../shared/app.css). */
+:root {
+  --accent: #c2410c;
+  --accent-hover: #9a3412;
+  --accent-soft: rgba(194, 65, 12, .11);
+  --accent-text: #c2410c;
+}
+[data-theme="dark"] {
+  --accent: #c2410c;
+  --accent-hover: #ea580c;
+  --accent-soft: rgba(249, 115, 22, .18);
+  --accent-text: #fdba74;
+}

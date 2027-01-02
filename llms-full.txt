@@ -267,6 +267,17 @@ A free font editor for creating your own typeface and for editing or converting 
 - Open and edit TTF, OTF, WOFF, WOFF2 and TTC files; change names, author and licence details; convert between TTF, OTF, WOFF and WOFF2, one file or many.
 - Subset a font to the characters a website needs, export a web-font kit (WOFF2, stylesheet, demo page), create a static font from a variable font, and print a specimen as PDF.
 
+### [3D Studio: free STL and 3MF editor for 3D printing](https://editor-free.com/3d/)
+A free editor for 3D print models that runs in the browser, with no account and no upload.
+- Opens STL (binary and text), 3MF, OBJ, PLY and GLB/glTF; saves projects as 3MF that every slicer can read; exports 3MF with colours, names and groups, STL, OBJ, PLY, GLB, a picture and a PDF sheet with sizes.
+- Repair: closes holes, joins cracks, turns faces round, removes doubled and useless faces and crumbs, joins overlapping pieces. Damaged edges are shown in red. A damaged practice model is included.
+- Size and place: exact width, depth and height in mm or inches, percent, turn by any angle, mirror, lay a chosen side on the plate, find the best side, align, centre, arrange, copies.
+- Combine: join models, cut one out of another, keep only the overlap, cut in two with pegs to join the halves, split into pieces, simplify.
+- Print check: closed surface, fits the printer, stands on the plate, collisions, overhangs, material weight; build plates of 16 printers from Bambu Lab, Prusa, Creality, Elegoo and Anycubic, or your own size.
+- 106 ready-made models with adjustable size, text and shape: wall hooks, boxes with lid, organizers, holders, name tags, door signs, gift tags, cookie cutters, chess pieces, puzzles, dice, figures, vases, lamp shades, gears, threaded bolts and nuts, hinges, brackets, calibration cube, temperature tower and more. They may be printed, given away and sold.
+- Photos become lithophanes or reliefs, SVG drawings and logos become 3D models with one part per colour.
+- Measuring, a look inside layer by layer, and overhang colouring. Not included: slicing (G-code), free-form sculpting and STEP files.
+
 ### [QR Studio: free QR code generator with logo](https://editor-free.com/qr-code/)
 A free, static QR code generator: the content is stored in the code itself, so codes never expire and need no redirect service, account or subscription.
 - Content types: website URL, Wi-Fi network (WPA/WEP/open, hidden), vCard contact, calendar event, e-mail, SMS, phone number, geographic location and plain text.
@@ -353,7 +364,7 @@ Most pages take a file and open the right editor and tool with it; the others op
 Yes. Every editor is free to use, with unlimited exports, no watermarks, no account and no payment.
 
 **Are my files uploaded to a server?**
-No. All 26 editors process files on the user's device inside the browser. PDFs, resumes, spreadsheets and photos never leave the computer or phone.
+No. All 27 editors process files on the user's device inside the browser. PDFs, resumes, spreadsheets and photos never leave the computer or phone.
 
 **Does it work on Windows, Mac, Linux and phones?**
 Yes. It runs in current versions of Chrome, Edge, Firefox and Safari on Windows 10/11, macOS, Linux (for example Ubuntu), Android and iOS, and each editor can be installed as an offline app without an installer.

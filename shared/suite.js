@@ -8,7 +8,7 @@ import { pageview } from './stats.js';
 export const APPS = [
   ['pdf', 'PDF Studio'], ['document', 'Document Studio'], ['spreadsheet', 'Spreadsheet Studio'], ['chart', 'Chart Studio'], ['presentation', 'Presentation Studio'],
   ['resume', 'Resume Studio'], ['invoice', 'Invoice Studio'], ['photo', 'Photo Studio'], ['drawing', 'Drawing Studio'], ['meme', 'Meme Studio'], ['video', 'Video Studio'], ['screen-recorder', 'Screen Recorder'], ['animation', 'Animation Studio'], ['audio', 'Audio Studio'], ['midi', 'MIDI Studio'], ['music', 'Music Studio'],
-  ['logo', 'Logo Studio'], ['color', 'Color Studio'], ['font', 'Font Studio'], ['website', 'Website Studio'], ['text', 'Text Studio'], ['hex', 'Hex Studio'], ['diagram', 'Diagram Studio'], ['qr-code', 'QR Studio'],
+  ['logo', 'Logo Studio'], ['color', 'Color Studio'], ['font', 'Font Studio'], ['3d', '3D Studio'], ['website', 'Website Studio'], ['text', 'Text Studio'], ['hex', 'Hex Studio'], ['diagram', 'Diagram Studio'], ['qr-code', 'QR Studio'],
   ['ebook', 'E-book Studio'], ['archive', 'Archive Studio'],
 ];
 const LANGS = [['en', 'English'], ['de', 'Deutsch'], ['fr', 'Français'], ['es', 'Español'], ['cs', 'Čeština'], ['pl', 'Polski']];
@@ -155,6 +155,8 @@ const LATER = {
   presentation: own('pdf-lib/pdf-lib.esm.min.js', 'pdf-lib/fontkit.umd.min.js?v=2', 'fonts/Inter-Regular.ttf', 'fonts/Inter-Bold.ttf', 'fonts/PlusJakartaSans-Regular.ttf', 'fonts/PlusJakartaSans-Bold.ttf', 'pptxgenjs/pptxgen.bundle.js', 'fflate/fflate.js'),
   invoice: styles('Inter', 'SourceSerif4', 'IBMPlexSans'), resume: styles('Inter', 'SourceSerif4', 'IBMPlexSans'),
   'qr-code': [...PDF, PDF_TEXT[1], ...own('fonts/Inter-Bold.ttf')], 'screen-recorder': PDF,
+  '3d': [...PDF, ...own('three/three.min.js', 'manifold/manifold.js', 'manifold/manifold.wasm', 'opentype/opentype.module.js', 'qrcodegen/qrcodegen.js', 'fflate/fflate.js',
+    ...['Poppins-Bold', 'ArchivoBlack-Regular', 'Righteous-Regular', 'BebasNeue-Regular', 'AlfaSlabOne-Regular', 'DMSerifDisplay-Regular', 'Pacifico-Regular', 'Lobster-Regular', 'BlackOpsOne-Regular', 'SpaceMono-Bold'].map(f => `fonts/${f}.ttf`))],
   ebook: own('fonts/SourceSerif4-Regular.ttf', 'fonts/SourceSerif4-Bold.ttf', 'fonts/SourceSerif4-Italic.ttf'),
 };
 const idle = () => new Promise(r => (window.requestIdleCallback ? requestIdleCallback(r, { timeout: 10000 }) : setTimeout(r, 1500)));

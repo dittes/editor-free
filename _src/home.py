@@ -6,7 +6,7 @@ Every language needs the same keys. Which editor opens what is in /shared/filety
 # Every editor belongs to exactly one group; the order is the order on the page.
 GROUPS = [
     ("office", ["pdf", "document", "spreadsheet", "presentation", "chart", "invoice", "resume", "ebook"]),
-    ("design", ["photo", "drawing", "meme", "logo", "color", "font", "diagram", "qr-code"]),
+    ("design", ["photo", "drawing", "meme", "logo", "color", "font", "3d", "diagram", "qr-code"]),
     ("media", ["video", "screen-recorder", "animation", "audio", "music", "midi"]),
     ("files", ["website", "text", "hex", "archive"]),
 ]
@@ -44,6 +44,7 @@ WORDS = {
     "logo": "illustrator inkscape svg vector vektor icon favicon brand marke marque marca značka",
     "color": "colour palette farbe farben farbpalette couleur color colores barva barvy kolor kolory gradient verlauf contrast kontrast hex rgb",
     "font": "schrift schriftart typeface police typographie fuente tipografía písmo czcionka handwriting handschrift glyphs",
+    "3d": "stl 3mf obj 3d print printing printer drucker drucken 3d-druck impression imprimante impresión impresora tisk tiskárna druk drukarka slicer cura bambu prusa model modell modèle modelo tinkercad blender meshmixer lithophane mesh",
     "diagram": "visio lucidchart draw.io flowchart flussdiagramm mindmap mind map organigramm organigramme organigrama schéma schemat mermaid",
     "qr-code": "qr wifi wlan barcode vcard",
     "video": "premiere capcut imovie film cut schneiden trim untertitel subtitles sous-titres subtítulos titulky napisy reel tiktok youtube montage",

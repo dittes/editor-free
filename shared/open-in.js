@@ -29,12 +29,13 @@ export const ROUTES = {
   audio: [['music', 'wav'], ['video', 'mp3']],
   midi: [['music', 'mid'], ['audio', 'wav']],
   music: [['audio', 'wav'], ['video', 'mp3'], ['midi', 'mid']],
-  logo: [['presentation', 'png'], ['document', 'png'], ['photo', 'png'], ['drawing', 'png'], ['pdf', 'pdf'], ['color', 'svg']],
+  logo: [['presentation', 'png'], ['document', 'png'], ['photo', 'png'], ['drawing', 'png'], ['pdf', 'pdf'], ['color', 'svg'], ['3d', 'svg']],
   color: [['text', 'css'], ['document', 'png'], ['presentation', 'png'], ['pdf', 'pdf']],
   font: [['pdf', 'pdf']],
+  '3d': [['photo', 'png'], ['presentation', 'png'], ['document', 'png'], ['pdf', 'pdf']],
   website: [['text', 'html'], ['document', 'html'], ['ebook', 'html']],
   diagram: [['presentation', 'png'], ['document', 'png'], ['pdf', 'pdf'], ['photo', 'png'], ['drawing', 'png'], ['text', 'mmd']],
-  'qr-code': [['document', 'png'], ['presentation', 'png'], ['pdf', 'pdf'], ['photo', 'png'], ['logo', 'svg']],
+  'qr-code': [['document', 'png'], ['presentation', 'png'], ['pdf', 'pdf'], ['photo', 'png'], ['logo', 'svg'], ['3d', 'svg']],
   ebook: [['document', 'docx'], ['website', 'html'], ['text', 'txt']],
 };
 
