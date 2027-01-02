@@ -7,7 +7,7 @@ import { pageview } from './stats.js';
 
 export const APPS = [
   ['pdf', 'PDF Studio'], ['document', 'Document Studio'], ['spreadsheet', 'Spreadsheet Studio'], ['chart', 'Chart Studio'], ['presentation', 'Presentation Studio'],
-  ['resume', 'Resume Studio'], ['invoice', 'Invoice Studio'], ['photo', 'Photo Studio'], ['drawing', 'Drawing Studio'], ['meme', 'Meme Studio'], ['video', 'Video Studio'], ['screen-recorder', 'Screen Recorder'], ['animation', 'Animation Studio'], ['audio', 'Audio Studio'], ['midi', 'MIDI Studio'], ['music', 'Music Studio'],
+  ['resume', 'Resume Studio'], ['invoice', 'Invoice Studio'], ['photo', 'Photo Studio'], ['drawing', 'Drawing Studio'], ['meme', 'Meme Studio'], ['video', 'Video Studio'], ['subtitle', 'Subtitle Studio'], ['screen-recorder', 'Screen Recorder'], ['animation', 'Animation Studio'], ['audio', 'Audio Studio'], ['midi', 'MIDI Studio'], ['music', 'Music Studio'],
   ['logo', 'Logo Studio'], ['color', 'Color Studio'], ['font', 'Font Studio'], ['3d', '3D Studio'], ['website', 'Website Studio'], ['text', 'Text Studio'], ['hex', 'Hex Studio'], ['diagram', 'Diagram Studio'], ['qr-code', 'QR Studio'],
   ['ebook', 'E-book Studio'], ['archive', 'Archive Studio'],
 ];
@@ -149,7 +149,7 @@ const own = (...files) => files.map(f => `vendor/${f}`);
 const styles = (...families) => own(...families.flatMap(f => ['Regular', 'Bold', 'Italic', 'BoldItalic'].map(s => `fonts/${f}-${s}.ttf`)));
 const LATER = {
   photo: [...PDF, ...own('utif/UTIF.js')], drawing: PDF, meme: PDF, video: PDF, animation: PDF, audio: PDF, midi: PDF, music: PDF, logo: PDF, font: PDF,
-  archive: PDF_TEXT, color: PDF_TEXT, text: PDF_TEXT, hex: PDF_TEXT,
+  archive: PDF_TEXT, color: PDF_TEXT, text: PDF_TEXT, hex: PDF_TEXT, subtitle: PDF_TEXT,
   chart: [...PDF, PDF_TEXT[1], ...own('fonts/Inter-Regular.ttf', 'fonts/Inter-Bold.ttf')],
   spreadsheet: own('pdf-lib/pdf-lib.esm.min.js', 'pdf-lib/fontkit.umd.min.js?v=2', 'fonts/Inter-Regular.ttf', 'fonts/Inter-Bold.ttf'),
   presentation: own('pdf-lib/pdf-lib.esm.min.js', 'pdf-lib/fontkit.umd.min.js?v=2', 'fonts/Inter-Regular.ttf', 'fonts/Inter-Bold.ttf', 'fonts/PlusJakartaSans-Regular.ttf', 'fonts/PlusJakartaSans-Bold.ttf', 'pptxgenjs/pptxgen.bundle.js', 'fflate/fflate.js'),

@@ -99,6 +99,7 @@ const SHOTS = {
   diagram: { q: '?new=flowchart' },
   'qr-code': { run: p => p.evaluate(() => { const s = window.qrStudio; s.newCode('url', { fields: s.SAMPLES.url, template: s.TEMPLATES[4].id }); }) },
   video: { run: async p => { await open(p, [clip('Mountain lake.jpg', 'Lake.webm', '1+in/600'), clip('Coffee.jpg', 'Breakfast.webm', '1.2-in/900')]); } },
+  subtitle: { run: async p => { await p.evaluate(() => window.subtitleStudio.actions.openSample('travel').then(() => 1)); } },
   'screen-recorder': { run: async p => {
     // A drawn screen and a drawn person instead of real sources.
     await p.evaluate(async screen => {

@@ -16,6 +16,7 @@ const AREAS = {
   'Toggle dark mode': ['Hell/Dunkel umschalten', 'Basculer le mode sombre', 'Cambiar modo oscuro', 'Přepnout tmavý režim', 'Przełącz tryb ciemny'],
   'Tools': ['Werkzeuge', 'Outils', 'Herramientas', 'Nástroje', 'Narzędzia'],
   'Sidebar': ['Seitenleiste', 'Barre latérale', 'Barra lateral', 'Postranní panel', 'Panel boczny'],
+  'Subtitles': ['Untertitel', 'Sous-titres', 'Subtítulos', 'Titulky', 'Napisy'],
   'Properties': ['Eigenschaften', 'Propriétés', 'Propiedades', 'Vlastnosti', 'Właściwości'],
   'Format panel': ['Formatleiste', 'Panneau Format', 'Panel de formato', 'Panel formátu', 'Panel formatowania'],
   'Track settings': ['Spureinstellungen', 'Réglages de la piste', 'Ajustes de la pista', 'Nastavení stopy', 'Ustawienia ścieżki'],

@@ -16,7 +16,7 @@ for name in "xy":
     Image.effect_noise((1200, 900), 60).convert("RGB").save(out / f"{name}.jpg", quality=95)
 d = docx.Document(); d.add_heading("Hello"); d.add_paragraph("Real text here"); d.save(str(out / "w.docx"))
 for name, text in {"d.xml": '<a id="1"><b>x</b></a>', "d.json": '{"a":[1,2]}', "d.sql": "SELECT 1;\nCREATE TABLE t(a int);", "t1.txt": "one\ntwo\n",
-                   "t2.txt": "one\n2\n", "d.csv": "name;n\nx;1\n", "h.html": "<!DOCTYPE html><html><head><title>T</title></head><body><h1>Hi</h1></body></html>"}.items():
+                   "t2.txt": "one\n2\n", "d.csv": "name;n\nx;1\n", "s.srt": "1\n00:00:00,500 --> 00:00:01,200\nHello there.\n\n2\n00:00:01,500 --> 00:00:02,500\nHow are you?\n", "h.html": "<!DOCTYPE html><html><head><title>T</title></head><body><h1>Hi</h1></body></html>"}.items():
     (out / name).write_text(text)
 src = ["-f", "lavfi", "-i", "testsrc=d=3:s=320x240", "-f", "lavfi", "-i", "sine=d=3"]
 subprocess.run(["ffmpeg", "-loglevel", "error", "-y", *src, str(out / "v.webm")], check=True)

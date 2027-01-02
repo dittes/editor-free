@@ -290,6 +290,74 @@ A: V okně střihu přepněte z ponechání výběru na jeho vystřižení. Zbyl
 Q: Je délka videa omezená?
 A: Pevný limit není. Dlouhá videa potřebují víc paměti a času ve vašem zařízení.
 
+== add-subtitles | titulky-do-videa | Titulky do videa
+T: Vložit titulky do videa zdarma – bez vodoznaku
+D: Zapište titulky SRT nebo VTT do obrazu videa ve 32 stylech. Uloží MP4 nebo WebM přímo v prohlížeči. Zdarma, bez vodoznaku, bez nahrávání.
+H: Vložit titulky do videa
+L: Zapište titulky do obrazu, aby byly vidět všude, i tam, kde je nikdo nemůže zapnout.
+S: Vyberte video a soubor s titulky společně.
+S: Zvolte styl: klasickou bílou, černý rámeček, velká písmena pro Reels nebo slovo po slově. Náhled ukazuje přesně to, co dostanete.
+S: Klikněte na „Vytvořit video“ a uložte ho jako MP4 nebo WebM.
+F: Písmo, velikost, barvy, obrys, rámeček i umístění lze změnit.
+F: Velikost videa může zůstat, nebo ji můžete zmenšit.
+F: Práci dělá váš prohlížeč, dlouhý film proto chvíli trvá. Nechte kartu otevřenou.
+F: Žádný vodoznak a žádné omezení délky.
+Q: Ještě nemám titulky. Co teď?
+A: Vyberte jen video. V nabídce Nástroje rozpozná „Titulky ze zvuku“ řeč ve vašem zařízení, nebo text napíšete sami.
+Q: Dají se tyto titulky vypnout?
+A: Ne, jsou součástí obrazu. Chcete-li titulky, které jdou vypnout, uložte je jako SRT a nahrajte je k videu, například na YouTube.
+
+== shift-subtitles | posunout-titulky | Posunout titulky
+T: Posunout titulky online zdarma – synchronizace SRT
+D: Titulky jdou příliš brzy nebo pozdě? Posuňte všechny časy souboru SRT nebo VTT, nebo je roztáhněte. Zdarma, v prohlížeči, bez nahrávání.
+H: Posunout titulky, které nesedí
+L: Posuňte všechny titulky dopředu nebo dozadu, nebo je roztáhněte, když se rozcházejí čím dál víc.
+S: Vyberte soubor s titulky.
+S: Zadejte sekundy, například -1,5, a hned uvidíte, kam se posune první titulek.
+S: Uložte soubor ve stejném formátu.
+F: Přidejte video a stiskněte P ve chvíli, kdy má titulek začít. Vše se posune tak, aby sedělo.
+F: Titulky, které se rozcházejí, se roztáhnou mezi dvěma body nebo převedou třeba z 25 na 23,976 snímku za sekundu.
+F: Posunout lze i jen část od určitého titulku, například za střihem.
+F: Funguje s SRT, VTT, ASS, SBV, SUB, LRC a TTML.
+Q: Na začátku sedí, na konci ne. Proč?
+A: Soubor je asi k verzi s jinou snímkovou frekvencí. Použijte „Roztáhnout na míru“ a zadejte, kdy má začít jeden titulek na začátku a jeden na konci.
+Q: Nahraje se moje video, když ho přidám?
+A: Ne. Jen se přehrává ve vašem prohlížeči a zůstává ve vašem zařízení.
+
+== srt-to-vtt | srt-na-vtt | SRT na VTT
+T: Převod SRT na VTT zdarma – i VTT na SRT, bez nahrávání
+D: Převeďte SRT na VTT a zpět, nebo na ASS, SBV, SUB, LRC, TTML, text a CSV. Háčky a čárky zůstanou správně. Zdarma, bez nahrávání.
+H: Převést SRT na VTT, nebo VTT na SRT
+L: Převeďte soubor s titulky do formátu, který potřebuje váš přehrávač nebo web.
+S: Vyberte soubor SRT nebo VTT, případně jiný formát titulků.
+S: Otevře se okno exportu s druhým formátem. Náhled ukazuje nový soubor.
+S: Klikněte na „Stáhnout“.
+F: Otevře SRT, VTT, ASS, SBV, SUB, LRC a TTML a zapíše i prostý text a CSV.
+F: Starší soubory se špatnými háčky a čárkami lze načíst znovu ve správném písmu.
+F: Tučné písmo, kurzíva a umístění zůstanou tam, kde je nový formát zná.
+F: Před uložením můžete opravit text i časy.
+Q: Který formát potřebuji?
+A: SRT funguje skoro všude: VLC, YouTube, televize a videoeditory. Videa na webu potřebují VTT.
+Q: Změní převod časy?
+A: Ne. SUB počítá snímky a LRC setiny sekundy, tyto dva formáty proto mírně zaokrouhlují. Všechny ostatní zachovají časy přesně nebo na setiny.
+
+== translate-subtitles | prelozit-titulky | Přeložit titulky
+T: Přeložit titulky zdarma – SRT a VTT vedle sebe
+D: Přeložte soubor SRT nebo VTT řádek po řádku s originálem vedle. Časy zůstanou. Zdarma, v prohlížeči, bez nahrávání.
+H: Přeložit titulky
+L: Originál a překlad vidíte vedle sebe, s obrazem a beze změny časů.
+S: Vyberte soubor s titulky a oba jazyky.
+S: Překládejte řádek po řádku, nebo nechte první verzi na prohlížeči, pokud má překladač.
+S: Uložte překlad, originál nebo obojí pod sebou jako SRT, VTT nebo v jiném formátu.
+F: Chrome a Edge na počítači mají vlastní překladač. Pracuje ve vašem zařízení a text se nikam neposílá.
+F: V jiném prohlížeči zkopírujte očíslovaný text do překladače, kterému věříte, a výsledek vložte. Každý řádek najde své místo.
+F: Rychlost čtení ukáže, kde je překlad příliš dlouhý.
+F: Už přeložený soubor lze umístit vedle originálu.
+Q: Jak dobrý je automatický překlad?
+A: Na první verzi stačí. Jména, vtipy a krátké odpovědi často potřebují člověka, proto si vše jednou přečtěte.
+Q: Posílá se můj text překladatelské službě?
+A: My ho neposíláme. Pokud sami použijete online překladač, tato služba uvidí text, který jí dáte.
+
 == mp4-to-gif | mp4-do-gif | MP4 do GIF
 T: MP4 do GIF zdarma – z videa animovaný GIF
 D: Převeďte klipy MP4, MOV nebo WebM na animovaný GIF. Nastavte šířku a snímky za sekundu. Zdarma, bez nahrávání.

@@ -1,0 +1,13 @@
+/* Subtitle Studio: accent colours over the shared design system (../../shared/app.css). */
+:root {
+  --accent: #0e7490;
+  --accent-hover: #155e75;
+  --accent-soft: rgba(14, 116, 144, .12);
+  --accent-text: #0e6a84;
+}
+[data-theme="dark"] {
+  --accent: #0e8fb0;
+  --accent-hover: #12a5ca;
+  --accent-soft: rgba(34, 184, 222, .17);
+  --accent-text: #67d5ee;
+}

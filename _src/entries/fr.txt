@@ -290,6 +290,74 @@ A: Dans la fenêtre de coupe, passez de garder la sélection à la retirer. Les 
 Q: Y a-t-il une durée maximale ?
 A: Pas de limite fixe. Les longues vidéos demandent plus de mémoire et de temps à votre appareil.
 
+== add-subtitles | ajouter-sous-titres-video | Ajouter des sous-titres à une vidéo
+T: Ajouter des sous-titres à une vidéo – gratuit, sans filigrane
+D: Incrustez des sous-titres SRT ou VTT dans l’image de votre vidéo, en 32 styles. Enregistre en MP4 ou WebM. Gratuit, sans filigrane, sans envoi.
+H: Ajouter des sous-titres à une vidéo
+L: Écrivez les sous-titres dans l’image pour qu’ils soient visibles partout, même là où personne ne peut les activer.
+S: Choisissez ensemble la vidéo et son fichier de sous-titres.
+S: Prenez un style : blanc classique, cadre noir, grandes lettres pour Reels ou mot à mot. L’aperçu montre exactement le résultat.
+S: Cliquez sur « Créer la vidéo » et enregistrez-la en MP4 ou WebM.
+F: La police, la taille, les couleurs, le contour, le cadre et la position peuvent être changés.
+F: La taille de la vidéo peut rester la même ou être réduite.
+F: C’est votre navigateur qui travaille, un long film prend donc du temps. Gardez l’onglet ouvert.
+F: Aucun filigrane et aucune limite de durée.
+Q: Je n’ai pas encore de sous-titres. Que faire ?
+A: Choisissez seulement la vidéo. Dans Outils, « Sous-titres à partir du son » reconnaît la parole sur votre appareil, ou vous tapez le texte vous-même.
+Q: Peut-on désactiver ces sous-titres ?
+A: Non, ils font partie de l’image. Pour des sous-titres désactivables, enregistrez-les en SRT et envoyez-les à côté de la vidéo, par exemple sur YouTube.
+
+== shift-subtitles | decaler-sous-titres | Décaler des sous-titres
+T: Décaler des sous-titres en ligne – synchroniser un SRT, gratuit
+D: Sous-titres en avance ou en retard ? Décalez tous les temps d’un fichier SRT ou VTT, ou étirez-les. Gratuit, dans le navigateur, sans envoi.
+H: Décaler des sous-titres mal synchronisés
+L: Avancez ou retardez tous les sous-titres, ou étirez-les s’ils se décalent de plus en plus.
+S: Choisissez le fichier de sous-titres.
+S: Entrez les secondes, par exemple -1,5, et voyez tout de suite où arrive le premier sous-titre.
+S: Enregistrez le fichier dans le même format.
+F: Ajoutez votre vidéo et appuyez sur P au moment où un sous-titre doit commencer. Tout se recale.
+F: Les sous-titres qui dérivent sont étirés entre deux points, ou convertis par exemple de 25 à 23,976 images par seconde.
+F: Vous pouvez aussi décaler seulement la partie après un certain sous-titre, par exemple après une coupe.
+F: Fonctionne avec SRT, VTT, ASS, SBV, SUB, LRC et TTML.
+Q: C’est bon au début mais pas à la fin. Pourquoi ?
+A: Le fichier vient sans doute d’une version avec une autre fréquence d’images. Utilisez « Étirer pour caler » et indiquez quand doivent commencer un sous-titre du début et un de la fin.
+Q: Ma vidéo est-elle envoyée si je l’ajoute ?
+A: Non. Elle est seulement lue dans votre navigateur et reste sur votre appareil.
+
+== srt-to-vtt | srt-en-vtt | SRT en VTT
+T: Convertir SRT en VTT gratuitement – et VTT en SRT
+D: Convertissez SRT en VTT et inversement, ou en ASS, SBV, SUB, LRC, TTML, texte et CSV. Les accents restent justes. Gratuit, sans envoi.
+H: Convertir SRT en VTT, ou VTT en SRT
+L: Mettez un fichier de sous-titres au format dont votre lecteur ou votre site a besoin.
+S: Choisissez un fichier SRT ou VTT, ou un autre format de sous-titres.
+S: La fenêtre d’export s’ouvre avec l’autre format sélectionné. L’aperçu montre le nouveau fichier.
+S: Cliquez sur « Télécharger ».
+F: Ouvre SRT, VTT, ASS, SBV, SUB, LRC et TTML, et écrit aussi du texte simple et du CSV.
+F: Les anciens fichiers aux accents mal affichés peuvent être relus avec la bonne écriture.
+F: Le gras, l’italique et les positions sont gardés là où le nouveau format les connaît.
+F: Vous pouvez corriger le texte et les temps avant d’enregistrer.
+Q: De quel format ai-je besoin ?
+A: SRT fonctionne presque partout : VLC, YouTube, téléviseurs et éditeurs vidéo. Les vidéos sur les sites web demandent du VTT.
+Q: La conversion change-t-elle les temps ?
+A: Non. SUB compte des images et LRC des centièmes de seconde, ces deux formats arrondissent donc un peu. Tous les autres gardent les temps exacts ou au centième.
+
+== translate-subtitles | traduire-sous-titres | Traduire des sous-titres
+T: Traduire des sous-titres gratuitement – SRT et VTT côte à côte
+D: Traduisez un fichier SRT ou VTT ligne par ligne, l’original à côté. Les temps ne bougent pas. Gratuit, dans le navigateur, sans envoi.
+H: Traduire des sous-titres
+L: Voyez l’original et votre traduction côte à côte, avec l’image et des temps inchangés.
+S: Choisissez le fichier de sous-titres et les deux langues.
+S: Traduisez ligne par ligne, ou laissez votre navigateur faire la première version s’il a un traducteur.
+S: Enregistrez la traduction, l’original ou les deux l’un sous l’autre en SRT, VTT ou dans un autre format.
+F: Chrome et Edge sur ordinateur ont leur propre traducteur. Il travaille sur votre appareil, le texte n’est envoyé nulle part.
+F: Avec un autre navigateur, copiez le texte numéroté dans un traducteur de votre choix et collez le résultat. Chaque ligne retrouve sa place.
+F: La vitesse de lecture montre où une traduction est devenue trop longue.
+F: Un fichier déjà traduit peut être placé à côté de l’original.
+Q: Que vaut la traduction automatique ?
+A: Elle suffit pour une première version. Les noms, les blagues et les réponses courtes demandent souvent une personne, relisez donc tout une fois.
+Q: Mon texte est-il envoyé à un service de traduction ?
+A: Pas par nous. Si vous utilisez vous-même un traducteur en ligne, ce service voit le texte que vous lui donnez.
+
 == mp4-to-gif | mp4-en-gif | MP4 en GIF
 T: MP4 en GIF gratuit – transformer une vidéo en GIF
 D: Transformez des clips MP4, MOV ou WebM en GIF animés. Réglez la largeur et les images par seconde. Gratuit et sans envoi.

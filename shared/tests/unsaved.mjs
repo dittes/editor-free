@@ -39,6 +39,7 @@ const APPS = {
   audio: { edit: (d, k) => d.change('x', () => { d.clips[0].gain = -k; }), read: d => d.clips.map(c => c.gain) },
   midi: { edit: (d, k) => d.change('x', () => { d.tracks[0].notes[0].pitch = 60 + k; }), read: d => d.tracks.map(tr => tr.notes.length + tr.notes[0].pitch) },
   music: { edit: (d, k) => d.change('x', () => { d.tracks[0].vol = -k; }), read: d => [d.tracks.map(tr => tr.vol), d.clips.length], tile: '.start-recent .recent' },
+  subtitle: { edit: (d, k) => d.change('x', () => d.set(d.cues[0].id, { text: `Kept ${k}` })), read: d => d.cues.map(c => c.text) },
   website: { edit: (d, k) => d.change('x', () => { d.pages[0].title = `Kept ${k}`; }), read: d => [d.pages[0].title, d.pages[0].bodyHtml.length] },
   text: { edit: (d, k) => d.change('x', x => { x.text += `Kept ${k}`; }), read: d => d.text },
   hex: { edit: (d, k) => d.change('x', () => d.overwrite(k, new Uint8Array([k]))), read: async d => [...new Uint8Array(await d.toBlob().slice(0, 9).arrayBuffer())] },

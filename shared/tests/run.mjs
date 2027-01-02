@@ -46,6 +46,7 @@ const SUITES = {
   resume: [`RS_URL=$URL ${py}/run_tests.py --chrome "$CHROMIUM"`],
   'screen-recorder': [`${node}/run.mjs $URL $OUT`, `${node}/i18n.mjs $URL`],
   spreadsheet: [`${node}/run.mjs $URL`],
+  subtitle: [`${node}/run.mjs $URL $OUT`, `${node}/i18n.mjs $URL`],
   text: [`${node}/run.mjs $URL`],
   video: ['sh video/tests/fixtures.sh $OUT/fx', `${node}/run.mjs $URL $OUT $OUT/fx`, `${node}/i18n.mjs $URL de,fr,es,cs,pl "" $OUT/fx`],
   website: [`${py}/make-fixtures.py`, `${node}/run.mjs $URL $OUT`, `${py}/verify.py $OUT`, `${node}/i18n.mjs $URL`],
