@@ -16,6 +16,7 @@ const AREAS = {
   'Toggle dark mode': ['Hell/Dunkel umschalten', 'Basculer le mode sombre', 'Cambiar modo oscuro', 'Přepnout tmavý režim', 'Przełącz tryb ciemny'],
   'Tools': ['Werkzeuge', 'Outils', 'Herramientas', 'Nástroje', 'Narzędzia'],
   'Sidebar': ['Seitenleiste', 'Barre latérale', 'Barra lateral', 'Postranní panel', 'Panel boczny'],
+  'Subtitles': ['Untertitel', 'Sous-titres', 'Subtítulos', 'Titulky', 'Napisy'],
   'Properties': ['Eigenschaften', 'Propriétés', 'Propiedades', 'Vlastnosti', 'Właściwości'],
   'Format panel': ['Formatleiste', 'Panneau Format', 'Panel de formato', 'Panel formátu', 'Panel formatowania'],
   'Track settings': ['Spureinstellungen', 'Réglages de la piste', 'Ajustes de la pista', 'Nastavení stopy', 'Ustawienia ścieżki'],
@@ -108,11 +109,11 @@ function fromHidden(n) {
   give(n, n.textContent.replace(/\s+/g, ' ').trim());
   hidden.add(n);
 }
-/** The layout changed: words may be back, or gone. */
-function relayout() {
+/** The layout changed: words may be back, or gone. ui.js also calls this when a toolbar hides words. */
+export function relayout() {
   for (const n of hidden) if (n.getAttribute('aria-label') === given.get(n)) n.removeAttribute('aria-label');
   hidden.clear();
-  if (small.matches) for (const n of document.querySelectorAll(BUTTON)) if (!inText(n)) fromHidden(n);
+  for (const n of document.querySelectorAll(small.matches ? BUTTON : '.toolbar button')) if (!inText(n)) fromHidden(n);
 }
 
 const HEX = /^#([\da-f]{3}|[\da-f]{6})$/i;

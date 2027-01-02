@@ -248,3 +248,27 @@
 .tab.on .tab-icon { color: var(--accent-text); }
 /* Styles are previewed in the colours they have on white paper */
 [data-theme="dark"] .style-btn > span:first-child { color: #111; filter: invert(1) hue-rotate(180deg) brightness(1.25); }
+
+/* ─── Phones: the text as wide as the screen (pager.js, layoutText) ──────── */
+.mobile.v-text .canvas { padding: 0; }
+.reflow .sheet { box-shadow: none; }
+.reflow .flow p:not(td p) { margin-left: min(var(--il), 26%); margin-right: min(var(--ir), 8%); }
+.reflow .flow p.bx:not(td p) { margin-left: min(calc(var(--il) - var(--pl)), 26%); margin-right: min(calc(var(--ir) - var(--pr)), 8%); }
+.reflow .flow .tb { display: block; width: fit-content !important; max-width: 100%; overflow-x: auto; margin-left: 0 !important; margin-right: 0 !important; overscroll-behavior-x: contain; }
+.reflow .flow img.im { max-width: 100%; }
+.reflow .flow img.im:not(.wr-left, .wr-right) { height: auto !important; }
+.reflow .flow img:is(.wr-left, .wr-right) { max-width: 45%; height: auto !important; }
+.reflow .flow :is(.wr-front, .wr-behind) { position: static; display: block; margin: 8px 0; }
+.reflow .flow span[data-a="tab"] { max-width: 28px; }
+.reflow .flow .toc span[data-a="tab"] ~ span { color: #6b7280; }
+.reflow .colbar { display: none; }
+.mobile .insp-tabs button { height: 42px; font-size: 15px; }
+.mobile .togs button { width: 44px; height: 42px; }
+.mobile .style-btn { min-height: 44px; }
+.mobile .tb-select { height: 38px; font-size: 14.5px; }
+.mobile .tb-size { height: 38px; width: 50px; }
+@media (min-width: 360px) { .mobile .app .toolbar .tb-btn { flex: 1 1 34px; min-width: 32px; padding: 0 2px; } }
+.mobile .toolbar :is([data-id="undo"], [data-id="redo"]) { order: -1; }
+.mobile .toolbar :is([data-id="bold"], [data-id="italic"], [data-id="underline"], [data-id="ul"], [data-id="color"]) { order: -1; }
+.mobile .ol-row { min-height: 44px; font-size: 15px; }
+.mobile.v-text .statusbar .v-page { display: none; }

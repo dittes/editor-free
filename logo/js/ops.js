@@ -143,7 +143,8 @@ export function importSVG(text) {
 
     const convert = el => {
       const tag = el.tagName.replace(/^.*:/, '');
-      if (SKIP.has(tag)) return [];
+      // Inkscape and other programs keep their own notes between the shapes; those have no place on the page
+      if (SKIP.has(tag) || !(el instanceof SVGGraphicsElement)) return [];
       const cs = style(el);
       if (cs.display === 'none' || cs.visibility === 'hidden') return [];
       if (tag === 'g' || tag === 'a' || tag === 'svg' || tag === 'switch') {

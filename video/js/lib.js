@@ -52,7 +52,7 @@ export function ffmpeg() {
 
 /**
  * Run one ffmpeg command on in-memory files.
- * @param {{name:string, data:Uint8Array}[]} inputs
+ * @param {{name:string, data?:Uint8Array, file?:Blob}[]} inputs  data is copied into memory; a file is read from disk bit by bit as /files/<name>
  * @param {string[]} args  command line without the leading "ffmpeg"
  * @param {string} outName file to read back
  * @param {(f:number)=>void} [onProgress]
@@ -67,11 +67,14 @@ export async function runFfmpeg(inputs, args, outName, onProgress, signal) {
   const abort = () => { ff.terminate(); ffPromise = null; };
   signal?.addEventListener('abort', abort);
   try {
-    for (const f of inputs) await ff.writeFile(f.name, f.data);
+    for (const f of inputs) if (f.data) await ff.writeFile(f.name, f.data);
+    const big = inputs.filter(f => f.file).map(f => new File([f.file], f.name));
+    if (big.length) { await ff.createDir('/files').catch(() => {}); await ff.mount('WORKERFS', { files: big }, '/files'); }
     const code = await ff.exec(args);
     if (code !== 0) throw new Error(log.slice(-6).join('\n') || `ffmpeg exited with ${code}`);
     const out = await ff.readFile(outName);
-    for (const f of inputs) await ff.deleteFile(f.name).catch(() => {});
+    for (const f of inputs) if (f.data) await ff.deleteFile(f.name).catch(() => {});
+    if (big.length) await ff.unmount('/files').catch(() => {});
     await ff.deleteFile(outName).catch(() => {});
     return out;
   } catch (err) {

@@ -5,7 +5,7 @@
 //   node tests/run.mjs [http://localhost:8130/spreadsheet/]
 //
 // Set CHROME=/path/to/chrome and PLAYWRIGHT=/path/to/playwright-core/index.mjs if needed.
-// SECTIONS=desktop,local,pivot,dark,phone,lang runs only some parts.
+// SECTIONS=desktop,kept,local,pivot,dark,phone,lang runs only some parts.
 
 import fs from 'fs';
 import path from 'path';
@@ -16,7 +16,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const OUT = path.join(here, 'out');
 fs.mkdirSync(OUT, { recursive: true });
 const URL_ = process.argv[2] || 'http://localhost:8130/spreadsheet/';
-const SECTIONS = (process.env.SECTIONS || 'desktop,local,pivot,dark,phone,lang').split(',');
+const SECTIONS = (process.env.SECTIONS || 'desktop,kept,local,pivot,dark,phone,lang').split(',');
 const pw = await import(process.env.PLAYWRIGHT || 'playwright-core');
 const { chromium, devices } = pw.default || pw;
 const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined });
@@ -415,6 +415,102 @@ if (SECTIONS.includes('desktop')) {
 }
 
 // ─── Pivot tables ─────────────────────────────────────────────────────────────
+if (SECTIONS.includes('kept')) {
+  // ─── Files from Excel: what the app shows but doesn't edit goes back into the file ─────
+  // tests/make-kept.py makes the file; verify.py compares the parts of both files.
+  const orig = path.join(here, 'kept.xlsm');
+  const open = (page, edit) => S(page, async ([b64, edit]) => {
+    const a = window.sheetStudio;
+    for (const d of [...a.state.docs]) d.dirty = false;
+    await a.openFile(new File([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], 'kept.xlsm'));
+    if (edit) await new Function('d', `return (async () => { ${edit} })()`)(a.state.active);
+  }, [fs.readFileSync(orig).toString('base64'), edit]);
+  const save = async (page, name, macros = false) => {
+    const b64 = await S(page, async macros => {
+      const blob = await (await import('./js/ops.js')).writeXlsx(window.sheetStudio.state.active, { macros });
+      let s = ''; for (const b of new Uint8Array(await blob.arrayBuffer())) s += String.fromCharCode(b); return btoa(s);
+    }, macros);
+    const file = path.join(OUT, name);
+    fs.writeFileSync(file, Buffer.from(b64, 'base64'));
+    return file;
+  };
+  const page = await newPage();
+  await step('kept: an Excel file keeps its charts, pictures, tables, sparklines, icons, filter, rules, page setup and macros', async () => {
+    await open(page);
+    eq(await S(page, () => window.sheetStudio.state.active.sheets[0].charts.length), 3, 'chart, picture and box on the sheet');
+    const r = verify('kept', orig, await save(page, 'kept.xlsm', true), 'text=operator="lessThan"', 'text=Whole numbers', 'text=My header', 'text=<filter val="North"/>', 'text=macroEnabled');
+    assert(!page.errors.length, page.errors.join('\n'));
+    return r;
+  });
+  await step('kept: without macros it is a plain .xlsx', async () => {
+    const file = await save(page, 'kept.xlsx');
+    const r = execFileSync('python3', ['-c', 'import sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); print(any("vba" in n for n in z.namelist()), b"macroEnabled" in z.read("[Content_Types].xml"))', file], { encoding: 'utf8' }).trim();
+    eq(r, 'False False', 'macro parts');
+  });
+  await step('kept: the filter of the file works here: cleared, all rows come back', async () => {
+    const r = await S(page, () => { const d = window.sheetStudio.state.active, n = () => Array.from({ length: 12 }, (_, i) => d.isRowHidden(i + 1, d.sheets[0])).filter(Boolean).length, a = n(); d.change('Clear filter', () => d.clearFilter(d.sheets[0], 0)); const b = n(); d.undo(); return [a, b, n()]; });
+    eq(JSON.stringify(r), '[8,0,8]', 'hidden rows');
+  });
+  await step('kept: rules from Excel: a whole number is checked, a rule with a formula lets everything through', async () => {
+    const r = await S(page, () => { const a = window.sheetStudio, s = a.state.active.sheets[0], v = a.viewer, whole = v.validationAt(1, 1, s), other = v.validationAt(1, 2, s); return [whole.type, v.validInput(whole, '0'), v.validInput(whole, '4'), other.type, v.validInput(other, '99')]; });
+    eq(JSON.stringify(r), '["number",false,true,"other",true]', 'rules');
+  });
+  await step('kept: SUM(Costs[X]) follows a changed value, a new header and a new row', async () => {
+    await open(page, `
+      const s = d.sheetByName('Table');
+      d.change('Typing', () => d.input(1, 1, '1000', s));
+      window.__a = d.value(0, 4, s);
+      d.change('Typing', () => d.input(0, 1, 'Cost', s));
+      d.change('Insert', () => d.shift('row', 2, 1, s));
+      d.change('Typing', () => d.input(2, 1, '7', s));
+    `);
+    const r = await S(page, () => { const d = window.sheetStudio.state.active, s = d.sheetByName('Table'); return [window.__a, d.value(0, 4, s), s.cells.get('0:4').formula, s.tables[0].r2]; });
+    eq(JSON.stringify(r), '[1008,1015,"SUM(Costs[Cost])",5]', 'table');
+    verify('xlsx', await save(page, 'kept-table.xlsx'), 'Table!E1==SUM(Costs[Cost])');
+  });
+  await step('kept: the formulas of a table follow a new header and a new sheet name', async () => {
+    await open(page, `
+      const s = d.sheetByName('Table'), tb = s.tables[0];
+      tb.xml = tb.xml.replace('name="Y"/>', 'name="Y"><calculatedColumnFormula>Costs[[#This Row],[X]]*Table!$G$1</calculatedColumnFormula></tableColumn>');
+      d.change('Typing', () => d.input(0, 1, 'Cost', s));
+      d.change('Rename', () => d.renameSheet(s, 'Prices'));
+    `);
+    const part = file => execFileSync('python3', ['-c', 'import sys,zipfile; z=zipfile.ZipFile(sys.argv[1]); print(*[z.read(n).decode() for n in z.namelist() if "xl/tables/" in n])', file], { encoding: 'utf8' });
+    const xml = part(await save(page, 'kept-column.xlsx'));
+    assert(xml.includes('<calculatedColumnFormula>Costs[[#This Row],[Cost]]*Prices!$G$1</calculatedColumnFormula>'), xml);
+    await S(page, () => { const d = window.sheetStudio.state.active; d.undo(); d.undo(); });
+    const back = part(await save(page, 'kept-column.xlsx'));
+    assert(back.includes('Costs[[#This Row],[X]]*Table!$G$1'), back);
+  });
+  await step('kept: charts, sparklines and rules follow new rows and a new sheet name; undo brings all back', async () => {
+    await open(page, `
+      const s = d.sheets[0];
+      d.change('Insert', () => d.shift('row', 1, 2, s));
+      d.change('Rename', () => d.renameSheet(s, 'New name'));
+    `);
+    verify('kept', orig, await save(page, 'kept-moved.xlsm', true), "text='New name'!$D$4:$D$15", "text='New name'!B4:D4", 'text=<formula1>$B$22</formula1>', 'no=Data!').ok;
+    await S(page, () => { const d = window.sheetStudio.state.active; d.undo(); d.undo(); });
+    verify('kept', orig, await save(page, 'kept-undone.xlsm', true), 'text=Data!$D$2:$D$13', 'text=<formula1>$B$20</formula1>', 'no=New name');
+  });
+  await step('kept: charts made here are real Excel charts in the file', async () => {
+    await open(page, `
+      const s = d.sheets[0];
+      d.change('Chart', () => { for (const type of ['bar', 'line', 'pie']) s.charts.push({ id: 'own' + type, type, range: 'A1:B13', x: 40, y: 400, w: 400, h: 260, title: 'Own ' + type, legend: true }); });
+    `);
+    verify('kept', orig, await save(page, 'kept-charts.xlsm', true), 'text=Own bar', 'text=<c:lineChart>', 'text=<c:pieChart>', 'text=Totals');
+  });
+  await step('kept: a file with something that gets lost says so when it opens', async () => {
+    const r = await S(page, async b64 => {
+      const f = await import('./vendor/fflate/fflate.js').catch(() => null) || window.fflate, ops = await import('./js/ops.js');
+      const files = f.unzipSync(Uint8Array.from(atob(b64), c => c.charCodeAt(0)));
+      files['xl/connections.xml'] = f.strToU8('<connections xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"/>');
+      return [(await ops.readWorkbook(new File([f.zipSync(files)], 'x.xlsx'))).warnings, (await ops.readWorkbook(new File([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], 'x.xlsm'))).warnings.length];
+    }, fs.readFileSync(orig).toString('base64'));
+    assert(/data connections/.test(r[0][0]) && r[1] === 0, JSON.stringify(r));
+  });
+  await page.context().close();
+}
+
 if (SECTIONS.includes('pivot')) {
   const page = await newPage();
   /** The active sheet's pivot as plain data, and its grid as text. */

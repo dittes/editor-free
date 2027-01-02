@@ -9,18 +9,20 @@ import { icon } from './icons.js';
 import { t } from './i18n.js';
 import { clipDur, clipEnd, timecode, parseTime, ASPECTS, DEFAULT_COLOR, trimClipStart, trimClipEnd, isPicture } from './doc.js';
 import { MOTIONS } from './render.js';
+import { EASES, READY_PATHS, hasPath } from './path.js';
 import { BACKDROPS } from './backdrops.js';
 import { LOOK_OPTIONS, ANIMS, DESIGN_ANIM } from './titles.js';
 import { TRANSITIONS } from './transitions.js';
 import { LOOKS, NO_FX, applyEffects } from './effects.js';
 
-const TOOL_NAMES = { select: 'Select', razor: 'Razor', crop: 'Crop', text: 'Add text', pick: 'Pick a colour' };
+const TOOL_NAMES = { select: 'Select', razor: 'Razor', crop: 'Crop', text: 'Add text', pick: 'Pick a colour', path: 'Movement path' };
 const TOOL_HELP = {
   select: 'Click a clip on the timeline or on the video to select it. Drag clips to move them, drag their edges to trim. On the video, drag to move, use the corners to scale and the round handle to rotate.',
   razor: 'Click a clip on the timeline to cut it in two at that point. Press S to cut at the playhead.',
   crop: 'Select a video or image clip, then drag the edges of its box on the video to crop it.',
   text: 'Click on the video where the text should go, then type.',
   pick: 'Click the colour in the video that should become transparent.',
+  path: 'Select a picture, video or text, then click or draw on the video where it should go.',
 };
 
 const FONT_OPTIONS = [['sans', 'Sans serif'], ['serif', 'Serif'], ['mono', 'Monospace'], ['impact', 'Impact'], ['rounded', 'Rounded'], ['hand', 'Handwriting']];
@@ -69,7 +71,9 @@ export class Inspector {
   render() {
     const doc = this.doc;
     if (!doc) { this.root.replaceChildren(); return; }
-    const c = state.selection && doc.clip(state.selection);
+    const many = state.selected.map(id => doc.clip(id)).filter(Boolean);
+    if (many.length > 1) return this.renderGroup(many);
+    const c = many[0];
     if (!c) return this.renderProject();
     const title = { video: 'Video clip', image: 'Image', color: c.slot ? 'Empty slot' : 'Background', audio: 'Audio clip', text: doc.track(c.trackId)?.role === 'subs' ? 'Subtitle' : 'Text' }[c.kind];
     const ic = { video: 'video', image: 'image', color: 'palette', audio: 'music', text: 'title' }[c.kind];
@@ -82,6 +86,7 @@ export class Inspector {
     if (isPicture(c)) secs.push(this.transitionSection(c));
     if (c.kind === 'video' || c.kind === 'image') secs.push(this.looksSection(c), this.colorSection(c), this.keySection(c), this.transformSection(c), this.cropSection(c));
     if (c.kind === 'text') secs.push(this.textPosSection(c));
+    if (c.transform) secs.push(this.pathSection(c));
     if (c.kind !== 'audio' && c.kind !== 'video') secs.push(this.fadeSection(c));
     secs.push(this.actionsSection(c));
     this.root.replaceChildren(...[
@@ -332,6 +337,61 @@ export class Inspector {
     return this.sec('Fade',
       this.prop('Fade in', slider(0, Math.min(5, clipDur(c) / 2), 0.1, c.fadeIn || 0, this.live('Fade in', v => { c.fadeIn = v; }), v => `${v.toFixed(1)} s`)),
       this.prop('Fade out', slider(0, Math.min(5, clipDur(c) / 2), 0.1, c.fadeOut || 0, this.live('Fade out', v => { c.fadeOut = v; }), v => `${v.toFixed(1)} s`)));
+  }
+
+  /** Movement along a line that is drawn on the video, or one of the ready-made ones. */
+  pathSection(c) {
+    const p = c.path, on_ = hasPath(c), len = clipDur(c), drawing = state.tool === 'path';
+    const draw = el(`button.btn.sm${on_ ? '' : '.primary'}`, { 'aria-pressed': String(drawing), dataset: { act: 'path' }, 'data-key': 'P', onclick: () => this.actions.editPath(c) }, el('span', { html: icon('path', 14) }), t(drawing ? 'Done' : on_ ? 'Add points' : 'Draw a path on the video'));
+    const set = (label, fn) => this.change(label, fn), least = Math.min(0.2, len);
+    return this.sec('Movement path',
+      on_ ? null : el('p.insp-note', t('The clip moves along a line that you draw.')),
+      el('div.row.wrap', draw, on_ ? el('button.btn.sm', { dataset: { act: 'path-play' }, onclick: () => this.actions.playPath(c) }, el('span', { html: icon('play', 14) }), t('Play the movement')) : null),
+      on_ ? null : this.prop('Ready-made', el('div.chips', ...READY_PATHS.map(([id, label]) => el('button.chip', { dataset: { path: id }, onclick: () => this.actions.usePath(c, id) }, t(label))))),
+      ...(on_ ? [
+        this.prop('Pace', selectEl(EASES, p.ease, v => set('Path', () => { p.ease = v; }))),
+        this.prop('Starts after', slider(0, Math.max(0.1, Math.floor((len - least) * 10) / 10), 0.1, Math.max(0, p.start), this.live('Path', v => { p.start = v; }), v => `${v.toFixed(1)} s`)),
+        // At the right end the way takes as long as the clip, whatever its length becomes
+        this.prop('Takes', slider(least, Math.ceil(len * 10) / 10, 0.1, p.dur ?? len, this.live('Path', v => { p.dur = v >= len - 0.05 ? null : v; }), v => `${v.toFixed(1)} s`)),
+        this.prop('Size at the end', slider(10, 300, 1, Math.round((p.size ?? 1) * 100), this.live('Path', v => { p.size = v / 100; }), v => `${v} %`)),
+        checkboxEl('Round curves', p.curve, v => set('Path', () => { p.curve = v; })),
+        checkboxEl('Turn along the path', p.turn, v => set('Path', () => { p.turn = v; })),
+        el('div.row.wrap',
+          el('button.btn.sm', { onclick: () => set('Path', () => { p.pts.reverse(); }) }, el('span', { html: icon('reverse', 14) }), t('Other direction')),
+          el('button.btn.sm', { dataset: { act: 'path-remove' }, onclick: () => set('Remove the path', () => { delete c.path; }) }, el('span', { html: icon('trash', 14) }), t('Remove the path'))),
+      ] : []));
+  }
+
+  /** Several clips: what they have in common is set for all of them at once. */
+  renderGroup(all) {
+    const doc = this.doc, list = all.filter(c => !doc.track(c.trackId)?.locked), of = test => list.filter(test), secs = [];
+    const first = (cs, get) => get(cs[0]), each = (label, cs, fn) => this.change(label, () => cs.forEach(fn)), same = (cs, get) => (cs.every(c => get(c) === get(cs[0])) ? get(cs[0]) : null);
+    const slide = (label, cs, min, max, step, get, put, fmt) => this.prop(label, slider(min, max, step, first(cs, get), this.live(label, v => cs.forEach(c => put(c, v))), fmt));
+    const choice = (label, options, cs, get, put) => { const now = same(cs, get); return this.prop(label, selectEl(now === null ? [['?', 'Different'], ...options] : options, now ?? '?', v => { if (v !== '?') each(label, cs, c => put(c, v)); })); };
+    const pct = v => `${Math.round(v * 100)} %`;
+    const sound = of(c => c.kind === 'audio' || (c.kind === 'video' && doc.source(c.sourceId)?.hasAudio)), timed = of(c => c.kind === 'video' || c.kind === 'audio');
+    const framed = of(c => c.kind === 'video' || c.kind === 'image'), seen = of(c => c.transform), texts = of(c => c.kind === 'text');
+    if (texts.length) secs.push(this.sec('Text',
+      choice('Font', FONT_OPTIONS, texts, c => c.style.font, (c, v) => { c.style.font = v; }),
+      slide('Text size', texts, 0.02, 0.6, 0.005, c => c.style.size, (c, v) => { c.style.size = v; }, v => `${Math.round(v * 1000) / 10} %`),
+      this.prop('Text colour', colorRow(texts[0].style.color, v => each('Text colour', texts, c => { c.style.color = v || '#ffffff'; })))));
+    if (timed.length) secs.push(this.sec('Speed', el('div.chips', ...SPEEDS.map(s => el('button.chip', { 'aria-pressed': String(timed.every(c => Math.abs(c.speed - s) < 1e-3)), onclick: () => this.actions.setSpeed(s) }, `${s}×`)))));
+    if (sound.length) secs.push(this.sec('Audio',
+      slide('Volume', sound, 0, 2, 0.01, c => c.volume, (c, v) => { c.volume = v; }, pct),
+      checkboxEl('Mute these clips', sound.every(c => c.muted), v => each(v ? 'Mute clip' : 'Unmute clip', sound, c => { c.muted = v; }))));
+    if (framed.length) secs.push(this.sec('Picture',
+      el('div.row.wrap', ...[['contain', 'Fit', 'Fit to frame'], ['cover', 'Fill', 'Fill frame']].map(([m, l, name]) => el('button.btn.sm', { 'aria-pressed': String(framed.every(c => c.fit === m)), onclick: () => each(name, framed, c => doc.fitClip(c, m)) }, t(l)))),
+      choice('Look', LOOKS.map(l => [l.id, l.label]), framed, c => c.fx?.look || '', (c, v) => { c.fx = { ...NO_FX, ...c.fx, look: v }; }),
+      choice('Movement', MOTIONS, framed, c => c.motion || '', (c, v) => { c.motion = v || null; }),
+      ...[['Brightness', 'brightness', 0.2], ['Contrast', 'contrast', 0.2], ['Saturation', 'saturation', 0]].map(([label, k, min]) => slide(label, framed, min, 2, 0.01, c => c.color[k], (c, v) => { c.color[k] = v; }, pct))));
+    if (seen.length) secs.push(this.sec('Visibility', slide('Opacity', seen, 0, 1, 0.01, c => c.transform.opacity ?? 1, (c, v) => { c.transform.opacity = v; }, pct)));
+    const b = (ic, label, fn, tip) => el('button.quick-btn', { onclick: fn, 'data-tip': tip || null }, el('span', { html: icon(ic, 16) }), t(label));
+    this.root.replaceChildren(
+      el('div.insp-title', el('span', { html: icon('several', 18) }), el('span.grow', t('{n} clips selected', { n: all.length })), el('button.icon-btn.sm', { 'data-tip': 'Deselect', html: icon('close', 14), onclick: () => select(null) })),
+      el('p.insp-help', t('Drag one of them to move them all, on the timeline or on the video. Changes here apply to all of them.')),
+      ...secs,
+      el('div.insp-sec', el('div.quick', b('merge', 'Close gaps', () => this.actions.closeGapsBetween()), b('duplicate', 'Duplicate', () => this.actions.duplicateClip()), b('scissors', 'Split', () => this.actions.split(), 'Split at playhead'),
+        b('trash', 'Delete', () => this.actions.deleteSelected(false)), b('rippleDelete', 'Ripple delete', () => this.actions.deleteSelected(true), 'Delete and close the gap'))));
   }
 
   actionsSection(c) {

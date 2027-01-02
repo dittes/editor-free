@@ -32,3 +32,10 @@
 .radio-dot { width: 45%; height: 45%; border-radius: 50%; background: var(--accent); }
 .obj.t-field.f-select { justify-content: space-between; }
 .field-caret { color: var(--accent); display: grid; }
+
+/* Phones (see ../shared/phone.css) */
+.mobile .obj.t-text.docked { outline: 2px solid var(--accent); outline-offset: 2px; }
+.mobile .annotationLayer .docked { outline: 2px solid var(--accent) !important; outline-offset: 1px; }
+.mobile .page-input { width: 40px; height: 36px; }
+.mobile .tb-btn:is([data-id="undo"], [data-id="redo"]) { order: -1; }
+.mobile .tb-btn[data-id="inspector"] { order: 1; }

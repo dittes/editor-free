@@ -1,0 +1,19 @@
+{
+  "name": "Subtitle Studio",
+  "short_name": "Subtitles",
+  "description": "Open, repair, time and translate subtitles (SRT, VTT, ASS and more), entirely in your browser.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone"],
+  "background_color": "#f2f2f4",
+  "theme_color": "#ebebee",
+  "icons": [
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ],
+  "file_handlers": [
+    { "action": "./", "accept": { "application/x-subrip": [".srt"], "text/vtt": [".vtt"], "text/plain": [".ass", ".ssa", ".sbv", ".sub", ".lrc"], "application/ttml+xml": [".ttml", ".dfxp"], "application/json": [".subs"] } }
+  ]
+}

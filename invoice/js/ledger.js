@@ -16,13 +16,17 @@ function tx(mode, fn) {
     req.onupgradeneeded = () => req.result.createObjectStore(STORE);
     req.onerror = () => reject(req.error);
     req.onsuccess = () => {
-      const db = req.result, x = db.transaction(STORE, mode), out = fn(x.objectStore(STORE));
+      const db = req.result, x = db.transaction(STORE, mode); let out;
+      try { out = fn(x.objectStore(STORE)); } catch (err) { db.close(); reject(err); return; }
       x.oncomplete = () => { db.close(); resolve(out?.result); };
       x.onerror = x.onabort = () => { db.close(); reject(x.error); };
     };
   });
 }
-const keep = (id, data) => tx('readwrite', s => s.put(data, id)).catch(err => console.warn('overview', err));
+/** Also used by repeat.js for the invoices to repeat; fails when the browser stores nothing. */
+export const putCopy = (id, data) => tx('readwrite', s => s.put(data, id));
+export const dropCopy = id => tx('readwrite', s => s.delete(id));
+const keep = (id, data) => putCopy(id, data).catch(err => console.warn('overview', err));
 /** The stored copy of a document, or null. */
 export const documentOf = id => tx('readonly', s => s.get(id)).then(d => d || null, () => null);
 
@@ -68,7 +72,7 @@ export const unpay = id => update(id, e => { e.payments = []; });
 export function remove(id) {
   const e = entry(id), copy = documentOf(id);
   store(entries().filter(x => x.id !== id));
-  copy.then(() => tx('readwrite', s => s.delete(id))).catch(() => {});
+  copy.then(() => dropCopy(id)).catch(() => {});
   return async () => { if (!entry(id)) store([...entries(), e]); const d = await copy; if (d) await keep(id, d); };
 }
 

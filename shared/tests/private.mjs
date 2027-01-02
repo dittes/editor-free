@@ -63,8 +63,8 @@ const picture = ['x.png', 'image/png', png()], table = ['x.csv', 'text/csv', Buf
 const MIDI = ['x.mid', 'audio/midi', Buffer.concat([midi, Buffer.from('00ff2f00', 'hex')])];
 const SAMPLE = {
   pdf: ['x.pdf', 'application/pdf', pdf], document: text, ebook: text, text, spreadsheet: table, chart: table, diagram: ['x.txt', 'text/plain', Buffer.from('Boss\n  Anna\n  Ben\n')],
-  photo: picture, drawing: picture, meme: picture, animation: picture, color: picture, hex: picture, video: picture, audio: ['x.wav', 'audio/wav', wav()],
-  midi: MIDI, music: MIDI, archive: ['x.zip', 'application/zip', zip()], website: ['x.html', 'text/html', Buffer.from('<h1>Hello</h1><p>Text</p>')],
+  photo: picture, design: picture, drawing: picture, meme: picture, animation: picture, color: picture, hex: picture, video: picture, audio: ['x.wav', 'audio/wav', wav()],
+  subtitle: ['x.srt', 'application/x-subrip', Buffer.from('1\n00:00:01,000 --> 00:00:03,000\nHello there.\n')], midi: MIDI, music: MIDI, archive: ['x.zip', 'application/zip', zip()], website: ['x.html', 'text/html', Buffer.from('<h1>Hello</h1><p>Text</p>')],
   logo: ['x.svg', 'image/svg+xml', Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect width="60" height="60" fill="red"/></svg>')],
   font: ['x.ttf', 'font/ttf', fs.readFileSync(path.join(ROOT, 'resume/vendor/fonts/Inter-Bold.ttf'))],
 };

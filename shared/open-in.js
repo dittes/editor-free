@@ -16,25 +16,28 @@ export const ROUTES = {
   pdf: [['document', 'docx'], ['spreadsheet', 'xlsx'], ['presentation', 'pptx'], ['photo', 'png'], ['text', 'txt']],
   document: [['pdf', 'pdf'], ['ebook', 'docx'], ['website', 'html'], ['text', 'txt']],
   spreadsheet: [['chart', 'xlsx'], ['pdf', 'pdf'], ['text', 'csv']],
-  chart: [['presentation', 'png'], ['document', 'png'], ['spreadsheet', 'csv'], ['pdf', 'pdf'], ['photo', 'png'], ['drawing', 'png']],
+  chart: [['presentation', 'png'], ['document', 'png'], ['design', 'png'], ['spreadsheet', 'csv'], ['pdf', 'pdf'], ['photo', 'png'], ['drawing', 'png']],
   presentation: [['pdf', 'pdf'], ['photo', 'png'], ['drawing', 'png']],
   resume: [['pdf', 'pdf'], ['document', 'docx'], ['text', 'txt']],
   invoice: [['pdf', 'pdf']],
-  photo: [['drawing', 'png'], ['meme', 'png'], ['presentation', 'png'], ['document', 'png'], ['pdf', 'pdf'], ['animation', 'png'], ['video', 'png'], ['color', 'png']],
-  drawing: [['photo', 'png'], ['animation', 'png'], ['meme', 'png'], ['presentation', 'png'], ['document', 'png'], ['pdf', 'pdf'], ['video', 'png']],
+  photo: [['design', 'png'], ['drawing', 'png'], ['meme', 'png'], ['presentation', 'png'], ['document', 'png'], ['pdf', 'pdf'], ['animation', 'png'], ['video', 'png'], ['color', 'png']],
+  design: [['photo', 'png'], ['pdf', 'pdf'], ['presentation', 'png'], ['document', 'png'], ['video', 'png'], ['animation', 'png'], ['drawing', 'png']],
+  drawing: [['photo', 'png'], ['design', 'png'], ['animation', 'png'], ['meme', 'png'], ['presentation', 'png'], ['document', 'png'], ['pdf', 'pdf'], ['video', 'png']],
   meme: [['photo', 'png'], ['animation', 'gif'], ['animation', 'png'], ['presentation', 'png'], ['document', 'png']],
   animation: [['video', 'mp4'], ['meme', 'gif'], ['presentation', 'mp4'], ['photo', 'png']],
   video: [['audio', 'mp3'], ['animation', 'mp4'], ['presentation', 'mp4'], ['photo', 'png']],
+  subtitle: [['video', 'srt'], ['document', 'txt'], ['text', 'srt']],
   'screen-recorder': [['video', 'project'], ['presentation', 'mp4'], ['animation', 'mp4'], ['audio', 'mp3'], ['photo', 'png']],
   audio: [['music', 'wav'], ['video', 'mp3']],
   midi: [['music', 'mid'], ['audio', 'wav']],
   music: [['audio', 'wav'], ['video', 'mp3'], ['midi', 'mid']],
-  logo: [['presentation', 'png'], ['document', 'png'], ['photo', 'png'], ['drawing', 'png'], ['pdf', 'pdf'], ['color', 'svg']],
+  logo: [['design', 'png'], ['presentation', 'png'], ['document', 'png'], ['photo', 'png'], ['drawing', 'png'], ['pdf', 'pdf'], ['color', 'svg'], ['3d', 'svg']],
   color: [['text', 'css'], ['document', 'png'], ['presentation', 'png'], ['pdf', 'pdf']],
   font: [['pdf', 'pdf']],
+  '3d': [['photo', 'png'], ['presentation', 'png'], ['document', 'png'], ['pdf', 'pdf']],
   website: [['text', 'html'], ['document', 'html'], ['ebook', 'html']],
   diagram: [['presentation', 'png'], ['document', 'png'], ['pdf', 'pdf'], ['photo', 'png'], ['drawing', 'png'], ['text', 'mmd']],
-  'qr-code': [['document', 'png'], ['presentation', 'png'], ['pdf', 'pdf'], ['photo', 'png'], ['logo', 'svg']],
+  'qr-code': [['design', 'png'], ['document', 'png'], ['presentation', 'png'], ['pdf', 'pdf'], ['photo', 'png'], ['logo', 'svg'], ['3d', 'svg']],
   ebook: [['document', 'docx'], ['website', 'html'], ['text', 'txt']],
 };
 
@@ -55,9 +58,9 @@ const TEXT = {
 const T = TEXT[LANG] || TEXT.en;
 const fill = (s, p) => s.replace(/\{(\w+)\}/g, (_, k) => p[k]);
 
-const HINT = { png: 'image', txt: 'text', mmd: 'text', csv: 'table', xlsx: 'table', mp4: 'video', mp3: 'sound', wav: 'sound' };
+const HINT = { png: 'image', txt: 'text', srt: 'text', mmd: 'text', csv: 'table', xlsx: 'table', mp4: 'video', mp3: 'sound', wav: 'sound' };
 const MIME = {
-  png: 'image/png', jpg: 'image/jpeg', gif: 'image/gif', svg: 'image/svg+xml', pdf: 'application/pdf', txt: 'text/plain', mmd: 'text/plain', csv: 'text/csv', css: 'text/css', html: 'text/html',
+  png: 'image/png', jpg: 'image/jpeg', gif: 'image/gif', svg: 'image/svg+xml', pdf: 'application/pdf', txt: 'text/plain', srt: 'application/x-subrip', mmd: 'text/plain', csv: 'text/csv', css: 'text/css', html: 'text/html',
   mp4: 'video/mp4', mp3: 'audio/mpeg', wav: 'audio/wav', mid: 'audio/midi',
   docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
 };

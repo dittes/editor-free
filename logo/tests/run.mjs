@@ -169,6 +169,15 @@ for (const theme of ['light', 'dark']) {
     const imp = await L(page, () => window.logoStudio.state.active.all().map(o => o.type + (o.fill?.type ? ':' + o.fill.type : '')));
     check('SVG import: rect gradient, circle, path, text, image skipped', imp.includes('rect:linear') && imp.some(t => t.startsWith('circle')) && imp.some(t => t.startsWith('path') || t.startsWith('polygon')) && imp.some(t => t.startsWith('text')) && imp.length === 4, imp.join(','));
     await page.screenshot({ path: `${out}/${tag}-import.png` });
+    // Inkscape keeps its own notes between the drawing's elements
+    const ink = await L(page, async () => {
+      const { importSVG } = await import('./js/ops.js');
+      const r = importSVG(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" viewBox="0 0 100 100">
+        <sodipodi:namedview id="base" inkscape:zoom="1"><inkscape:grid type="xygrid"/></sodipodi:namedview><metadata><rdf:RDF/></metadata>
+        <g inkscape:groupmode="layer" inkscape:label="Layer 1" transform="translate(10 10)"><rect width="30" height="20" fill="#f00"/><path sodipodi:type="arc" d="M0 0L10 0L5 9Z"/></g></svg>`);
+      return JSON.stringify(r).match(/"type":"(rect|path|polygon)"/g)?.length;
+    });
+    check('SVG import: Inkscape file', ink === 2, String(ink));
     // template gallery, monogram, emblem
     await page.keyboard.press('Escape');
     await L(page, () => { window.logoStudio.tools.templateTool(); });

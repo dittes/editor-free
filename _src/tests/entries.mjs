@@ -21,7 +21,7 @@ const f = (...n) => n.map(x => path.join(fx, x));
 
 // [entry, files, check run in the editor, dialog expected, download expected after pressing the main button]
 const S = { pdf: 'pdfStudio', photo: 'photoStudio', video: 'videoStudio', audio: 'audioStudio', text: 'textStudio', site: 'websiteStudio', doc: 'documentStudio',
-  meme: 'memeStudio', anim: 'animationStudio', rec: 'screenRecorder', arc: 'archiveStudio', inv: 'invoiceStudio', music: 'musicStudio', col: 'colorStudio' };
+  meme: 'memeStudio', anim: 'animationStudio', rec: 'screenRecorder', arc: 'archiveStudio', inv: 'invoiceStudio', music: 'musicStudio', col: 'colorStudio', sub: 'subtitleStudio', des: 'designStudio' };
 const CASES = [
   ['merge-pdf', f('a.pdf', 'b.pdf'), `${S.pdf}.state.active.pages.length === 5 && document.body.classList.contains('organize')`],
   ['merge-pdf', f('a.pdf', 'x.jpg'), `${S.pdf}.state.active.pages.length === 4`],
@@ -44,6 +44,10 @@ const CASES = [
     `${S.photo}.state.active.cutout && (() => { const d = ${S.photo}.state.active, s = d.outputSize, c = ${S.photo}.ops.renderDoc(d, { width: s.w, height: s.h }), x = c.getContext('2d'), a = (u, v) => x.getImageData(Math.round(u * s.w), Math.round(v * s.h), 1, 1).data[3]; return a(.02, .02) < 5 && a(.5, .6) > 250; })()`],
   ['compress-video', f('v.webm'), `${S.video}.state.active.clips.length > 0 && !!document.querySelector('.res-est')`, 1],
   ['trim-video', f('v.webm'), `!!document.querySelector('.trim-track')`, 1],
+  ['add-subtitles', f('v.webm', 's.srt'), `${S.sub}.state.active.media.kind === 'video' && ${S.sub}.state.active.cues.length === 2`, 1],
+  ['shift-subtitles', f('s.srt'), `${S.sub}.state.active.cues.length === 2`, 1],
+  ['srt-to-vtt', f('s.srt'), `document.querySelector('.exp-prev').textContent.startsWith('WEBVTT')`, 1, /s\.vtt$/],
+  ['translate-subtitles', f('s.srt'), `${S.sub}.state.view === 'translate'`, 1],
   ['mp4-to-gif', f('v.webm'), `[...document.querySelectorAll('.dialog [aria-checked="true"]')].some(b => b.textContent === 'GIF')`, 1, /\.gif$/],
   ['mp4-to-mp3', f('v.webm'), `${S.audio}.state.active.name.endsWith('.mp3')`, 1, /v\.mp3$/],
   ['mp3', f('s.mp3'), `${S.audio}.state.active.name.startsWith('s')`],
@@ -72,6 +76,7 @@ const BLANK = [['json-formatter', `${S.text}.state.active.language === 'json'`],
   ['record-screen', `${S.rec}.state.active.phase === 'setup' && ${S.rec}.state.active.want.screen && ${S.rec}.state.active.want.camera`],
   ['record-webcam', `${S.rec}.state.active.phase === 'setup' && !${S.rec}.state.active.want.screen && ${S.rec}.state.active.want.camera`],
   ['song-generator', `document.querySelectorAll('.make-dlg .tiles:first-of-type .tile').length >= 10`],
+  ...[['flyer-maker', 'flyer'], ['business-card-maker', 'card'], ['certificate-maker', 'certificate']].map(([id, cat]) => [id, `document.querySelector('.chip[aria-pressed=true]')?.dataset.cat === '${cat}'`]),
   ['contrast-checker', `${S.col}.state.view === 'contrast'`], ['gradient-generator', `${S.col}.state.view === 'gradient'`]];
 
 // A check may throw while the editor is still loading: that means "not yet".

@@ -334,7 +334,7 @@ export class Inspector {
     }
     if (isLine) kids.push(el('div.field', el('span.field-label', t('Ends')), segmented([['line', 'Plain line'], ['arrow', 'Arrow'], ['both', 'Both ends']], o.shape === 'arrow' && o.heads === 'both' ? 'both' : o.shape, v => a.patch({ shape: v === 'line' ? 'line' : 'arrow', heads: v === 'both' ? 'both' : undefined }, 'Line ends'))));
     if (o.type === 'shape' && (isLine || o.stroke)) kids.push(el('div.field', el('span.field-label', t('Line style')), segmented([['solid', 'Solid'], ['dash', 'Dashed'], ['dot', 'Dotted']], o.dash || 'solid', v => a.patch({ dash: v === 'solid' ? undefined : v }, 'Line style'))));
-    if (o.type === 'shape' && !isLine) kids.push(el('div.field', el('span.field-label', t('Shape')), plainSelect(SHAPES.map(([id, label]) => [id, t(label)]), o.shape, v => a.patch({ shape: v }, 'Change shape'))));
+    if (o.type === 'shape' && !isLine) kids.push(el('div.field', el('span.field-label', t('Shape')), plainSelect([...(o.shape === 'outline' ? [['outline', t('From PowerPoint')]] : []), ...SHAPES.map(([id, label]) => [id, t(label)])], o.shape, v => a.patch({ shape: v }, 'Change shape'))));
     if (canRadius) kids.push(el('div.field', el('span.field-label', t('Corner radius')), slider(0, 100, 5, Math.round((o.radius ?? (o.shape === 'roundRect' ? 0.15 : 0)) * 100), (v, done) => a.patch({ radius: v / 100 }, 'Corner radius', !done), v => `${v} %`)));
     kids.push(el('div.field', el('span.field-label', t('Opacity')), slider(10, 100, 5, Math.round((o.opacity ?? 1) * 100), (v, done) => a.patch({ opacity: v / 100 }, 'Opacity', !done), v => `${v} %`)));
     kids.push(checkboxEl('Shadow', !!o.shadow, v => a.patch({ shadow: v }, 'Shadow')));

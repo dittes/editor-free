@@ -20,6 +20,10 @@ clip tall 0x18a040 660 4 360x640 &
 ffmpeg -y -loglevel error -f lavfi -i "gradients=s=640x360:c0=0x18b050:c1=0x0c7834:x0=0:y0=0:x1=640:y1=360:speed=0.00001:r=30:d=2" -f lavfi -i "color=0xc03020:s=200x200:r=30:d=2" \
   -filter_complex "[0][1]overlay=x=220:y=80:format=rgb,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p[v]" -map "[v]" -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv \
   -c:v libx264 -preset veryfast -crf 16 "$D/green.mp4" &
+# Like an iPhone in portrait: HEVC, 10 bit, turned by a flag in the file. Red on top, blue below
+ffmpeg -y -loglevel error -f lavfi -i "color=0x1830c0:s=640x360:r=30:d=1" -f lavfi -i "color=0xc01818:s=320x360:r=30:d=1" -f lavfi -i "sine=440:d=1:r=48000" \
+  -filter_complex "[0][1]overlay=x=0:y=0:format=rgb,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p10le[v]" -map "[v]" -map 2:a -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv \
+  -c:v libx265 -x265-params log-level=error -preset ultrafast -tag:v hvc1 -c:a aac "$D/flat.mov" && ffmpeg -y -loglevel error -display_rotation -90 -i "$D/flat.mov" -c copy -tag:v hvc1 "$D/iphone.mov" && rm "$D/flat.mov" &
 # Speech with hiss
 ffmpeg -y -loglevel error -i "$(dirname "$0")/fixtures/jfk.mp3" -f lavfi -i "anoisesrc=r=48000:a=0.03:c=white:d=11:s=7" -filter_complex "[0]aresample=48000,volume=0.9[a];[a][1]amix=normalize=0:duration=first" -ac 1 "$D/noisy.wav" &
 ffmpeg -y -loglevel error -f lavfi -i "color=0xe0a010:s=800x600" -frames:v 1 "$D/yellow.png" &

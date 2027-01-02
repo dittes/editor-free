@@ -3,6 +3,7 @@
 
 import { qrcodegen } from './lib.js';
 import { ibanOk } from './check.js';
+import { ibanOf } from './ids.js';
 
 let Q = null;
 export async function qrReady() { Q ||= await qrcodegen(); }
@@ -12,7 +13,7 @@ const clean = (s, n) => [...String(s || '').replace(/\s+/g, ' ').trim()].slice(0
 /** Text of the code, or null when the payment can't be described by one (euro transfers only). */
 export function epcText(data, sum) {
   const { pay, seller, meta } = data;
-  const iban = pay.iban.replace(/\s/g, '').toUpperCase(), name = clean(pay.holder || seller.name, 70);
+  const iban = ibanOf(pay.iban), name = clean(pay.holder || seller.name, 70);
   if (data.currency !== 'EUR' || !ibanOk(iban) || !name || sum.due < 1 || sum.due > 99999999999) return null;
   return ['BCD', '002', '1', 'SCT', pay.bic.replace(/\s/g, '').toUpperCase(), name, iban, `EUR${(sum.due / 100).toFixed(2)}`, '', '', clean([data.kind === 'reminder' ? meta.refNo : meta.number, data.buyer.customerNo].filter(Boolean).join(' '), 140)].join('\n');
 }

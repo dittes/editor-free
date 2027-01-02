@@ -207,3 +207,6 @@ input.inline-ed { white-space: pre; }
   .sec-row { height: 42px; }
 }
 .mobile .sb-words { display: none; }
+.mobile .item-row { min-height: 46px; font-size: 16px; }
+.mobile .insp-sec { padding-inline: 16px; gap: 14px; }
+.mobile .bullet-row .icon-btn { width: 40px; height: 44px; }

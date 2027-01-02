@@ -240,7 +240,7 @@ export class Sidebar {
       const c = this.doc.clip(row.dataset.clip);
       const on = c && tt >= c.timelineStart && tt < clipEnd(c);
       row.classList.toggle('on', !!on);
-      row.classList.toggle('sel', row.dataset.clip === state.selection);
+      row.classList.toggle('sel', state.selected.includes(row.dataset.clip));
     }
   }
 

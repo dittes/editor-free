@@ -55,9 +55,9 @@ export async function starter(browser, base, lang = 'en') {
   /** What each editor starts with: a file, an address or a script in the page. */
   const START = {
     pdf: file('report.pdf', 'application/pdf', F.pdf), document: file('notes.md', 'text/markdown', enc(TEXT)), spreadsheet: file('sales.csv', 'text/csv', enc(CSV)), chart: file('sales.csv', 'text/csv', enc(CSV)),
-    presentation: PNG, resume: file('ada.json', 'application/json', enc(RESUME)), invoice: '@invoiceStudio.create({ sample: true })', photo: PNG, drawing: PNG, meme: PNG,
-    animation: '?new=320x240', video: file('clip.webm', 'video/webm', F.webm), 'screen-recorder': '@record', audio: file('tone.wav', 'audio/wav', wav()), midi: '@midi', music: '?new=beat',
-    logo: file('mark.svg', 'image/svg+xml', enc(SVG)), color: PNG, font: '?task=template', website: file('index.html', 'text/html', enc(HTML)), text: file('table.csv', 'text/csv', enc(CSV)),
+    presentation: PNG, resume: file('ada.json', 'application/json', enc(RESUME)), invoice: '@invoiceStudio.create({ sample: true })', photo: PNG, design: PNG, drawing: PNG, meme: PNG,
+    animation: '?new=320x240', video: file('clip.webm', 'video/webm', F.webm), subtitle: file('talk.srt', 'application/x-subrip', enc('1\n00:00:01,000 --> 00:00:03,000\nHello there.\n\n2\n00:00:04,000 --> 00:00:06,000\nHow are you?\n')), 'screen-recorder': '@record', audio: file('tone.wav', 'audio/wav', wav()), midi: '@midi', music: '?new=beat',
+    logo: file('mark.svg', 'image/svg+xml', enc(SVG)), color: PNG, font: '?task=template', '3d': '?new=name-tag', website: file('index.html', 'text/html', enc(HTML)), text: file('table.csv', 'text/csv', enc(CSV)),
     hex: PNG, diagram: file('plan.mmd', 'text/plain', enc('flowchart TD\n  a["Start"] --> b["End"]\n')), 'qr-code': '@qr', ebook: file('book.md', 'text/markdown', enc(TEXT)), archive: '@archive',
   };
 

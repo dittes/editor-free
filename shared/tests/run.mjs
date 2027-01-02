@@ -22,6 +22,7 @@ const TIMEOUT = 15 * 60e3;   // per command
 // A new editor gets a line here. An editor with a tests/ folder but no line fails the "site" check.
 const node = 'node $APP/tests', py = 'python3 $APP/tests';
 const SUITES = {
+  '3d': [`${node}/run.mjs $URL $OUT`, `${py}/verify.py $OUT`],
   animation: [`${node}/run.mjs $URL $OUT`, `${py}/verify.py $OUT`],
   archive: ['python3 -I archive/tests/fixtures.py $OUT/in', `${node}/run.mjs $URL $OUT`, `python3 -I archive/tests/verify.py $OUT`, `${node}/offline.mjs $URL`, `${node}/i18n.mjs $URL de,fr,es,cs,pl "" $OUT/in`],
   audio: [`${py}/make-fixtures.py audio/tests/out`, `${node}/run.mjs $URL`],
@@ -35,6 +36,7 @@ const SUITES = {
   hex: [`${py}/fixtures.py $OUT/in`, ...['edit', 'tools', 'files', 'mobile', 'i18n'].map(t => `HEX_URL=$URL HEX_OUT=$OUT ${py}/test_${t}.py`)],
   invoice: [`URL_=$URL ${node}/run.mjs`, `URL_=$URL ${node}/files.mjs $OUT`, `${py}/verify.py $OUT`, `URL_=$URL ${node}/i18n.mjs`],
   logo: [`${node}/run.mjs $URL $OUT`, `${py}/verify.py $OUT`, `${node}/i18n.mjs $URL`],
+  design: [`${node}/run.mjs`, `${py}/verify.py $OUT`, `${node}/i18n.mjs`],
   meme: [`${node}/run.mjs`, `${py}/verify.py $OUT`, `${node}/i18n.mjs`],
   midi: [`${node}/run.mjs $URL`],
   music: [`${node}/run.mjs $URL $OUT`, `${py}/verify.py $OUT`, `${node}/i18n.mjs $URL`],
@@ -45,11 +47,12 @@ const SUITES = {
   resume: [`RS_URL=$URL ${py}/run_tests.py --chrome "$CHROMIUM"`],
   'screen-recorder': [`${node}/run.mjs $URL $OUT`, `${node}/i18n.mjs $URL`],
   spreadsheet: [`${node}/run.mjs $URL`],
+  subtitle: [`${node}/run.mjs $URL $OUT`, `${node}/i18n.mjs $URL`],
   text: [`${node}/run.mjs $URL`],
   video: ['sh video/tests/fixtures.sh $OUT/fx', `${node}/run.mjs $URL $OUT $OUT/fx`, `${node}/i18n.mjs $URL de,fr,es,cs,pl "" $OUT/fx`],
   website: [`${py}/make-fixtures.py`, `${node}/run.mjs $URL $OUT`, `${py}/verify.py $OUT`, `${node}/i18n.mjs $URL`],
   // Not an editor: what all of them share, the generated pages and the entry pages
-  site: ['node shared/tests/site.mjs', 'node shared/tests/private.mjs', 'node shared/tests/filetypes.mjs', 'node shared/tests/open-in.mjs $ORIGIN', 'node shared/tests/names.mjs $ORIGIN', 'PHONE=1 node shared/tests/names.mjs $ORIGIN', 'node shared/tests/unsaved.mjs $ORIGIN', 'node shared/tests/theme.mjs $ORIGIN', 'node shared/tests/drafts.mjs $ORIGIN', 'node shared/tests/anim.mjs $ORIGIN $OUT', 'python3 shared/tests/anim_verify.py $OUT', 'python3 _src/tests/make-fixtures.py $OUT/entries', 'node _src/tests/entries.mjs $OUT/entries', 'node _src/tests/home.mjs $OUT/entries'],
+  site: ['node shared/tests/site.mjs', 'node shared/tests/private.mjs', 'node shared/tests/filetypes.mjs', 'node shared/tests/open-in.mjs $ORIGIN', 'node shared/tests/safari.mjs $ORIGIN', 'node shared/tests/names.mjs $ORIGIN', 'PHONE=1 node shared/tests/names.mjs $ORIGIN', 'node shared/tests/toolbar.mjs $ORIGIN', 'node shared/tests/phone.mjs $ORIGIN', 'node shared/tests/unsaved.mjs $ORIGIN', 'node shared/tests/theme.mjs $ORIGIN', 'node shared/tests/drafts.mjs $ORIGIN', 'node shared/tests/anim.mjs $ORIGIN $OUT', 'python3 shared/tests/anim_verify.py $OUT', 'python3 _src/tests/make-fixtures.py $OUT/entries', 'node _src/tests/entries.mjs $OUT/entries', 'node _src/tests/home.mjs $OUT/entries'],
 };
 SUITES.site.push('node shared/tests/speed.mjs $OUT/speed');   // the published form, see _src/speed.mjs
 const LISTED = Object.keys(SUITES);

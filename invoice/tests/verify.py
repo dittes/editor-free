@@ -4,9 +4,13 @@
   python3 invoice/tests/verify.py [folder]          sums, text and drawn letters
   MUSTANG=Mustang-CLI.jar python3 .../verify.py     also the official rules: XML schema,
       EN 16931 and XRechnung Schematron, and PDF/A-3 (https://www.mustangproject.org)
+  FA3_XSD=schemat.xsd python3 .../verify.py         the KSeF files against the schema FA(3)
+      (http://crd.gov.pl/wzor/2025/06/25/13775/, with the schemas it imports next to it)
+  SAXON=a.jar:b.jar PEPPOL_XSLT=folder python3 ...  the Peppol files against the rules CEN-EN16931-UBL
+      and PEPPOL-EN16931-UBL (https://github.com/phax/phive-rules, peppol/external/schematron)
 Needs lxml, pikepdf, pdftotext and pdftoppm.
 """
-import concurrent.futures as cf, glob, json, os, re, subprocess, sys
+import concurrent.futures as cf, glob, json, os, re, shutil, subprocess, sys, tempfile
 from decimal import Decimal, ROUND_HALF_UP
 import pikepdf
 
@@ -56,12 +60,34 @@ if jar:
         notes = [re.sub(r'\s+', ' ', n)[:220] for n in re.findall(r'<(?:warning|notice)[^>]*>(.*?)</(?:warning|notice)>', r, re.S)]
         return f, bool(states) and set(states) == {'valid'}, errs or r[-800:], notes
     seen = {}
-    todo = sorted(glob.glob(f'{out}/*.xml')) + [f for f in pdfs if not os.path.basename(f).startswith('quote')]
+    todo = sorted(f for f in glob.glob(f'{out}/*.xml') if not re.search(r'\.(ksef|peppol)\.xml$', f)) + [f for f in pdfs if not os.path.basename(f).startswith('quote')]
     with cf.ThreadPoolExecutor(os.cpu_count() or 2) as ex:
         for f, ok, errs, notes in ex.map(run, todo):
             if not ok: fail(f, str(errs)[:900])
             for n in notes: seen.setdefault(n, []).append(os.path.basename(f))
     for n, fs in seen.items(): print(f'note ({len(fs)}, e.g. {fs[0]}):', n)
     print(len(todo), 'files checked by the official rules')
+
+# 4. Poland and Belgium
+if os.environ.get('FA3_XSD'):
+    from lxml import etree
+    schema, todo = etree.XMLSchema(etree.parse(os.environ['FA3_XSD'])), sorted(glob.glob(f'{out}/*.ksef.xml'))
+    for f in todo:
+        if not schema.validate(etree.parse(f)): fail(f, str(schema.error_log)[:900])
+    print(len(todo), 'KSeF files checked by the schema')
+if os.environ.get('PEPPOL_XSLT'):
+    todo = sorted(glob.glob(f'{out}/*.peppol.xml'))
+    with tempfile.TemporaryDirectory() as tmp:
+        src = os.path.join(tmp, 'in'); os.mkdir(src)
+        for f in todo: shutil.copy(f, src)
+        for rules in ['CEN-EN16931-UBL', 'PEPPOL-EN16931-UBL']:
+            res = os.path.join(tmp, rules); os.mkdir(res)
+            subprocess.run(['java', '-cp', os.environ['SAXON'], 'net.sf.saxon.Transform', f'-s:{src}', f"-xsl:{os.environ['PEPPOL_XSLT']}/{rules}.xslt", f'-o:{res}'], check=True, capture_output=True)
+            reports = {os.path.splitext(g)[0]: open(os.path.join(res, g), encoding='utf-8').read() for g in os.listdir(res)}
+            for f in todo:
+                r = reports.get(os.path.splitext(os.path.basename(f))[0], '')
+                if 'fired-rule' not in r: fail(f, f'{rules} did not run')
+                for m in re.findall(r'<svrl:failed-assert.*?</svrl:failed-assert>', r, re.S): fail(f, re.sub(r'<[^>]+>|\s+', ' ', m)[:400].strip())
+    print(len(todo), 'Peppol files checked by the official rules')
 print(len(pdfs), 'PDFs;', f'{len(bad)} problems' if bad else 'all good')
 sys.exit(bool(bad))

@@ -27,6 +27,7 @@ import { missingLetters, ensureFaces } from './faces.js';
 import { bounds, move, measureText, fitText, describe } from './objects.js';
 import * as recent from './recent.js';
 import { fflate } from './lib.js';
+import '../../shared/phone.js';
 
 // ─── Boot ─────────────────────────────────────────────────────────────────────
 
@@ -76,6 +77,7 @@ function activate(doc) {
   if (state.active === doc && doc) return renderChrome();
   viewer.finishEditing();
   select(null);
+  viewer.leaveField();
   state.active = doc;
   viewer.setDoc(doc);
   sidebar.setDoc(doc);
@@ -1003,43 +1005,61 @@ const TOOLBAR = [
   { id: 'sidebar', icon: 'panelLeft', tip: 'Sidebar', run: () => toggleSidebar(), mobile: true },
   { id: 'inspector', icon: 'panelRight', tip: 'Properties panel', run: () => toggleInspector(), mobile: true },
   '|m',
-  { id: 'open', icon: 'open', tip: 'Open', key: 'Mod+O', run: openDialog, always: true },
-  { id: 'save', icon: 'save', tip: 'Save', key: 'Mod+S', run: save },
+  { id: 'open', icon: 'open', tip: 'Open', key: 'Mod+O', run: openDialog, always: true, phone: false },
+  { id: 'save', icon: 'save', tip: 'Save', key: 'Mod+S', run: save, phone: false },
   { id: 'print', icon: 'print', tip: 'Print', key: 'Mod+P', run: printDoc },
   '|',
   { id: 'undo', icon: 'undo', tip: 'Undo', key: 'Mod+Z', run: undo },
   { id: 'redo', icon: 'redo', tip: 'Redo', key: isMac ? 'Mod+Shift+Z' : 'Mod+Y', run: redo },
   '|',
   { tool: 'select', icon: 'select', tip: 'Select', key: 'V' },
-  { tool: 'hand', icon: 'hand', tip: 'Hand', key: 'H' },
+  { tool: 'hand', icon: 'hand', tip: 'Hand', key: 'H', phone: false },
   '|',
   { tool: 'editText', icon: 'editText', tip: 'Edit text & images', key: 'E', label: 'Edit' },
   { tool: 'text', icon: 'text', tip: 'Add text', key: 'T', label: 'Text' },
   '|',
   { tool: 'highlight', icon: 'highlight', tip: 'Highlight', key: 'U', swatch: 'highlight' },
-  { tool: 'underline', icon: 'underline', tip: 'Underline' },
-  { tool: 'strike', icon: 'strike', tip: 'Strikethrough' },
-  { tool: 'pen', icon: 'pen', tip: 'Draw', key: 'P', swatch: 'pen' },
-  { tool: 'shape', icon: 'shapes', tip: 'Shapes', key: 'R', menu: () => [
+  { tool: 'underline', icon: 'underline', tip: 'Underline', phone: false },
+  { tool: 'strike', icon: 'strike', tip: 'Strikethrough', phone: false },
+  { tool: 'pen', icon: 'pen', tip: 'Draw', key: 'P', swatch: 'pen', phone: false },
+  { tool: 'shape', icon: 'shapes', tip: 'Shapes', key: 'R', phone: false, menu: () => [
     { label: 'Rectangle', icon: 'rect', key: 'R', action: () => chooseTool('rect'), checked: () => state.sub.shape === 'rect' },
     { label: 'Ellipse', icon: 'ellipse', key: 'O', action: () => chooseTool('ellipse'), checked: () => state.sub.shape === 'ellipse' },
     { label: 'Line', icon: 'line', key: 'L', action: () => chooseTool('line'), checked: () => state.sub.shape === 'line' },
     { label: 'Arrow', icon: 'arrow', key: 'A', action: () => chooseTool('arrow'), checked: () => state.sub.shape === 'arrow' },
   ] },
-  { tool: 'note', icon: 'note', tip: 'Note', key: 'N' },
+  { tool: 'note', icon: 'note', tip: 'Note', key: 'N', phone: false },
   '|',
-  { id: 'image', icon: 'image', tip: 'Image', key: 'I', run: pickImage },
+  { id: 'image', icon: 'image', tip: 'Image', key: 'I', run: pickImage, phone: false },
   { id: 'signature', icon: 'signature', tip: 'Sign', key: 'S', run: startSignature, label: 'Sign' },
-  { id: 'stamp', icon: 'stamp', tip: 'Stamp', menu: stampMenuItems },
+  { id: 'stamp', icon: 'stamp', tip: 'Stamp', menu: stampMenuItems, phone: false },
   '|',
-  { tool: 'whiteout', icon: 'whiteout', tip: 'Whiteout', key: 'W' },
-  { tool: 'redact', icon: 'redact', tip: 'Redact', key: 'X' },
+  { tool: 'whiteout', icon: 'whiteout', tip: 'Whiteout', key: 'W', phone: false },
+  { tool: 'redact', icon: 'redact', tip: 'Redact', key: 'X', phone: false },
+  { id: 'more', icon: 'plus', tip: 'More', menu: moreItems, mobile: true },
   '~',
-  { id: 'compress', icon: 'compress', tip: 'Compress PDF', run: () => runTool('compress'), label: 'Compress' },
-  { id: 'organize', icon: 'pages', tip: 'Page organiser', key: 'Mod+Alt+O', run: () => toggleOrganize(), label: 'Pages' },
-  { id: 'tools', icon: 'wand', tip: 'All tools', menu: () => menus().find(m => m[0] === 'Tools')[1], label: 'Tools' },
+  { id: 'compress', icon: 'compress', tip: 'Compress PDF', run: () => runTool('compress'), label: 'Compress', phone: false },
+  { id: 'organize', icon: 'pages', tip: 'Page organiser', key: 'Mod+Alt+O', run: () => toggleOrganize(), label: 'Pages', phone: false },
+  { id: 'tools', icon: 'wand', tip: 'All tools', menu: () => menus().find(m => m[0] === 'Tools')[1], label: 'Tools', phone: false },
   { id: 'inspector', icon: 'panelRight', tip: 'Properties panel', key: 'F6', run: toggleInspector },
 ];
+
+/** Phones: what does not fit on the bar. */
+function moreItems() {
+  const tool = (id, label, pic) => ({ label, icon: pic, action: () => chooseTool(id), checked: () => viewer.activeTool() === id });
+  return [
+    tool('pen', 'Draw', 'pen'), tool('underline', 'Underline', 'underline'), tool('strike', 'Strikethrough', 'strike'), tool('note', 'Note', 'note'),
+    { label: 'Shape', icon: 'shapes', submenu: [tool('rect', 'Rectangle', 'rect'), tool('ellipse', 'Ellipse', 'ellipse'), tool('line', 'Line', 'line'), tool('arrow', 'Arrow', 'arrow')] },
+    '-',
+    { label: 'Image…', icon: 'image', action: pickImage },
+    { label: 'Stamp', icon: 'stamp', submenu: stampMenuItems() },
+    '-',
+    tool('whiteout', 'Whiteout', 'whiteout'), tool('redact', 'Redact', 'redact'), tool('hand', 'Hand', 'hand'),
+    '-',
+    { label: 'Fill form', icon: 'form', action: fillForm },
+    { label: 'Page organiser', icon: 'pages', action: () => toggleOrganize() },
+  ];
+}
 
 function buildToolbar() {
   const bar = $('#toolbar');
@@ -1052,6 +1072,7 @@ function buildToolbar() {
     b.innerHTML = icon(item.tool === 'shape' ? state.sub.shape : item.icon, 20);
     if (item.mobile) b.classList.add('m-only');
     else if (item.id === 'inspector') b.classList.add('d-only');
+    if (item.phone === false) b.classList.add('p-hide');
     if (item.label) { b.classList.add('labeled'); b.append(el('span.tb-label', t(item.label))); }
     if (item.swatch) b.append(el('span.tb-swatch'));
     if (item.menu) {

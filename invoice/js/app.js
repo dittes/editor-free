@@ -14,18 +14,23 @@ import { InvoiceDoc, blankData, newItem, uid, taxNote, hasEinvoice, introKey, re
 import { Viewer, prepareLayout, pageSvg } from './viewer.js';
 import { Sidebar, findings } from './sidebar.js';
 import { Inspector } from './inspector.js';
+import { phoneViews } from '../../shared/phone.js';
+import { defaultFormat } from './ids.js';
 import { TEMPLATES, template } from './templates.js';
 import { FAMILIES, loadFamily } from './fonts.js';
 import { sampleData } from './samples.js';
 import { newDialog, exportDialog, output, autoFormat, rateDialog, numbersDialog } from './tools.js';
 import { readLogo, buildPdf } from './ops.js';
 import { toCii, toUbl } from './einvoice.js';
-import { check, blockers } from './check.js';
+import { check, blockers, secOf } from './check.js';
+import { toFa } from './fa3.js';
 import { openAny } from './eimport.js';
-import { word, words, money, today, addDays } from './labels.js';
+import { word, words, money, today, addDays, dateText } from './labels.js';
 import * as contacts from './contacts.js';
 import * as ledger from './ledger.js';
 import { overviewDialog, openLine } from './overview.js';
+import * as repeat from './repeat.js';
+import { repeatDialog, repeatsDialog, dueLine } from './repeatview.js';
 import * as recent from './recent.js';
 import { onLeave, stored, notKept, isFull, askDiscard, NOT_SAVED, RETRY } from '../../shared/safety.js';
 
@@ -38,6 +43,11 @@ const viewer = new Viewer($('#viewer'));
 const actions = {};
 const sidebar = new Sidebar({ rail: $('#rail'), panel: $('#sidePanel'), viewer, actions });
 const inspector = new Inspector($('#inspector'), viewer, actions);
+// Phones start with large fields; the page is one tap away
+const views = phoneViews([['form', 'Fill in'], ['page', 'Page']], v => { settle(); document.body.classList.remove('side-open', 'insp-open'); if (viewer.preview) viewer.setPreview(false); inspector.start(); if (v === 'page') select(null); updateToolbar(); emit('layout'); });
+viewer.inForm = inspector.inForm = () => views.current === 'form';
+on('openform', bind => { viewer.finishEditing(); views.set('form'); actions.goTo({ sec: secOf(bind), bind }); });
+on('formfield', bind => actions.goTo({ sec: secOf(bind), bind }));
 
 applyTheme(getTheme());
 if (!prefs('sideWidth')) document.documentElement.style.setProperty('--side-w', '264px');
@@ -54,7 +64,7 @@ function applyMobile() {
   document.body.classList.remove('side-open', 'insp-open');
   if ($('#toolbar').childElementCount) updateToolbar();
 }
-mobileQuery.addEventListener('change', () => { applyMobile(); emit('layout'); });
+mobileQuery.addEventListener('change', () => { viewer.finishEditing(); applyMobile(); inspector.render(); emit('layout'); });
 applyMobile();
 function closeSheets() {
   if (!document.body.classList.contains('side-open') && !document.body.classList.contains('insp-open')) return;
@@ -150,10 +160,11 @@ function scheduleAutosave(doc, delay = 1200) {
 }
 const waiting = new Map(); // document → since when it has changes that are not stored yet
 let full = 0;              // when the storage was found full
+/** Resolves true once the document is stored. */
 async function autosave(doc) {
   clearTimeout(timers.get(doc.id));
   waiting.delete(doc);
-  if (!state.docs.includes(doc)) return;
+  if (!state.docs.includes(doc)) return false;
   const bytes = new TextEncoder().encode(JSON.stringify(doc.data));
   doc.recentId ||= doc.id;
   try {
@@ -162,7 +173,7 @@ async function autosave(doc) {
     stored();
   } catch (err) {
     if (isFull(err)) { full = Date.now(); notKept(doc.name); scheduleAutosave(doc); }
-    return;
+    return false;
   }
   try {
     const res = await prepareLayout(doc.data), svg = pageSvg(res.pages[0], { thumb: true });
@@ -171,19 +182,22 @@ async function autosave(doc) {
     await recent.setThumb(doc.recentId, `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg.outerHTML.replace(/font-family="[^"]*"/g, 'font-family="sans-serif"'))}`, res.pages.length);
   } catch { /* the list works without a picture */ }
   recentCache = await recent.list();
+  return true;
 }
 onLeave(() => { for (const doc of [...waiting.keys()]) autosave(doc); });
 
 /** Your company's details, bank account and design carry over to the next document. */
-on('edited', bind => { const d = state.active?.data; if (d && /^(seller\.|pay\.(iban|bic|bank|holder|means|qr)|style\.|logo|taxMode)/.test(bind) && state.active.ownSeller) contacts.saveCompany(d); });
+on('edited', bind => { const d = state.active?.data; if (d && /^(seller\.|pay\.(iban|bic|bank|holder|means|qr)|style\.|logo|taxMode|cashAcc)/.test(bind) && state.active.ownSeller) contacts.saveCompany(d); });
 
 // ─── New and open ─────────────────────────────────────────────────────────────
 
+/** A format of one country starts with a company there, as long as you have not entered yours. */
+const HOME = { ksef: { party: { country: 'PL' } }, peppol: { party: { country: 'BE' } } };
 /** A new document with your company's details, or with example content. */
 function create({ kind = 'invoice', templateId = null, sample = false, lang = LANG, format = null } = {}) {
   settle();
   const co = contacts.company(), tpl = templateId || co?.style?.template || 'classic';
-  const data = sample ? sampleData(kind, { lang, templateId: tpl }) : blankData(kind, { seller: co, lang, templateId: tpl });
+  const data = sample ? sampleData(kind, { lang, templateId: tpl, format }) : blankData(kind, { seller: co || HOME[format] || null, lang, templateId: tpl });
   if (!sample) {
     data.meta.number = contacts.suggestNumber(kind, lang, state.docs);
     if (co?.style && co.style.template !== tpl) { const tp = template(tpl); Object.assign(data.style, { template: tp.id, font: tp.font, accent: tp.accent, size: tp.size }); }
@@ -200,15 +214,17 @@ function create({ kind = 'invoice', templateId = null, sample = false, lang = LA
 /** Finish typing, so that a number just entered counts before the next one is chosen. */
 function settle() { viewer.finishEditing(); document.activeElement?.blur?.(); }
 
-async function newDoc(kind = 'invoice', format = null) { const r = await newDialog({ kind }); return r ? create({ ...r, format }) : null; }
+async function newDoc(kind = 'invoice', format = null) { const r = await newDialog({ kind, format }); return r ? create({ ...r, format }) : null; }
 
 /** Turn the open document into another: quote → invoice, invoice → credit note, copy. */
 function derive(kind) {
   const src = state.active; if (!src) return null;
   settle();
   const d = structuredClone(src.data), date = today(), was = d.kind;
-  d.kind = kind; d.docId = uid();
+  d.kind = kind; d.docId = uid(); d.series = ''; d.planned = '';
   if (d.origin) d.origin = { ...d.origin, notes: [], derived: true };
+  const ksef = kind === 'credit' ? src.data.meta.ksefNo : '';
+  Object.assign(d.meta, { ksefNo: '', refKsef: ksef });
   if (kind === 'credit') { d.meta.refNo = src.data.meta.number; d.meta.refDate = src.data.meta.date; d.paid = 0; } else { d.meta.refNo = ''; d.meta.refDate = ''; }
   const days = src.data.meta.due ? Math.round((Date.parse(src.data.meta.due) - Date.parse(src.data.meta.date)) / 864e5) : 14;
   d.meta.date = date;
@@ -238,6 +254,50 @@ function openOverview() {
     remind: async e => { const d = await ledger.documentOf(e.id); remind(e, d); },
     saveText: (text, name) => saveBytesAs(new TextEncoder().encode(text), name, 'csv'),
   }).then(() => { if (!state.active) renderStart(); });
+}
+
+// ─── Repeating invoices ───────────────────────────────────────────────────────
+
+/** Makes the open invoice the pattern for the next ones, or updates the series it belongs to. */
+async function repeatActive() {
+  const doc = state.active;
+  if (doc?.kind !== 'invoice') return null;
+  settle();
+  const e = await repeatDialog(structuredClone(doc.data), repeat.repeatOf(doc.data.series));
+  if (!e) return null;
+  // The invoice remembers its series; that is no edit of yours to undo
+  const saved = !doc.dirty;
+  doc.data.series = e.id;
+  if (saved) doc.savedSnap = doc.snapshot();
+  doc.emitChange({});
+  toast(t('Saved. The next invoice is due on {date}.', { date: dateText(repeat.nextDate(e), LANG) }), { kind: 'success', action: { label: t('Show'), run: openRepeats } });
+  return e;
+}
+
+/** Writes the invoices that are due; list: [{ id, date }]. You check them before they go out. */
+async function createRepeats(list) {
+  settle();
+  const made = [];
+  for (const { id, date } of list) {
+    const e = repeat.repeatOf(id), tpl = e && await repeat.templateOf(id);
+    if (!tpl) { toast(t('The pattern of this repeating invoice is missing. Set it up again from an invoice.'), { kind: 'error', timeout: 9000 }); continue; }
+    const number = contacts.suggestNumber('invoice', tpl.lang, state.docs), doc = new InvoiceDoc(repeat.invoiceFor(tpl, e, date, { number }).data);
+    doc.suggested.add(number);
+    addDoc(doc);
+    doc.savedSnap = ''; doc.emitChange({});
+    // The date counts as done only once the new invoice is stored; otherwise it stays due
+    if (!(await autosave(doc))) { toast(t('This browser could not store the repeating invoice. Free some space or leave private browsing, then try again.'), { kind: 'error', timeout: 9000 }); break; }
+    repeat.advance(id);
+    made.push(doc);
+  }
+  if (made.length) toast(t(made.length === 1 ? 'Invoice created. Check it, then save or export it.' : '{n} invoices created. Check them, then save or export them.', { n: made.length }), { kind: 'success' });
+  return made;
+}
+
+function openRepeats() {
+  settle();
+  return repeatsDialog({ create: createRepeats, current: state.active?.kind === 'invoice' ? repeatActive : null, blank: () => newDoc('invoice'), saveText: (text, name) => saveBytesAs(new TextEncoder().encode(text), name, 'ics') })
+    .then(() => { if (!state.active) renderStart(); });
 }
 
 /** Opens a document of the overview: the open tab, or the copy stored with the entry. */
@@ -365,6 +425,7 @@ const TYPES = {
   pdf: { description: 'PDF', accept: { 'application/pdf': ['.pdf'] }, mime: 'application/pdf' },
   xml: { description: 'XML', accept: { 'application/xml': ['.xml'] }, mime: 'application/xml' },
   csv: { description: 'CSV', accept: { 'text/csv': ['.csv'] }, mime: 'text/csv' },
+  ics: { description: 'iCalendar', accept: { 'text/calendar': ['.ics'] }, mime: 'text/calendar' },
   json: { description: 'JSON', accept: { 'application/json': ['.json'] }, mime: 'application/json' },
 };
 
@@ -396,7 +457,7 @@ async function exportAs(format = null) {
   const res = await exportDialog(doc, { saveBytes: saveBytesAs, goTo: actions.goTo, format });
   if (!res) return;
   // Only a PDF with its editable data can be opened again without losing anything
-  if (res.fmt !== 'xrechnung' && res.source) { if (res.handle && !doc.fileHandle) doc.fileHandle = res.handle; done(doc); } else sent(doc);
+  if (['zugferd', 'pdf'].includes(res.fmt) && res.source) { if (res.handle && !doc.fileHandle) doc.fileHandle = res.handle; done(doc); } else sent(doc);
 }
 
 async function printDoc() {
@@ -448,6 +509,8 @@ Object.assign(actions, {
   },
   addFee() { actions.addItem(null, { name: word(D().data.lang, 'fee'), vat: 0 }); viewer.editAfterRender(`item.${state.selection.item}.price`); },
   overview: () => openOverview(),
+  repeats: () => openRepeats(),
+  repeatInvoice: () => repeatActive(),
   /** The number the next new document of this kind will get. */
   nextNumber: kind => contacts.suggestNumber(kind, D()?.data.lang || LANG, state.docs),
   async editNumbers() { settle(); if (await numbersDialog({ lang: D()?.data.lang || LANG, openDocs: state.docs, kind: D()?.kind })) { toast(t('Numbers saved'), { kind: 'success' }); inspector.render(); } },
@@ -508,14 +571,14 @@ Object.assign(actions, {
     const r = anchor.getBoundingClientRect(), list = contacts.customers();
     showMenu(list.length ? list.slice(0, 40).map(c => ({ label: `${c.name}${c.city ? `, ${c.city}` : ''}`, raw: true, action: () => actions.useCustomer(c) })) : [{ label: 'No saved customers yet', disabled: true }], r.left, r.bottom + 4);
   },
-  async saveBook() { return saveBytesAs(new TextEncoder().encode(JSON.stringify({ ...contacts.exportBook(), ...(await ledger.exportLedger()) }, null, 1)), `Invoice Studio ${today()}.json`, 'json'); },
+  async saveBook() { return saveBytesAs(new TextEncoder().encode(JSON.stringify({ ...contacts.exportBook(), ...(await ledger.exportLedger()), ...(await repeat.exportRepeats()) }, null, 1)), `Invoice Studio ${today()}.json`, 'json'); },
   async loadBook() {
     const [f] = await pickFiles({ accept: '.json,application/json' });
     if (f) await openBytes(new Uint8Array(await f.arrayBuffer()), f.name);
   },
 });
 
-async function loadBookData(b) { contacts.importBook(b); await ledger.importLedger(b); emit('book'); toast(t('Customers and products loaded'), { kind: 'success' }); }
+async function loadBookData(b) { contacts.importBook(b); await ledger.importLedger(b); await repeat.importRepeats(b); emit('book'); toast(t('Customers and products loaded'), { kind: 'success' }); }
 
 async function setLogo(file) {
   const doc = D(); if (!doc) return;
@@ -585,6 +648,7 @@ function menus() {
       ...newItems(),
       { label: 'Open…', icon: 'open', key: 'Mod+O', action: openDialog },
       { label: 'Open and paid invoices…', icon: 'list', action: openOverview },
+      { label: 'Repeating invoices…', icon: 'repeat', action: openRepeats },
       { label: 'Open recent', submenu: recentCache.slice(0, 10).map(r => ({ label: r.name, raw: true, icon: 'fileText', action: () => openRecent(r) })), disabled: !recentCache.length },
       '-',
       { label: 'Save', icon: 'save', key: 'Mod+S', action: save, disabled: noDoc },
@@ -625,6 +689,7 @@ function menus() {
       { label: 'Create invoice from this quote', icon: 'invoice', action: () => derive('invoice'), disabled: kind !== 'quote' },
       { label: 'Create credit note for this invoice', icon: 'credit', action: () => derive('credit'), disabled: kind !== 'invoice' },
       { label: 'Write a payment reminder', icon: 'mail', action: remindActive, disabled: kind !== 'invoice' },
+      { label: 'Repeat this invoice…', icon: 'repeat', action: repeatActive, disabled: kind !== 'invoice' },
       { label: 'Duplicate with a new number', icon: 'duplicate', action: () => derive(kind), disabled: () => !doc || kind === 'reminder' },
       '-',
       { label: 'E-invoice', icon: 'code', action: () => actions.goTo({ sec: 'einv' }), disabled: () => !doc || !hasEinvoice(kind) },
@@ -693,8 +758,8 @@ const TOOLBAR = [
   { id: 'sidebar', icon: 'panelLeft', tip: 'Sidebar', run: () => toggleSidebar(), mobile: true },
   { id: 'inspector', icon: 'panelRight', tip: 'Properties panel', run: () => toggleInspector(), mobile: true },
   '|m',
-  { id: 'new', icon: 'filePlus', tip: 'New document', menu: newItems, always: true },
-  { id: 'open', icon: 'open', tip: 'Open', key: 'Mod+O', run: openDialog, always: true },
+  { id: 'new', icon: 'filePlus', tip: 'New document', menu: newItems, always: true, phone: false },
+  { id: 'open', icon: 'open', tip: 'Open', key: 'Mod+O', run: openDialog, always: true, phone: false },
   { id: 'overview', icon: 'list', tip: 'Open and paid invoices', run: openOverview, always: true },
   { id: 'save', icon: 'save', tip: 'Save', key: 'Mod+S', run: save },
   { id: 'print', icon: 'print', tip: 'Print', key: 'Mod+P', run: printDoc },
@@ -703,11 +768,11 @@ const TOOLBAR = [
   { id: 'redo', icon: 'redo', tip: 'Redo', key: isMac ? 'Mod+Shift+Z' : 'Mod+Y', run: redo },
   '|',
   { id: 'item', icon: 'plus', tip: 'Add item', key: 'Mod+Enter', label: 'Item', run: () => actions.addItem(selItem()) },
-  { id: 'customer', icon: 'user', tip: 'Customer', label: 'Customer', run: () => actions.goTo({ sec: 'buyer', bind: 'buyer.name' }) },
+  { id: 'customer', icon: 'user', tip: 'Customer', label: 'Customer', run: () => actions.goTo({ sec: 'buyer', bind: 'buyer.name' }), phone: false },
   { id: 'template', icon: 'template', tip: 'Template', label: 'Template', menu: templateItems },
-  { id: 'logo', icon: 'image', tip: 'Logo', run: () => actions.pickLogo() },
+  { id: 'logo', icon: 'image', tip: 'Logo', run: () => actions.pickLogo(), phone: false },
   '|',
-  { id: 'preview', icon: 'preview', tip: 'Preview', key: 'Mod+Shift+P', run: () => togglePreview() },
+  { id: 'preview', icon: 'preview', tip: 'Preview', key: 'Mod+Shift+P', run: () => togglePreview(), phone: false },
   '~',
   { id: 'einvoice', icon: 'code', tip: 'Export e-invoice', key: 'Mod+E', label: 'E-invoice', run: () => exportAs() },
   { id: 'check', icon: 'okCircle', tip: 'Check', label: 'Check', run: () => showSidebarTab('check') },
@@ -723,6 +788,7 @@ function buildToolbar() {
     if (item === '|m') { nodes.push(el('div.tb-sep.m-only.m-first')); continue; }
     const b = el('button.tb-btn', { 'data-tip': item.tip, 'data-key': item.key || null, 'aria-label': t(item.tip), dataset: { id: item.id } });
     b.innerHTML = icon(item.icon, 20);
+    if (item.phone === false) b.classList.add('p-hide');
     if (item.mobile) b.classList.add('m-only');
     else if (item.id === 'inspector') b.classList.add('d-only');
     if (item.primary) b.classList.add('tb-primary');
@@ -782,8 +848,8 @@ function buildStatus() {
       ...[0.5, 0.75, 1, 1.25, 1.5, 2, 3].map(z => ({ label: `${Math.round(z * 100)} %`, raw: true, action: () => viewer.zoomTo(z), checked: viewer.mode === 'custom' && Math.abs(viewer.zoom - z) < 0.01 })),
     ], r.left, r.top - 8 - 300);
   });
-  bar.replaceChildren(
-    el('div.sb-group',
+  bar.replaceChildren(views.control,
+    el('div.sb-group.d-only',
       el('button.icon-btn.sm', { 'data-tip': 'Previous page', 'data-key': 'PageUp', 'aria-label': t('Previous page'), html: icon('chevronLeft', 16), onclick: () => viewer.scrollToIndex(Math.max(0, viewer.current - 1)) }),
       el('span.sb-pages', { id: 'pageInfo' }),
       el('button.icon-btn.sm', { 'data-tip': 'Next page', 'data-key': 'PageDown', 'aria-label': t('Next page'), html: icon('chevronRight', 16), onclick: () => viewer.scrollToIndex(Math.min(viewer.pageCount - 1, viewer.current + 1)) })),
@@ -791,7 +857,8 @@ function buildStatus() {
     el('div.sb-msg', { id: 'statusMsg' }),
     el('div.grow'),
     el('a.sb-privacy', { ...checkLink(), 'data-tip': 'Your files are processed on this computer and are never uploaded.' }, el('span', { html: icon('shield', 14) }), t('Offline · private')),
-    el('div.sb-group',
+    el('div.p-form.m-total.m-only', { id: 'phoneSum' }),
+    el('div.sb-group.p-page',
       el('button.icon-btn.sm', { 'data-tip': 'Zoom out', 'data-key': 'Mod+-', 'aria-label': t('Zoom out'), html: icon('zoomOut', 16), onclick: () => viewer.zoomStep(-1) }),
       zoomSel,
       el('button.icon-btn.sm', { 'data-tip': 'Zoom in', 'data-key': 'Mod+=', 'aria-label': t('Zoom in'), html: icon('zoomIn', 16), onclick: () => viewer.zoomStep(1) }),
@@ -809,7 +876,7 @@ function renderStatus() {
   if (!doc) { info.textContent = ''; $('#zoomVal').textContent = ''; $('#sumInfo').textContent = ''; return; }
   info.textContent = t('Page {n} of {total}', { n: viewer.current + 1, total: Math.max(1, viewer.pageCount) });
   $('#zoomVal').textContent = `${Math.round(viewer.zoom * 100)} %`;
-  $('#sumInfo').textContent = t('Total {sum}', { sum: money(doc.totals().gross, doc.data.currency, LANG) });
+  $('#sumInfo').textContent = $('#phoneSum').textContent = t('Total {sum}', { sum: money(doc.totals().gross, doc.data.currency, LANG) });
   $('#fitW')?.classList.toggle('on', viewer.mode === 'fit-width');
   $('#fitP')?.classList.toggle('on', viewer.mode === 'fit-page');
 }
@@ -831,6 +898,7 @@ function toggleSidebar() {
 }
 
 function toggleInspector() {
+  if (views.current === 'form') return;
   if (isMobile()) {
     const open = !document.body.classList.contains('insp-open');
     document.body.classList.remove('side-open');
@@ -845,6 +913,7 @@ function toggleInspector() {
 }
 
 function showInspector() {
+  if (views.current === 'form') { closeSheets(); return; }
   if (isMobile()) { document.body.classList.add('insp-open'); document.body.classList.remove('side-open'); updateToolbar(); return; }
   if (document.body.classList.contains('insp-collapsed')) toggleInspector();
 }
@@ -857,6 +926,7 @@ function showSidebarTab(tab) {
 
 function togglePreview() {
   if (!state.active) return;
+  if (views.current === 'form') views.set('page');
   viewer.setPreview(!viewer.preview);
   select(null);
   updateToolbar();
@@ -917,10 +987,14 @@ function showEinvoiceHelp() {
       p('An e-invoice carries its details as data, so the recipient’s software can read them. A plain PDF does not count as one.'),
       el('h3', 'ZUGFeRD'), p('A PDF with the data attached. It looks like any invoice and suits business customers. Factur-X is the French name of the same format.'),
       el('h3', 'XRechnung'), p('A data file without a page. Public authorities in Germany ask for it, together with their Leitweg-ID.'),
+      el('h3', 'KSeF'), p('The national system of Poland. The app writes the XML file in structure FA(3); you add it in the free Aplikacja Podatnika KSeF, which sends it and gives you its KSeF number. Customers abroad and private customers also need the QR code from that app on the page.'),
+      el('h3', 'Peppol'), p('A network that carries e-invoices between companies, required in Belgium. The app writes the XML file; an accounting program or a Peppol service delivers it.'),
       el('h3', t('Who has to send them')),
-      p('In Germany, businesses with more than 800,000 euros of turnover in 2026 send e-invoices to other German businesses for sales from 1 January 2027, all others from 1 January 2028.'),
+      el('p', el('strong', t('Germany')), ' ', t('Businesses with more than 800,000 euros of turnover in 2026 send e-invoices to other German businesses for sales from 1 January 2027, all others from 1 January 2028.')),
       p('Exceptions include invoices to private customers, invoices up to 250 euros and invoices from small businesses under § 19 UStG. Every business has to be able to receive e-invoices since 2025.'),
-      el('p.dlg-hint', t('As of December 2026, without guarantee. Ask your tax adviser if in doubt.'))),
+      el('p', el('strong', t('Poland')), ' ', t('Since 1 January 2027 all businesses issue their invoices to other businesses in KSeF, including the smallest. Invoices to private customers are voluntary there.')),
+      el('p', el('strong', t('Belgium')), ' ', t('Since 1 January 2026 companies registered for VAT send e-invoices to each other, usually through Peppol. A PDF alone is not enough.')),
+      el('p.dlg-hint', t('As of January 2027, without guarantee. Ask your tax adviser if in doubt.'))),
   });
 }
 
@@ -928,7 +1002,7 @@ function showAbout() {
   dialog({
     title: 'About Invoice Studio', width: 460, buttons: [{ label: 'Close', value: true, primary: true }],
     body: el('div.about', el('img', { src: 'icons/icon.svg', width: 56, height: 56, alt: '' }), el('h2', APP),
-      el('p', t('Invoices, quotes and credit notes as PDF, ZUGFeRD and XRechnung. Everything runs in your browser; nothing is uploaded.')),
+      el('p', t('Invoices, quotes and credit notes as PDF, ZUGFeRD, XRechnung, KSeF and Peppol files. Everything runs in your browser; nothing is uploaded.')),
       el('p.muted', t('Built with pdf-lib, fontkit and qrcodegen. Fonts: Inter, Source Serif 4, IBM Plex Sans and DejaVu Sans (open licences). Works offline once loaded.'))),
   });
 }
@@ -957,6 +1031,13 @@ function freeNumbers(entries) {
 /** The list also holds work that was never saved as a file: ask before that goes. */
 const mayClear = async list => { const own = list.filter(r => r.unsaved); return !own.length || askDiscard(own.map(r => r.name)); };
 
+/** The e-invoice formats on the start screen, that of your own country first. */
+function formatCards() {
+  const own = defaultFormat(contacts.company()?.party?.country || { pl: 'PL', nl: 'BE' }[LANG]);
+  const cards = [['fileText', 'E-invoice (ZUGFeRD)', 'PDF with the e-invoice inside, for companies', 'zugferd'], ['code', 'E-invoice (XRechnung)', 'For public authorities in Germany', 'xrechnung'], ['code', 'KSeF invoice (Poland)', 'FA(3) file for the national system', 'ksef'], ['code', 'Peppol invoice (Belgium)', 'For companies in Belgium', 'peppol']];
+  return cards.sort((a, b) => (b[3] === own) - (a[3] === own)).map(([ic, title, desc, f]) => [ic, title, desc, () => newDoc('invoice', f)]);
+}
+
 async function renderStart() {
   recentCache = await recent.list();
   const start = $('#start');
@@ -966,7 +1047,7 @@ async function renderStart() {
     el('div.recent-thumb', r.thumb ? el('img', { src: r.thumb, alt: '' }) : el('span', { html: icon('fileText', 32) })),
     el('div.recent-name', r.name), el('div.recent-meta', [new Date(r.date).toLocaleDateString(LANG), r.unsaved ? NOT_SAVED : ''].filter(Boolean).join(' · ')),
     el('span.recent-x', { 'data-tip': 'Remove from list', html: icon('close', 12), onclick: async e => { e.stopPropagation(); if (r.unsaved && !(await askDiscard([r.name]))) return; await recent.forget(r.id); freeNumbers([r]); renderStart(); } })));
-  const due = openLine();
+  const due = openLine(), again = dueLine();
   start.replaceChildren(el('div.start-inner',
     el('div.start-hero', el('img', { src: 'icons/icon.svg', width: 54, height: 54, alt: '' }),
       el('div', el('h1', APP), el('p', t('Write invoices and quotes with your logo and send them as PDF or e-invoice. Everything happens on your computer; nothing is uploaded.')))),
@@ -976,12 +1057,13 @@ async function renderStart() {
       card('invoice', 'Invoice', 'With VAT, your logo and a QR code for payment', () => newDoc('invoice'), true),
       card('quote', 'Quote', 'Becomes an invoice with one click', () => newDoc('quote')),
       card('credit', 'Credit note', 'Correct or cancel an invoice', () => newDoc('credit')),
-      card('preview', 'Read an e-invoice', 'Show XRechnung and ZUGFeRD files as a page', openDialog),
-      card('fileText', 'E-invoice (ZUGFeRD)', 'PDF with the e-invoice inside, for companies', () => newDoc('invoice', 'zugferd')),
-      card('code', 'E-invoice (XRechnung)', 'For public authorities in Germany', () => newDoc('invoice', 'xrechnung')),
+      card('repeat', 'Repeating invoices', 'Every month or year with a new number and date', openRepeats),
+      card('preview', 'Read an e-invoice', 'Show XRechnung, ZUGFeRD, Peppol and KSeF files as a page', openDialog),
       card('list', 'Open and paid invoices', 'See who still has to pay and write reminders', openOverview),
+      ...formatCards().map(f => card(...f)),
       card('info', 'About e-invoices', 'What they are and who has to send them', showEinvoiceHelp)),
     el('p.start-privacy', el('span', { html: icon('shield', 14) }), t('Offline · private: your invoices never leave this computer. No account, no upload.'), checkNote()),
+    again ? el('button.start-due.repeat', { type: 'button', onclick: openRepeats }, el('span', { html: icon('repeat', 18) }), el('strong', again), el('div.grow'), el('span', t('Show'))) : null,
     due ? el('button.start-due', { type: 'button', onclick: openOverview }, el('span', { html: icon('invoice', 18) }), el('strong', due.text), due.late ? el('span.late', due.late) : null, el('div.grow'), el('span', t('Show'))) : null,
     recentEls.length ? el('div.start-recent', el('div.start-h', el('span', t('Recent documents')), el('div.grow'), el('button.link-btn', { onclick: async () => { const all = await recent.list(); if (!(await mayClear(all))) return; await recent.clear(); freeNumbers(all); renderStart(); } }, t('Clear list'))), el('div.recent-grid', ...recentEls)) : null));
 }
@@ -1059,6 +1141,8 @@ function exportItems() {
   return [
     { label: 'E-invoice (ZUGFeRD, PDF)…', icon: 'invoice', action: () => exportAs('zugferd') },
     { label: 'E-invoice (XRechnung, XML)…', icon: 'code', action: () => exportAs('xrechnung') },
+    { label: 'E-invoice (KSeF, XML)…', icon: 'code', action: () => exportAs('ksef') },
+    { label: 'E-invoice (Peppol, XML)…', icon: 'code', action: () => exportAs('peppol') },
   ];
 }
 
@@ -1084,7 +1168,7 @@ registerEntry({
 });
 
 // For debugging and tests
-window.invoiceStudio = { state, viewer, sidebar, inspector, actions, contacts, openBytes, openFiles, save, exportAs, create, derive, closeDoc, addDoc, InvoiceDoc, sampleData, blankData, ledger, openOverview, remind, remindActive, prepareLayout, buildPdf, output, toCii, toUbl, check, blockers, findings, undo, redo, menus, taxNote };
+window.invoiceStudio = { state, viewer, sidebar, inspector, actions, contacts, openBytes, openFiles, save, exportAs, create, derive, closeDoc, addDoc, InvoiceDoc, sampleData, blankData, ledger, openOverview, remind, remindActive, prepareLayout, buildPdf, output, toCii, toUbl, toFa, check, blockers, findings, undo, redo, menus, taxNote };
 
 // The window itself never scrolls; focus moving into off-screen helpers must not shift the app.
 document.addEventListener('scroll', () => { for (const n of [document.documentElement, document.body]) if (n.scrollTop || n.scrollLeft) { n.scrollTop = 0; n.scrollLeft = 0; } }, true);

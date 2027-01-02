@@ -86,6 +86,7 @@ const SHOTS = {
     await p.keyboard.type('On the night the ship came, she stopped at ninety-one.');
   } },
   photo: { run: p => open(p, [pic('Coffee.jpg')]) },
+  design: { q: '?new=fl-summer', wait: 3000 },
   drawing: { run: p => open(p, [pic('Mountain lake.jpg')]) },
   meme: { run: async p => {
     await open(p, [pic('Cat.jpg')]);
@@ -94,10 +95,12 @@ const SHOTS = {
   } },
   logo: { run: p => p.evaluate(async () => { const { TEMPLATES } = await import('/logo/js/templates.js'); await window.logoStudio.actions.applyTemplate(TEMPLATES.find(x => x.id === 'stacked-mountain'), 'Northpeak', { newTab: true }); }) },
   color: { run: p => open(p, [pic('Mountain lake.jpg')]) },
+  '3d': { q: '?new=castle', wait: 6000, run: p => p.evaluate(async () => { const s = window.threeStudio; while (!s.state.active?.parts.length) await new Promise(r => setTimeout(r, 100)); await s.actions.addModel('gear'); await s.actions.addModel('name-tag', { text: 'Emma' }); const d = s.state.active, ids = [...d.selection]; d.select([]); s.viewer.fit(); d.select(ids); }) },
   font: { run: p => p.click('.dialog .dlg-footer .primary'), q: '?task=template', wait: 6000 },
   diagram: { q: '?new=flowchart' },
   'qr-code': { run: p => p.evaluate(() => { const s = window.qrStudio; s.newCode('url', { fields: s.SAMPLES.url, template: s.TEMPLATES[4].id }); }) },
   video: { run: async p => { await open(p, [clip('Mountain lake.jpg', 'Lake.webm', '1+in/600'), clip('Coffee.jpg', 'Breakfast.webm', '1.2-in/900')]); } },
+  subtitle: { run: async p => { await p.evaluate(() => window.subtitleStudio.actions.openSample('travel').then(() => 1)); } },
   'screen-recorder': { run: async p => {
     // A drawn screen and a drawn person instead of real sources.
     await p.evaluate(async screen => {

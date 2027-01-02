@@ -35,6 +35,14 @@ await Promise.all(langs.map(async lang => {
   for (const tab of ['media', 'templates', 'text', 'trans', 'subs', 'export']) { await page.evaluate(x => videoStudio.app.showSidebar(x), tab); await wait(150); await shot(`side-${tab}`); }
   const pick = i => page.evaluate(async n => { const { select } = await import(new URL('js/store.js', location.href)); select(videoStudio.state.active.clips.at(n).id); }, i);
   for (const i of [0, 1, 2, -1]) { await pick(i); await wait(120); await shot(`clip-${i}`); }
+  // Several clips, and a movement path
+  await page.evaluate(() => { document.activeElement.blur(); videoStudio.viewer.finishEditing(); }); await page.keyboard.press('Control+a'); await wait(150); await shot('several');
+  if (!await page.locator('#inspector [data-tip], #inspector h3').count() || await page.evaluate(() => videoStudio.state.selected.length) < 4) errors.push('the clips were not selected');
+  await page.evaluate(() => { const d = videoStudio.state.active, c = d.clips.at(-1); videoStudio.emit('clipmenu', { x: 300, y: 300, id: c.id }); }); await wait(80); await shot('several-menu'); await page.keyboard.press('Escape');
+  await pick(-1);
+  await page.evaluate(() => { const V = videoStudio, c = V.state.active.clips.at(-1); V.actions.editPath(c); V.actions.usePath(c, 'arc'); }); await wait(150);
+  await page.locator('[data-act="path-remove"]').scrollIntoViewIfNeeded(); await shot('path');
+  await page.keyboard.press('Escape');
   // Inspector with a design, a plain text and a background
   await page.evaluate(() => { const V = videoStudio; V.actions.addBackground?.(); }); await wait(150); await shot('background');
   // Green screen, a look, noise and the voice-over
@@ -61,7 +69,7 @@ await Promise.all(langs.map(async lang => {
       const src = await (await fetch(`js/${f}.js`)).text();
       for (const re of [`\\bt\\(${Q}`, `\\.change\\(${Q}`, `\\btoast\\(${Q}`, `\\b(?:label|desc|title|tip|slotName|hint):\\s*${Q}`, `'data-tip':\\s*${Q}`, `\\b(?:plainField|field|section|toggle)\\(${Q}`]) for (const m of src.matchAll(new RegExp(re, 'g'))) t(m[1].replace(/\\(.)/g, '$1'));
     }
-    const lists = [['transitions', 'TRANSITIONS'], ['transitions', 'DIRECTIONS'], ['effects', 'LOOKS'], ['titles', 'ANIMS'], ['titles', 'LOOK_OPTIONS'], ['render', 'MOTIONS'], ['backdrops', 'BACKDROPS']];
+    const lists = [['transitions', 'TRANSITIONS'], ['transitions', 'DIRECTIONS'], ['effects', 'LOOKS'], ['titles', 'ANIMS'], ['titles', 'LOOK_OPTIONS'], ['render', 'MOTIONS'], ['path', 'EASES'], ['path', 'READY_PATHS'], ['backdrops', 'BACKDROPS']];
     for (const [f, name] of lists) for (const x of (await import(new URL(`js/${f}.js`, location.href)))[name]) t(x.label || x[1]);
     return window.__missingStrings();
   });

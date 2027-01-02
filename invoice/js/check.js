@@ -4,21 +4,25 @@
 // German rules for XRechnung). Every finding points to the field that fixes it.
 //   level: error   the file would be rejected or the invoice is incomplete
 //          warn    allowed, but probably not what you want
-//   scope: law | en (every e-invoice) | xr (XRechnung only)
+//   scope: law | en (every e-invoice) | eu (those after EN 16931) | xr (XRechnung only)
+//          ks (KSeF, Poland) | pp (Peppol, Belgium)
 
 import { totals } from './calc.js';
-import { EU } from './labels.js';
+import { EU, today } from './labels.js';
+import { vatCode, nipOf, nipOk, beOf, beOk, peppolOf, peppolOk, ibanOf, ksefNoOk, needsRate, KSEF_RATES, VAT_CURRENCY } from './ids.js';
 import { buyerReference } from './einvoice.js';
 
 const mod97 = s => { let r = 0; for (const ch of s) { const v = /\d/.test(ch) ? ch : String(ch.charCodeAt(0) - 55); r = Number(String(r) + v) % 97; } return r; };
 const tight = s => String(s || '').replace(/\s/g, '').toUpperCase();
 
-export function ibanOk(s) { const v = tight(s); return /^[A-Z]{2}\d\d[A-Z0-9]{11,30}$/.test(v) && (!v.startsWith('DE') || v.length === 22) && mod97(v.slice(4) + v.slice(0, 4)) === 1; }
+export function ibanOk(s) { const v = ibanOf(s); return /^[A-Z]{2}\d\d[A-Z0-9]{11,30}$/.test(v) && (!v.startsWith('DE') || v.length === 22) && (!v.startsWith('PL') || v.length === 28) && mod97(v.slice(4) + v.slice(0, 4)) === 1; }
 export const bicOk = s => /^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$/.test(tight(s));
 /** Leitweg-ID: coarse address, optional fine address and two check digits (ISO 7064 MOD 97-10). */
 export function leitwegOk(s) { const v = tight(s); return /^\d{2,12}(-[A-Z0-9]{1,30})?-\d{2}$/.test(v) && mod97(v.replace(/-/g, '')) === 1; }
 const leitwegLike = s => /^\d{2,12}(-[A-Z0-9]{1,30})?-\d{2}$/.test(tight(s));
 export const vatIdOk = s => { const v = tight(s); return /^[A-Z]{2}[0-9A-Z+*]{2,13}$/.test(v) && (!v.startsWith('DE') || /^DE\d{9}$/.test(v)); };
+/** Like vatIdOk, and with the check digits of Poland and Belgium. */
+const vatOk = p => vatIdOk(vatCode(p)) && (p.country !== 'PL' || nipOk(nipOf(p))) && (p.country !== 'BE' || beOk(beOf(p)));
 export const mailOk = s => /^[^\s@]+@[^\s@]+\.[^\s@.]{2,}$/.test(String(s || '').trim());
 const dateOk = s => /^\d{4}-\d\d-\d\d$/.test(s);
 
@@ -56,13 +60,14 @@ export function check(data, { taken = false, missing = [] } = {}) {
   if (quote) return out;
 
   if (!seller.vatId.trim() && !seller.taxNo.trim()) err('law', 'seller.taxNo', 'Your tax number or VAT ID is missing.');
-  if (seller.vatId.trim() && !vatIdOk(seller.vatId)) warn('en', 'seller.vatId', 'Your VAT ID does not look right.');
-  if (buyer.vatId.trim() && !vatIdOk(buyer.vatId)) warn('en', 'buyer.vatId', 'The customer’s VAT ID does not look right.');
+  if (seller.vatId.trim() && !vatOk(seller)) warn('en', 'seller.vatId', 'Your VAT ID does not look right.');
+  if (buyer.vatId.trim() && !vatOk(buyer)) warn('en', 'buyer.vatId', 'The customer’s VAT ID does not look right.');
   if (m.deliveryMode === 'none' || (m.deliveryMode === 'date' && !dateOk(m.delivery)) || (m.deliveryMode === 'period' && !(dateOk(m.from) && dateOk(m.to)))) smallSum || data.kind === 'credit' ? warn('law', 'meta.delivery', 'The date of supply is missing.') : err('law', 'meta.delivery', 'The date of supply is missing.');
   if (m.deliveryMode === 'period' && dateOk(m.from) && dateOk(m.to) && m.to < m.from) err('en', 'meta.from', 'The service period ends before it starts.');
   if (data.taxMode === 'reverse' || data.taxMode === 'intra') {
     if (!seller.vatId.trim()) err('law', 'seller.vatId', 'This kind of sale needs your VAT ID.');
-    if (!buyer.vatId.trim()) err('law', 'buyer.vatId', 'This kind of sale needs the customer’s VAT ID.');
+    // Services from Poland to other continents need none; the standard for the EU always asks for it
+    if (!buyer.vatId.trim()) err(data.taxMode === 'reverse' && seller.country === 'PL' && !EU.has(buyer.country) ? 'eu' : 'law', 'buyer.vatId', 'This kind of sale needs the customer’s VAT ID.');
   }
   if (data.taxMode === 'intra') {
     if (!EU.has(buyer.country) || buyer.country === seller.country) err('law', 'buyer.country', 'A supply within the EU needs a customer in another EU country.');
@@ -92,10 +97,41 @@ export function check(data, { taken = false, missing = [] } = {}) {
   if (!buyerReference(data)) err('xr', 'meta.buyerRef', 'XRechnung needs a reference: the Leitweg-ID for public authorities, otherwise an order or customer number.');
   if (leitwegLike(m.buyerRef) && !leitwegOk(m.buyerRef)) warn('xr', 'meta.buyerRef', 'The check digits of the Leitweg-ID are wrong.');
   if (!leitwegOk(m.buyerRef) && !mailOk(buyer.email)) err('xr', 'buyer.email', 'XRechnung needs the customer’s e-mail address.');
+
+  // VAT has to be stated in zloty in Poland and in euros in Belgium
+  if (needsRate(data) && s.vat && !(m.rate > 0)) err(seller.country === 'PL' ? 'ks' : 'pp', 'meta.rate', 'Enter the exchange rate, so that the VAT can be stated in {cur}.', { cur: VAT_CURRENCY[seller.country] });
+
+  // Poland: KSeF, structure FA(3)
+  if (seller.country !== 'PL') err('ks', 'seller.country', 'KSeF is for companies in Poland. Your country is set to another one.');
+  else if (!nipOk(nipOf(seller))) err('ks', 'seller.vatId', 'KSeF needs your NIP, ten digits with a correct check digit.');
+  if (buyer.country === 'PL' && buyer.vatId.trim() && !nipOk(nipOf(buyer))) err('ks', 'buyer.vatId', 'The customer’s NIP is not valid.');
+  else if (buyer.country === 'PL' && !buyer.vatId.trim()) warn('ks', 'buyer.vatId', 'Without a NIP the customer does not receive the invoice in KSeF. That is fine for private customers.');
+  if (data.taxMode === 'standard') {
+    const odd = [...data.items.map(i => [i.vat, `item.${i.id}.vat`]), ...(data.shipping.amount ? [[data.shipping.vat, 'shipping.vat']] : [])].find(([v]) => !KSEF_RATES.includes(v));
+    if (odd) err('ks', odd[1], 'KSeF has no VAT rate of {rate} %.', { rate: odd[0] });
+  }
+  const minus = data.kind === 'invoice' && data.items.find(i => i.qty < 0);
+  if (minus) warn('ks', `item.${minus.id}.qty`, 'An item has a negative quantity. KSeF expects a credit note for that.');
+  if (m.date > today()) warn('ks', 'meta.date', 'KSeF does not accept an invoice before its date.');
+  if (data.kind === 'credit') {
+    if (!dateOk(m.refDate)) err('ks', 'meta.refDate', 'KSeF needs the date of the invoice you correct.');
+    if (!m.refKsef.trim()) warn('ks', 'meta.refKsef', 'Enter the KSeF number of the invoice you correct, unless it was issued outside KSeF.');
+    else if (!ksefNoOk(m.refKsef)) err('ks', 'meta.refKsef', 'The KSeF number of the corrected invoice is not valid.');
+  }
+
+  // Belgium: Peppol BIS Billing 3.0
+  if (seller.country !== 'BE') err('pp', 'seller.country', 'This Peppol format is for companies in Belgium. Your country is set to another one.');
+  else if (!beOk(beOf(seller))) err('pp', 'seller.vatId', 'Peppol needs your VAT number, ten digits with correct check digits.');
+  else if (!peppolOk(peppolOf(seller))) err('pp', 'seller.peppol', 'Your Peppol ID is not valid.');
+  if (!peppolOf(buyer)) { if (buyer.country === 'BE') err('pp', 'buyer.vatId', 'Peppol needs the customer’s VAT number.'); else err('pp', 'buyer.peppol', 'Enter the customer’s Peppol ID, for example 0208:0123456749.'); } else if (!peppolOk(peppolOf(buyer))) err('pp', 'buyer.peppol', 'The customer’s Peppol ID is not valid.');
+  if (!buyerReference(data)) warn('pp', 'meta.orderNo', 'If the customer gave you an order number or a reference, enter it.');
   return out;
 }
 
-const secOf = b => (b.startsWith('item') ? 'item' : b.startsWith('buyer') ? 'buyer' : b.startsWith('seller') ? 'seller' : b.startsWith('pay') ? 'pay' : /^(tax|discount|shipping|paid)/.test(b) ? 'tax' : b === 'design' ? 'design' : 'doc');
+export const secOf = b => (/^meta\.refKsef$|\.peppol$/.test(b) ? 'einv' : b.startsWith('item') ? 'item' : b.startsWith('buyer') ? 'buyer' : b.startsWith('seller') ? 'seller' : b.startsWith('pay') ? 'pay' : /^(tax|discount|shipping|paid)/.test(b) ? 'tax' : b === 'design' ? 'design' : 'doc');
 
+/** Which findings concern a format; the page alone can always be exported. */
+const SCOPES = { pdf: ['law'], zugferd: ['law', 'en', 'eu'], xrechnung: ['law', 'en', 'eu', 'xr'], peppol: ['law', 'en', 'eu', 'pp'], ksef: ['law', 'en', 'ks'] };
+export const concerns = (list, target) => list.filter(i => SCOPES[target].includes(i.scope));
 /** Can this file be written? */
-export const blockers = (list, target) => list.filter(i => i.level === 'error' && (target === 'pdf' ? false : target === 'xrechnung' ? true : i.scope !== 'xr'));
+export const blockers = (list, target) => (target === 'pdf' ? [] : concerns(list, target).filter(i => i.level === 'error'));

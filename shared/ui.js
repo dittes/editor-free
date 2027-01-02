@@ -5,7 +5,7 @@
 // Icons differ per app, so they come from the app's own js/icons.js.
 const { icon } = await import(new URL('js/icons.js', document.baseURI).href);
 import { t } from './i18n.js';
-import './names.js';
+import { relayout } from './names.js';
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -43,6 +43,12 @@ export function el(spec, props, ...children) {
 /** Safari cannot write WebP pictures: its canvas hands back a PNG without saying so. */
 let webp = null;
 export const canWebp = () => (webp ??= document.createElement('canvas').toDataURL('image/webp').startsWith('data:image/webp'));
+
+// iPhones and iPads zoom the whole app when a field with letters under 16 px gets the focus. Two fingers still zoom there.
+if (/iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)) {
+  const m = document.querySelector('meta[name=viewport]');
+  if (m && !/maximum-scale/.test(m.content)) m.content += ', maximum-scale=1';
+}
 
 export const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 export function keyLabel(combo) {
@@ -408,3 +414,43 @@ export function pickFiles({ accept = '', multiple = false } = {}) {
     input.click();
   });
 }
+
+// ─── Toolbars that are too long for the window ───────────────────────────────
+// Words differ in length from language to language. When a toolbar does not fit, the words of its buttons
+// go from right to left (the icons stay), then the gaps, and only then it scrolls, with a fading edge as a hint.
+function fitToolbar(bar) {
+  const over = () => bar.scrollWidth > bar.clientWidth + 1;
+  let had = false, frame = 0;
+  const edges = () => {
+    const x = bar.scrollLeft, rest = bar.scrollWidth - bar.clientWidth - x;
+    bar.classList.toggle('more-left', x > 2);
+    bar.classList.toggle('more-right', rest > 2);
+  };
+  const fit = () => {
+    frame = 0;
+    const x = bar.scrollLeft;
+    bar.classList.remove('tight');
+    for (const b of bar.querySelectorAll('.no-words')) b.classList.remove('no-words');
+    let hides = false;
+    if (!document.body.classList.contains('mobile') && bar.clientWidth && over()) {
+      const words = [...bar.querySelectorAll('.tb-btn:not(.make, .tb-primary, .keep-words)')].filter(b => b.querySelector('svg') && b.querySelector('.tb-label')?.offsetWidth);
+      while (words.length && over()) { words.pop().classList.add('no-words'); hides = true; }
+      if (over()) bar.classList.add('tight');
+    }
+    bar.scrollLeft = x;
+    edges();
+    if (hides || had) relayout();
+    had = hides;
+  };
+  const later = () => { frame ||= requestAnimationFrame(fit); };
+  new ResizeObserver(later).observe(bar);
+  new MutationObserver(later).observe(bar, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'style'] });
+  document.fonts?.ready.then(later);
+  bar.addEventListener('scroll', edges, { passive: true });
+  bar.addEventListener('wheel', e => {                 // a mouse wheel turns up and down only
+    if (e.deltaX || e.ctrlKey || !over()) return;
+    e.preventDefault();
+    bar.scrollLeft += e.deltaY;
+  }, { passive: false });
+}
+for (const bar of document.querySelectorAll('#toolbar')) fitToolbar(bar);

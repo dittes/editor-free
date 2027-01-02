@@ -5,7 +5,7 @@
 //   node tests/run.mjs [http://localhost:8130/]
 //
 // Set CHROME=/path/to/chrome and PLAYWRIGHT=/path/to/playwright/index.mjs if needed.
-// SECTIONS=desktop,dark,phone,lang runs only some parts.
+// SECTIONS=desktop,large,dark,phone,lang runs only some parts.
 
 import fs from 'fs';
 import path from 'path';
@@ -16,7 +16,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const OUT = path.join(here, 'out');
 fs.mkdirSync(OUT, { recursive: true });
 const URL_ = process.argv[2] || 'http://localhost:8130/';
-const SECTIONS = (process.env.SECTIONS || 'desktop,dark,phone,lang').split(',');
+const SECTIONS = (process.env.SECTIONS || 'desktop,large,dark,phone,lang').split(',');
 const { chromium, devices } = await import(process.env.PLAYWRIGHT || '/opt/node22/lib/node_modules/playwright/index.mjs');
 const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined });
 
@@ -429,6 +429,101 @@ if (SECTIONS.includes('phone')) {
     });
     await page.context().close();
   }
+}
+
+// ─── Large files: the field holds only a part of the text ─────────────────────
+if (SECTIONS.includes('large')) {
+  const page = await newPage();
+  const N = 60000;
+  const state = () => page.evaluate(() => {
+    const ed = document.querySelector('textarea.ed-ta'), d = window.textStudio.state.active;
+    return { text: d.text, field: ed.value.length, sel: { ...d.selection } };
+  });
+  // What the fast way keeps must be the same as building it again
+  const sound = () => page.evaluate(() => {
+    const d = window.textStudio.state.active;
+    const lines = d.text.split('\n'), starts = []; let at = 0;
+    for (const l of lines) { starts.push(at); at += l.length + 1; }
+    const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+    const ss = d.lineStarts, ls = d.lines;
+    return { lines: same(typeof ls === 'function' ? d.lines() : ls, lines), starts: same(typeof ss === 'function' ? d.lineStarts() : ss, starts) };
+  });
+  const check = async (want, what) => {
+    await page.waitForTimeout(60);
+    const s = await state();
+    assert(s.text === want, `${what}: text differs (${s.text.length} instead of ${want.length})`);
+    assert(s.field < want.length / 4 || want.length < 60000, `${what}: field holds ${s.field}`);
+    const ok = await sound();
+    assert(ok.lines && ok.starts, `${what}: cached lines ${JSON.stringify(ok)}`);
+    return s;
+  };
+  let want = Array.from({ length: N }, (_, i) => `const line${i} = ${i}; // note`).join('\n');
+  await step('large file: typing at the start, middle and end', async () => {
+    await page.evaluate(t => window.textStudio.newDoc({ name: 'big.js', language: 'javascript', text: t }), want);
+    await page.waitForTimeout(300);
+    await page.locator('textarea.ed-ta').first().focus();
+    await page.keyboard.press('Control+Home'); await page.keyboard.type('ab\nc'); await page.keyboard.press('Backspace');
+    want = `ab\n${want}`; await check(want, 'start');
+    await page.keyboard.press('Control+End'); await page.keyboard.type('end'); want += 'end';
+    await check(want, 'end');
+    for (let i = 0; i < 20; i++) await page.keyboard.press('PageUp');
+    await page.keyboard.press('Home'); await page.keyboard.type('/*');
+    const s = await state(), at = s.sel.start - 2;
+    assert(at > 1000 && at < want.length - 1000, `caret after Page Up: ${at}`);
+    want = want.slice(0, at) + '/*' + want.slice(at); await check(want, 'middle');
+    await page.keyboard.press('Control+z'); want = want.slice(0, at) + want.slice(at + 2);
+    await check(want, 'undo');
+  });
+  await step('large file: colours carry on correctly after each change', async () => {
+    const bad = await page.evaluate(async () => {
+      const ops = await import('./js/ops.js');
+      const pieces = ['/*', '*/', '`', 'a', '\n', '// x', "'", '\n/*\n', '*/\n`'];
+      let lines = Array.from({ length: 60 }, (_, i) => `let a${i} = 1;`), states = ops.lineStates('javascript', lines).slice(), seed = 7;
+      const rnd = n => (seed = (seed * 16807) % 2147483647) % n;
+      for (let k = 0; k < 400; k++) {
+        const line = rnd(lines.length), removed = 1 + rnd(Math.min(3, lines.length - line)), insert = pieces[rnd(pieces.length)];
+        const from = rnd(lines[line].length + 1), to = removed > 1 ? rnd(8) : from;
+        const fresh = (lines[line].slice(0, from) + insert + lines[line + removed - 1].slice(to)).split('\n');
+        lines = [...lines.slice(0, line), ...fresh, ...lines.slice(line + removed)];
+        states = ops.spliceStates('javascript', lines, states, { line, removed, added: fresh.length });
+        if (JSON.stringify(states) !== JSON.stringify(ops.lineStates('javascript', lines))) return k;
+      }
+      return -1;
+    });
+    eq(bad, -1, 'first differing change');
+  });
+  await step('large file: selecting, copying and replacing beyond the field', async () => {
+    await page.keyboard.press('Control+Home'); await page.keyboard.press('Control+Shift+End');
+    eq(JSON.stringify((await state()).sel), JSON.stringify({ start: 0, end: want.length }), 'Ctrl+Shift+End');
+    await page.keyboard.press('Control+a'); await page.keyboard.press('Control+c');
+    assert(await page.evaluate(() => navigator.clipboard.readText()) === want, 'copy everything');
+    await page.keyboard.press('Control+Home');
+    for (let i = 0; i < 30; i++) await page.keyboard.press('Shift+PageDown');
+    await page.keyboard.press('Shift+ArrowDown');
+    const { sel } = await state();
+    assert(sel.start === 0 && want.slice(0, sel.end).split('\n').length > 700, `Shift+Page Down: ${JSON.stringify(sel)}`);
+    await page.keyboard.press('x'); want = 'x' + want.slice(sel.end); await check(want, 'typing over a long selection');
+    await page.keyboard.press('Control+End'); await page.keyboard.press('Control+v');
+    assert((await state()).text.length > want.length * 1.5, 'paste'); await page.keyboard.press('Control+z'); await check(want, 'undo paste');
+  });
+  await step('large file: clicking and dragging after scrolling', async () => {
+    const box = await page.locator('.ed').first().boundingBox();
+    await page.keyboard.press('Control+Home');
+    await page.mouse.move(box.x + 300, box.y + 200); await page.mouse.wheel(0, 500000); await page.waitForTimeout(200);
+    await page.mouse.click(box.x + 300, box.y + 200); await page.keyboard.press('Home'); await page.keyboard.type('Q');
+    let s = await state(); const at = s.sel.start - 1;
+    want = want.slice(0, at) + 'Q' + want.slice(at); await check(want, 'typing after a click');
+    const shown = await page.evaluate(y => document.elementsFromPoint(400, y).length && window.textStudio.state.active.posAt(window.textStudio.state.active.selection.start).line, box.y + 200);
+    assert(shown > 20000, `line after scrolling: ${shown}`);
+    await page.mouse.move(box.x + 200, box.y + 100); await page.mouse.down();
+    await page.mouse.move(box.x + 220, box.y + 300, { steps: 4 }); await page.mouse.move(box.x + 220, box.y + box.height + 60, { steps: 4 });
+    await page.waitForTimeout(2500); await page.mouse.up();
+    s = await state();
+    const n = want.slice(s.sel.start, s.sel.end).split('\n').length;
+    assert(n > 60, `dragging below the edge selects ${n} lines`);
+    assert(!page.errors.length, page.errors.join('\n'));
+  });
+  await page.context().close();
 }
 
 // ─── Every language: every dialog, no missing strings ─────────────────────────

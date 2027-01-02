@@ -5,7 +5,7 @@
 //   node tests/run.mjs [http://localhost:8130/presentation/]
 //
 // Set CHROME=/path/to/chrome and PLAYWRIGHT=/path/to/playwright-core/index.mjs if needed.
-// SECTIONS=desktop,video,dark,phone,lang runs only some parts.
+// SECTIONS=desktop,kept,video,dark,phone,lang runs only some parts.
 
 import fs from 'fs';
 import path from 'path';
@@ -18,7 +18,7 @@ const OUT = path.join(here, 'out');
 fs.mkdirSync(OUT, { recursive: true });
 const URL_ = process.argv[2] || 'http://localhost:8130/presentation/';
 const ONLY = process.env.ONLY ? new RegExp(process.env.ONLY) : null;
-const SECTIONS = (process.env.SECTIONS || 'desktop,video,dark,phone,lang').split(',');
+const SECTIONS = (process.env.SECTIONS || 'desktop,kept,video,dark,phone,lang').split(',');
 const pw = await import(process.env.PLAYWRIGHT || 'playwright-core');
 const { chromium, devices } = pw.default || pw;
 const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined });
@@ -556,6 +556,80 @@ if (SECTIONS.includes('desktop')) {
     await page.waitForSelector('.backdrop.show .about');
     await page.keyboard.press('Escape');
     assert(!page.errors.length, page.errors.join('\n'));
+  });
+  await page.context().close();
+}
+
+// ─── Files from PowerPoint: what nobody edited goes back as it was ────────────
+if (SECTIONS.includes('kept')) {
+  verify('keep', OUT);
+  const page = await newPage();
+  const open = async edit => { await S(page, async edit => {
+    const a = window.slideStudio;
+    for (const d of [...a.state.docs]) d.dirty = false;
+    await a.openFile(new File([await (await fetch('tests/out/kept.pptx')).blob()], 'kept.pptx'));
+    const d = a.state.active, s = d.slides[1].objects;
+    if (edit) d.change('Edit', () => new Function('d', 's', edit)(d, s));
+  }, edit); };
+  const save = async (name, fewer = false) => {
+    const b64 = await S(page, async () => { let s = ''; for (const b of new Uint8Array(await (await (await import('./js/ops.js')).writePptx(window.slideStudio.state.active)).arrayBuffer())) s += String.fromCharCode(b); return btoa(s); });
+    fs.writeFileSync(path.join(OUT, name), Buffer.from(b64, 'base64'));
+    const r = JSON.parse(execFileSync('python3', [path.join(here, 'verify.py'), 'same', path.join(OUT, 'kept.pptx'), path.join(OUT, name)], { encoding: 'utf8', maxBuffer: 1e8 }));
+    eq(JSON.stringify([fewer ? [] : r.lost, r.missing, r.twice]), '[[],[],[]]', 'lost parts, broken references, ids used twice');
+    eq(r.layouts, 11, 'layouts');
+    return r;
+  };
+  const has = (xml, ...want) => { for (const w of want) assert(xml.includes(w), `not in the slide: ${w}`); };
+
+  await step('kept: shapes, gradient, free form, turned group, merged cells and crop show on the slide', async () => {
+    await open();
+    const o = await S(page, async () => { const d = window.slideStudio.state.active, R = await import('./js/render.js'); d.goto(d.slides[1].id); const img = new Image(); img.src = d.slide.objects.find(o => o.type === 'image').src; await img.decode(); return { shapes: d.slide.objects.map(o => o.shape || o.type).join(), group: d.slide.objects.filter(o => o.group).map(o => [o.rot, +(o.x + o.w / 2).toFixed(3)]), html: R.slideHTML(d.slide, d), crop: [img.naturalWidth, img.naturalHeight] }; });
+    eq(o.shapes, 'text,outline,text,outline,ellipse,rect,table,image,chart', 'objects');
+    eq(JSON.stringify(o.group), '[[90,0.675],[90,0.675]]', 'a turned group');
+    eq(JSON.stringify(o.crop), '[50,50]', 'cropped picture');
+    has(o.html, 'linear-gradient', 'colspan="2"');
+    assert(!/NaN|undefined/.test(o.html), 'numbers in the slide');
+    await page.screenshot({ path: path.join(OUT, 'desktop-kept.png') });
+    assert(!page.errors.length, page.errors.join('\n'));
+  });
+  await step('kept: saved without an edit, every part is the same', async () => {
+    const r = await save('kept-same.pptx');
+    eq(JSON.stringify([r.new, r.differ]), '[[],[]]', 'parts');
+  });
+  await step('kept: edits change only what was edited', async () => {
+    await open(`s[0].paras[0].runs[0].t = 'Changed title'; s[1].x += 0.1; s[2].paras[0].runs[0].t = 'Look at '; s[6].rows[2][2] = 'new';`);
+    const r = await save('kept-edit.pptx'), x = r.slides[1];
+    eq(JSON.stringify([r.new, r.differ]), '[[],["ppt/slides/slide2.xml"]]', 'parts');
+    has(x, 'Changed title', 'type="title"', 'prst="can"', 'x="1371600"', 'Look at ', 'hlinkClick', 'gradFill', 'custGeom', 'rot="5400000"', 'gridSpan="2"', '>new<', 'l="50000"');
+  });
+  await step('kept: new, copied, moved, deleted slides and objects; notes, sections and links between them stay right', async () => {
+    await open(`
+      s.splice(3, 1); s[3].fill = '#00aa00'; s.push({ ...JSON.parse(JSON.stringify(s[1])), id: 'copy1', x: .7 });
+      d.duplicateSlide(d.slides[1].id); d.moveSlide(d.slides[0].id, 3); d.deleteSlides([d.slides[2].id]);
+      d.slides.at(-1).notes = 'Other words';
+      d.insertSlide({ ...JSON.parse(JSON.stringify(d.slides.at(-1))), id: 'new1', xl: undefined, notes: 'New notes', objects: [{ ...JSON.parse(JSON.stringify(s[0])), id: 'n1', xl: undefined }] }, 1);
+    `);
+    const names = await save('kept-slides.pptx', true);
+    eq(JSON.stringify(names.notes), '["","New notes","","Other words"]', 'notes');
+    eq(names.sections, 4, 'slides in the section');
+    eq((names.slides[0].match(/prst="can"/g) || []).length, 2, 'copied shape');
+    has(names.slides[0], 'rot="5400000"', '00AA00', 'gradFill');
+  });
+  await step('kept: an ungrouped group is saved ungrouped, a group in a larger group stays whole', async () => {
+    await open(`d.ungroup(s.filter(o => o.group).map(o => o.id), d.slides[1]);`);
+    let x = (await save('kept-ungrouped.pptx')).slides[1];
+    assert(!x.includes('<p:grpSp>'), 'still a group');
+    eq((x.match(/<p:sp>/g) || []).length, 6, 'shapes');
+    await open(`d.group([s[1].id, ...s.filter(o => o.group).map(o => o.id)], d.slides[1]);`);
+    x = (await save('kept-regrouped.pptx')).slides[1];
+    eq((x.match(/<p:grpSp>/g) || []).length, 2, 'groups');
+    has(x, 'rot="5400000"', 'prst="can"');
+  });
+  await step('kept: another theme recolours text and tables in the file too', async () => {
+    await open(`d.theme = { ...JSON.parse(JSON.stringify(d.theme)), id: 'x', colors: { ...d.theme.colors, text: '#aa0011' } };`);
+    const r = await save('kept-theme.pptx');
+    has(r.slides[0], 'AA0011', 'type="ctrTitle"');
+    has(r.slides[1], 'prst="can"', 'l="50000"');
   });
   await page.context().close();
 }

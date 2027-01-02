@@ -9,6 +9,8 @@ import { totals, toCents } from './calc.js';
 import { unitCode, UNITS, money } from './labels.js';
 import { LANG } from './i18n.js';
 import { SOURCE_NAME } from './ops.js';
+import { isFa, readFa } from './fa3.js';
+import { defaultFormat } from './ids.js';
 
 export class OpenError extends Error {}
 
@@ -92,21 +94,22 @@ export function fromXml(text) {
   const doc = new DOMParser().parseFromString(text, 'application/xml');
   if (doc.querySelector('parsererror')) throw new OpenError('This file is damaged.');
   const root = doc.documentElement;
-  const r = root.localName === 'CrossIndustryInvoice' ? cii(root) : ['Invoice', 'CreditNote'].includes(root.localName) && /ubl/i.test(root.namespaceURI || '') ? ubl(root) : null;
+  const r = root.localName === 'CrossIndustryInvoice' ? cii(root) : ['Invoice', 'CreditNote'].includes(root.localName) && /ubl/i.test(root.namespaceURI || '') ? ubl(root) : isFa(root) ? fa(root) : null;
   if (!r) throw new OpenError(root.localName === 'CrossIndustryDocument' ? 'This is an invoice in the old ZUGFeRD 1.0 format, which cannot be opened.' : 'This is not an e-invoice after EN 16931.');
   const { d, stated, notes, cats } = r;
   if (!d.items.length) notes.push(['The file contains totals only, no items.']);
   // One tax treatment per document here; the standard allows several
   const set = [...new Set(cats)], code = set.find(c => !['S', 'Z'].includes(c));
-  d.taxMode = !code ? 'standard' : { AE: 'reverse', K: 'intra', G: 'export' }[code] || (/19 (Abs|UStG)|Kleinunternehmer/i.test(d.taxReason) ? 'small' : 'exempt');
+  d.taxMode = !code ? 'standard' : { AE: 'reverse', K: 'intra', G: 'export' }[code] || (/19 (Abs|UStG)|Kleinunternehmer|art\. ?113\b|franchise des petites|kleine onderneming/i.test(d.taxReason) ? 'small' : 'exempt');
   if (code && set.length > 1) { d.taxMode = 'standard'; notes.push(['The invoice mixes taxed and tax-free items; the reason for the exemption is only kept as text.']); d.text.outro = [d.taxReason, d.text.outro].filter(Boolean).join('\n\n'); }
   if (d.taxMode === 'standard') d.taxReason = '';
   // The app's own sentence comes back as automatic text, not as a second note
-  d.lang = d.seller.country === 'AT' || d.seller.country === 'CH' ? 'de' : { DE: 'de', FR: 'fr', ES: 'es', CZ: 'cs', PL: 'pl' }[d.seller.country] || 'en';
+  d.lang = d.seller.country === 'AT' || d.seller.country === 'CH' ? 'de' : { DE: 'de', FR: 'fr', ES: 'es', CZ: 'cs', PL: 'pl', BE: 'nl', NL: 'nl' }[d.seller.country] || 'en';
   // The first note opens the page, the others follow after the sums
   const free = r.texts.filter(p => p && p.replace(/\s+/g, ' ') !== d.taxReason);
   d.text.intro = free[0] || '';
   d.text.outro = [d.text.outro, ...free.slice(1)].filter(Boolean).join('\n\n');
+  d.eformat ||= defaultFormat(d.seller.country);
   const data = normalize(d);
   // Do our own sums agree with the file?
   const s = totals(data);
@@ -219,6 +222,11 @@ function ubl(root) {
   const files = kids(root, 'AdditionalDocumentReference').map(e => at(e, 'Attachment/EmbeddedDocumentBinaryObject')?.getAttribute('filename')).filter(Boolean);
   if (files.length) notes.push(['Attached files are not taken over: {list}', { list: files.join(', ') }]);
   return finish(d, texts, notes, cats, toCents(n(sum, 'TaxInclusiveAmount')));
+}
+
+function fa(root) {
+  const d = base(), r = readFa(root, d, { kids, at, txt, n, lineOf });
+  return finish(d, r.texts, r.notes, r.cats, r.gross);
 }
 
 function finish(d, texts, notes, cats, gross) {

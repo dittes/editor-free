@@ -6,6 +6,7 @@
   verify.py pdf  <file> [pages>=N] [text=...]   also renders it: every letter must be drawn
   verify.py json <file> [key.path=value ...]
   verify.py ods  <file> [sheets=N]
+  verify.py kept <original .xlsx> <file> [text=... | no=... ...]   nothing of the original is lost, every part is sound
   verify.py pivot <file> <source sheet> <pivot sheet> <row field> <column field or -> <value field> <sum|count>
 
 Values compare as text (numbers are normalised: 30 == 30.0). A "==" check
@@ -162,6 +163,45 @@ def cmd_ods(path, *checks):
     return {"sheets": n}
 
 
+# What a file from Excel can hold, counted over all its parts
+PARTS = ['<c:chart ', '<c:ser>', '<c:trendline>', '<tableColumn ', '<x14:sparkline>', '<cfRule', '<headerFooter', '<pageSetup', '<brk ', '<xdr:pic>', '<xdr:sp ', '<dataValidation ', 'outlineLevel="', '<filterColumn', 'hidden="1"', '<definedName ']
+
+
+def cmd_kept(before, after, *checks):
+    import re
+    from xml.dom import minidom
+    import openpyxl
+
+    def look(path):
+        z = zipfile.ZipFile(path)
+        names, text, media = set(z.namelist()), '', {}
+        for n in sorted(names):
+            if n.endswith(('.xml', '.rels')):
+                part = z.read(n).decode('utf8')
+                minidom.parseString(part.encode())
+                text += part
+                if n.endswith('.rels'):
+                    home = os.path.dirname(n.replace('_rels/', ''))
+                    for rel in re.findall(r'<Relationship [^>]*>', part):
+                        target = re.search(r'Target="([^"]*)"', rel)[1]
+                        if 'External' not in rel and (target[1:] if target[0] == '/' else os.path.normpath(os.path.join(home, target))) not in names:
+                            fail(f'{path}: {n} points at {target}, which is not in the file')
+            elif '/media/' in n or n.endswith('.bin'):
+                media[z.read(n)] = n
+        return text, media
+
+    (was, files), (now, files2) = look(before), look(after)
+    lost = [f'{t} {was.count(t)} > {now.count(t)}' for t in PARTS if now.count(t) < was.count(t)] + [n for data, n in files.items() if data not in files2]
+    for c in checks:
+        kind, want = c.split('=', 1)
+        if (want in now) != (kind == 'text'):
+            lost.append(c)
+    if lost:
+        fail('; '.join(lost))
+    openpyxl.load_workbook(after)
+    return {t: now.count(t) for t in PARTS if t in now}
+
+
 def cmd_pivot(path, source, target, row, col, value, agg):
     """Adds the source rows up again and compares every number the pivot shows."""
     import openpyxl
@@ -210,6 +250,6 @@ def cmd_pivot(path, source, target, row, col, value, agg):
 
 if __name__ == "__main__":
     cmd, *args = sys.argv[1:]
-    res = {"xlsx": cmd_xlsx, "csv": cmd_csv, "pdf": cmd_pdf, "json": cmd_json, "ods": cmd_ods, "pivot": cmd_pivot}[cmd](*args)
+    res = {"xlsx": cmd_xlsx, "csv": cmd_csv, "pdf": cmd_pdf, "json": cmd_json, "ods": cmd_ods, "kept": cmd_kept, "pivot": cmd_pivot}[cmd](*args)
     res["ok"] = True
     print(json.dumps(res))

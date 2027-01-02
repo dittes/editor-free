@@ -1,7 +1,8 @@
 // thumb.js
 // A small picture of the first page for the list of recent files, drawn from the page as laid out.
 
-export function thumbnail(ed, width = 180) {
+export const thumbnail = (ed, width = 180) => ed.paged(() => draw(ed, width));
+function draw(ed, width) {
   const page = ed.pager.pages[0];
   if (!page || !ed.stage.isConnected) return null;
   const f = width / page.w, c = document.createElement('canvas'), g = c.getContext('2d'), z = f / ed.zoom, o = ed.stage.getBoundingClientRect();

@@ -55,9 +55,11 @@ async function newPage({ lang = 'en', theme = 'light', mobile = false } = {}) {
 }
 
 async function openFile(page, file) {
+  // The file before may have the same name: wait for another document, not only for the name
+  await page.evaluate(() => { window.docBefore = window.audioStudio.state.active; });
   const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click('.tb-btn[data-id="open"]')]);
   await chooser.setFiles(path.join(OUT, file));
-  await page.waitForFunction(n => window.audioStudio.state.active?.name === n, file, { timeout: 15000 });
+  await page.waitForFunction(n => window.audioStudio.state.active !== window.docBefore && window.audioStudio.state.active?.name === n, file, { timeout: 15000 });
   await page.waitForTimeout(200);
 }
 

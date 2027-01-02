@@ -4,6 +4,7 @@
 // this module translates what is typed and what is shown.
 
 import { NAMES, ALIASES } from './function-names.js';
+import { bracketEnd } from './formula.js';
 
 const LANG = globalThis.document?.documentElement?.lang || 'en';
 const PREF = 'sheetstudio.region';
@@ -145,6 +146,10 @@ function pieces(src, dec) {
       let j = i + 1;
       while (j < src.length && (src[j] !== ch || src[j + 1] === ch)) j += src[j] === ch ? 2 : 1;
       put('raw', src.slice(i, j + 1)); i = j + 1; value = true; continue;
+    }
+    if (ch === '[') {                                    // column names of a table
+      const e = bracketEnd(src, i);
+      if (e > 0) { put('raw', src.slice(i, e)); i = e; value = true; continue; }
     }
     if (ch === '#') {
       const m = /^#[^\s"(),;+*<>=&]*?[!?]|^#[\p{L}/]+[!?]?/u.exec(rest);

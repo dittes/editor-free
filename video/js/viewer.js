@@ -3,13 +3,14 @@
 // for moving, scaling, rotating and cropping clips and for typing text right
 // on the video), the transport bar, and the timeline below.
 
-import { state, emit, on, select, setTool, prefs } from './store.js';
-import { el } from './ui.js';
+import { state, emit, on, select, isSelected, toggleSelected, setTool, prefs } from './store.js';
+import { el, isMac } from './ui.js';
 import { icon } from './icons.js';
 import { t } from './i18n.js';
 import { clipEnd, timecode, isVisual } from './doc.js';
 import { Player } from './player.js';
 import { Timeline } from './timeline.js';
+import { placed, centreOf, hasPath, pathLine, newPath, simplify } from './path.js';
 import { textBox, layoutText, FONTS } from './render.js';
 
 export class Viewer {
@@ -20,7 +21,8 @@ export class Viewer {
     this.canvas = el('canvas.vs-canvas');
     this.overlay = el('div.vs-overlay');
     this.stage = el('div.vs-stage', this.canvas, this.overlay);
-    this.preview = el('div.vs-preview', this.stage, el('div.vs-guides', el('div.g-v'), el('div.g-h')));
+    this.notice = el('div.vs-notice', { hidden: true });
+    this.preview = el('div.vs-preview', this.stage, el('div.vs-guides', el('div.g-v'), el('div.g-h')), this.notice);
     this.transport = el('div.vs-transport');
     this.hsplit = el('div.vs-hsplit', { 'aria-hidden': 'true' });
     this.tlRoot = el('div.tl');
@@ -31,9 +33,9 @@ export class Viewer {
     this.bindStage();
     this.bindSplit();
     new ResizeObserver(() => this.layout()).observe(this.preview);
-    on('time', () => { this.updateTime(); this.drawOverlay(); });
+    on('time', () => { this.updateTime(); this.drawOverlay(); this.updateNotice(); });
     on('selection', () => this.drawOverlay());
-    on('tool', () => { root.dataset.tool = state.tool; this.drawOverlay(); });
+    on('tool', () => { root.dataset.tool = state.tool; this.drawOverlay(); this.updateNotice(); });
     on('playstate', p => { this.playBtn.innerHTML = icon(p ? 'pause' : 'play', 20); this.playBtn.dataset.tip = p ? 'Pause' : 'Play'; this.drawOverlay(); });
     on('frame', () => { if (!this.player.playing) this.drawOverlay(); });
     root.dataset.tool = state.tool;
@@ -53,6 +55,22 @@ export class Viewer {
     this.player.render();
     this.drawOverlay();
     this.updateTime();
+    this.updateNotice();
+  }
+
+  /** A line above the picture: how to draw a path, or why the picture is black. */
+  updateNotice() {
+    const doc = this.doc, c = state.tool === 'path' && this.selectedVisual();
+    const hidden = new Set(doc?.tracks.filter(tr => tr.hidden).map(tr => tr.id));
+    const bad = !c && doc?.clipsAt(this.player.time).filter(x => x.kind === 'video' && !hidden.has(x.trackId)).map(x => doc.source(x.sourceId)).find(s => s && (s.playable === false || s.decodable === false));
+    const key = c ? `path ${hasPath(c)}` : bad ? `convert ${bad.id}` : '';
+    if (key === this.noticeKey) return;
+    this.noticeKey = key;
+    this.notice.hidden = !key;
+    if (c) this.notice.replaceChildren(el('span', t(hasPath(c) ? 'Click to add a point, or draw on. Drag a point to move it, double-click it to remove it.' : 'Click where the clip should go, or draw the way.')),
+      el('button.btn.sm.primary', { dataset: { act: 'path-done' }, onclick: () => setTool('select') }, t('Done')));
+    else if (bad) this.notice.replaceChildren(el('span', t('This browser cannot show this video. Convert it once, then you can edit and export it.')),
+      el('button.btn.sm.primary', { dataset: { act: 'convert' }, onclick: () => this.actions.convertSource(bad.id) }, t('Convert')));
   }
 
   // ─── Layout ────────────────────────────────────────────────────────────────
@@ -131,9 +149,10 @@ export class Viewer {
   /** Frame-pixel → stage-pixel factor. */
   get k() { return this.sw / this.doc.settings.width; }
 
-  /** Box of a visual clip in stage pixels (unrotated) and its rotation. */
+  /** Box of a visual clip in stage pixels (unrotated) and its rotation, where it is at the playhead. */
   boxOf(c) {
     const { width: W, height: H } = this.doc.settings;
+    c = placed(c, this.player.time, W / H);
     if (c.kind === 'text') {
       const b = textBox(this.canvas.getContext('2d'), c, W, H);
       return { x: b.x * this.k, y: b.y * this.k, w: b.w * this.k, h: b.h * this.k, rot: c.transform.rotation || 0 };
@@ -162,13 +181,12 @@ export class Viewer {
     return { x: e.clientX - r.left, y: e.clientY - r.top };
   }
 
-  selectedVisual() {
-    const c = state.selection && this.doc?.clip(state.selection);
-    if (!c || !isVisual(c)) return null;
+  /** The selected clips that the preview shows now. */
+  selectedVisuals() {
     const t = this.player.time;
-    if (t < c.timelineStart - 1e-4 || t >= clipEnd(c) - 1e-4) return null;
-    return c;
+    return state.selected.map(id => this.doc?.clip(id)).filter(c => c && isVisual(c) && t >= c.timelineStart - 1e-4 && t < clipEnd(c) - 1e-4);
   }
+  selectedVisual() { return state.selected.length === 1 ? this.selectedVisuals()[0] || null : null; }
 
   /** The colour of the selected clip's own picture (before any effect) at a point of the stage. */
   pickColor(p) {
@@ -189,7 +207,7 @@ export class Viewer {
   bindStage() {
     this.preview.addEventListener('pointerdown', e => {
       if (!this.doc || e.button !== 0) return;
-      if (e.target.closest('.vs-handle, .vs-text-edit')) return;
+      if (e.target.closest('.vs-handle, .vs-text-edit, .vs-dot, .vs-notice')) return;
       const p = this.local(e);
       if (state.tool === 'text') {
         e.preventDefault();
@@ -198,14 +216,18 @@ export class Viewer {
         return;
       }
       if (state.tool === 'pick') { e.preventDefault(); this.pickColor(p); return; }
+      if (state.tool === 'path') { e.preventDefault(); this.drawPath(e); return; }
+      const more = e.shiftKey || (isMac ? e.metaKey : e.ctrlKey);
+      if (!more && e.target.closest('.vs-box')) return;
       const hit = this.hitTest(p.x, p.y);
-      if (!hit) { if (!e.target.closest('.vs-box')) select(null); return; }
+      if (!hit) { if (!more) select(null); return; }
       if (this.doc.track(hit.trackId)?.locked) return;
-      select(hit.id);
+      if (more) { e.preventDefault(); toggleSelected(hit.id); return; }
+      if (!isSelected(hit.id)) select(hit.id);
       this.drag(e, hit, 'move');
     });
     this.preview.addEventListener('dblclick', e => {
-      if (!this.doc) return;
+      if (!this.doc || state.tool === 'path' || e.target.closest('.vs-dot, .vs-notice')) return;
       const p = this.local(e);
       const hit = this.hitTest(p.x, p.y);
       if (hit?.kind === 'text') this.startEditing(hit.id);
@@ -217,12 +239,12 @@ export class Viewer {
       const hit = this.hitTest(p.x, p.y);
       if (!hit) return;
       e.preventDefault();
-      select(hit.id);
+      if (!isSelected(hit.id)) select(hit.id);
       emit('clipmenu', { x: e.clientX, y: e.clientY, id: hit.id });
     });
   }
 
-  /** Move, scale, rotate or crop a clip with the pointer. */
+  /** Move, scale, rotate or crop a clip with the pointer. All selected clips move together. */
   drag(e, c, mode) {
     e.preventDefault();
     e.stopPropagation();
@@ -234,6 +256,9 @@ export class Viewer {
     const size0 = c.style?.size;
     const box0 = this.boxOf(c);
     const W = this.sw, H = this.sh;
+    // Where its path has taken the clip by now: it snaps and turns as it is seen
+    const now = placed(c, this.player.time, W / H).transform, ox = now.x - tr0.x, oy = now.y - tr0.y, turned = (now.rotation || 0) - (tr0.rotation || 0);
+    const others = mode !== 'move' ? [] : state.selected.map(id => doc.clip(id)).filter(o => o && o !== c && isVisual(o) && !doc.track(o.trackId).locked).map(o => ({ o, x: o.transform.x, y: o.transform.y }));
     let moved = false;
     const guides = this.preview.querySelector('.vs-guides');
     const mv = ev => {
@@ -246,19 +271,20 @@ export class Viewer {
         let gx = false, gy = false;
         if (c.kind === 'text') {
           let x = tr0.x + dx / W, y = tr0.y + dy / H;
-          if (Math.abs(x - 0.5) * W < 6 && !ev.altKey) { x = 0.5; gx = true; }
-          if (Math.abs(y - 0.5) * H < 6 && !ev.altKey) { y = 0.5; gy = true; }
+          if (Math.abs(x + ox - 0.5) * W < 6 && !ev.altKey) { x = 0.5 - ox; gx = true; }
+          if (Math.abs(y + oy - 0.5) * H < 6 && !ev.altKey) { y = 0.5 - oy; gy = true; }
           tr.x = x; tr.y = y;
         } else {
           let x = tr0.x + dx / W, y = tr0.y + dy / H;
-          const snapAxis = (v, size, total) => {
-            for (const target of [0, (1 - size) / 2, 1 - size]) if (Math.abs(v - target) * total < 7) return [target, target === (1 - size) / 2];
+          const snapAxis = (v, size, total, off) => {
+            for (const target of [0, (1 - size) / 2, 1 - size]) if (Math.abs(v + off - target) * total < 7) return [target - off, target === (1 - size) / 2];
             return [v, false];
           };
-          if (!ev.altKey) { [x, gx] = snapAxis(x, tr.w, W); [y, gy] = snapAxis(y, tr.h, H); }
+          if (!ev.altKey) { [x, gx] = snapAxis(x, now.w, W, ox); [y, gy] = snapAxis(y, now.h, H, oy); }
           tr.x = x; tr.y = y;
           c.fit = 'custom';
         }
+        for (const g of others) { g.o.transform.x = g.x + tr.x - tr0.x; g.o.transform.y = g.y + tr.y - tr0.y; if (g.o.kind !== 'text') g.o.fit = 'custom'; }
         guides.classList.toggle('gx', gx);
         guides.classList.toggle('gy', gy);
       } else if (mode === 'rotate') {
@@ -266,7 +292,7 @@ export class Viewer {
         let ang = Math.atan2(p.y - cy, p.x - cx) * 180 / Math.PI + 90;
         if (ev.shiftKey) ang = Math.round(ang / 15) * 15;
         else for (const s of [0, 90, 180, -90, 270]) if (Math.abs(ang - s) < 4) ang = s;
-        tr.rotation = Math.round(((ang + 540) % 360 - 180) * 10) / 10;
+        tr.rotation = Math.round((((ang - turned) % 360 + 540) % 360 - 180) * 10) / 10;
         if (c.kind !== 'text') c.fit = 'custom';
       } else if (mode.startsWith('crop-')) {
         this.dragCrop(c, mode.slice(5), dx / W, dy / H, tr0, crop0);
@@ -305,7 +331,8 @@ export class Viewer {
       removeEventListener('pointerup', up);
       removeEventListener('pointercancel', up);
       guides.classList.remove('gx', 'gy');
-      if (moved) doc.commitFrom(mode === 'move' ? 'Move' : mode === 'rotate' ? 'Rotate' : mode.startsWith('crop') ? 'Crop' : 'Resize', before);
+      if (!moved) { if (mode === 'move' && state.selected.length > 1) select(c.id); return; }
+      doc.commitFrom(mode === 'move' ? 'Move' : mode === 'rotate' ? 'Rotate' : mode.startsWith('crop') ? 'Crop' : 'Resize', before);
     };
     addEventListener('pointermove', mv);
     addEventListener('pointerup', up);
@@ -338,6 +365,15 @@ export class Viewer {
 
   drawOverlay() {
     if (!this.doc || this.editing) return;
+    const many = this.player.playing || state.selected.length < 2 ? [] : this.selectedVisuals();
+    if (many.length) {      // several clips: their outlines, which move together
+      this.overlay.replaceChildren(...many.map(m => {
+        const b = this.boxOf(m), box = el('div.vs-box', { style: { left: `${b.x}px`, top: `${b.y}px`, width: `${b.w}px`, height: `${b.h}px`, transform: b.rot ? `rotate(${b.rot}deg)` : null } });
+        box.addEventListener('pointerdown', e => { if (e.button === 0 && !e.shiftKey && !e.ctrlKey && !e.metaKey && !this.doc.track(m.trackId).locked) this.drag(e, m, 'move'); });
+        return box;
+      }));
+      return;
+    }
     const c = this.player.playing ? null : this.selectedVisual();
     if (!c) { this.overlay.replaceChildren(); return; }
     const b = this.boxOf(c);
@@ -345,7 +381,7 @@ export class Viewer {
     const nodes = [];
     if (crop) {
       // Dashed outline of the whole (uncropped) picture
-      const tr = c.transform, cr = c.crop;
+      const tr = placed(c, this.player.time, this.sw / this.sh).transform, cr = c.crop;
       const fw = tr.w / cr.w * this.sw, fh = tr.h / cr.h * this.sh;
       nodes.push(el('div.vs-full', { style: { left: `${b.x - cr.x * fw}px`, top: `${b.y - cr.y * fh}px`, width: `${fw}px`, height: `${fh}px` } }));
     }
@@ -354,7 +390,7 @@ export class Viewer {
       style: { left: `${b.x}px`, top: `${b.y}px`, width: `${b.w}px`, height: `${b.h}px`, transform: b.rot ? `rotate(${b.rot}deg)` : null },
     });
     box.addEventListener('pointerdown', e => {
-      if (e.target !== box || e.button !== 0) return;
+      if (e.target !== box || e.button !== 0 || e.shiftKey || e.ctrlKey || e.metaKey) return;
       this.drag(e, c, 'move');
     });
     box.addEventListener('dblclick', e => { if (c.kind === 'text') { e.stopPropagation(); this.startEditing(c.id); } });
@@ -369,7 +405,108 @@ export class Viewer {
       box.append(el('div.vs-rot-stem'), rot);
     }
     nodes.push(box);
+    if (hasPath(c) && !crop) nodes.push(...this.pathNodes(c));
+    const at = document.activeElement?.closest?.('.vs-dot')?.dataset.i;      // the keyboard stays on its point
     this.overlay.replaceChildren(...nodes);
+    if (at !== undefined) this.overlay.querySelector(`.vs-dot[data-i="${at}"]`)?.focus({ preventScroll: true });
+  }
+
+  // ─── Movement along a path ─────────────────────────────────────────────────
+
+  /** The line of a clip's path, its points, and small points between them that make new ones. */
+  pathNodes(c) {
+    const W = this.sw, H = this.sh, a = W / H, [cx, cy] = centreOf(c), { path } = c, n = path.pts.length, X = x => (cx + x) * W, Y = y => (cy + y) * H;
+    const line = pathLine(path, a), pos = line.map(q => `${X(q[0]).toFixed(1)},${Y(q[1]).toFixed(1)}`).join(' ');
+    const nodes = [el('div.vs-path', { html: `<svg width="${W}" height="${H}" aria-hidden="true"><polyline class="under" points="${pos}"/><polyline points="${pos}"/></svg>` })];
+    const same = Math.hypot(path.pts[0][0] - path.pts[n - 1][0], path.pts[0][1] - path.pts[n - 1][1]) < 1e-3;
+    for (let i = 0; i < n - 1; i++) {
+      const part = line.filter(q => q[2] === i), m = line.length === n ? [(path.pts[i][0] + path.pts[i + 1][0]) / 2, (path.pts[i][1] + path.pts[i + 1][1]) / 2] : part[Math.floor(part.length / 2)];
+      const mid = el('div.vs-dot.mid', { style: { left: `${X(m[0])}px`, top: `${Y(m[1])}px` } });
+      mid.addEventListener('pointerdown', e => this.dragPoint(e, c, i + 1, [m[0], m[1]]));
+      nodes.push(mid);
+    }
+    path.pts.forEach((p, i) => {
+      if (same && i === n - 1) return;           // a closed line: first and last point are one
+      // Points outside the picture stay reachable at its edge
+      const x = Math.max(4, Math.min(W - 4, X(p[0]))), y = Math.max(4, Math.min(H - 4, Y(p[1])));
+      const dot = el(`button.vs-dot${i ? i === n - 1 ? '.last' : '' : '.first'}`, { dataset: { i }, 'aria-label': t('Point {i} of {n}', { i: i + 1, n }), style: { left: `${x}px`, top: `${y}px` } });
+      dot.addEventListener('pointerdown', e => this.dragPoint(e, c, i));
+      dot.addEventListener('dblclick', e => { e.stopPropagation(); this.actions.removePathPoint(c, i); });
+      dot.addEventListener('keydown', e => {
+        const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key], s = e.shiftKey ? 0.05 : 0.01;
+        if (d) this.doc.change('Path', () => this.setPoint(c, i, [p[0] + d[0] * s, p[1] + d[1] * s]));
+        else if (e.key === 'Delete' || e.key === 'Backspace') this.actions.removePathPoint(c, i);
+        else return;
+        e.preventDefault(); e.stopPropagation();
+      });
+      nodes.push(dot);
+    });
+    return nodes;
+  }
+
+  /** Move a point; on a closed line the first and the last one are the same. */
+  setPoint(c, i, p) {
+    const pts = c.path.pts, n = pts.length, closed = n > 2 && Math.hypot(pts[0][0] - pts[n - 1][0], pts[0][1] - pts[n - 1][1]) < 1e-3;
+    pts[i] = p;
+    if (closed && (i === 0 || i === n - 1)) pts[i ? 0 : n - 1] = [...p];
+  }
+
+  /** Drag point i of a path. With `fresh` a new point is put there first, once the pointer moves. */
+  dragPoint(e, c, i, fresh = null) {
+    if (e.button !== 0) return;
+    e.preventDefault(); e.stopPropagation();
+    if (!fresh) e.currentTarget.focus({ preventScroll: true });
+    const doc = this.doc, before = doc.snapshot(), s = this.local(e), p0 = fresh || [...c.path.pts[i]], [cx, cy] = centreOf(c), guides = this.preview.querySelector('.vs-guides');
+    let moved = false;
+    const mv = ev => {
+      const p = this.local(ev), dx = p.x - s.x, dy = p.y - s.y;
+      if (!moved && Math.hypot(dx, dy) < 3) return;
+      if (!moved && fresh) c.path.pts.splice(i, 0, [...fresh]);
+      moved = true;
+      let x = p0[0] + dx / this.sw, y = p0[1] + dy / this.sh;
+      const gx = !ev.altKey && Math.abs(cx + x - 0.5) * this.sw < 6, gy = !ev.altKey && Math.abs(cy + y - 0.5) * this.sh < 6;
+      if (gx) x = 0.5 - cx;
+      if (gy) y = 0.5 - cy;
+      guides.classList.toggle('gx', gx); guides.classList.toggle('gy', gy);
+      this.setPoint(c, i, [x, y]);
+      this.player.render(); this.drawOverlay();
+    };
+    const up = () => {
+      removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+      guides.classList.remove('gx', 'gy');
+      if (moved) doc.commitFrom('Path', before);
+    };
+    addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  }
+
+  /** The path tool: a click adds a point, a drawn line becomes a path or goes on with the one there is. */
+  drawPath(e) {
+    const c = this.selectedVisual(), doc = this.doc;
+    if (!c) return;
+    const a = this.sw / this.sh, [cx, cy] = centreOf(c), at = ev => { const p = this.local(ev); return [p.x / this.sw - cx, p.y / this.sh - cy]; };
+    const first = at(e), b = this.boxOf(c), p = this.local(e), inside = p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h;
+    const line = [first], ink = el('div.vs-path');
+    let drawn = false;
+    const mv = ev => {
+      const q = at(ev), l = line.at(-1);
+      if (!drawn && Math.hypot((q[0] - first[0]) * this.sw, (q[1] - first[1]) * this.sh) < 6) return;
+      drawn = true;
+      if (Math.hypot((q[0] - l[0]) * this.sw, (q[1] - l[1]) * this.sh) < 2) return;
+      line.push(q);
+      ink.innerHTML = `<svg width="${this.sw}" height="${this.sh}"><polyline points="${line.map(v => `${(v[0] + cx) * this.sw},${(v[1] + cy) * this.sh}`).join(' ')}"/></svg>`;
+      if (!ink.isConnected) this.overlay.append(ink);
+    };
+    const up = ev => {
+      removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+      ink.remove();
+      if (ev.type === 'pointercancel' || !doc.clip(c.id)) return;
+      let pts = drawn ? simplify(line, a) : [first];
+      // A line that begins on the clip starts where the clip is, not where the pointer happened to be on it
+      if (!hasPath(c) && drawn && inside) pts = pts.map(q => [q[0] - first[0], q[1] - first[1]]);
+      else if (!hasPath(c)) pts.unshift([0, 0]);
+      doc.change('Path', () => { if (hasPath(c)) c.path.pts.push(...pts); else c.path = newPath(pts); });
+    };
+    addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
   }
 
   // ─── Typing text on the stage ──────────────────────────────────────────────

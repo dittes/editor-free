@@ -44,7 +44,7 @@ const files = await p.evaluate(async () => {
   };
   const put = async (name, data) => {
     const doc = new I.InvoiceDoc(data);
-    const wrong = doc.kind === 'quote' ? [] : I.findings(doc).filter(i => i.level === 'error');
+    const wrong = doc.kind === 'quote' ? [] : I.findings(doc).filter(i => i.level === 'error' && !['ks', 'pp'].includes(i.scope));
     if (wrong.length) res.push([`${name}.blocked`, btoa(unescape(encodeURIComponent(JSON.stringify(wrong)))) ]);
     res.push([`${name}.json`, b64(new TextEncoder().encode(JSON.stringify({ data: doc.data, totals: doc.totals() })))]);
     if (doc.kind !== 'quote') for (const syntax of ['cii', 'ubl']) res.push([`${name}.${syntax}.xml`, b64((await I.output(doc, 'xrechnung', { syntax })).bytes)]);
@@ -54,6 +54,23 @@ const files = await p.evaluate(async () => {
   for (const [k, fn] of Object.entries(V)) { const d = I.sampleData('invoice', { lang: 'de' }); fn(d); await put(`invoice-${k}`, d); }
   await put('credit', I.sampleData('credit', { lang: 'de' }));
   await put('quote', I.sampleData('quote', { lang: 'de' }));
+  // Poland (KSeF) and Belgium (Peppol)
+  const H = {
+    plain: () => {}, small: d => { d.taxMode = 'small'; }, exempt: d => { d.taxMode = 'exempt'; d.taxReason = 'art. 43 ust. 1 pkt 29 ustawy'; },
+    reverse: d => { d.taxMode = 'reverse'; }, abroad: d => { d.taxMode = 'reverse'; Object.assign(d.buyer, { country: 'DE', vatId: 'DE123456788', peppol: '9930:de123456788' }); },
+    intra: d => { d.taxMode = 'intra'; Object.assign(d.buyer, { country: 'GR', vatId: 'EL123456789', peppol: '9933:EL123456789' }); }, export: d => { d.taxMode = 'export'; Object.assign(d.buyer, { country: 'US', vatId: '', peppol: '0088:5798000000001' }); },
+    discount: d => { d.discount = { type: 'percent', value: 7.5 }; }, amountoff: d => { d.discount = { type: 'amount', value: 100.01 }; d.shipping = { amount: 12.9, vat: d.items[0].vat }; },
+    zero: d => { d.items[2].vat = 0; }, period: d => { d.meta.deliveryMode = 'period'; d.meta.from = `${y - 1}-11-01`; d.meta.to = `${y - 1}-11-30`; }, paid: d => { d.paid = 500; d.pay.skontoPct = 2; d.pay.skontoDays = 10; },
+    cash: d => { d.pay.means = 'cash'; d.pay.iban = ''; d.splitPay = true; d.cashAcc = true; }, currency: d => { d.currency = 'USD'; d.meta.rate = d.seller.country === 'PL' ? 3.5567 : 0.8612; },
+    odd: d => { d.items = [[3.333, 0.0749, 0], [1.005, 1.005, 33.333], [7, 1234.5678, 2.5]].map(([qty, price, disc], i) => ({ ...d.items[0], id: `x${i}`, name: `Teil ${i} <&> "ß"\u0085`, desc: `Zeile ${i}\n`.repeat(60), sku: `A-${i}`, unit: ['KGM', 'MTR', 'DAY'][i], qty, price, disc, vat: d.items[2 - i].vat })); d.discount = { type: 'percent', value: 3 }; },
+  };
+  for (const format of ['ksef', 'peppol']) for (const kind of ['invoice', 'credit']) for (const [k, fn] of Object.entries(H)) {
+    const lang = format === 'ksef' ? 'pl' : 'nl', d = I.sampleData(kind, { lang, format }); d.items = I.sampleData('invoice', { lang, format }).items; fn(d);
+    if (kind === 'credit' && k === 'plain') d.meta.refKsef = '5251234560-20270115-0100A0C1D2E3-5F';
+    const doc = new I.InvoiceDoc(d), name = `${format}-${kind}-${k}`, wrong = I.blockers(I.findings(doc), format);
+    if (wrong.length) res.push([`${name}.blocked`, btoa(unescape(encodeURIComponent(JSON.stringify(wrong))))]);
+    res.push([`${name}.json`, b64(new TextEncoder().encode(JSON.stringify({ data: doc.data, totals: doc.totals() })))], [`${name}.${format}.xml`, b64((await I.output(doc, format, { page: k === 'plain' })).bytes)]);
+  }
   let i = 0;
   for (const tp of ['classic', 'modern', 'bold', 'elegant', 'minimal', 'stripe', 'compact']) for (const font of ['inter', 'sourceSerif', 'plex', 'dejavu']) {
     const lang = ['de', 'en', 'fr', 'es', 'cs', 'pl'][i++ % 6], d = I.sampleData('invoice', { lang, templateId: tp });
@@ -73,16 +90,16 @@ const again = await p.evaluate(async list => {
   for (const [name, b64, want] of list) {
     const text = new TextDecoder().decode(Uint8Array.from(atob(b64), c => c.charCodeAt(0)));
     try { const r = fromXml(text), d = r.data, w = want.data, t = new invoiceStudio.InvoiceDoc(d).totals();
-      const diff = [];
-      for (const k of ['net', 'vat', 'gross', 'paid', 'due']) if (Math.abs(t[k] - want.totals[k]) > (name.startsWith('invoice-odd') ? 2 : 0)) diff.push(`${k} ${want.totals[k]} → ${t[k]}`);
-      for (const [a, k] of [['seller', 'name'], ['seller', 'vatId'], ['seller', 'taxNo'], ['seller', 'phone'], ['buyer', 'name'], ['buyer', 'city'], ['buyer', 'customerNo'], ['meta', 'number'], ['meta', 'date'], ['meta', 'delivery'], ['meta', 'from'], ['pay', 'iban'], ['pay', 'skontoPct']]) { const x = w[a][k], y = d[a][k]; const skip = (k === 'delivery' && w.meta.deliveryMode === 'period') || (k === 'iban' && w.pay.means !== 'transfer'); if (!skip && x !== y) diff.push(`${a}.${k} ${x} → ${y}`); }
+      const diff = [], home = /^(ksef|peppol)-/.exec(name)?.[1], back = /-credit-/.test(name) && home === 'ksef';   // a credit note in KSeF says nothing about payment
+      for (const k of back ? ['net', 'vat', 'gross'] : ['net', 'vat', 'gross', 'paid', 'due']) if (Math.abs(t[k] - want.totals[k]) > (/(^|-)(invoice|credit)-odd/.test(name) ? 2 : 0)) diff.push(`${k} ${want.totals[k]} → ${t[k]}`);
+      for (const [a, k] of [['seller', 'name'], ['seller', 'vatId'], ['seller', 'taxNo'], ['seller', 'phone'], ['buyer', 'name'], ['buyer', 'city'], ['buyer', 'customerNo'], ['meta', 'number'], ['meta', 'date'], ['meta', 'delivery'], ['meta', 'from'], ['pay', 'iban'], ['pay', 'skontoPct']]) { const tel = v => (home === 'ksef' && k === 'phone' ? v.replace(/ /g, '') : v), x = tel(w[a][k]), y = d[a][k]; const skip = (k === 'delivery' && w.meta.deliveryMode === 'period') || (k === 'iban' && (w.pay.means !== 'transfer' || back)) || (k === 'skontoPct' && home); if (!skip && x !== y) diff.push(`${a}.${k} ${x} → ${y}`); }
       if (w.taxMode !== d.taxMode) diff.push(`mode ${w.taxMode} → ${d.taxMode}`);
-      if (r.notes.length && !name.startsWith('invoice-odd')) diff.push(JSON.stringify(r.notes));
+      if (r.notes.some(n => !(home === 'peppol' && /^Attached files/.test(n[0]))) && !/(^|-)(invoice|credit)-odd/.test(name)) diff.push(JSON.stringify(r.notes));
       if (diff.length) res.push(`${name}: ${diff.join('; ')}`);
     } catch (e) { res.push(`${name}: ${e.message}`); }
   }
   return res;
-}, files.filter(f => /\.(cii|ubl)\.xml$/.test(f[0])).map(([n, d]) => [n, d, JSON.parse(fs.readFileSync(path.join(out, n.replace(/\.(cii|ubl)\.xml$/, '.json')), 'utf8'))]));
+}, files.filter(f => /\.(cii|ubl|ksef|peppol)\.xml$/.test(f[0])).map(([n, d]) => [n, d, JSON.parse(fs.readFileSync(path.join(out, n.replace(/\.(cii|ubl|ksef|peppol)\.xml$/, '.json')), 'utf8'))]));
 again.forEach(l => console.log('round trip', l)); bad += again.length;
 
 if (process.env.SUITE) {

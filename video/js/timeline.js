@@ -3,12 +3,13 @@
 // strips and waveforms, the playhead, trimming, moving, snapping and razor cuts.
 // Every edit ends in doc.commitFrom()/doc.change() so it can be undone.
 
-import { state, emit, on, select, prefs } from './store.js';
+import { state, emit, on, select, isSelected, toggleSelected, prefs } from './store.js';
 import { el, showMenu, isMac } from './ui.js';
 import { icon } from './icons.js';
 import { TRANSITIONS } from './transitions.js';
 import { t } from './i18n.js';
 import { clipDur, clipEnd, timecode, trimClipStart, trimClipEnd, isPicture } from './doc.js';
+import { hasPath } from './path.js';
 
 const ROW_H = { video: 58, text: 34, audio: 48 };
 const EDGE = () => (matchMedia('(pointer: coarse)').matches ? 16 : 7);
@@ -31,6 +32,7 @@ export class Timeline {
     this.build();
     on('time', () => this.updatePlayhead());
     on('selection', () => this.renderClipsState());
+    on('several', () => this.updateBar());
     on('tool', () => { this.root.dataset.tool = state.tool; });
     on('thumbsready', () => this.scheduleDecor());
     on('layout', () => this.render());
@@ -47,6 +49,8 @@ export class Timeline {
     this.scroll.addEventListener('wheel', e => this.onWheel(e), { passive: false });
     this.bindPinch();
     this.bindDrop();
+    // The empty space below the tracks
+    this.scroll.addEventListener('pointerdown', e => { if (this.doc && (e.target === this.content || e.target.closest('.tl-drop-row .tl-lane'))) this.laneDown(e); });
   }
 
   buildBar() {
@@ -61,6 +65,7 @@ export class Timeline {
       btn('rippleDelete', 'Ripple delete', () => this.actions.deleteSelected(true), 'Shift+Delete', 'ripple'),
       el('div.tb-sep'),
       this.snapBtn,
+      btn('several', 'Select several clips', () => { state.several = !state.several; emit('several'); }, null, 'several'),
       btn('trackAdd', 'Add track', e => { const r = e.currentTarget.getBoundingClientRect(); showMenu(this.addTrackItems(), r.left, r.bottom + 4); }, null, 'addTrack'),
       btn('mic', 'Record a voice-over', () => this.actions.recordVoice(), null, 'voice'),
       el('div.grow'),
@@ -174,7 +179,9 @@ export class Timeline {
   }
 
   updateBar() {
-    const sel = !!state.selection;
+    const sel = !!state.selection, many = this.bar.querySelector('[data-id="several"]');
+    many?.classList.toggle('on', state.several);
+    many?.setAttribute('aria-pressed', String(state.several));
     for (const id of ['delete', 'ripple']) { const b = this.bar.querySelector(`[data-id="${id}"]`); if (b) b.disabled = !sel; }
   }
 
@@ -198,7 +205,7 @@ export class Timeline {
     head.querySelector('.tl-name').addEventListener('dblclick', () => this.actions.renameTrack(tr));
     const lane = el('div.tl-lane', { style: { width: `${W}px` }, dataset: { track: tr.id, kind: tr.kind } });
     if (tr.locked) lane.classList.add('locked');
-    lane.addEventListener('pointerdown', e => { if (e.target === lane) { select(null); this.scrubStart(e); } });
+    lane.addEventListener('pointerdown', e => { if (e.target === lane) this.laneDown(e); });
     lane.addEventListener('contextmenu', e => { if (e.target === lane) { e.preventDefault(); this.trackMenu(tr, e.clientX, e.clientY); } });
     for (const c of doc.clipsOn(tr.id)) lane.append(this.clipEl(c, tr));
     if (tr.kind === 'video' && !tr.locked) lane.append(...this.cutButtons(tr));
@@ -225,6 +232,7 @@ export class Timeline {
       el('canvas.tl-decor'),
       el('div.tl-clip-label', c.kind !== 'text' ? el('span', { html: icon(c.kind === 'audio' ? 'music' : c.slot ? 'plus' : c.kind === 'image' ? 'image' : c.kind === 'color' ? 'palette' : 'video', 12) }) : null,
         el('span.tl-clip-name', label),
+        hasPath(c) ? el('span.tl-badge', { html: icon('path', 11) }) : null,
         c.speed !== 1 ? el('span.tl-badge', `${+c.speed.toFixed(2)}×`) : null,
         c.muted && (c.kind === 'video' || c.kind === 'audio') ? el('span.tl-badge', { html: icon('volumeOff', 11) }) : null),
       c.fadeIn > 0 ? el('div.tl-fade.in', { style: { width: `${this.x(c.fadeIn)}px` } }) : null,
@@ -235,7 +243,7 @@ export class Timeline {
     if (c.kind === 'color') node.style.background = c.colors[1] && c.look !== 'plain' ? `linear-gradient(120deg, ${c.colors.join(', ')})` : c.colors[0];
     node.addEventListener('pointerdown', e => this.clipDown(e, c));
     node.addEventListener('dblclick', () => this.actions.openClip?.(c));
-    node.addEventListener('contextmenu', e => { e.preventDefault(); select(c.id); emit('clipmenu', { x: e.clientX, y: e.clientY, id: c.id }); });
+    node.addEventListener('contextmenu', e => { e.preventDefault(); if (!isSelected(c.id)) select(c.id); emit('clipmenu', { x: e.clientX, y: e.clientY, id: c.id }); });
     return node;
   }
 
@@ -273,7 +281,7 @@ export class Timeline {
   }
 
   renderClipsState() {
-    for (const n of this.content.querySelectorAll('.tl-clip')) n.classList.toggle('sel', n.dataset.clip === state.selection);
+    for (const n of this.content.querySelectorAll('.tl-clip')) n.classList.toggle('sel', isSelected(n.dataset.clip));
     this.updateBar();
   }
 
@@ -419,13 +427,49 @@ export class Timeline {
     target.addEventListener('pointercancel', up);
   }
 
-  /** Snap a time to clip edges, the playhead and 0, within 8 screen pixels. */
-  snapTime(tt, excludeId, ev, forScrub = false) {
+  /**
+   * On empty ground: a click moves the playhead, dragging with the mouse draws a frame that selects every
+   * clip it touches. With a finger it moves the playhead, as on the ruler.
+   */
+  laneDown(e) {
+    if (e.button !== 0 || !this.doc) return;
+    const more = e.shiftKey || (isMac ? e.metaKey : e.ctrlKey), keep = more ? [...state.selected] : [];
+    if (e.pointerType === 'touch') { if (!state.several) select(null); this.scrubStart(e); return; }
+    e.preventDefault();
+    const sx = e.clientX, sy = e.clientY, s0 = this.scroll.scrollLeft, t0 = this.scroll.scrollTop;
+    let box = null;
+    const nodes = [...this.content.querySelectorAll('.tl-clip')].filter(n => !n.closest('.locked'));
+    const move = ev => {
+      if (!box && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 4) return;
+      if (!box) this.content.append(box = el('div.tl-frame'));
+      const r = this.scroll.getBoundingClientRect();
+      if (ev.clientX > r.right - 24) this.scroll.scrollLeft += 12; else if (ev.clientX < r.left + this.headW() + 12) this.scroll.scrollLeft -= 12;
+      const c = this.content.getBoundingClientRect(), ax = sx - (this.scroll.scrollLeft - s0), ay = sy - (this.scroll.scrollTop - t0);   // where the frame began, on the screen now
+      const a = { l: Math.min(ax, ev.clientX), r: Math.max(ax, ev.clientX), t: Math.min(ay, ev.clientY), b: Math.max(ay, ev.clientY) };
+      Object.assign(box.style, { left: `${a.l - c.left}px`, top: `${a.t - c.top}px`, width: `${a.r - a.l}px`, height: `${a.b - a.t}px` });
+      const hit = nodes.filter(n => { const q = n.getBoundingClientRect(); return q.left < a.r && q.right > a.l && q.top < a.b && q.bottom > a.t; }).map(n => n.dataset.clip);
+      const now = [...new Set([...keep, ...hit])];
+      if (now.join() !== state.selected.join()) select(now);
+    };
+    const up = () => {
+      window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+      box?.remove();
+      if (box) return;
+      if (!more) select(null);
+      this.player.seek(this.snapTime(this.timeAtClient(sx), null, e, true));
+      this.snapLine.classList.remove('show');
+    };
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+    if (!more) select(null);
+  }
+
+  /** Snap a time to clip edges, the playhead and 0, within 8 screen pixels. Clips in `skip` (an id or a set of ids) do not count. */
+  snapTime(tt, skip, ev, forScrub = false) {
     this.snapLine.classList.remove('show');
     if (!this.snap || ev?.altKey) return tt;
     const pts = [0];
     if (!forScrub) pts.push(this.player.time);
-    for (const c of this.doc.clips) if (c.id !== excludeId) pts.push(c.timelineStart, clipEnd(c));
+    for (const c of this.doc.clips) if (c.id !== skip && !skip?.has?.(c.id)) pts.push(c.timelineStart, clipEnd(c));
     const tol = 8 / this.pps;
     let best = null;
     for (const p of pts) if (Math.abs(p - tt) < tol && (best === null || Math.abs(p - tt) < Math.abs(best - tt))) best = p;
@@ -446,15 +490,23 @@ export class Timeline {
       this.actions.splitClipAt(c.id, at);
       return;
     }
-    select(c.id);
-    if (tr.locked) return;
+    // Shift, Ctrl/Cmd or the button "Select several clips" add to the selection. What a click on a clip that is
+    // selected already means is only clear when the pointer goes up: it could be the start of a drag.
+    const more = state.several || e.shiftKey || (isMac ? e.metaKey : e.ctrlKey), was = isSelected(c.id);
+    const click = !was ? null : more ? () => toggleSelected(c.id) : state.selected.length > 1 ? () => select(c.id) : null;
+    if (!was) { if (more) toggleSelected(c.id); else select(c.id); }
+    if (tr.locked) { click?.(); return; }
     const node = e.currentTarget;
     const r = node.getBoundingClientRect();
     const edge = EDGE();
-    const mode = e.clientX - r.left < edge ? 'start' : r.right - e.clientX < edge ? 'end' : 'move';
+    const mode = more ? 'move' : e.clientX - r.left < edge ? 'start' : r.right - e.clientX < edge ? 'end' : 'move';
     const sx = e.clientX, sy = e.clientY;
     const before = doc.snapshot();
-    const orig = { start: c.timelineStart, end: clipEnd(c), trackId: c.trackId };
+    // Everything that moves along: [clip, its place before, its box]
+    const group = (mode === 'move' ? doc.clips.filter(o => o === c || (isSelected(o.id) && !doc.track(o.trackId).locked)) : [c])
+      .map(o => ({ o, start: o.timelineStart, track: o.trackId, node: o === c ? node : this.content.querySelector(`.tl-clip[data-clip="${o.id}"]`) }));
+    const ids = new Set(group.map(g => g.o.id)), first = Math.min(...group.map(g => g.start)), from = c.timelineStart;
+    const edges = [0, clipDur(c), ...(group.length > 1 ? group.flatMap(g => [g.start - from, clipEnd(g.o) - from]) : [])];
     const src = doc.source(c.sourceId);
     const grabOffset = this.timeAtClient(e.clientX) - c.timelineStart;
     let moved = false;
@@ -464,22 +516,21 @@ export class Timeline {
       this.root.classList.add('dragging');
       const tAt = this.timeAtClient(ev.clientX);
       if (mode === 'move') {
-        let start = Math.max(0, tAt - grabOffset);
-        // Snap either the start or the end of the clip
-        const sStart = this.snapTime(start, c.id, ev);
-        if (sStart !== start) start = sStart;
-        else { const end = start + clipDur(c); const sEnd = this.snapTime(end, c.id, ev); start = sEnd !== end ? sEnd - clipDur(c) : start; }
-        c.timelineStart = Math.max(0, start);
+        let start = tAt - grabOffset;
+        // Snap the start or the end of the clip, or of any clip that moves along
+        for (const d of edges) { const s = this.snapTime(start + d, ids, ev); if (s !== start + d) { start = s - d; break; } }
+        const by = Math.max(-first, start - from);
+        for (const g of group) g.o.timelineStart = Math.max(0, g.start + by);
         // Moving onto another compatible track
         const lane = document.elementFromPoint(ev.clientX, ev.clientY)?.closest?.('.tl-lane[data-track]');
         const target = lane && doc.track(lane.dataset.track);
-        if (target && !target.locked && compatible(c, target)) c.trackId = target.id;
+        if (target && !target.locked && compatible(c, target)) this.toTrack(group, c, target);
       } else if (mode === 'start') {
         trimClipStart(c, src, this.snapTime(tAt, c.id, ev));
       } else {
         trimClipEnd(c, src, this.snapTime(tAt, c.id, ev));
       }
-      this.placeNode(node, c);
+      for (const g of group) this.placeNode(g.node, g.o);
       this.player.render();
       if (mode !== 'move') this.player.seek(mode === 'start' ? c.timelineStart : Math.max(c.timelineStart, clipEnd(c) - doc.frame), { scrub: true });
       emit('clipedit', c.id);
@@ -491,15 +542,24 @@ export class Timeline {
       this.cancelDrag = null;
       this.root.classList.remove('dragging');
       this.snapLine.classList.remove('show');
-      if (!moved) return;
-      doc.resolveOverlaps(c);
-      doc.commitFrom(mode === 'move' ? 'Move clip' : 'Trim clip', before);
-      void orig;
+      if (!moved) { click?.(); return; }
+      for (const g of group) doc.resolveOverlaps(g.o, ids);
+      doc.commitFrom(mode !== 'move' ? 'Trim clip' : group.length > 1 ? 'Move clips' : 'Move clip', before);
     };
-    this.cancelDrag = () => { doc.restore(before); onUp(); moved = false; this.render(); };
+    this.cancelDrag = () => { moved = false; onUp(); doc.restore(before); this.render(); };
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
     window.addEventListener('pointercancel', onUp);
+  }
+
+  /** Clip c goes to another track; clips of the same kind move by as many tracks, if there are enough. */
+  toTrack(group, c, target) {
+    if (group.length === 1) { c.trackId = target.id; return; }
+    const list = this.doc.tracks.filter(tr => tr.kind === target.kind && !!tr.role === !!target.role);
+    const mine = group.filter(g => compatible(g.o, target) && list.some(tr => tr.id === g.track)), home = group.find(g => g.o === c).track;
+    const d = list.indexOf(target) - list.findIndex(tr => tr.id === home);
+    const to = mine.map(g => list[list.findIndex(tr => tr.id === g.track) + d]);
+    if (to.every(tr => tr && !tr.locked)) mine.forEach((g, i) => { g.o.trackId = to[i].id; });
   }
 
   // ─── Drag from the media bin (and files from the desktop) ──────────────────

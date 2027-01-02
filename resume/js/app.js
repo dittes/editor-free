@@ -14,6 +14,7 @@ import { ResumeDoc, blankData, newSection, newItem, SECTION_TYPES, HAS_BULLETS, 
 import { Viewer, prepareLayout, pageSvg } from './viewer.js';
 import { Sidebar } from './sidebar.js';
 import { Inspector } from './inspector.js';
+import { phoneViews } from '../../shared/phone.js';
 import { TEMPLATES, ACCENTS, ACCENT_NAMES, template } from './templates.js';
 import { FAMILIES, loadFamily } from './fonts.js';
 import { sampleData } from './samples.js';
@@ -28,6 +29,9 @@ const viewer = new Viewer($('#viewer'));
 const actions = {};
 const sidebar = new Sidebar({ rail: $('#rail'), panel: $('#sidePanel'), viewer, actions });
 const inspector = new Inspector($('#inspector'), viewer, actions);
+// Phones start with large fields; the page is one tap away
+const views = phoneViews([['form', 'Fill in'], ['page', 'Page']], () => { viewer.finishEditing(); document.activeElement?.blur?.(); document.body.classList.remove('side-open', 'insp-open'); if (viewer.preview) viewer.setPreview(false); select(null); inspector.render(); updateToolbar(); emit('layout'); });
+viewer.inForm = inspector.inForm = () => views.current === 'form';
 
 applyTheme(getTheme());
 if (!prefs('sideWidth')) document.documentElement.style.setProperty('--side-w', '264px');
@@ -45,7 +49,7 @@ function applyMobile() {
   document.body.classList.remove('side-open', 'insp-open');
   if ($('#toolbar').childElementCount) updateToolbar();
 }
-mobileQuery.addEventListener('change', () => { applyMobile(); emit('layout'); });
+mobileQuery.addEventListener('change', () => { viewer.finishEditing(); applyMobile(); inspector.render(); emit('layout'); });
 applyMobile();
 function closeSheets() {
   if (!document.body.classList.contains('side-open') && !document.body.classList.contains('insp-open')) return;
@@ -458,6 +462,7 @@ Object.assign(actions, {
     select(sec.id);
     toastStatus(t('Entry deleted'));
   },
+  sectionMenu(anchor) { const r = anchor.getBoundingClientRect(); showMenu(actions.addSectionItems(), r.left, r.top - 8); },
   moveItem(secId, itemId, dir) {
     const doc = D(); const sec = doc?.section(secId); if (!sec) return;
     const i = sec.items.findIndex(x => x.id === itemId), j = i + dir;
@@ -710,8 +715,8 @@ const TOOLBAR = [
   { id: 'sidebar', icon: 'panelLeft', tip: 'Sidebar', run: () => toggleSidebar(), mobile: true },
   { id: 'inspector', icon: 'panelRight', tip: 'Properties panel', run: () => toggleInspector(), mobile: true },
   '|m',
-  { id: 'new', icon: 'filePlus', tip: 'New resume', key: 'Mod+Alt+N', run: newResume, always: true },
-  { id: 'open', icon: 'open', tip: 'Open', key: 'Mod+O', run: openDialog, always: true },
+  { id: 'new', icon: 'filePlus', tip: 'New resume', key: 'Mod+Alt+N', run: newResume, always: true, phone: false },
+  { id: 'open', icon: 'open', tip: 'Open', key: 'Mod+O', run: openDialog, always: true, phone: false },
   { id: 'save', icon: 'save', tip: 'Save', key: 'Mod+S', run: save },
   { id: 'print', icon: 'print', tip: 'Print', key: 'Mod+P', run: printDoc },
   '|',
@@ -719,16 +724,16 @@ const TOOLBAR = [
   { id: 'redo', icon: 'redo', tip: 'Redo', key: isMac ? 'Mod+Shift+Z' : 'Mod+Y', run: redo },
   '|',
   { id: 'template', icon: 'template', tip: 'Template', label: 'Template', menu: templateItems },
-  { id: 'font', icon: 'typography', tip: 'Font', menu: fontItems },
-  { id: 'accent', icon: 'palette', tip: 'Accent colour', menu: accentItems, swatch: true },
+  { id: 'font', icon: 'typography', tip: 'Font', menu: fontItems, phone: false },
+  { id: 'accent', icon: 'palette', tip: 'Accent colour', menu: accentItems, swatch: true, phone: false },
   { id: 'section', icon: 'sections', tip: 'Add section', label: 'Section', menu: () => actions.addSectionItems() },
-  { id: 'photo', icon: 'photo', tip: 'Photo', run: () => actions.pickPhoto() },
+  { id: 'photo', icon: 'photo', tip: 'Photo', run: () => actions.pickPhoto(), phone: false },
   '|',
-  { id: 'preview', icon: 'preview', tip: 'Preview (hide hints)', key: 'Mod+Shift+P', run: togglePreview },
+  { id: 'preview', icon: 'preview', tip: 'Preview (hide hints)', key: 'Mod+Shift+P', run: togglePreview, phone: false },
   '~',
   { id: 'ats', icon: 'ats', tip: 'ATS check', label: 'ATS Check', run: () => showAts() },
   { id: 'letter', icon: 'letter', tip: 'Matching cover letter', label: 'Cover letter', run: newCoverLetter },
-  { id: 'export', icon: 'download', tip: 'Export PDF', key: 'Mod+E', label: 'Export PDF', run: exportPdf, primary: true },
+  { id: 'export', icon: 'download', tip: 'Export PDF', key: 'Mod+E', label: 'Export PDF', run: exportPdf, primary: true, phone: false },
   { id: 'inspector', icon: 'panelRight', tip: 'Properties panel', key: 'F6', run: toggleInspector },
 ];
 
@@ -741,6 +746,7 @@ function buildToolbar() {
     if (item === '|m') { nodes.push(el('div.tb-sep.m-only.m-first')); continue; }
     const b = el('button.tb-btn', { 'data-tip': item.tip, 'data-key': item.key || null, 'aria-label': t(item.tip), dataset: { id: item.id } });
     b.innerHTML = icon(item.icon, 20);
+    if (item.phone === false) b.classList.add('p-hide');
     if (item.mobile) b.classList.add('m-only');
     else if (item.id === 'inspector') b.classList.add('d-only');
     if (item.primary) b.classList.add('tb-primary');
@@ -795,8 +801,8 @@ function buildStatus() {
       ...[0.5, 0.75, 1, 1.25, 1.5, 2, 3].map(z => ({ label: `${Math.round(z * 100)} %`, raw: true, action: () => viewer.zoomTo(z), checked: viewer.mode === 'custom' && Math.abs(viewer.zoom - z) < 0.01 })),
     ], r.left, r.top - 8 - 300);
   });
-  bar.replaceChildren(
-    el('div.sb-group',
+  bar.replaceChildren(views.control,
+    el('div.sb-group.d-only',
       el('button.icon-btn.sm', { 'data-tip': 'Previous page', 'data-key': 'PageUp', 'aria-label': t('Previous page'), html: icon('chevronLeft', 16), onclick: () => viewer.scrollToIndex(Math.max(0, viewer.current - 1)) }),
       el('span.sb-pages', { id: 'pageInfo' }),
       el('button.icon-btn.sm', { 'data-tip': 'Next page', 'data-key': 'PageDown', 'aria-label': t('Next page'), html: icon('chevronRight', 16), onclick: () => viewer.scrollToIndex(Math.min(viewer.pageCount - 1, viewer.current + 1)) })),
@@ -804,7 +810,7 @@ function buildStatus() {
     el('div.sb-msg', { id: 'statusMsg' }),
     el('div.grow'),
     el('a.sb-privacy', { ...checkLink(), 'data-tip': 'Your files are processed on this computer and are never uploaded.' }, el('span', { html: icon('shield', 14) }), t('Offline · private')),
-    el('div.sb-group',
+    el('div.sb-group.p-page',
       el('button.icon-btn.sm', { 'data-tip': 'Zoom out', 'data-key': 'Mod+-', 'aria-label': t('Zoom out'), html: icon('zoomOut', 16), onclick: () => viewer.zoomStep(-1) }),
       zoomSel,
       el('button.icon-btn.sm', { 'data-tip': 'Zoom in', 'data-key': 'Mod+=', 'aria-label': t('Zoom in'), html: icon('zoomIn', 16), onclick: () => viewer.zoomStep(1) }),
@@ -847,6 +853,7 @@ function toggleSidebar() {
 }
 
 function toggleInspector() {
+  if (views.current === 'form') return;
   if (isMobile()) {
     const open = !document.body.classList.contains('insp-open');
     document.body.classList.remove('side-open');
@@ -861,6 +868,7 @@ function toggleInspector() {
 }
 
 function showInspector() {
+  if (views.current === 'form') { closeSheets(); return; }
   if (isMobile()) { document.body.classList.add('insp-open'); document.body.classList.remove('side-open'); updateToolbar(); return; }
   if (document.body.classList.contains('insp-collapsed')) toggleInspector();
 }
@@ -879,11 +887,15 @@ async function tailor() {
 
 function togglePreview() {
   if (!state.active) return;
+  if (views.current === 'form') views.set('page');
   viewer.setPreview(!viewer.preview);
   select(null);
   updateToolbar();
   toastStatus(t(viewer.preview ? 'Preview: exactly what the PDF will look like' : 'Editing'));
 }
+
+on('openform', bind => { viewer.finishEditing(); views.set('form'); inspector.focusBind(bind); });
+on('formfield', bind => inspector.focusBind(bind));
 
 function addBulletToSelection() {
   const s = selItem(); if (!s) return;

@@ -9,21 +9,28 @@ import { t, LANG } from './i18n.js';
 import { FAMILIES } from './fonts.js';
 import { TEMPLATES, ACCENTS } from './templates.js';
 import { fieldType, KINDS, hasEinvoice, VAT_RATES, taxNote } from './doc.js';
-import { DOC_LANGS, CURRENCIES, UNITS, unitName, countryList, num, pct, money } from './labels.js';
+import { DOC_LANGS, CURRENCIES, UNITS, unitName, countryList, num, pct, money, price } from './labels.js';
 import { ibanOk, blockers } from './check.js';
 import { findings } from './sidebar.js';
-import { FORMATS } from './tools.js';
+import { FORMATS, formatsFor } from './tools.js';
+import { needsRate, peppolOf } from './ids.js';
 import { saveCustomer, saveProduct } from './contacts.js';
+import { pt, enterGoesOn } from '../../shared/phone.js';
 
-const TAX_LABELS = [['standard', 'Normal VAT'], ['small', 'Small business (§ 19 UStG)'], ['reverse', 'Reverse charge'], ['intra', 'Supply within the EU'], ['export', 'Export outside the EU'], ['exempt', 'Exempt for another reason']];
+/** The paragraph is the one of German law. */
+const taxLabels = d => TAX_LABELS.map(([k, l]) => [k, k === 'small' && d.seller.country === 'DE' ? 'Small business (§ 19 UStG)' : l]);
+const TAX_LABELS = [['standard', 'Normal VAT'], ['small', 'Small business'], ['reverse', 'Reverse charge'], ['intra', 'Supply within the EU'], ['export', 'Export outside the EU'], ['exempt', 'Exempt for another reason']];
+
+const VAT_HINT = { PL: 'In Poland this is the NIP, ten digits.', BE: 'In Belgium this is the enterprise number, for example BE 0123.456.749.' };
 
 export class Inspector {
   constructor(root, viewer, actions) {
     this.root = root; this.viewer = viewer; this.actions = actions;
     this.doc = null;
     this.open = 'doc';
+    enterGoesOn(root);
     on('rendered', () => this.einvStatus());
-    on('selection', s => { if (s && s.sec !== 'item') this.open = s.sec; this.render(); });
+    on('selection', s => { const was = this.shownItem; if (s) this.open = s.sec === 'item' ? (this.inForm?.() ? 'items' : this.open) : s.sec; this.render(); if (this.inForm?.()) this.place(was); });
   }
 
   setDoc(doc) {
@@ -31,7 +38,19 @@ export class Inspector {
     this.doc = doc;
     this.onChange = e => { if (this.busy) return; if (e.detail?.live) this.sync(); else this.render(); };
     doc?.addEventListener('change', this.onChange);
+    this.start();
+  }
+
+  /** Phones: a new document starts with the customer, others with their items. */
+  start() {
+    if (!this.doc) { this.render(); return; }
+    if (this.inForm?.()) this.open = this.doc.data.buyer.name ? 'items' : 'buyer'; else if (this.open === 'items') this.open = 'doc';
     this.render();
+    this.root.scrollTop = 0;
+  }
+  /** Phones: an item starts at its top, and closing it leads back to its line in the list. */
+  place(was) {
+    if (this.shownItem) { if (this.shownItem !== was) this.root.scrollTop = 0; } else if (was) this.root.querySelector(`.m-row[data-item="${was}"]`)?.scrollIntoView({ block: 'center' });
   }
 
   /** While you type on the page, the matching inputs follow without a rebuild. */
@@ -74,6 +93,7 @@ export class Inspector {
     this.root.replaceChildren();
     if (!doc) return;
     const item = state.selection?.sec === 'item' && doc.item(state.selection.item);
+    this.shownItem = item ? item.id : null;
     if (item) this.renderItem(item); else this.renderSections();
     this.root.scrollTop = keep;
     if (focus) this.root.querySelector(`[data-bind="${focus}"]`)?.focus({ preventScroll: true });
@@ -101,6 +121,11 @@ export class Inspector {
       ['doc', 'fileText', 'Document', () => this.docForm()], ...(einv ? [['einv', 'code', 'E-invoice', () => this.einvForm()]] : []), ['buyer', 'user', 'Customer', () => this.buyerForm()], ['seller', 'briefcase', 'Your company', () => this.sellerForm()],
       ...(reminder ? [] : [['tax', 'percent', 'VAT, discount, shipping', () => this.taxForm()]]), ['pay', 'bank', 'Payment', () => this.payForm()], ['design', 'palette', 'Design', () => this.designForm()],
     ];
+    if (this.inForm?.()) {
+      defs.push(['items', 'list', 'Items', () => this.itemList()]);
+      const order = ['buyer', 'items', 'doc', 'tax', 'pay', 'seller', 'design', 'einv'];
+      defs.sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0]));
+    }
     for (const [id, ic, title, body] of defs) {
       const on_ = this.open === id;
       const head = el('button.acc-head', { type: 'button', 'aria-expanded': String(on_), dataset: { sec: id }, onclick: () => { this.open = on_ ? null : id; select(this.open); this.render(); } },
@@ -115,7 +140,7 @@ export class Inspector {
     if (!d) return;
     const next = this.root.querySelector('.num-next');
     if (next) next.textContent = t({ invoice: 'Next invoice: {no}', quote: 'Next quote: {no}', credit: 'Next credit note: {no}' }[d.kind], { no: this.actions.nextNumber(d.kind).replace(/-/g, '\u2011') });
-    const text = { doc: d.kind === 'reminder' ? d.meta.refNo : d.meta.number, einv: d.eformat === 'pdf' ? t('None') : FORMATS.find(f => f[0] === d.eformat)[1], buyer: d.buyer.name, seller: d.seller.name, tax: d.taxMode === 'standard' ? '' : t(TAX_LABELS.find(x => x[0] === d.taxMode)[1]), pay: d.pay.iban ? `… ${d.pay.iban.replace(/\s/g, '').slice(-4)}` : '', design: t(TEMPLATES.find(x => x.id === d.style.template).name) };
+    const text = { items: String(d.items.length), doc: d.kind === 'reminder' ? d.meta.refNo : d.meta.number, einv: d.eformat === 'pdf' ? t('None') : FORMATS.find(f => f[0] === d.eformat)[1], buyer: d.buyer.name, seller: d.seller.name, tax: d.taxMode === 'standard' ? '' : t(taxLabels(d).find(x => x[0] === d.taxMode)[1]), pay: d.pay.iban ? `… ${d.pay.iban.replace(/\s/g, '').slice(-4)}` : '', design: t(TEMPLATES.find(x => x.id === d.style.template).name) };
     for (const h of this.root.querySelectorAll('.acc-head')) h.querySelector('.acc-sum').textContent = h.getAttribute('aria-expanded') === 'true' ? '' : text[h.dataset.sec];
   }
 
@@ -126,6 +151,7 @@ export class Inspector {
     const langs = this.pair(
       field('Language', selectEl(DOC_LANGS, d.lang, v => this.actions.setDocLang(v))),
       field('Currency', selectEl([...new Set([...CURRENCIES, d.currency])].map(c => [c, c]), d.currency, v => this.change('Change currency', x => { x.currency = v; }))));
+    const rate = needsRate(d) ? field(d.seller.country === 'PL' ? 'Exchange rate to PLN' : 'Exchange rate to EUR', this.input('meta.rate'), d.seller.country === 'PL' ? 'Average rate of the NBP from the last working day before the tax point or the invoice date.' : 'The VAT also has to be stated in euros.') : null;
     const texts = [this.area('Introduction', 'text.intro'), this.area('Terms', 'text.terms'), this.area('Closing text', 'text.outro')];
     if (d.kind === 'reminder') return [
       el('div.kind-seg', field('Reminder', segmented([[1, 'First'], [2, 'Second'], [3, 'Last']], d.level, v => this.actions.setLevel(v)))),
@@ -145,18 +171,25 @@ export class Inspector {
       this.f('Order number', 'meta.orderNo'),
       this.f('Contract number', 'meta.contractNo'),
       this.f('Leitweg-ID or customer’s reference', 'meta.buyerRef', { spellcheck: false }, 'German public authorities give you a Leitweg-ID, for example 04011000-12345-03.'),
-      langs, ...texts,
+      langs, rate, ...texts,
     ];
   }
 
   // ─── E-invoice ──────────────────────────────────────────────────────
 
   einvForm() {
-    const d = this.doc.data;
-    const cards = FORMATS.map(([id, label, desc]) => el('button.fmt-card', { type: 'button', role: 'radio', 'aria-checked': String(d.eformat === id), dataset: { eformat: id }, onclick: () => { this.change('Change e-invoice format', x => { x.eformat = id; }); this.root.querySelector(`[data-eformat="${id}"]`)?.focus(); } }, el('strong', id === 'pdf' ? t('PDF without e-invoice') : label), el('span', t(desc))));
+    const d = this.doc.data, credit = d.kind === 'credit', tick = (label, k) => checkboxEl(label, d[k], v => { this.change('Edit field', x => { x[k] = v; }); emit('edited', k); });
+    const ids = ['seller', 'buyer'].map(p => { const n = this.input(`${p}.peppol`, { spellcheck: false }); n.placeholder = peppolOf({ ...d[p], peppol: '' }); return field(p === 'seller' ? 'Your Peppol ID' : 'The customer’s Peppol ID', n); });
+    const cards = formatsFor(d).map(([id, label, desc]) => el('button.fmt-card', { type: 'button', role: 'radio', 'aria-checked': String(d.eformat === id), dataset: { eformat: id }, onclick: () => { this.change('Change e-invoice format', x => { x.eformat = id; }); this.root.querySelector(`[data-eformat="${id}"]`)?.focus(); } }, el('strong', id === 'pdf' ? t('PDF without e-invoice') : label), el('span', t(desc))));
     return [
       el('div.einv-cards', { role: 'radiogroup', 'aria-label': t('E-invoice') }, ...cards),
       d.eformat === 'xrechnung' ? this.f('Leitweg-ID or customer’s reference', 'meta.buyerRef', { spellcheck: false }, 'German public authorities give you a Leitweg-ID, for example 04011000-12345-03.') : null,
+      ...(d.eformat === 'ksef' ? [
+        credit ? this.f('KSeF number of the corrected invoice', 'meta.refKsef', { spellcheck: false }) : tick('Split payment (mechanizm podzielonej płatności)', 'splitPay'),
+        credit ? null : el('p.field-hint', t('Needed above 15,000 zloty for goods and services of annex 15 of the Polish VAT act.')),
+        tick('Cash accounting (metoda kasowa)', 'cashAcc'),
+        this.f('KSeF number', 'meta.ksefNo', { spellcheck: false }, 'You get it once the file is in KSeF. It is printed on the page and carried over to a credit note.')] : []),
+      ...(d.eformat === 'peppol' ? [...ids, el('p.field-hint', t('In Belgium the ID follows from the VAT number. Enter one only if it differs.'))] : []),
       el('div.einv-status'),
       el('button.btn.primary', { type: 'button', onclick: () => this.actions.exportEinvoice() }, t(d.eformat === 'pdf' ? 'Export PDF…' : 'Export e-invoice…')),
     ];
@@ -185,7 +218,7 @@ export class Inspector {
       el('div.row', el('button.btn.sm', { type: 'button', 'data-menu-trigger': '', onclick: e => this.actions.customerMenu(e.currentTarget) }, el('span', { html: icon('user', 14) }), t('Choose customer…')),
         el('button.btn.sm', { type: 'button', onclick: () => { const r = saveCustomer(this.doc.data.buyer); toast(r ? t(r.updated ? 'Customer updated' : 'Customer saved') : t('Enter a name first.'), { kind: r ? 'success' : 'warn' }); emit('book'); } }, el('span', { html: icon('save', 14) }), t('Save customer'))),
       ...this.address('buyer'),
-      this.f('E-mail', 'buyer.email', { type: 'email' }), this.f('VAT ID', 'buyer.vatId', { spellcheck: false }), this.f('Customer number', 'buyer.customerNo'),
+      this.f('E-mail', 'buyer.email', { type: 'email' }), this.f('VAT ID', 'buyer.vatId', { spellcheck: false }, VAT_HINT[this.doc.data.buyer.country]), this.f('Customer number', 'buyer.customerNo'),
     ];
   }
 
@@ -195,6 +228,7 @@ export class Inspector {
       ...this.address('seller'),
       this.f('Phone', 'seller.phone', { type: 'tel' }), this.f('E-mail', 'seller.email', { type: 'email' }), this.f('Website', 'seller.web', { spellcheck: false }),
       this.pair(this.f('VAT ID', 'seller.vatId', { spellcheck: false }), this.f('Tax number', 'seller.taxNo', { spellcheck: false })),
+      VAT_HINT[this.doc.data.seller.country] ? el('p.field-hint', t(VAT_HINT[this.doc.data.seller.country])) : null,
       this.f('Register number', 'seller.regNo', { placeholder: 'e.g. HRB 12345' }), this.f('Register court', 'seller.court'), this.f('Management', 'seller.ceo'),
     ];
   }
@@ -203,7 +237,7 @@ export class Inspector {
 
   taxForm() {
     const doc = this.doc, d = doc.data, rates = VAT_RATES[d.seller.country] || [20, 10, 5, 0], rate = r => pct(r, LANG);
-    const mode = selectEl(TAX_LABELS, d.taxMode, v => { this.change('Change VAT', x => { x.taxMode = v; x.taxReason = ''; }); emit('edited', 'taxMode'); });
+    const mode = selectEl(taxLabels(d), d.taxMode, v => { this.change('Change VAT', x => { x.taxMode = v; x.taxReason = ''; }); emit('edited', 'taxMode'); });
     mode.dataset.bind = 'taxMode';
     const unit = segmented([['percent', '%'], ['amount', d.currency]], d.discount.type, v => this.change('Edit field', x => { x.discount.type = v; }));
     return [
@@ -260,6 +294,17 @@ export class Inspector {
     ];
   }
 
+  /** Phones: the items as a list to tap. */
+  itemList() {
+    const doc = this.doc, d = doc.data, lines = doc.totals().lines;
+    return [
+      el('div.m-items', ...d.items.map((it, i) => el('button.m-row', { type: 'button', dataset: { item: it.id }, onclick: () => select('item', it.id) },
+        el('span.m-main', el('b', it.name.split('\n')[0] || t('Item {n}', { n: i + 1 })), d.kind === 'reminder' ? null : el('small', `${num(it.qty, d.lang)} ${unitName(it.unit, d.lang)} × ${price(it.price, d.currency, d.lang)}`)),
+        el('span.m-end', lines[i] ? money(lines[i].net, d.currency, d.lang) : ''), el('span', { html: icon('chevronRight', 16) })))),
+      el('button.btn.primary', { type: 'button', onclick: () => this.actions.addItem() }, el('span', { html: icon('plus', 16) }), t('Add item')),
+    ];
+  }
+
   // ─── Item ───────────────────────────────────────────────────────────
 
   renderItem(it) {
@@ -279,6 +324,11 @@ export class Inspector {
       el('div.row', el('button.btn.sm', { type: 'button', onclick: () => emit('dupitem', it.id) }, el('span', { html: icon('duplicate', 14) }), t('Duplicate')),
         el('button.btn.sm', { type: 'button', onclick: () => { const r = saveProduct(doc.item(it.id)); toast(r ? t(r.updated ? 'Product updated' : 'Product saved') : t('Enter a name first.'), { kind: r ? 'success' : 'warn' }); emit('book'); } }, el('span', { html: icon('save', 14) }), t('Save product')),
         el('button.btn.sm.danger-text', { type: 'button', onclick: () => emit('delitem', it.id) }, el('span', { html: icon('trash', 14) }), t('Delete'))));
+    if (this.inForm?.()) {
+      body.append(el('button.btn.primary', { type: 'button', onclick: () => this.actions.addItem(it.id) }, el('span', { html: icon('plus', 16) }), pt('Add another item')));
+      this.root.append(el('div.insp-title.m-back', el('button.icon-btn', { type: 'button', 'aria-label': pt('Back'), html: icon('chevronLeft', 22), onclick: () => select(null) }), el('span', t('Item {n}', { n: i + 1 })), el('div.grow'), el('button.btn', { type: 'button', onclick: () => select(null) }, pt('Done'))), body);
+      return;
+    }
     this.root.append(el('div.insp-title', el('span', { html: icon('list', 18) }), el('span', t('Item {n}', { n: i + 1 })), el('div.grow'), el('button.icon-btn.sm', { 'data-tip': 'Back to the document', 'aria-label': t('Back to the document'), html: icon('close', 15), onclick: () => select(null) })), body);
   }
 }

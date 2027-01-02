@@ -36,7 +36,12 @@ export const handoffUrl = (app, id) => new URL(`../${app}/#handoff=${id}`, docum
 
 export async function sendHandoff(id, payload) {
   await cleanUp();
-  await tx('readwrite', s => s.put({ id, date: Date.now(), payload }));
+  const put = payload => tx('readwrite', s => s.put({ id, date: Date.now(), payload }));
+  try { await put(payload); } catch (err) {
+    // Private windows in Safari store bytes, but no File
+    if (!payload?.files?.length) throw err;
+    await put({ ...payload, files: await Promise.all(payload.files.map(async f => ({ name: f.name, type: f.type, bytes: await f.arrayBuffer() }))) });
+  }
 }
 /** Tells a waiting receiver that nothing will come. */
 export const cancelHandoff = id => tx('readwrite', s => s.put({ id, date: Date.now(), payload: null })).catch(() => {});
@@ -56,7 +61,8 @@ export async function takeHandoff(id, timeout = 120000) {
     const item = await tx('readonly', s => s.get(id));
     if (item) {
       await tx('readwrite', s => s.delete(id));
-      return item.payload;
+      const p = item.payload;
+      return p?.files ? { ...p, files: p.files.map(f => (f instanceof Blob ? f : new File([f.bytes], f.name, { type: f.type }))) } : p;
     }
     if (Date.now() > end) return null;
     await new Promise(r => setTimeout(r, 250));

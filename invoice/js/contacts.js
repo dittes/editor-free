@@ -11,7 +11,7 @@ export function saveCompany(data) {
   const { iban, bic, bank, holder, means, qr } = data.pay;
   const { template, font, accent, size, logoScale, pageSize, foldMarks, footer, posCol } = data.style;
   prefs('company', {
-    party: data.seller, logo: data.logo, currency: data.currency, taxMode: ['standard', 'small'].includes(data.taxMode) ? data.taxMode : 'standard',
+    party: data.seller, logo: data.logo, currency: data.currency, taxMode: ['standard', 'small'].includes(data.taxMode) ? data.taxMode : 'standard', cashAcc: !!data.cashAcc,
     pay: { iban, bic, bank, holder, means, qr }, style: { template, font, accent, size, logoScale, pageSize, foldMarks, footer, posCol },
   });
 }

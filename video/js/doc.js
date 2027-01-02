@@ -10,6 +10,7 @@
 
 import { probeFile } from './media.js';
 import { hasFx } from './effects.js';
+import { splitPath } from './path.js';
 
 export const uid = () => Math.random().toString(36).slice(2, 10);
 
@@ -361,11 +362,11 @@ export class VideoDoc extends EventTarget {
 
   // ─── Timeline edits (call inside change()) ──────────────────────────────────
 
-  /** Overwrite: anything else on the clip's track that overlaps it is trimmed, split or removed. */
-  resolveOverlaps(keep) {
+  /** Overwrite: anything else on the clip's track that overlaps it is trimmed, split or removed. Clips in `group` stay whole. */
+  resolveOverlaps(keep, group = null) {
     const s = keep.timelineStart, e = clipEnd(keep);
     for (const o of this.clipsOn(keep.trackId)) {
-      if (o.id === keep.id) continue;
+      if (o.id === keep.id || group?.has(o.id)) continue;
       const os = o.timelineStart, oe = clipEnd(o);
       if (oe <= s + 1e-6 || os >= e - 1e-6) continue;
       if (os >= s - 1e-6 && oe <= e + 1e-6) { this.clips.splice(this.clips.indexOf(o), 1); continue; }
@@ -386,6 +387,7 @@ export class VideoDoc extends EventTarget {
     const right = structuredClone(c);
     right.id = uid();
     const srcT = c.inSec + (t - c.timelineStart) * (c.speed || 1);
+    splitPath(c, right, t - c.timelineStart, clipDur(c));
     c.outSec = srcT;
     right.inSec = srcT;
     right.timelineStart = t;
@@ -397,6 +399,26 @@ export class VideoDoc extends EventTarget {
     c.fadeOut = 0;
     this.clips.splice(this.clips.indexOf(c) + 1, 0, right);
     return right;
+  }
+
+  /** Several clips at once; with ripple the later ones on each track close up. */
+  removeClips(list, ripple = false) {
+    for (const c of [...list].sort((a, b) => b.timelineStart - a.timelineStart)) this.removeClip(c, ripple);
+  }
+
+  /**
+   * Copies of several clips, `shift` seconds later. A transition is copied only together with the clip before it.
+   * The copies are not placed yet.
+   */
+  copies(list, shift = 0) {
+    const ids = new Set(list.map(c => c.id));
+    return list.map(c => {
+      const copy = structuredClone(c), before = c.transition && this.clipBefore(c);
+      if (!before || !ids.has(before.id)) delete copy.transition;
+      copy.id = uid();
+      copy.timelineStart += shift;
+      return copy;
+    });
   }
 
   removeClip(c, ripple = false) {
@@ -432,7 +454,7 @@ export class VideoDoc extends EventTarget {
     const c = visual[0];
     const src = this.source(c.sourceId);
     if (!src || c.kind !== 'video') return null;
-    const plain = c.speed === 1 && !c.muted && c.volume === 1 && !c.fadeIn && !c.fadeOut && !c.radius && !c.motion && !hasFx(c) && !c.key && c.timelineStart === 0
+    const plain = c.speed === 1 && !c.muted && c.volume === 1 && !c.fadeIn && !c.fadeOut && !c.radius && !c.motion && !c.path && !hasFx(c) && !c.key && c.timelineStart === 0
       && c.crop.x === 0 && c.crop.y === 0 && c.crop.w === 1 && c.crop.h === 1 && !c.blurBg
       && c.color.brightness === 1 && c.color.contrast === 1 && c.color.saturation === 1
       && c.transform.rotation === 0 && c.transform.opacity === 1 && !c.transform.flipH && !c.transform.flipV

@@ -499,7 +499,7 @@ export default {
   "Speech bubble": "Sprechblase",
   "Block arrow": "Blockpfeil",
   "Double arrow": "Doppelpfeil",
-  "Arrow box": "Pfeilkasten",
+  "Arrow box": "Pfeilkasten", "With another slide size, the PowerPoint file is built anew: layouts and effects that this editor does not know are left out.": "Mit einem anderen Folienformat wird die PowerPoint-Datei neu aufgebaut: Layouts und Effekte, die dieser Editor nicht kennt, fehlen dann.", 'From PowerPoint': 'Aus PowerPoint',
   "Company, date or topic": "Firma, Datum oder Thema",
   "Show slide numbers": "Foliennummern anzeigen",
   "Footer text": "Text der Fußzeile",

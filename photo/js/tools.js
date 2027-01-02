@@ -209,7 +209,7 @@ export async function convertTool({ title = 'Convert format', save = true, defau
   const support = { webp: await ops.canEncode('webp'), avif: await ops.canEncode('avif') };
   const srcFmt = ops.formatFromMime(doc.mime);
   const convert = title === 'Convert format';
-  let format = defaultFormat;
+  let format = support[defaultFormat] === false ? 'png' : defaultFormat;   // Safari cannot write WebP
   if (!format && convert) format = srcFmt === 'jpeg' ? (support.webp ? 'webp' : 'png') : 'jpeg';
   if (!format) format = srcFmt && srcFmt !== 'ico' && (support[srcFmt] ?? true) ? srcFmt : 'jpeg';
   if (!defaultFormat && doc.isTransparent && !ops.FORMATS[format].alpha) format = 'png';

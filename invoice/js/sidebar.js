@@ -8,12 +8,17 @@ import { icon } from './icons.js';
 import { t } from './i18n.js';
 import { TEMPLATES } from './templates.js';
 import { prepareLayout, pageSvg, lettersMissing } from './viewer.js';
-import { check, blockers } from './check.js';
+import { check, blockers, concerns } from './check.js';
+import { defaultFormat } from './ids.js';
 import { customers, products, forget, numberTaken } from './contacts.js';
 import { price } from './labels.js';
 import { ALL_KINDS, hasEinvoice } from './doc.js';
 
 export const findings = doc => check(doc.data, { taken: numberTaken(doc), missing: lettersMissing(doc.data) });
+
+/** Formats to report on: the usual one of the seller's country and the one chosen. */
+const reported = d => { const home = defaultFormat(d.seller.country), list = home === 'zugferd' ? ['zugferd', 'xrechnung'] : [home]; return d.eformat === 'pdf' || list.includes(d.eformat) ? list : [...list, d.eformat]; };
+const NAMES = { zugferd: 'ZUGFeRD', xrechnung: 'XRechnung', ksef: 'KSeF', peppol: 'Peppol' };
 
 export class Sidebar {
   constructor({ rail, panel, viewer, actions }) {
@@ -53,16 +58,19 @@ export class Sidebar {
     const doc = this.doc, list = findings(doc), quote = !hasEinvoice(doc.kind);
     const row = i => el(`button.chk-item.${i.level}`, { type: 'button', onclick: () => this.actions.goTo(i) }, el('span.chk-ic', { html: icon(i.level === 'error' ? 'failCircle' : 'warnTri', 16) }), el('span', t(i.text, i.params)), el('span.chk-go', { html: icon('chevronRight', 13) }));
     const group = (title, help, items) => (items.length ? el('div.chk-group', el('h3', t(title)), help ? el('p.side-note', t(help)) : null, ...items.map(row)) : null);
-    const law = list.filter(i => i.scope === 'law'), en = list.filter(i => i.scope === 'en'), xr = list.filter(i => i.scope === 'xr');
+    const law = list.filter(i => i.scope === 'law'), formats = reported(doc.data), of = (scope, format) => (formats.includes(format) ? list.filter(i => i.scope === scope) : []);
+    const en = list.filter(i => i.scope === 'en' || (i.scope === 'eu' && formats.some(f => concerns([i], f).length)));
     const status = (name, target, sub) => { const n = blockers(list, target).length; return el(`div.chk-fmt${n ? '' : '.ok'}`, el('span', { html: icon(n ? 'warnTri' : 'okCircle', 18) }), el('div', el('strong', name), el('span', n ? t(n === 1 ? '1 detail missing' : '{n} details missing', { n }) : t(sub)))); };
     const errors = law.filter(i => i.level === 'error').length;
     this.views.check.replaceChildren(...[
       quote ? el(`div.chk-fmt${errors ? '' : '.ok'}`, el('span', { html: icon(errors ? 'warnTri' : 'okCircle', 18) }), el('div', el('strong', t(ALL_KINDS[doc.kind])), el('span', errors ? t(errors === 1 ? '1 detail missing' : '{n} details missing', { n: errors }) : t('Complete'))))
-        : el('div.chk-fmts', status('ZUGFeRD', 'zugferd', 'Ready to export'), status('XRechnung', 'xrechnung', 'Ready to export')),
+        : el('div.chk-fmts', ...formats.map(f => status(NAMES[f], f, 'Ready to export'))),
       group(quote ? 'To complete' : 'Needed on every invoice', null, law),
       group('For e-invoices', null, en),
-      group('Only for XRechnung', 'Public authorities in Germany ask for XRechnung. For companies, ZUGFeRD is enough.', xr),
-      list.length ? null : el('p.side-note', t('Nothing is missing.')),
+      group('Only for XRechnung', 'Public authorities in Germany ask for XRechnung. For companies, ZUGFeRD is enough.', of('xr', 'xrechnung')),
+      group('For KSeF', 'The national system for invoices in Poland.', of('ks', 'ksef')),
+      group('For Peppol', 'The network that carries invoices between companies in Belgium.', of('pp', 'peppol')),
+      law.length || en.length || formats.some(f => concerns(list, f).length) ? null : el('p.side-note', t('Nothing is missing.')),
       quote ? null : el('p.side-note', t('This check covers the rules most invoices meet. It is no tax advice.')),
     ].filter(Boolean));
   }

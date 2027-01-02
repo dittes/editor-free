@@ -22,6 +22,7 @@ AUDIO = "audio/*,.mp3,.wav,.flac,.ogg,.m4a,.opus"
 # Order = order in the lists. task = name in the editor's registerEntry() call.
 # blank = address for starting without a file, needs a B line in the texts.
 # start = address of a page that needs no file at all; its B line is the label of the button.
+SUBS = ".srt,.vtt,.ass,.ssa,.sbv,.sub,.lrc,.ttml,.dfxp"
 ENTRIES = [
     {"id": "merge-pdf", "app": "pdf", "task": "merge", "accept": "application/pdf,.pdf,.jpg,.jpeg,.png", "multiple": True, "related": ["split-pdf", "compress-pdf", "jpg-to-pdf", "sign-pdf"]},
     {"id": "compress-pdf", "app": "pdf", "task": "compress", "accept": "application/pdf,.pdf", "related": ["merge-pdf", "split-pdf", "compress-image", "pdf-to-jpg"]},
@@ -39,6 +40,10 @@ ENTRIES = [
     {"id": "remove-background", "app": "photo", "task": "cutout", "accept": IMG, "related": ["resize-image", "compress-image", "jpg", "heic-to-jpg"]},
     {"id": "compress-video", "app": "video", "task": "compress", "accept": VIDEO, "related": ["trim-video", "mp4-to-gif", "mp4-to-mp3", "compress-image"]},
     {"id": "trim-video", "app": "video", "task": "trim", "accept": VIDEO, "related": ["compress-video", "mp4-to-gif", "mp4-to-mp3", "mp3"]},
+    {"id": "add-subtitles", "app": "subtitle", "task": "burn", "accept": VIDEO + "," + SUBS, "multiple": True, "related": ["translate-subtitles", "shift-subtitles", "srt-to-vtt", "trim-video"]},
+    {"id": "shift-subtitles", "app": "subtitle", "task": "shift", "accept": SUBS, "related": ["translate-subtitles", "srt-to-vtt", "add-subtitles", "trim-video"]},
+    {"id": "srt-to-vtt", "app": "subtitle", "task": "convert", "accept": SUBS, "related": ["shift-subtitles", "translate-subtitles", "add-subtitles", "compare-text"]},
+    {"id": "translate-subtitles", "app": "subtitle", "task": "translate", "accept": SUBS, "related": ["add-subtitles", "shift-subtitles", "srt-to-vtt", "compare-text"]},
     {"id": "mp4-to-gif", "app": "video", "task": "gif", "accept": VIDEO, "related": ["gif-editor", "compress-gif", "trim-video", "images-to-gif"]},
     {"id": "mp4-to-mp3", "app": "audio", "task": "from-video", "accept": VIDEO, "related": ["mp3", "trim-video", "compress-video", "mp4-to-gif"]},
     {"id": "mp3", "app": "audio", "task": "open", "accept": AUDIO, "multiple": True, "related": ["mp4-to-mp3", "song-generator", "trim-video", "compress-video"]},
@@ -60,6 +65,9 @@ ENTRIES = [
     {"id": "open-7z", "app": "archive", "task": "open", "accept": SEVEN, "multiple": True, "related": ["open-rar", "open-zip", "create-zip", "zip-password"]},
     {"id": "create-zip", "app": "archive", "task": "zip", "accept": "", "multiple": True, "related": ["open-zip", "zip-password", "compress-pdf", "compress-image"]},
     {"id": "zip-password", "app": "archive", "task": "password", "accept": "", "multiple": True, "related": ["create-zip", "open-zip", "sign-pdf", "merge-pdf"]},
+    {"id": "flyer-maker", "app": "design", "start": "/design/?task=flyer", "related": ["business-card-maker", "certificate-maker", "templates", "compress-pdf"]},
+    {"id": "business-card-maker", "app": "design", "start": "/design/?task=card", "related": ["flyer-maker", "certificate-maker", "create-invoice", "templates"]},
+    {"id": "certificate-maker", "app": "design", "start": "/design/?task=certificate", "related": ["flyer-maker", "business-card-maker", "templates", "sign-pdf"]},
     {"id": "create-invoice", "app": "invoice", "start": "/invoice/?task=new", "related": ["open-xrechnung", "sign-pdf", "merge-pdf", "templates"]},
     {"id": "open-xrechnung", "app": "invoice", "task": "open", "accept": ".xml,.pdf,application/pdf,text/xml,application/xml", "multiple": True, "related": ["create-invoice", "xml", "merge-pdf", "csv"]},
     {"id": "palette-from-image", "app": "color", "task": "picture", "accept": "image/*", "related": ["contrast-checker", "gradient-generator", "jpg", "resize-image"]},
@@ -105,8 +113,20 @@ TEMPLATE_COOL = {
 }
 
 
+# 3D Studio has more than a hundred models: the page shows some of every kind, the editor all.
+MODELS_3D = ("wall-hook lid-box organizer pen-holder phone-stand plant-pot cable-tag name-tag name-plate door-sign gift-tag cookie-cutter heart-box "
+             "picture qr-tag chess-set dice jigsaw cat castle car facet-vase lamp-shade gear bolt hinge cube heat-tower").split()
+
+
 def _js_templates(app):
     """Reads id, name and description of the templates from the editor, so the page never lists one that is gone."""
+    if app == "3d":
+        s = "".join(f.read_text(encoding="utf-8") for f in sorted((ROOT / app / "js" / "models").glob("*.js")))
+        names = dict(re.findall(r"^\s*[A-Z]\('([\w-]+)', '([^']+)'", s, re.M))
+        return [(i, names[i], "") for i in MODELS_3D]
+    if app == "design":  # [id, group, format, name, …] in three files
+        return [(i, n, "") for part in ("print", "social", "cards") for i, n in
+                re.findall(r"^\s*\['([\w-]+)', '\w+', '[\w-]+', '([^']+)'", (ROOT / app / "js" / f"templates-{part}.js").read_text(encoding="utf-8"), re.M)]
     if app == "website":  # the first starters are in blocks.js, the complete sites in a file of their own
         old, new = ((ROOT / app / "js" / f).read_text(encoding="utf-8") for f in ("blocks.js", "site-templates.js"))
         s = new.split("export const SITE_TEMPLATES")[1] + old.split("export const TEMPLATES")[1].split("export const EMAIL")[0]

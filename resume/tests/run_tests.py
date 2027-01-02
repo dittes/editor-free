@@ -51,7 +51,8 @@ def active(pg, expr):
 
 
 def export_pdf(pg, mobile, name):
-    press(pg, mobile, pg.locator('#toolbar .tb-btn[data-id="export"]'))
+    if mobile: pg.evaluate('void window.resumeStudio.exportPdf()')  # in the menu on phones
+    else: pg.click('#toolbar .tb-btn[data-id="export"]')
     pg.wait_for_selector('.dlg-footer .btn.primary'); pg.wait_for_timeout(1200)
     with pg.expect_download() as dl:
         press(pg, mobile, pg.locator('.dlg-footer .btn.primary'))
@@ -109,7 +110,8 @@ def scenario(browser, mobile, scheme):
         for _ in range(steps): pg.keyboard.press('Control+y'); pg.wait_for_timeout(150)
         check(f'{tag}: redo brings both back', active(pg, get_title) == marker and active(pg, f"d.item('{sec}', '{item}').bullets.length") == n0 + 1)
     else:
-        # Mobile: tap the name, edit in the bottom-sheet inspector
+        # Mobile: the form is shown at first; go to the page, tap the name, type in the field above the keyboard
+        press(pg, mobile, pg.locator('[data-view="page"]')); pg.wait_for_timeout(300)
         pg.locator('.rb-field[data-bind="p:fullName"]').first.tap(force=True); pg.wait_for_timeout(600)
         if pg.locator('.inline-ed').count():
             pg.keyboard.press('Control+a'); pg.keyboard.type(marker); pg.keyboard.press('Escape')
@@ -226,12 +228,52 @@ def word(browser):
     sec = [(s['type'], [i['title'] for i in s['items']]) for s in r['sections']]
     check('typical Word resume: name, contact and sections', r['profile']['fullName'] == 'Jana Králová' and r['profile']['email'] and r['profile']['phone'] and [s[0] for s in sec] == ['experience', 'skills', 'custom'] and sec[1][1] == ['SQL', 'Python', 'Excel'], (r['profile'], sec))
     check('typical Word resume: bullets', 'Cut costs by 12 %' in sum([i.get('bullets', []) for i in r['sections'][0]['items']], []), r['sections'][0]['items'])
+    # Start and end year in paragraphs of their own
+    y = Document(); y.add_heading('Anna Example', 0); y.add_heading('Experience', 1)
+    for a, b, title, org in (('2019', '2021', 'Project Manager', 'Example GmbH'), ('2015', '2018', 'Engineer', 'Sample AG')):
+        for s in (a, b, title, org): y.add_paragraph(s)
+    buf = io.BytesIO(); y.save(buf)
+    r = pg.evaluate("""async a => { const { fromDocx } = await import('./js/importers.js');
+      try { return (await fromDocx(new Uint8Array(a))).sections.filter(s => s.type === 'experience').flatMap(s => s.items.map(i => [i.start, i.end, i.title, i.org])); } catch (e) { return String(e); } }""", list(buf.getvalue()))
+    check('Word: years below each other become one period', r == [['2019', '2021', 'Project Manager', 'Example GmbH'], ['2015', '2018', 'Engineer', 'Sample AG']], r)
     pg.evaluate("window.resumeStudio.openBytes(new Uint8Array([80, 75, 3, 4, 0, 0]), 'x.docx')"); pg.wait_for_timeout(400)
     check('a broken Word file gives a clear message', 'not a Word document' in pg.inner_text('body'))
     ctx.close()
 
 
-# RS_PART=desktop|mobile|languages|word runs one part, so the parts can run side by side
+def reading(browser):
+    """PDF import: resumes in typical layouts and languages, and the app's own templates without their attached data."""
+    import import_cases
+    print('\n== PDF import')
+    ctx, pg = new_page(browser, False, 'light')
+    plain = browser.new_page()
+    for name, html, profile, sections in import_cases.CASES:
+        plain.set_content(html)
+        pdf = plain.pdf(prefer_css_page_size=True)
+        data = pg.evaluate('async a => { await window.resumeStudio.openBytes(new Uint8Array(a), "cv.pdf"); return window.resumeStudio.state.active.data; }', list(pdf))
+        wrong = import_cases.differences(data, profile, sections)
+        check(f'{name}: read correctly', not wrong, '\n    '.join(wrong))
+    plain.close()
+    for tid in TEMPLATES:
+        r = pg.evaluate("""async id => {
+          const R = window.resumeStudio, d = R.sampleData(id), { fromPdf } = await import('./js/importers.js');
+          const { data } = await fromPdf(await R.buildPdf(d, await R.prepareLayout(d, { mode: 'print' }), { attach: false }));
+          const flat = x => JSON.stringify([x.profile, x.sections.map(s => [s.type, s.items.map(i => [i.title, i.org, i.location, i.start, i.end, i.text, i.bullets].flat().filter(Boolean).join('|').replace(/[*]{2}/g, ''))]).sort()]);
+          return [flat(d), flat(data)];
+        }""", tid)
+        check(f'{tid}: PDF without attached data is read completely', r[0] == r[1], f'{r[0]}\n{r[1]}')
+    plain = browser.new_page()
+    scan = plain.pdf()
+    plain.close()
+    pg.evaluate('a => window.resumeStudio.openBytes(new Uint8Array(a), "scan.pdf")', list(scan)); pg.wait_for_timeout(300)
+    check('a PDF without text gives a clear message', 'This PDF has no text' in pg.inner_text('body'))
+    # The app logs a refused file on purpose, so exactly that one entry is expected here.
+    others = [e for e in pg.errors if 'This PDF has no text' not in e]
+    check('PDF import: zero unexpected console errors', not others, others[:3])
+    ctx.close()
+
+
+# RS_PART=desktop|mobile|languages|word|import runs one part, so the parts can run side by side
 PART = os.environ.get('RS_PART')
 
 with sync_playwright() as p:
@@ -242,6 +284,7 @@ with sync_playwright() as p:
             scenario(browser, mobile, scheme)
     if PART in (None, 'languages'): i18n(browser)
     if PART in (None, 'word'): word(browser)
+    if PART in (None, 'import'): reading(browser)
     browser.close()
 
 failed = [r for r in results if not r[1]]

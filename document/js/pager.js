@@ -199,8 +199,35 @@ export class Pager {
   units(sec) { return this.blocks(sec).flatMap(b => (b.className === 'toc' ? [...b.children] : [b])); }
   signature() { const out = []; for (const sec of this.flow.children) for (const b of this.units(sec)) out.push(b.offsetTop, b.offsetHeight); return out; }
 
+  /** Phones: one long sheet as wide as the screen, without headers, page breaks and gaps. Only for the screen; whatever needs real pages lays them out first (view.paged). */
+  layoutText() {
+    const { doc, flow } = this, W = this.textWidth, M = 18, TOP = 14;
+    this.o = this.stage.getBoundingClientRect();
+    this.endnotes(); this.number(); this.clear();
+    this.width = W;
+    this.stage.style.width = flow.style.width = `${W}px`;
+    for (const el of flow.children) {
+      for (const c of [...el.children]) if (c.className === 'colpart') c.replaceWith(...c.childNodes);
+      Object.assign(el.style, { width: `${W - 2 * M}px`, marginLeft: `${M}px`, marginTop: el === flow.firstElementChild ? `${TOP}px` : '0px' });
+    }
+    flow.style.height = 'auto';
+    for (const el of flow.children) this.tabs(el, W - 2 * M);
+    const sec = doc.sections[0], notes = [...new Set([...flow.querySelectorAll('section[data-sec] span[data-a="fn"]')].map(n => n.dataset.n))].filter(id => doc.notes[id] && doc.notes[id].type !== 'endnote');
+    const p = { i: 0, no: 1, sec, inSec: 0, x: 0, y: 0, w: W, h: 0, left: M, cw: W - 2 * M, top: TOP, bottom: 0, notes, heads: [], rules: [], used: 0, hdr: null, ftr: null, text: true };
+    const end = Math.max(...[...flow.children].map(el => this.rect(el).bottom), 0);
+    p.bottom = Math.max(end + (notes.length ? 16 + this.notesHeight(notes, p) : 0), (this.textHeight || 0) - 24);
+    p.h = this.height = p.bottom + 24;
+    this.pages = [p]; this.breaks = [];
+    this.stage.style.height = `${this.height}px`; flow.style.minHeight = `${this.height}px`;
+    this.sig = this.signature();
+    return this.pages;
+  }
+
   layout() {
     const { doc, flow } = this;
+    this.stage.classList.toggle('reflow', !!this.textWidth);
+    if (this.textWidth) return this.layoutText();
+    flow.style.minHeight = '';
     this.o = this.stage.getBoundingClientRect();
     this.endnotes();
     this.number();
@@ -526,7 +553,7 @@ export class Pager {
       if (!s) { s = document.createElement('div'); s.className = 'sheet'; this.sheets.append(s); o = document.createElement('div'); o.className = 'over'; this.over.append(o); }
       s.style.cssText = `left:${p.x}px;top:${p.y}px;width:${p.w}px;height:${p.h}px${doc.background ? `;background:${doc.background}` : ''}`;
       const hf = (id, kind) => (id && doc.parts[id] ? doc.parts[id].html : '');
-      const sig = JSON.stringify([p.x, p.y, p.w, p.h, p.sec.ml, p.sec.mr, p.sec.gut, p.sec.hd, p.sec.ft, p.top, p.bottom, p.no, total, p.hdr, hf(p.hdr), p.ftr, hf(p.ftr), p.sec.title && p.inSec === 0, p.notes.map(id => [id, this.noteNo[id], doc.notes[id]?.html]), p.mask && p.used, p.maskTop && this.pages[p.i - 1]?.used, p.rules, p.heads.map(h => h.table.rows[0].innerHTML.length + h.heads), this.docStamp]);
+      const sig = JSON.stringify([p.x, p.y, p.w, p.h, p.sec.ml, p.sec.mr, p.sec.gut, p.sec.hd, p.sec.ft, p.top, p.bottom, p.no, total, p.hdr, hf(p.hdr), p.ftr, hf(p.ftr), p.sec.title && p.inSec === 0, p.text, p.notes.map(id => [id, this.noteNo[id], doc.notes[id]?.html]), p.mask && p.used, p.maskTop && this.pages[p.i - 1]?.used, p.rules, p.heads.map(h => h.table.rows[0].innerHTML.length + h.heads), this.docStamp]);
       if (o.__sig === sig || o.contains(document.activeElement) && document.activeElement.isContentEditable) continue;
       o.__sig = sig;
       const kids = [];
@@ -548,7 +575,7 @@ export class Pager {
         if (id) { d.append(fromHtml(hf(id))); hydrate(d, doc); this.fields(d, p); } else d.dataset.hint = t(top ? 'Double-click to add a header' : 'Double-click to add a footer');
         return d;
       };
-      kids.push(zone('hdr', p.hdr), zone('ftr', p.ftr));
+      if (!p.text) kids.push(zone('hdr', p.hdr), zone('ftr', p.ftr));
       if (p.notes.some(id => doc.notes[id] && doc.notes[id].type !== 'endnote')) {
         const ids = [...new Set(p.notes)], h = this.notesHeight(ids, p), d = box('notes doc', p.left, p.bottom - h, cw, 'auto');
         d.append(Object.assign(document.createElement('div'), { className: 'notes-line' }));

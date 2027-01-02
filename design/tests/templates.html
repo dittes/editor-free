@@ -1,0 +1,8 @@
+<!doctype html><meta charset=utf-8><meta name="app-id" content="designstudio"><base href="../"><body style="margin:0;background:#aab;font:11px sans-serif"><script type=module>
+const q = new URLSearchParams(location.search); if (q.get('lang')) localStorage.setItem('editorfree.lang', q.get('lang')); else localStorage.removeItem('editorfree.lang');
+const { TEMPLATES, buildTemplate } = await import('./js/templates.js'); const { pageCanvas } = await import('./js/render.js'); const { prepare } = await import('./js/export.js');
+const H = +(q.get('h') || 330); document.body.style.cssText += 'display:flex;flex-wrap:wrap;gap:6px;padding:6px';
+const re = new RegExp(q.get('q') || '.'); 
+for (const T of TEMPLATES.filter(t => re.test(t.id) || re.test(t.cat))) { try { const d = await buildTemplate(T.id); await prepare(d); for (const p of d.pages.slice(0, +(q.get('pages') || 2))) { const s = Math.min(H / d.h, (q.get('w') || 480) / d.w) * (+q.get('dpr') || 1), c = pageCanvas(d, p, s); c.title = T.id; const f = document.createElement('div'); f.append(c, document.createElement('br'), T.id); document.body.append(f); } } catch (e) { console.log(T.id, e.stack); } }
+document.title = 'ready';
+</script>

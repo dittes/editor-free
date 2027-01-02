@@ -23,6 +23,9 @@ import { marked as loadMarked } from './lib.js';
 const PAIRS = { '(': ')', '[': ']', '{': '}' };
 const CLOSE = { ')': '(', ']': '[', '}': '{' };
 const MAX_WRAP_LINES = 20000;
+// A browser lays out a whole text field again for every key. Above this many lines the field therefore
+// holds only the lines around the visible ones (see "window" below).
+const BIG_LINES = 4000, WINDOW = 300;
 
 let charW = 0, charWFont = '';
 function measureChar(font) {
@@ -67,6 +70,7 @@ export class CodeEditor {
     this.lastSel = { start: 0, end: 0 };
     this.statesVersion = -1;
     this.bindEvents();
+    this.bindWindow();
     this.ro = new ResizeObserver(() => this.layout());
     this.ro.observe(this.root);
   }
@@ -79,11 +83,12 @@ export class CodeEditor {
     this.doc = doc;
     this.statesVersion = -1;
     this.find = this.find ? { ...this.find, matches: null } : null;
+    this.win = null;
     if (!doc) { this.ta.value = ''; this.layer.replaceChildren(); return; }
-    this.ta.value = this.text;
+    this.applySettings();
+    this.fill();
     const sel = doc[this.selKey] || { start: 0, end: 0 };
     this.setSelection(sel.start, sel.end, false);
-    this.applySettings();
     this.root.scrollTop = this.field === 'text' ? doc.scrollTop || 0 : 0;
     this.root.scrollLeft = 0;
     this.render(true);
@@ -92,12 +97,12 @@ export class CodeEditor {
   /** Called when the doc changed from outside (undo, transforms, settings). */
   sync() {
     if (!this.doc) return;
-    if (this.ta.value !== this.text) {
+    this.applySettings();
+    if (this.win || this.isBig() || this.ta.value !== this.text) {
       const sel = this.doc[this.selKey];
-      this.ta.value = this.text;
+      this.fill();
       if (sel) this.setSelection(Math.min(sel.start, this.text.length), Math.min(sel.end, this.text.length), false);
     }
-    this.applySettings();
     if (this.find) this.find.matches = null;
     this.render(true);
   }
@@ -116,6 +121,131 @@ export class CodeEditor {
     this.root.classList.toggle('wrap', this.wrap);
     this.ta.setAttribute('wrap', this.wrap ? 'soft' : 'off');
     this.font = `${fs}px ${getComputedStyle(this.root).getPropertyValue('--mono') || 'monospace'}`;
+  }
+
+  // ── window ──
+  // Large files: this.win = { a, b, off, end } says which lines [a, b) and which part of the text the
+  // field holds. The selection may reach beyond it, so this.vsel keeps the real one and the field shows
+  // the part inside; this.shown remembers what was put there, to tell the user's own changes apart.
+
+  isBig() { return !this.wrap && this.lineCount > BIG_LINES; }
+
+  /** Put the text, or the part of it around the visible lines, into the field. */
+  fill(first = Math.floor((this.root.scrollTop || 0) / (this.lh || 20)), last = first + 60) {
+    const ta = this.ta;
+    if (!this.isBig()) {
+      this.win = null;
+      ta.style.top = '';
+      if (ta.value !== this.text) ta.value = this.text;
+      return;
+    }
+    const n = this.lineCount, starts = this.lineStarts();
+    const b = Math.min(n, Math.max(first, last) + WINDOW), a = Math.max(0, Math.min(first, b - 1) - WINDOW);
+    this.win = { a, b, off: starts[a], end: b < n ? starts[b] - 1 : this.text.length };
+    ta.value = this.text.slice(this.win.off, this.win.end);
+    ta.style.top = `${a * this.lh}px`;
+    this.showSelection();
+  }
+
+  /** Move the window when the visible lines come near its edge. */
+  moveWindow(first, last) {
+    if (!this.win || this.composing) return;
+    const { a, b } = this.win, n = this.lineCount, near = 60;
+    if ((first - near < a && a > 0) || (last + near > b && b < n)) {
+      const { start, end, dir } = this.getSelection();
+      this.fill(first, last);
+      this.vsel = { start, end, dir };
+      this.showSelection();
+      if (this.drag) this.drag.own = true;             // the browser's own dragging ended with the old text
+    }
+  }
+
+  showSelection() {
+    if (!this.win || !this.vsel) return;
+    const { off, end } = this.win, v = this.vsel, clamp = x => Math.max(off, Math.min(end, x)) - off;
+    this.shown = { s: clamp(v.start), e: clamp(v.end) };
+    this.ta.setSelectionRange(this.shown.s, this.shown.e, v.dir === 'backward' ? 'backward' : 'forward');
+  }
+
+  /** Is the whole selection inside the field, so that the browser can work with it? */
+  selectionInside() { const v = this.getSelection(); return !this.win || (v.start >= this.win.off && v.end <= this.win.end); }
+
+  /** The offset under a point of the window, for dragging a selection beyond the field. */
+  offsetAtPoint(x, y) {
+    const box = this.inner.getBoundingClientRect(), starts = this.lineStarts(), lines = this.lines();
+    const i = Math.max(0, Math.min(lines.length - 1, Math.floor((y - box.top - 6) / this.lh)));
+    const want = Math.max(0, Math.round((x - box.left - this.gutter - 10) / this.cw));
+    let lo = 0, hi = lines[i].length;
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (visualCols(lines[i].slice(0, mid), this.tab) < want) lo = mid + 1; else hi = mid; }
+    return starts[i] + lo;
+  }
+
+  bindWindow() {
+    const ta = this.ta;
+    ta.addEventListener('compositionstart', () => {
+      if (!this.selectionInside()) { const { start, end } = this.getSelection(); this.replace(start, end, ''); }
+      this.composing = true;
+    });
+    ta.addEventListener('compositionend', () => { this.composing = false; });
+    for (const type of ['copy', 'cut']) ta.addEventListener(type, e => {
+      if (!this.win || this.selectionInside()) return;
+      const { start, end } = this.getSelection();
+      e.preventDefault();
+      e.clipboardData.setData('text/plain', this.text.slice(start, end));
+      if (type === 'cut') this.replace(start, end, '', { label: 'Cut' });
+    });
+    const step = () => {
+      const d = this.drag;
+      if (!d) return;
+      const box = this.root.getBoundingClientRect();
+      if (d.anchor != null && (d.y < box.top || d.y > box.bottom)) d.own = true;
+      if (d.own && d.y < box.top + 12) this.root.scrollTop -= 12 + (box.top + 12 - d.y);
+      else if (d.own && d.y > box.bottom - 12) this.root.scrollTop += 12 + (d.y - box.bottom + 12);
+      if (d.own) {
+        const at = this.offsetAtPoint(d.x, Math.max(box.top, Math.min(box.bottom - 2, d.y)));
+        if (at !== d.at) { d.at = at; this.setSelection(d.anchor, at, false); this.updateCaretDecor(); this.onCaret?.(this); }
+      }
+      d.raf = requestAnimationFrame(step);
+    };
+    const stop = () => { if (this.drag) cancelAnimationFrame(this.drag.raf); this.drag = null; };
+    ta.addEventListener('pointerdown', e => {
+      if (!this.win || e.pointerType !== 'mouse' || e.button !== 0) return;
+      const d = this.drag = { x: e.clientX, y: e.clientY, own: false };
+      // The browser sets the caret right after this event
+      setTimeout(() => { const v = this.getSelection(); d.anchor = v.dir === 'backward' ? v.end : v.start; });
+      d.raf = requestAnimationFrame(step);
+    });
+    window.addEventListener('pointermove', e => { if (this.drag) { if (e.buttons & 1) Object.assign(this.drag, { x: e.clientX, y: e.clientY }); else stop(); } });
+    window.addEventListener('pointerup', stop);
+    window.addEventListener('pointercancel', stop);
+  }
+
+  /** Keys that go further than the field reaches. Returns true when the key is dealt with. */
+  windowKey(e, mod) {
+    if (!this.win || ['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) return false;
+    const v = this.getSelection(), back = v.dir === 'backward';
+    const anchor = back ? v.end : v.start, focus = back ? v.start : v.end, n = this.lineCount;
+    const go = to => {
+      e.preventDefault();
+      this.doc.breakCoalescing();
+      this.setSelection(e.shiftKey ? anchor : to, to);
+      this.updateCaretDecor(); this.onCaret?.(this);
+      return true;
+    };
+    if (mod && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'a') { e.preventDefault(); this.setSelection(0, this.text.length, false); this.updateCaretDecor(); this.onCaret?.(this); return true; }
+    if (!e.altKey && ((mod && e.key === 'Home') || (isMac && mod && e.key === 'ArrowUp'))) return go(0);
+    if (!e.altKey && ((mod && e.key === 'End') || (isMac && mod && e.key === 'ArrowDown'))) return go(this.text.length);
+    if (!mod && !e.altKey && (e.key === 'PageUp' || e.key === 'PageDown')) {
+      const { line, col } = this.posAt(focus), page = Math.max(1, Math.floor(this.root.clientHeight / this.lh) - 1);
+      const to = Math.max(0, Math.min(n - 1, line + (e.key === 'PageUp' ? -page : page)));
+      return go(this.lineStarts()[to] + Math.min(col, this.lines()[to].length));
+    }
+    // Any other key works at the caret: bring the lines around it into the field
+    if (!mod && !e.altKey && !(v.start !== v.end && !this.selectionInside() && !/^Arrow|^Home$|^End$/.test(e.key))) {
+      const { line } = this.posAt(focus), { a, b } = this.win;
+      if ((line - 2 < a && a > 0) || (line + 2 >= b && b < n)) this.reveal(focus);
+    }
+    return false;
   }
 
   // ── geometry ──
@@ -149,17 +279,30 @@ export class CodeEditor {
 
   maxCols() {
     if (this._mcText === this.text) return this._mc;
+    const sp = this.field === 'text' && this.doc.lastSplice;
+    if (this.win && sp && sp.version === this.doc.version && this._mcVersion === this.doc.beforeSplice) {
+      // While typing the width only grows; it is measured again when the file is shown anew
+      for (let i = sp.line; i < sp.line + sp.added; i++) this._mc = Math.max(this._mc, visualCols(this.lines()[i], this.tab));
+      this._mcText = this.text; this._mcVersion = this.doc.version;
+      return this._mc;
+    }
     let m = 0;
     for (const l of this.lines()) { if (l.length * 2 < m) continue; const c = visualCols(l, this.tab); if (c > m) m = c; }
-    this._mcText = this.text; this._mc = m;
+    this._mcText = this.text; this._mc = m; this._mcVersion = this.doc.version;
     return m;
   }
 
   states() {
     const key = `${this.language}|${this.text.length}|${this.doc.version}|${this.field}`;
     if (this._statesKey === key) return this._states;
+    const sp = this.field === 'text' && this.doc.lastSplice;
+    if (sp && sp.version === this.doc.version && this._statesVersion === this.doc.beforeSplice && this._statesLang === this.language && this.language !== 'csv') {
+      this._states = ops.spliceStates(this.language, this.lines(), this._states, sp);
+      this._statesKey = key; this._statesVersion = this.doc.version;
+      return this._states;
+    }
     this._states = ops.lineStates(this.language, this.lines(), this.language === 'csv' ? this.doc.csvDelim : ',');
-    this._statesKey = key;
+    this._statesKey = key; this._statesVersion = this.doc.version; this._statesLang = this.language;
     return this._states;
   }
 
@@ -203,11 +346,13 @@ export class CodeEditor {
       this.inner.style.width = `${w}px`;
       this.ta.style.width = `${w}px`;
       const total = padTop + n * lh + padBottom;
-      this.ta.style.height = `${total}px`;
       this.layer.style.height = `${total}px`;
       const top = this.root.scrollTop;
       const first = Math.max(0, Math.floor((top - padTop) / lh) - 10);
       const last = Math.min(n - 1, Math.ceil((top + this.root.clientHeight) / lh) + 10);
+      this.moveWindow(first, last);
+      const w0 = this.win;
+      this.ta.style.height = `${!w0 ? total : w0.b >= n ? total - w0.a * lh : padTop + (w0.b - w0.a) * lh}px`;
       if (full || first < this.rendered.first || last > this.rendered.last || this.rendered.all) {
         const a = Math.max(0, first - 40), b = Math.min(n - 1, last + 40);
         const states = this.states();
@@ -334,10 +479,24 @@ export class CodeEditor {
 
   // ── selection ──
 
-  getSelection() { return { start: this.ta.selectionStart, end: this.ta.selectionEnd, dir: this.ta.selectionDirection }; }
+  getSelection() {
+    const s = this.ta.selectionStart, e = this.ta.selectionEnd, dir = this.ta.selectionDirection;
+    if (!this.win) return { start: s, end: e, dir };
+    const v = this.vsel || { start: 0, end: 0 }, { off, end } = this.win;
+    if (this.shown && s === this.shown.s && e === this.shown.e) return { dir: 'forward', ...v };
+    // The user changed it. When they made a selection longer that began outside the field, it still begins there.
+    const anchor = v.dir === 'backward' ? v.end : v.start, edge = anchor < off ? 0 : anchor > end ? end - off : -1;
+    const back = dir === 'backward', from = back ? e : s, to = (back ? s : e) + off;
+    this.vsel = s !== e && edge >= 0 && from === edge
+      ? { start: Math.min(anchor, to), end: Math.max(anchor, to), dir: to < anchor ? 'backward' : 'forward' }
+      : { start: s + off, end: e + off, dir };
+    this.shown = { s, e };
+    return { ...this.vsel };
+  }
 
   setSelection(start, end = start, reveal = true) {
-    this.ta.setSelectionRange(Math.min(start, end), Math.max(start, end), start > end ? 'backward' : 'forward');
+    if (this.win) { this.vsel = { start: Math.min(start, end), end: Math.max(start, end), dir: start > end ? 'backward' : 'forward' }; this.showSelection(); }
+    else this.ta.setSelectionRange(Math.min(start, end), Math.max(start, end), start > end ? 'backward' : 'forward');
     this.lastSel = { start: Math.min(start, end), end: Math.max(start, end) };
     if (this.doc) this.doc[this.selKey] = { ...this.lastSel };
     if (reveal) this.reveal(end);
@@ -381,8 +540,8 @@ export class CodeEditor {
     const newText = this.text.slice(0, start) + insert + this.text.slice(end);
     const s = selStart ?? start + insert.length, e = selEnd ?? s;
     const field = this.field;
-    doc.change(label, d => { d[field] = newText; }, { coalesce, selBefore: { start: before.start, end: before.end }, reason: 'local' });
-    this.ta.value = newText;
+    doc.change(label, d => { d[field] = newText; }, { coalesce, selBefore: { start: before.start, end: before.end }, reason: 'local', splice: this.win && field === 'text' ? { start, end, insert } : null });
+    if (this.win || this.isBig()) { const at = this.posAt(s).line; const a = Math.floor(this.root.scrollTop / this.lh); this.fill(Math.abs(at - a) < 400 ? a : at); } else this.ta.value = newText;
     this.setSelection(s, e);
     doc[this.selKey] = { start: Math.min(s, e), end: Math.max(s, e) };
     this.afterLocalEdit();
@@ -391,7 +550,7 @@ export class CodeEditor {
   afterLocalEdit() {
     if (this.find) this.find.matches = null;
     this.render(true);
-    this.reveal(this.ta.selectionEnd);
+    this.reveal(this.getSelection().end);
     this.onCaret?.(this);
   }
 
@@ -403,7 +562,17 @@ export class CodeEditor {
         e.preventDefault();
         emit(e.inputType === 'historyUndo' ? 'cmd:undo' : 'cmd:redo');
       }
-      this.selBeforeInput = { start: ta.selectionStart, end: ta.selectionEnd };
+      const sel = this.getSelection();
+      this.selBeforeInput = { start: sel.start, end: sel.end };
+      // The browser only knows the part in the field: a longer selection is replaced here
+      if (this.win && !this.selectionInside() && e.cancelable && !/^history/.test(e.inputType)) {
+        e.preventDefault();
+        const del = e.inputType.startsWith('delete');
+        if (del && sel.start === sel.end) { if (/Forward/.test(e.inputType)) sel.end = Math.min(this.text.length, sel.end + 1); else sel.start = Math.max(0, sel.start - 1); }
+        const text = del ? '' : (e.data ?? e.dataTransfer?.getData('text/plain') ?? (/^insert(LineBreak|Paragraph)$/.test(e.inputType) ? '\n' : ''));
+        this.doc.breakCoalescing();
+        this.replace(sel.start, sel.end, text.replace(/\r\n?/g, '\n'), { label: del ? 'Delete' : e.inputType === 'insertFromPaste' ? 'Paste' : 'Typing' });
+      }
     });
     ta.addEventListener('input', e => {
       if (!this.doc) return;
@@ -415,20 +584,34 @@ export class CodeEditor {
       else if (type.startsWith('delete')) { coalesce = 'delete'; label = 'Delete'; }
       if (type === 'insertLineBreak' || (lastInputType && lastInputType !== type && coalesce)) this.doc.breakCoalescing();
       lastInputType = type;
-      const value = ta.value;
-      const sel = { start: ta.selectionStart, end: ta.selectionEnd };
       const field = this.field;
+      let value = ta.value, sel = { start: ta.selectionStart, end: ta.selectionEnd }, splice = null;
+      if (this.win) {
+        const { off, end } = this.win, was = this.text.slice(off, end);
+        let p = 0, q = 0;
+        const max = Math.min(was.length, value.length);
+        while (p < max && was.charCodeAt(p) === value.charCodeAt(p)) p++;
+        while (q < max - p && was.charCodeAt(was.length - 1 - q) === value.charCodeAt(value.length - 1 - q)) q++;
+        splice = { start: off + p, end: off + was.length - q, insert: value.slice(p, value.length - q) };
+        this.win.end = off + value.length;
+        value = this.text.slice(0, off) + value + this.text.slice(end);
+        this.shown = { s: sel.start, e: sel.end };
+        sel = { start: sel.start + off, end: sel.end + off };
+        this.vsel = { ...sel, dir: 'forward' };
+      }
       const wasEmpty = this.text === '';
-      this.doc.change(label, d => { d[field] = value; }, { coalesce, selection: null, selBefore: this.selBeforeInput || this.lastSel, reason: 'local' });
+      this.doc.change(label, d => { d[field] = value; }, { coalesce, selection: null, selBefore: this.selBeforeInput || this.lastSel, reason: 'local', splice: field === 'text' ? splice : null });
       this.doc[this.selKey] = sel;
       this.lastSel = sel;
+      if (this.win) this.win.b = this.win.end >= this.text.length ? this.lineCount : this.posAt(this.win.end).line + 1;
+      else if (this.isBig() && !e.isComposing) { this.fill(this.posAt(sel.end).line); this.setSelection(sel.start, sel.end, false); }
       if (field === 'text' && wasEmpty && type === 'insertFromPaste') emit('pasted-into-empty', this.doc);
       this.afterLocalEdit();
     });
     ta.addEventListener('keydown', e => this.onKey(e));
     const selChanged = () => {
       if (document.activeElement !== ta || !this.doc) return;
-      const s = { start: ta.selectionStart, end: ta.selectionEnd };
+      const { start, end } = this.getSelection(), s = { start, end };
       if (s.start === this.lastSel.start && s.end === this.lastSel.end) return;
       if (Math.abs(s.end - this.lastSel.end) > 1 || s.start !== s.end) this.doc.breakCoalescing();
       this.lastSel = s;
@@ -452,6 +635,7 @@ export class CodeEditor {
 
   onKey(e) {
     const mod = isMac ? e.metaKey : e.ctrlKey;
+    if (this.doc && this.windowKey(e, mod)) return;
     const ta = this.ta;
     const { start, end } = this.getSelection();
     const unit = indentText(this.doc?.indent || 'spaces:2');

@@ -647,6 +647,19 @@ export function lineStates(lang, lines, delim = ',') {
   return states;
 }
 
+/** The states after a change of a few lines: only the lines whose start state changes are read again. */
+export function spliceStates(lang, lines, old, { line, removed, added }) {
+  let st = old[line];
+  const states = added === removed ? old : old.slice(0, line).concat(new Array(added), old.slice(line + removed));
+  if ((LANG[lang] || LANG.plain).kind === 'plain') return states.fill('', line, line + added);
+  for (let i = line; i < lines.length; i++) {
+    if (i >= line + added && states[i] === st) break;
+    states[i] = st;
+    st = tokenizeLine(lang, lines[i], st, i, ',').state;
+  }
+  return states;
+}
+
 export const csvDelimiter = (name = '', text = '') => {
   if (/\.(tsv|tab)$/i.test(name)) return '\t';
   if (/\.psv$/i.test(name)) return '|';
