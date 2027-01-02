@@ -403,6 +403,7 @@ export default {
   "Resume (PDF, Word or JSON)": "CV (PDF, Word ou JSON)",
   "Word (.docx)": "Word (.docx)",
   "This Word file has no text.": "Ce fichier Word ne contient pas de texte.",
+  "This PDF has no text, it is probably a scan. Open it in PDF Studio first and recognise the text there.": "Ce PDF ne contient pas de texte, il s’agit sans doute d’un scan. Ouvrez-le d’abord dans PDF Studio pour reconnaître le texte.",
   "This is not a Word document (.docx).": "Ce n’est pas un document Word (.docx).",
   "Save it as .docx or PDF first.": "Enregistrez-le d’abord en .docx ou PDF.",
 };

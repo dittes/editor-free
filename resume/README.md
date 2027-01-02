@@ -28,7 +28,7 @@ To put it on a website, upload the whole folder to any static host (for example 
 
 - `index.html`, `css/` and `js/` contain the app. `css/app.css`, `js/ui.js`, `store.js`, `i18n.js`, `icons.js` and `recent.js` follow PDF Studio (accent changed to indigo).
 - `js/layout.js` lays out pages; the same result is drawn on screen (`viewer.js`) and written to the PDF (`ops.js`).
-- `js/docx.js` writes and reads Word files.
+- `js/pdftext.js` reads any PDF as lines in reading order (columns, bold text, bullet points, page numbers), `js/docx.js` writes and reads Word files. `js/parse.js` sorts the lines of both into sections and entries: dates mark the entries, and the first entry of a section shows how the others are built.
 - `js/i18n-<lang>.js` hold the translations; keys are the English text.
 - `vendor/` contains pdf-lib, fontkit, PDF.js and the fonts (open licences, see `vendor/fonts/LICENSE.txt`).
 - On phones (`shared/phone.js`) the panel fills the screen as a form; a field tapped on the page is edited in a large field above the keyboard.
@@ -37,9 +37,9 @@ To put it on a website, upload the whole folder to any static host (for example 
 
 With the app served at http://127.0.0.1:8765 (`python3 -m http.server 8765 --bind 127.0.0.1`):
 
-- `python3 tests/run_tests.py` runs Playwright on desktop and mobile in light and dark mode: no console errors, no missing strings in all six languages, Word files written and read back, inline editing with undo and redo, all templates, PDF export.
+- `python3 tests/run_tests.py` runs Playwright on desktop and mobile in light and dark mode: no console errors, no missing strings in all six languages, Word files written and read back, 13 resumes in typical layouts read from PDF, inline editing with undo and redo, all templates, PDF export.
 - Every exported PDF is checked by `tests/verify_pdf.py`, which uses only pypdf and pdfplumber: all entered text is selectable, in logical reading order, fonts are embedded, page size, links and the attached source. You can run it on any PDF: `python3 tests/verify_pdf.py resume.pdf resume.json`.
 
-`RS_PART=desktop`, `mobile`, `languages` or `word` runs one part.
+`RS_PART=desktop`, `mobile`, `languages`, `word` or `import` runs one part.
 
 Needs `pip install playwright pypdf pdfplumber python-docx` and Chrome.
