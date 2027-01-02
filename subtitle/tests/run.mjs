@@ -200,6 +200,8 @@ jobs.samples = async () => {
   const up = await S.get('d.cues.map(c => c.tr)'); check('automatic translation, with format', up.every(Boolean) && up[0] === '<i>TODAY WE ARE MAKING</i>', up);
   await page.screenshot({ path: `${out}/translated.png` });
   const div = await page.evaluate(async () => (await import('./js/translate.js')).divide('eins zwei drei, vier fünf sechs', [14, 14])); check('sentence divided at the comma', div.join('|') === 'eins zwei drei,|vier fünf sechs', div);
+  const ja = await page.evaluate(async () => (await import('./js/translate.js')).divide('今日はとても簡単な、おいしいスープを作ります。', [14, 14])); check('sentence without spaces divided too', ja.length === 2 && ja.every(x => x.length > 5) && ja.join('') === '今日はとても簡単な、おいしいスープを作ります。', ja);
+  const js = await page.evaluate(async () => (await import('./js/formats.js')).parse(JSON.stringify([{ start: 1, end: 3, text: 'Hello' }, { start: 4, end: 6, text: 'there' }], null, 2), 'a.json')); check('indented JSON list keeps its times', js.cues?.length === 2 && js.cues[1].start === 4000, js);
   await S.end('samples');
 };
 

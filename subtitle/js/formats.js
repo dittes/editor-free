@@ -46,7 +46,7 @@ export const EXT = { srt: 'srt', vtt: 'vtt', ass: 'ass', ssa: 'ass', sbv: 'sbv',
 
 export function parse(raw, name = '') {
   const text = clean(raw), ext = name.split('.').pop().toLowerCase(), head = text.slice(0, 3000).trimStart();
-  if (head.startsWith('{') && /^\{\s*"/.test(head) || head.startsWith('[{')) { const r = fromJSON(text); if (r) return r; }
+  if (head.startsWith('{') && /^\{\s*"/.test(head) || /^\[\s*\{/.test(head)) { const r = fromJSON(text); if (r) return r; }
   if (/^WEBVTT/.test(head)) return fromVTT(text);
   if (/^\[Script Info\]/im.test(head) || /^Dialogue:/m.test(text)) return fromASS(text);
   if (/^\{\d+\}\{\d*\}/m.test(head)) return fromMicroDVD(text);

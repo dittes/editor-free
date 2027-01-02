@@ -29,16 +29,23 @@ export function sentences(cues) {
   }
   return out;
 }
+/** Chinese, Japanese and Thai have no spaces between words; punctuation stays with the word before it. */
+const UNSPACED = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}]/u;
+function unspacedWords(s) {
+  const out = [];
+  for (const { segment, isWordLike } of new Intl.Segmenter(undefined, { granularity: 'word' }).segment(s)) if (isWordLike || !out.length) out.push(segment); else out[out.length - 1] += segment;
+  return out;
+}
 /** Cut a translation into as many parts as there were subtitles, by their share of the letters. */
 export function divide(s, weights) {
-  const words = s.trim().split(/\s+/), total = weights.reduce((a, b) => a + b, 0) || 1, len = s.length, out = [];
+  const gap = UNSPACED.test(s) ? '' : ' ', words = gap ? s.trim().split(/\s+/) : unspacedWords(s.trim()), total = weights.reduce((a, b) => a + b, 0) || 1, len = s.length, out = [];
   let i = 0, want = 0, at = 0;
   weights.forEach((w, k) => {
     want += w / total * len;
-    if (k === weights.length - 1) { out.push(words.slice(i).join(' ')); return; }
+    if (k === weights.length - 1) { out.push(words.slice(i).join(gap).trim()); return; }
     const from = i, left = weights.length - 1 - k;
-    while (i < words.length - left && (i === from || Math.abs(at + words[i].length + 1 - want) + (/[,;:]$/.test(words[i - 1]) ? 6 : 0) < Math.abs(at - want))) { at += words[i].length + 1; i++; }
-    out.push(words.slice(from, i).join(' '));
+    while (i < words.length - left && (i === from || Math.abs(at + words[i].length + gap.length - want) + (/[,;:、，；：]$/.test(words[i - 1]) ? 6 : 0) < Math.abs(at - want))) { at += words[i].length + gap.length; i++; }
+    out.push(words.slice(from, i).join(gap).trim());
   });
   return out;
 }
